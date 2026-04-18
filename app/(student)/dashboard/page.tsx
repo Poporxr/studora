@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import {
   Bell,
@@ -11,6 +12,11 @@ import {
   TrendingUp,
   Trophy,
 } from "lucide-react";
+
+import {
+  DefaultImage,
+  defaultImageIcons,
+} from "../_components/default-image";
 import { StudentNotificationsTrigger } from "../_components/student-notifications";
 
 const quickActions = [
@@ -59,6 +65,7 @@ const recentCourses = [
     title: "Data Structures & Algorithms",
     lecturer: "Prof. A. Ibrahim",
     badge: "12 New",
+    lecturerImageSrc: null,
   },
   {
     href: "/courses/MTH205",
@@ -66,6 +73,7 @@ const recentCourses = [
     title: "Linear Algebra for Computing",
     lecturer: "Dr. R. Okafor",
     badge: "4 New",
+    lecturerImageSrc: null,
   },
 ];
 
@@ -92,24 +100,24 @@ const articles = [
     tag: "STUDY GUIDE",
     title: "How to Pass CMP 201: A Complete Study Guide",
     meta: "Jane Smith | 5 min read",
-    image:
-      "bg-[linear-gradient(180deg,rgba(16,8,35,0.1),rgba(16,8,35,0.55)),radial-gradient(circle_at_top_right,rgba(168,85,247,0.4),transparent_35%),linear-gradient(135deg,#1b102f,#0b0a18)]",
+    imageSrc: null,
+    imageTone: "violet" as const,
   },
   {
     href: "/blog/tech-week-events-you-shouldnt-miss",
     tag: "CAMPUS NEWS",
     title: "Tech Week 2024: Events You Shouldn't Miss",
     meta: "Admin | 3 min read",
-    image:
-      "bg-[linear-gradient(180deg,rgba(3,8,22,0.05),rgba(3,8,22,0.5)),radial-gradient(circle_at_top_right,rgba(16,185,129,0.28),transparent_34%),linear-gradient(135deg,#0c1f23,#0b0a18)]",
+    imageSrc: null,
+    imageTone: "violet" as const,
   },
   {
     href: "/blog/5-ways-to-use-ai-to-study-smarter",
     tag: "AI TIPS",
     title: "5 Ways to Use AI to Study Smarter",
     meta: "Michael Chen | 4 min read",
-    image:
-      "bg-[linear-gradient(180deg,rgba(8,10,24,0.08),rgba(8,10,24,0.58)),radial-gradient(circle_at_top_right,rgba(59,130,246,0.24),transparent_34%),linear-gradient(135deg,#101935,#0b0a18)]",
+    imageSrc: null,
+    imageTone: "violet" as const,
   },
 ];
 
@@ -142,11 +150,13 @@ export default function DashboardPage() {
     <div className="space-y-5 pb-2">
       <section className="space-y-4 pt-1 md:hidden">
         <div className="flex items-center justify-between gap-4">
-          <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full border border-white/15 bg-[radial-gradient(circle_at_30%_30%,#fb923c,#7c3aed_62%,#09090b)] p-[1.5px]">
-            <div className="flex h-full w-full items-center justify-center rounded-full bg-[#171327] text-sm font-semibold text-white">
-              D
-            </div>
-          </div>
+          <DefaultImage
+            alt="Student profile image"
+            variant="avatar"
+            initials="D"
+            tone="violet"
+            className="h-11 w-11 shrink-0 rounded-full"
+          />
 
           <StudentNotificationsTrigger
             className="relative flex h-9 w-9 items-center justify-center rounded-full bg-transparent text-zinc-100"
@@ -165,7 +175,7 @@ export default function DashboardPage() {
             Ready to learn something new today?
           </p>
         </div>
-        
+
         <label className="group flex items-center gap-3 rounded-[16px] border border-white/[0.05] bg-[#0d0b1b] px-4 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] transition focus-within:border-violet-400/35">
           <Search className="h-[18px] w-[18px] text-zinc-500 transition group-focus-within:text-violet-300" />
           <input
@@ -286,7 +296,7 @@ export default function DashboardPage() {
       <section>
         <SectionHeading title="Recent Courses" href="/courses" action="View All" />
 
-        <div className="space-y-3">
+        <div className="grid gap-3 md:grid-cols-2">
           {recentCourses.map((course) => (
             <Link
               key={course.href}
@@ -314,7 +324,23 @@ export default function DashboardPage() {
                 </h3>
 
                 <div className="mt-2 flex items-center gap-2 text-[12px] text-zinc-400">
-                  <span className="h-6 w-6 overflow-hidden rounded-full bg-zinc-700/80 ring-1 ring-white/8" />
+                  {course.lecturerImageSrc ? (
+                    <Image
+                      src={course.lecturerImageSrc}
+                      alt={`${course.lecturer} profile image`}
+                      width={24}
+                      height={24}
+                      className="h-6 w-6 shrink-0 rounded-full object-cover ring-1 ring-white/8"
+                    />
+                  ) : (
+                    <DefaultImage
+                      alt={`${course.lecturer} profile image`}
+                      variant="avatar"
+                      tone="blue"
+                      icon={defaultImageIcons.avatar}
+                      className="h-6 w-6 shrink-0 rounded-full ring-1 ring-white/8"
+                    />
+                  )}
                   <span className="truncate">{course.lecturer}</span>
                 </div>
               </div>
@@ -326,7 +352,7 @@ export default function DashboardPage() {
       <section>
         <SectionHeading title="Latest Updates" href="/updates" action="View All" />
 
-        <div className="space-y-3">
+        <div className="grid gap-3 md:grid-cols-2">
           {updates.map((item) => (
             <Link
               key={`${item.tag}-${item.title}`}
@@ -373,15 +399,32 @@ export default function DashboardPage() {
               href={article.href}
               className="group min-w-[240px] max-w-[240px] overflow-hidden rounded-[20px] border border-violet-500/10 bg-[linear-gradient(180deg,#0f0b1d_0%,#0b0916_100%)] shadow-[0_14px_30px_rgba(0,0,0,0.26)] transition hover:border-violet-400/18 hover:bg-[linear-gradient(180deg,#120d22_0%,#0d0a19_100%)] sm:min-w-[290px] sm:max-w-[290px]"
             >
-              <div className={`relative h-[150px] ${article.image} p-3`}>
-                <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.04)_0%,rgba(0,0,0,0.24)_100%)]" />
-
-                <div className="relative flex h-full items-start justify-between">
-                  <span className="inline-flex rounded-full bg-[#1c1036]/88 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-violet-200 ring-1 ring-violet-300/10">
-                    {article.tag}
-                  </span>
+              {article.imageSrc ? (
+                <div className="relative h-[150px]">
+                  <Image
+                    src={article.imageSrc}
+                    alt={`${article.title} cover image`}
+                    fill
+                    className="object-cover"
+                  />
+                  <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.04)_0%,rgba(0,0,0,0.28)_100%)]" />
+                  <div className="absolute left-3 top-3">
+                    <span className="inline-flex rounded-full bg-[#1c1036]/88 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-violet-200 ring-1 ring-violet-300/10">
+                      {article.tag}
+                    </span>
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <DefaultImage
+                  alt={`${article.title} cover image`}
+                  title={article.title}
+                  subtitle={article.meta}
+                  badge={article.tag}
+                  tone={article.imageTone}
+                  icon={defaultImageIcons.article}
+                  className="h-[150px]"
+                />
+              )}
 
               <div className="px-3.5 pb-3.5 pt-3">
                 <h3 className="line-clamp-2 text-[15px] font-semibold leading-[1.4] text-white transition group-hover:text-violet-100">

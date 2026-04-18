@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Menu } from "lucide-react";
 
+import { DefaultImage } from "./default-image";
 import { StudentNotificationsTrigger } from "./student-notifications";
 import { StudoraLogo } from "./studora-logo";
 
@@ -48,9 +49,15 @@ export function StudentTopbar({ onMenuOpen }: StudentTopbarProps) {
           <button
             type="button"
             aria-label="Open account menu"
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-slate-900 text-sm font-semibold text-white transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 dark:border-white/10 dark:bg-white dark:text-slate-900"
+            className="rounded-full transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300"
           >
-            D
+            <DefaultImage
+              alt="Student profile image"
+              variant="avatar"
+              initials="D"
+              tone="violet"
+              className="h-10 w-10 rounded-full"
+            />
           </button>
         </div>
       </div>
