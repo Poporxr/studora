@@ -9,14 +9,16 @@ import {
   Search,
   SlidersHorizontal,
   Sparkles,
-  TrendingUp,
-  Trophy,
 } from "lucide-react";
 
 import {
   DefaultImage,
   defaultImageIcons,
 } from "../_components/default-image";
+import {
+  StudentDashboardTimetableDesktop,
+  StudentDashboardTimetableMobile,
+} from "../_components/student-dashboard-timetable";
 import { StudentNotificationsTrigger } from "../_components/student-notifications";
 
 const quickActions = [
@@ -120,6 +122,31 @@ const articles = [
     imageTone: "violet" as const,
   },
 ];
+
+const todaySchedule = {
+  dayLabel: "Today, Monday",
+  summary: "You have 3 timetable items lined up today.",
+  next: {
+    title: "CMP 201 Lecture",
+    courseCode: "CMP 201",
+    time: "10:00 AM - 12:00 PM",
+    status: "Starts in 35 mins",
+    venue: "Room B12",
+  },
+  remainingCount: 2,
+  items: [
+    {
+      title: "MTH 205 Tutorial",
+      time: "1:00 PM - 2:00 PM",
+      meta: "Tutorial Room 4",
+    },
+    {
+      title: "Personal Revision Block",
+      time: "7:00 PM - 8:30 PM",
+      meta: "Created by you",
+    },
+  ],
+};
 
 function SectionHeading({
   title,
@@ -229,69 +256,8 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      <section className="relative overflow-hidden rounded-[20px] border border-violet-500/25 bg-[linear-gradient(180deg,#2a0f57_0%,#1f0c45_55%,#170a36_100%)] px-4 py-3.5 shadow-[0_20px_50px_rgba(76,29,149,0.38)] sm:px-5 sm:py-4">
-        <div className="pointer-events-none absolute inset-0">
-          <div className="absolute -left-8 top-1/2 h-24 w-24 -translate-y-1/2 rounded-full bg-fuchsia-500/10 blur-2xl" />
-          <div className="absolute right-6 top-3 h-20 w-20 rounded-full bg-violet-400/16 blur-2xl" />
-          <div className="absolute bottom-0 right-10 h-14 w-24 rounded-full bg-cyan-400/10 blur-2xl" />
-        </div>
-
-        <div className="relative">
-          <div className="flex items-center justify-between gap-4">
-            <div className="min-w-0 flex-1">
-              <div className="flex items-start gap-3">
-                <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-white/8 ring-1 ring-white/10">
-                  <TrendingUp className="h-5 w-5 text-violet-200" strokeWidth={2.1} />
-                </span>
-
-                <div className="min-w-0">
-                  <h2 className="text-[17px] font-semibold tracking-tight text-white sm:text-[18px]">
-                    Your Progress
-                  </h2>
-                  <p className="mt-0.5 text-[12px] text-violet-100/65">
-                    This Week
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-4 grid grid-cols-2 gap-x-5 gap-y-2 sm:max-w-[280px]">
-                <div>
-                  <p className="text-[11px] text-violet-100/55">Study Streak</p>
-                  <p className="mt-1 flex items-center gap-1 text-[15px] font-semibold text-white">
-                    5 Days <span className="text-[13px]">🔥</span>
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-[11px] text-violet-100/55">Materials Downloaded</p>
-                  <p className="mt-1 text-[15px] font-semibold text-white">
-                    23 Files
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="relative hidden shrink-0 sm:flex">
-              <div className="absolute inset-0 rounded-full bg-violet-500/25 blur-2xl" />
-              <div className="relative flex h-[88px] w-[88px] items-center justify-center rounded-[22px] border border-white/10 bg-white/[0.04] shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_0_30px_rgba(139,92,246,0.18)]">
-                <div className="absolute bottom-2 h-3 w-14 rounded-full bg-violet-400/25 blur-md" />
-                <Trophy className="h-10 w-10 text-violet-200" strokeWidth={1.9} />
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-4">
-            <div className="mb-2 flex items-center justify-between text-[12px]">
-              <span className="text-violet-100/65">Weekly Study Goal</span>
-              <span className="font-semibold text-white">85%</span>
-            </div>
-
-            <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
-              <div className="h-full w-[85%] rounded-full bg-[linear-gradient(90deg,#8b5cf6_0%,#a855f7_45%,#60a5fa_100%)] shadow-[0_0_16px_rgba(139,92,246,0.55)]" />
-            </div>
-          </div>
-        </div>
-      </section>
+      <StudentDashboardTimetableMobile schedule={todaySchedule} />
+      <StudentDashboardTimetableDesktop schedule={todaySchedule} />
 
       <section>
         <SectionHeading title="Recent Courses" href="/courses" action="View All" />
