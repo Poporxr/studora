@@ -15,7 +15,7 @@ export function StudentToolsPageQuickPickCard({
       className="flex flex-col items-center gap-2.5 text-center"
     >
       <div
-        className={`flex h-[72px] w-[72px] items-center justify-center rounded-[22px] border border-[var(--student-border)] shadow-[var(--student-shadow)] ${tool.color} dark:border-[var(--student-border-strong)] dark:brightness-90`}
+        className={`flex h-[72px] w-[72px] items-center justify-center rounded-[22px] border border-[var(--student-border)] shadow-[var(--student-shadow)] ${tool.color}`}
       >
         <Icon className={`h-6 w-6 ${tool.iconColor}`} strokeWidth={2} />
       </div>

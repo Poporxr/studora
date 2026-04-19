@@ -85,7 +85,11 @@ function ProfileRow({
   return (
     <Link
       href={href}
-      className="group flex items-center gap-3 px-4 py-4 transition first:rounded-t-[22px] last:rounded-b-[22px] hover:bg-[var(--student-surface-alt)]"
+      className={`group flex items-center gap-3 px-4 py-4 transition first:rounded-t-[22px] last:rounded-b-[22px] ${
+        danger
+          ? "hover:bg-red-500/10 dark:hover:bg-red-500/12"
+          : "hover:bg-[var(--student-surface-alt)]"
+      }`}
     >
       <div
         className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] ${
@@ -110,7 +114,13 @@ function ProfileRow({
         </p>
       </div>
 
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--student-surface-alt)] text-[var(--student-text-soft)] transition group-hover:bg-[var(--student-accent-soft)] group-hover:text-[var(--student-accent)]">
+      <div
+        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--student-surface-alt)] text-[var(--student-text-soft)] transition ${
+          danger
+            ? "group-hover:bg-red-500/12 group-hover:text-red-500 dark:group-hover:bg-red-500/14 dark:group-hover:text-red-400"
+            : "group-hover:bg-[var(--student-accent-soft)] group-hover:text-[var(--student-accent)]"
+        }`}
+      >
         <ChevronRight className="h-4 w-4" />
       </div>
     </Link>

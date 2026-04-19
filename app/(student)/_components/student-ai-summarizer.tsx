@@ -85,13 +85,13 @@ export function StudentAiSummarizer() {
         <div className="flex gap-2.5">
           <button
             type="button"
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-accent)]"
           >
             <Bookmark className="h-4 w-4" strokeWidth={2} />
           </button>
           <button
             type="button"
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-accent)]"
           >
             <MoreHorizontal className="h-4 w-4" strokeWidth={2} />
           </button>
@@ -238,7 +238,7 @@ export function StudentAiSummarizer() {
                   }`}
               >
                 <div className="mx-auto mb-3.5 flex h-[52px] w-[52px] items-center justify-center rounded-[16px] bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
-                  <Upload className="h-6 w-6" strokeWidth={1.8} />
+                  <Upload className="h-6 w-6" strokeWidth={2.05} />
                 </div>
                 <p className="mb-1.5 text-[15px] font-semibold text-[var(--student-text)]">
                   Drop your PDF here
@@ -261,7 +261,7 @@ export function StudentAiSummarizer() {
             ) : (
               <div className="mb-3.5 flex items-center gap-3 rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-3.5">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
-                  <FileText className="h-5 w-5" strokeWidth={2} />
+                  <FileText className="h-5 w-5" strokeWidth={2.1} />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[14px] font-semibold text-[var(--student-text)]">
@@ -332,7 +332,7 @@ export function StudentAiSummarizer() {
 
       <div className="rounded-[24px] border border-[var(--student-border)] bg-[var(--student-surface)] p-5 shadow-[var(--student-shadow)]">
         <div className="mb-4 flex items-center gap-2.5">
-          <Info className="h-[18px] w-[18px] text-[var(--student-accent)]" strokeWidth={1.8} />
+          <Info className="h-[18px] w-[18px] text-[var(--student-accent)] dark:text-indigo-300" strokeWidth={2.05} />
           <span className="text-[14px] font-semibold text-[var(--student-text)]">
             Quick tips
           </span>
@@ -344,7 +344,7 @@ export function StudentAiSummarizer() {
               className="flex items-start gap-3 py-3 first:pt-0 last:pb-0"
             >
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-[var(--student-surface-alt)] text-[var(--student-accent)] ring-1 ring-[var(--student-border)]">
-                <Icon className="h-[15px] w-[15px]" strokeWidth={2} />
+                <Icon className="h-[15px] w-[15px]" strokeWidth={2.15} />
               </div>
               <p className="pt-1 text-[13px] leading-relaxed text-[var(--student-text-muted)]">
                 {text}

@@ -27,8 +27,9 @@ const quickActions = [
     label: "Resources",
     description: "Browse materials",
     icon: FolderOpen,
-    iconWrap: "bg-indigo-50 text-indigo-700 ring-indigo-100",
-    iconCore: "bg-[#4f46e5]",
+    iconWrap:
+      "bg-indigo-50 text-indigo-700 ring-indigo-100 dark:bg-indigo-500/12 dark:text-indigo-200 dark:ring-indigo-500/20",
+    iconCore: "bg-[#4f46e5] dark:bg-[#6366f1]",
   },
   {
     key: "gpa",
@@ -36,8 +37,9 @@ const quickActions = [
     label: "GPA",
     description: "Track results",
     icon: Calculator,
-    iconWrap: "bg-slate-100 text-slate-700 ring-slate-200",
-    iconCore: "bg-[#0f172a]",
+    iconWrap:
+      "bg-slate-100 text-slate-700 ring-slate-200 dark:bg-slate-700/30 dark:text-slate-100 dark:ring-slate-600/60",
+    iconCore: "bg-[#0f172a] dark:bg-[#334155]",
   },
   {
     key: "summarizer",
@@ -45,8 +47,9 @@ const quickActions = [
     label: "Summarizer",
     description: "Summarize notes",
     icon: Sparkles,
-    iconWrap: "bg-indigo-50 text-indigo-700 ring-indigo-100",
-    iconCore: "bg-[#6366f1]",
+    iconWrap:
+      "bg-indigo-50 text-indigo-700 ring-indigo-100 dark:bg-indigo-500/12 dark:text-indigo-200 dark:ring-indigo-500/20",
+    iconCore: "bg-[#6366f1] dark:bg-[#7c83ff]",
   },
   {
     key: "upload",
@@ -54,8 +57,9 @@ const quickActions = [
     label: "Past Qs",
     description: "Practice exams",
     icon: ClipboardList,
-    iconWrap: "bg-slate-100 text-slate-700 ring-slate-200",
-    iconCore: "bg-[#334155]",
+    iconWrap:
+      "bg-slate-100 text-slate-700 ring-slate-200 dark:bg-slate-700/30 dark:text-slate-100 dark:ring-slate-600/60",
+    iconCore: "bg-[#334155] dark:bg-[#475569]",
   },
 ];
 

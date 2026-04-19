@@ -19,7 +19,7 @@ export function StudentToolsPageToolCard({
       <div className="flex items-start justify-between gap-2">
         <StudentToolsPageTierBadge tier={tool.tier} />
         <div
-          className={`flex h-[42px] w-[42px] items-center justify-center rounded-[13px] border ${tool.border} ${tool.accent} dark:border-[var(--student-border-strong)] dark:brightness-90`}
+          className={`flex h-[42px] w-[42px] items-center justify-center rounded-[13px] border ${tool.border} ${tool.accent}`}
         >
           <Icon className={`h-[19px] w-[19px] ${tool.iconColor}`} strokeWidth={2} />
         </div>

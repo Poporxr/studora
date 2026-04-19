@@ -91,9 +91,9 @@ export function StudentSidebar() {
         <div className="mt-4 border-t border-[var(--student-border)] pt-2">
           <button
             type="button"
-            className="group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[var(--student-text-muted)] transition hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-200"
+            className="group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[var(--student-text-muted)] transition hover:bg-red-500/10 hover:text-red-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-200 dark:hover:bg-red-500/12 dark:hover:text-red-400"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--student-surface-alt)] text-[var(--student-text-muted)] transition group-hover:bg-red-100 group-hover:text-red-600">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--student-surface-alt)] text-[var(--student-text-muted)] transition group-hover:bg-red-500/12 group-hover:text-red-500 dark:group-hover:bg-red-500/14 dark:group-hover:text-red-400">
               <LogOut className="h-4.5 w-4.5" strokeWidth={2} />
             </span>
             <span className="text-sm font-medium">Log out</span>
