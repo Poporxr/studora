@@ -1,0 +1,135 @@
+import type { LucideIcon } from "lucide-react";
+import {
+  BookOpenText,
+  Calculator,
+  ChartPie,
+  ClipboardCheck,
+  MessageSquareText,
+  Sparkles,
+} from "lucide-react";
+
+export type StudentQuickTool = {
+  href: string;
+  label: string;
+  description: string;
+  icon: LucideIcon;
+  iconSurface: string;
+  iconCore: string;
+};
+
+export type StudentToolItem = {
+  href: string;
+  label: string;
+  description: string;
+  badge: string;
+  badgeTone: "free" | "pro";
+  icon: LucideIcon;
+  iconSurface: string;
+  iconColor: string;
+};
+
+export const studentQuickTools: StudentQuickTool[] = [
+  {
+    href: "/tools/gpa-calculator",
+    label: "GPA Calculator",
+    description: "Calculate instantly",
+    icon: Calculator,
+    iconSurface: "bg-emerald-50 ring-emerald-100",
+    iconCore: "bg-emerald-600",
+  },
+  {
+    href: "/tools/ai-note-summarizer",
+    label: "AI Summarizer",
+    description: "Summarize notes",
+    icon: Sparkles,
+    iconSurface: "bg-indigo-50 ring-indigo-100",
+    iconCore: "bg-indigo-600",
+  },
+  {
+    href: "/tools/flashcard-generator",
+    label: "Flashcards",
+    description: "Study with cards",
+    icon: BookOpenText,
+    iconSurface: "bg-amber-50 ring-amber-100",
+    iconCore: "bg-amber-600",
+  },
+  {
+    href: "/courses",
+    label: "Past Questions",
+    description: "Practice & excel",
+    icon: ClipboardCheck,
+    iconSurface: "bg-blue-50 ring-blue-100",
+    iconCore: "bg-blue-600",
+  },
+];
+
+export const studentToolCategories = [
+  "All",
+  "Academic",
+  "AI Tools",
+  "Study",
+  "Planner",
+];
+
+export const studentAllTools: StudentToolItem[] = [
+  {
+    href: "/tools/gpa-calculator",
+    label: "GPA Calculator",
+    description: "Track your grades",
+    badge: "Free",
+    badgeTone: "free",
+    icon: Calculator,
+    iconSurface: "bg-emerald-50",
+    iconColor: "text-emerald-600",
+  },
+  {
+    href: "/tools/ai-note-summarizer",
+    label: "AI Note Summarizer",
+    description: "Summarize any text",
+    badge: "Pro",
+    badgeTone: "pro",
+    icon: Sparkles,
+    iconSurface: "bg-indigo-50",
+    iconColor: "text-indigo-600",
+  },
+  {
+    href: "/tools/pdf-chat",
+    label: "PDF Chat",
+    description: "Chat with your PDFs",
+    badge: "Pro",
+    badgeTone: "pro",
+    icon: MessageSquareText,
+    iconSurface: "bg-blue-50",
+    iconColor: "text-blue-600",
+  },
+  {
+    href: "/tools/flashcard-generator",
+    label: "Flashcard Generator",
+    description: "Turn notes into cards",
+    badge: "Free",
+    badgeTone: "free",
+    icon: BookOpenText,
+    iconSurface: "bg-amber-50",
+    iconColor: "text-amber-600",
+  },
+  {
+    href: "/tools/gpa-calculator",
+    label: "CGPA Tracker",
+    description: "Visualize your progress",
+    badge: "Free",
+    badgeTone: "free",
+    icon: ChartPie,
+    iconSurface: "bg-sky-50",
+    iconColor: "text-sky-600",
+  },
+  {
+    href: "/tools/quiz-generator",
+    label: "Quiz Generator",
+    description: "Generate practice tests",
+    badge: "Pro",
+    badgeTone: "pro",
+    icon: ClipboardCheck,
+    iconSurface: "bg-violet-50",
+    iconColor: "text-violet-600",
+  },
+];
