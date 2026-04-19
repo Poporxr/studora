@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { ArrowRight, Search, SlidersHorizontal } from "lucide-react";
+import { Search, SlidersHorizontal } from "lucide-react";
 
 import {
   allCourses,
@@ -7,120 +6,10 @@ import {
   myCourses,
 } from "../_components/student-course-data";
 import { DefaultImage } from "../_components/default-image";
+import { StudentExploreCourseCard } from "../_components/student-explore-course-card";
+import { StudentMobileCourseCard } from "../_components/student-mobile-course-card";
 import { StudentNotificationsTrigger } from "../_components/student-notifications";
-
-function SectionHeader({
-  title,
-  href,
-  action = "See All",
-}: {
-  title: string;
-  href: string;
-  action?: string;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-4">
-      <h2 className="text-[18px] font-semibold tracking-tight text-slate-950">
-        {title}
-      </h2>
-      <Link
-        href={href}
-        className="text-[14px] font-semibold text-indigo-600 transition hover:text-indigo-700"
-      >
-        {action}
-      </Link>
-    </div>
-  );
-}
-
-function MobileCourseCard({
-  course,
-}: {
-  course: (typeof myCourses)[number];
-}) {
-  return (
-    <Link
-      href={course.href}
-      className="group block overflow-hidden rounded-[22px] border border-[#e2e8f0] bg-white shadow-[0_10px_24px_rgba(15,23,42,0.05)] transition duration-200 hover:border-slate-300 hover:shadow-[0_16px_30px_rgba(15,23,42,0.08)]"
-    >
-      <div className="min-w-0 px-4 py-3.5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2.5">
-              <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-700 ring-1 ring-slate-200">
-                {course.level}
-              </span>
-
-              <span className="inline-flex items-center gap-1.5 text-[12px] text-slate-500">
-                <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
-                {course.resources} resources
-              </span>
-            </div>
-
-            <h3 className="mt-2.5 text-[16px] font-semibold leading-[1.2] tracking-tight text-slate-950 transition group-hover:text-slate-900">
-              {course.code}
-            </h3>
-
-            <p className="mt-1 line-clamp-1 text-[13px] text-slate-500">
-              {course.title}
-            </p>
-          </div>
-
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition group-hover:bg-slate-200 group-hover:text-slate-800">
-            <ArrowRight className="h-3.5 w-3.5 rotate-[-45deg]" strokeWidth={2.4} />
-          </div>
-        </div>
-
-        <div className="mt-3.5 space-y-2">
-          <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
-            <div
-              className="h-full rounded-full bg-slate-700"
-              style={{ width: `${course.progress}%` }}
-            />
-          </div>
-
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-[12.5px] font-semibold text-slate-700">
-              {course.progress}% complete
-            </span>
-            <span className="text-[12px] text-slate-400">Track progress</span>
-          </div>
-        </div>
-      </div>
-    </Link>
-  );
-}
-
-function ExploreCourseCard({
-  course,
-}: {
-  course: (typeof allCourses)[number];
-}) {
-  return (
-    <Link
-      href={course.href}
-      className="group flex items-center gap-3 rounded-[20px] border border-[#e2e8f0] bg-white px-4 py-3.5 shadow-[0_10px_26px_rgba(15,23,42,0.05)] transition duration-200 hover:border-slate-300 hover:shadow-[0_16px_34px_rgba(15,23,42,0.08)]"
-    >
-      <div className="min-w-0 flex-1">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h3 className="text-[15px] font-semibold leading-[1.2] tracking-tight text-slate-950">
-              {course.code}
-            </h3>
-            <p className="mt-1 text-[13px] leading-5 text-slate-700">
-              {course.title}
-            </p>
-            <p className="mt-1.5 text-[12px] text-slate-500">{course.meta}</p>
-          </div>
-
-          <span className="inline-flex shrink-0 rounded-full bg-slate-100 px-3 py-1.5 text-[12px] font-semibold text-slate-700 ring-1 ring-slate-200">
-            {course.badge}
-          </span>
-        </div>
-      </div>
-    </Link>
-  );
-}
+import { StudentSectionHeader } from "../_components/student-section-header";
 
 export default function CoursesPage() {
   return (
@@ -168,11 +57,11 @@ export default function CoursesPage() {
       </section>
 
       <section className="space-y-4">
-        <SectionHeader title="My Courses" href="/courses" />
+        <StudentSectionHeader title="My Courses" href="/courses" />
 
-        <div className="space-y-3">
+        <div className="space-y-3 lg:grid lg:grid-cols-2 lg:items-stretch lg:gap-4 lg:space-y-0">
           {myCourses.map((course) => (
-            <MobileCourseCard key={course.href} course={course} />
+            <StudentMobileCourseCard key={course.href} course={course} />
           ))}
         </div>
       </section>
@@ -198,9 +87,9 @@ export default function CoursesPage() {
           ))}
         </div>
 
-        <div className="space-y-3">
+        <div className="space-y-3 lg:grid lg:grid-cols-2 lg:items-stretch lg:gap-4 lg:space-y-0">
           {allCourses.map((course) => (
-            <ExploreCourseCard key={course.href} course={course} />
+            <StudentExploreCourseCard key={course.href} course={course} />
           ))}
         </div>
       </section>

@@ -23,7 +23,7 @@ import { StudentNotificationsTrigger } from "../_components/student-notification
 const quickActions = [
   {
     key: "resources",
-    href: "/resources",
+    href: "/courses",
     label: "Resources",
     description: "Browse materials",
     icon: FolderOpen,
@@ -263,7 +263,7 @@ export default function DashboardPage() {
       <section>
         <SectionHeading
           title="Recent Resources"
-          href="/resources"
+          href="/courses"
           action="View All"
         />
 
@@ -272,7 +272,7 @@ export default function DashboardPage() {
             <Link
               key={resource.href}
               href={resource.href}
-              className="group relative overflow-hidden rounded-[22px] border border-[#e2e8f0] bg-white px-4 py-4 shadow-[0_12px_28px_rgba(15,23,42,0.05)] transition duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-[0_18px_36px_rgba(15,23,42,0.08)]"
+              className="group relative overflow-hidden rounded-[var(--radius-lg)] border border-[#e2e8f0] bg-white px-4 py-4 shadow-[0_12px_28px_rgba(15,23,42,0.05)] transition duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-[0_18px_36px_rgba(15,23,42,0.08)]"
             >
               <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-slate-200 to-transparent" />
 
@@ -329,7 +329,7 @@ export default function DashboardPage() {
             <Link
               key={`${item.tag}-${item.title}`}
               href={item.href}
-              className="group relative overflow-hidden rounded-[20px] border border-[#e2e8f0] bg-white px-4 py-4 shadow-[0_12px_28px_rgba(15,23,42,0.05)] transition duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-[0_18px_34px_rgba(15,23,42,0.08)]"
+              className="group relative overflow-hidden rounded-[var(--radius-lg)] border border-[#e2e8f0] bg-white px-4 py-4 shadow-[0_12px_28px_rgba(15,23,42,0.05)] transition duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-[0_18px_34px_rgba(15,23,42,0.08)]"
             >
               <div className="flex items-center justify-between gap-3">
                 <span className="inline-flex max-w-fit items-center rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-700 ring-1 ring-slate-200">
@@ -369,7 +369,7 @@ export default function DashboardPage() {
             <Link
               key={article.href}
               href={article.href}
-              className="group relative flex min-w-[260px] max-w-[260px] flex-col overflow-hidden rounded-[22px] border border-[#e2e8f0] bg-white px-4 py-4 shadow-[0_12px_28px_rgba(15,23,42,0.05)] transition duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-[0_18px_36px_rgba(15,23,42,0.08)] sm:min-w-[300px] sm:max-w-[300px]"
+              className="group relative flex min-w-[260px] max-w-[260px] flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[#e2e8f0] bg-white px-4 py-4 shadow-[0_12px_28px_rgba(15,23,42,0.05)] transition duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-[0_18px_36px_rgba(15,23,42,0.08)] sm:min-w-[300px] sm:max-w-[300px]"
             >
               <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-slate-200 to-transparent" />
 
