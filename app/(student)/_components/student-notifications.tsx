@@ -152,7 +152,7 @@ export function StudentNotificationsPanel() {
         type="button"
         aria-label="Close notifications"
         onClick={close}
-        className={`absolute inset-0 bg-slate-950/35 backdrop-blur-sm transition duration-200 ${
+        className={`absolute inset-0 bg-slate-950/18 backdrop-blur-sm transition duration-200 ${
           isOpen ? "opacity-100" : "opacity-0"
         }`}
       />
@@ -162,17 +162,17 @@ export function StudentNotificationsPanel() {
         role="dialog"
         aria-modal="true"
         aria-label="Notifications"
-        className={`absolute inset-y-0 right-0 flex w-full max-w-[360px] flex-col border-l border-slate-200 bg-white shadow-[-20px_0_60px_rgba(15,23,42,0.16)] transition-transform duration-200 ease-out dark:border-white/10 dark:bg-[#0b1020] dark:shadow-[-24px_0_70px_rgba(0,0,0,0.35)] ${
+        className={`absolute inset-y-0 right-0 flex w-full max-w-[360px] flex-col border-l border-[#e2e8f0] bg-[rgba(248,250,252,0.98)] shadow-[-20px_0_60px_rgba(15,23,42,0.12)] transition-transform duration-200 ease-out ${
           isOpen ? "translate-x-0" : "translate-x-full"
         }`}
       >
-        <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3.5 dark:border-white/10">
+        <div className="flex items-center justify-between border-b border-[#e2e8f0] px-4 py-3.5">
           <div className="flex items-center gap-2">
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+            <h2 className="text-sm font-semibold text-slate-900">
               Notifications
             </h2>
             {unreadCount > 0 ? (
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-white/10 dark:text-slate-300">
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
                 {unreadCount}
               </span>
             ) : null}
@@ -182,7 +182,7 @@ export function StudentNotificationsPanel() {
             type="button"
             onClick={close}
             aria-label="Close notifications"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
           >
             <X className="h-4.5 w-4.5" strokeWidth={2} />
           </button>
@@ -193,28 +193,28 @@ export function StudentNotificationsPanel() {
             {notifications.map((notification) => (
               <article
                 key={notification.id}
-                className="rounded-xl border border-slate-200 bg-white px-3 py-3 transition hover:bg-slate-50 dark:border-white/10 dark:bg-white/[0.03] dark:hover:bg-white/[0.05]"
+                className="rounded-xl border border-[#e2e8f0] bg-white px-3 py-3 transition hover:bg-slate-50"
               >
                 <div className="flex items-start gap-3">
                   <div className="pt-1">
                     {notification.unread ? (
-                      <span className="block h-2 w-2 rounded-full bg-violet-500" />
+                      <span className="block h-2 w-2 rounded-full bg-indigo-600" />
                     ) : (
-                      <span className="block h-2 w-2 rounded-full bg-slate-300 dark:bg-slate-600" />
+                      <span className="block h-2 w-2 rounded-full bg-slate-300" />
                     )}
                   </div>
 
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-3">
-                      <h3 className="text-[13px] font-medium leading-5 text-slate-900 dark:text-white">
+                      <h3 className="text-[13px] font-medium leading-5 text-slate-900">
                         {notification.title}
                       </h3>
-                      <span className="shrink-0 text-[11px] text-slate-500 dark:text-slate-400">
+                      <span className="shrink-0 text-[11px] text-slate-500">
                         {notification.time}
                       </span>
                     </div>
 
-                    <p className="mt-1 text-[12px] leading-5 text-slate-500 dark:text-slate-400">
+                    <p className="mt-1 text-[12px] leading-5 text-slate-500">
                       {notification.body}
                     </p>
                   </div>
@@ -224,10 +224,10 @@ export function StudentNotificationsPanel() {
           </div>
         </div>
 
-        <div className="border-t border-slate-200 px-4 py-3 dark:border-white/10">
+        <div className="border-t border-[#e2e8f0] px-4 py-3">
           <button
             type="button"
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 dark:border-white/10 dark:bg-white/[0.03] dark:text-white dark:hover:bg-white/[0.06]"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#e2e8f0] bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
           >
             <CheckCheck className="h-4 w-4" strokeWidth={2} />
             Mark all as read

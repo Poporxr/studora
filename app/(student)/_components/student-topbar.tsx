@@ -13,7 +13,7 @@ type StudentTopbarProps = {
 
 export function StudentTopbar({ onMenuOpen }: StudentTopbarProps) {
   return (
-    <header className="sticky top-0 z-30 hidden border-b border-slate-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80 md:block dark:border-white/10 dark:bg-[#0b1020]/90 dark:supports-[backdrop-filter]:bg-[#0b1020]/75">
+    <header className="sticky top-0 z-30 hidden border-b border-[#e2e8f0] bg-[rgba(248,250,252,0.92)] backdrop-blur supports-[backdrop-filter]:bg-[rgba(248,250,252,0.82)] md:block">
       <div className="flex h-16 items-center justify-between px-4 sm:px-5 lg:px-8">
         
         {/* LEFT */}
@@ -22,7 +22,7 @@ export function StudentTopbar({ onMenuOpen }: StudentTopbarProps) {
           type="button"
           onClick={onMenuOpen}
           aria-label="Open navigation menu"
-          className="hidden h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 dark:border-white/10 dark:bg-white/5 dark:text-slate-100 dark:hover:bg-white/10 md:inline-flex lg:hidden"
+          className="hidden h-10 w-10 items-center justify-center rounded-xl border border-[#e2e8f0] bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 md:inline-flex lg:hidden"
         >
           <Menu className="h-5 w-5" strokeWidth={2} />
         </button>
@@ -30,7 +30,7 @@ export function StudentTopbar({ onMenuOpen }: StudentTopbarProps) {
           <Link href="/dashboard" className="flex items-center gap-3">
             <StudoraLogo
               compact
-              className="h-8 w-auto text-slate-900 dark:text-white sm:h-9"
+              className="h-8 w-auto text-slate-900 sm:h-9"
             />
           </Link>
         </div>
@@ -40,9 +40,9 @@ export function StudentTopbar({ onMenuOpen }: StudentTopbarProps) {
           
           {/* Notifications */}
           <StudentNotificationsTrigger
-            className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 dark:border-white/10 dark:bg-white/5 dark:text-slate-100 dark:hover:bg-white/10"
+            className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#e2e8f0] bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
             iconClassName="h-5 w-5"
-            dotClassName="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-rose-500"
+            dotClassName="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-[#ef4444]"
           />
 
           {/* Avatar only */}

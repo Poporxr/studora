@@ -2,7 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   Bell,
   BookOpen,
-  LayoutDashboard,
+  House,
   Sparkles,
   UserRound,
 } from "lucide-react";
@@ -19,14 +19,14 @@ export const studentNavItems: StudentNavItem[] = [
   {
     href: "/dashboard",
     label: "Dashboard",
-    icon: LayoutDashboard,
-    match: ["/dashboard", "/blog", "/resources"],
+    icon: House,
+    match: ["/dashboard", "/blog"],
   },
   {
-    href: "/courses",
-    label: "Courses",
+    href: "/resources",
+    label: "Resources",
     icon: BookOpen,
-    match: ["/courses"],
+    match: ["/resources", "/courses"],
   },
   {
     href: "/tools",

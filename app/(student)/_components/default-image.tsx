@@ -18,8 +18,8 @@ const toneStyles: Record<
   violet: {
     shell:
       "bg-[linear-gradient(180deg,rgba(255,255,255,0.98)_0%,rgba(248,250,252,0.96)_100%)]",
-    orb: "bg-[radial-gradient(circle_at_top_left,rgba(168,85,247,0.18),transparent_42%),radial-gradient(circle_at_bottom_right,rgba(59,130,246,0.08),transparent_38%)]",
-    icon: "bg-[linear-gradient(180deg,#8b5cf6,#6d28d9)] text-white",
+    orb: "bg-[radial-gradient(circle_at_top_left,rgba(99,102,241,0.12),transparent_42%),radial-gradient(circle_at_bottom_right,rgba(79,70,229,0.06),transparent_38%)]",
+    icon: "bg-[#4f46e5] text-white",
     text: "text-slate-900",
     subtext: "text-slate-500",
     badge: "bg-violet-500/10 text-violet-700 ring-violet-200/70",
@@ -27,8 +27,8 @@ const toneStyles: Record<
   blue: {
     shell:
       "bg-[linear-gradient(180deg,rgba(255,255,255,0.98)_0%,rgba(248,250,252,0.96)_100%)]",
-    orb: "bg-[radial-gradient(circle_at_top_left,rgba(56,189,248,0.16),transparent_40%),radial-gradient(circle_at_bottom_right,rgba(37,99,235,0.08),transparent_36%)]",
-    icon: "bg-[linear-gradient(180deg,#38bdf8,#2563eb)] text-white",
+    orb: "bg-[radial-gradient(circle_at_top_left,rgba(96,165,250,0.14),transparent_40%),radial-gradient(circle_at_bottom_right,rgba(59,130,246,0.08),transparent_36%)]",
+    icon: "bg-[#2563eb] text-white",
     text: "text-slate-900",
     subtext: "text-slate-500",
     badge: "bg-sky-500/10 text-sky-700 ring-sky-200/70",
@@ -37,7 +37,7 @@ const toneStyles: Record<
     shell:
       "bg-[linear-gradient(180deg,rgba(255,255,255,0.98)_0%,rgba(248,250,252,0.96)_100%)]",
     orb: "bg-[radial-gradient(circle_at_top_left,rgba(45,212,191,0.16),transparent_40%),radial-gradient(circle_at_bottom_right,rgba(20,184,166,0.08),transparent_36%)]",
-    icon: "bg-[linear-gradient(180deg,#2dd4bf,#0f766e)] text-white",
+    icon: "bg-[#0f766e] text-white",
     text: "text-slate-900",
     subtext: "text-slate-500",
     badge: "bg-teal-500/10 text-teal-700 ring-teal-200/70",
@@ -46,7 +46,7 @@ const toneStyles: Record<
     shell:
       "bg-[linear-gradient(180deg,rgba(255,255,255,0.98)_0%,rgba(248,250,252,0.96)_100%)]",
     orb: "bg-[radial-gradient(circle_at_top_left,rgba(251,191,36,0.16),transparent_42%),radial-gradient(circle_at_bottom_right,rgba(245,158,11,0.08),transparent_38%)]",
-    icon: "bg-[linear-gradient(180deg,#f59e0b,#b45309)] text-white",
+    icon: "bg-[#f59e0b] text-white",
     text: "text-slate-900",
     subtext: "text-slate-500",
     badge: "bg-amber-500/10 text-amber-700 ring-amber-200/70",
@@ -55,7 +55,7 @@ const toneStyles: Record<
     shell:
       "bg-[linear-gradient(180deg,rgba(255,255,255,0.98)_0%,rgba(248,250,252,0.96)_100%)]",
     orb: "bg-[radial-gradient(circle_at_top_left,rgba(244,114,182,0.16),transparent_40%),radial-gradient(circle_at_bottom_right,rgba(251,113,133,0.08),transparent_36%)]",
-    icon: "bg-[linear-gradient(180deg,#f472b6,#e11d48)] text-white",
+    icon: "bg-[#ef4444] text-white",
     text: "text-slate-900",
     subtext: "text-slate-500",
     badge: "bg-rose-500/10 text-rose-700 ring-rose-200/70",
