@@ -14,7 +14,7 @@ const updateItems = [
     body: "Check the updated timetable for 200 Level Computer Science students.",
     time: "2 hours ago",
     unread: true,
-    tone: "announcement",
+    tone: "announcement" as const,
   },
   {
     id: "material-1",
@@ -23,7 +23,7 @@ const updateItems = [
     body: "10 new past questions with solutions are now available.",
     time: "Yesterday",
     unread: true,
-    tone: "material",
+    tone: "material" as const,
   },
   {
     id: "event-1",
@@ -32,7 +32,7 @@ const updateItems = [
     body: "Learn how to study smarter with AI tools this Friday at 4:00 PM.",
     time: "Mar 28, 2024",
     unread: false,
-    tone: "event",
+    tone: "event" as const,
   },
   {
     id: "course-1",
@@ -41,9 +41,9 @@ const updateItems = [
     body: "Week 5 notes and examples are now available in the course resource section.",
     time: "Mar 27, 2024",
     unread: false,
-    tone: "course",
+    tone: "course" as const,
   },
-];
+] as const;
 
 const toneClasses = {
   announcement: {
@@ -229,6 +229,7 @@ export default function UpdatesPage() {
             <h2 className="text-[20px] font-semibold tracking-tight text-[var(--student-text)]">
               Enable Notifications
             </h2>
+            
             <p className="mt-1 text-[14px] leading-6 text-[var(--student-text-muted)]">
               Get important updates and never miss a deadline or new material.
             </p>
