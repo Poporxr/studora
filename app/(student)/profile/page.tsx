@@ -8,7 +8,6 @@ import {
   LogOut,
   Settings,
   ShieldCheck,
-  SquarePen,
   UserRound,
 } from "lucide-react";
 
@@ -20,7 +19,7 @@ const accountItems = [
     href: "/profile/edit",
     title: "Edit Profile",
     description: "Update your personal information",
-    icon: SquarePen,
+    icon: UserRound,
   },
   {
     href: "/profile/security",
@@ -180,130 +179,56 @@ export default function ProfilePage() {
   return (
     <div className="space-y-7 pb-4 sm:space-y-8">
 
-      {/* ── MOBILE profile header ── */}
-      <section className="space-y-5 pt-1 md:hidden">
-        {/* Page title row */}
-        <div className="flex items-center justify-between">
-          <h1 className="text-[2.25rem] font-semibold leading-none tracking-tight text-[var(--student-text)]">
-            Profile
-          </h1>
-          <button
-            type="button"
-            aria-label="Open profile settings"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:border-indigo-200 hover:text-[var(--student-accent)]"
-          >
-            <Settings className="h-[18px] w-[18px]" strokeWidth={2} />
-          </button>
-        </div>
+<section className="rounded-[24px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-5 shadow-[var(--student-shadow)] sm:px-5 sm:py-6 md:px-6 md:py-7">
+  {/* Main profile row */}
+  <div className="mt-5 flex items-center gap-4 md:gap-5">
+    <DefaultImage
+      alt="Student profile image"
+      variant="avatar"
+      initials="D"
+      tone="violet"
+      className="h-[64px] w-[64px] rounded-full border border-[var(--student-border)] md:h-[72px] md:w-[72px]"
+    />
 
-        {/* Profile card */}
-        <div className="rounded-[24px] border border-[var(--student-border)] bg-[var(--student-surface)] p-5 shadow-[var(--student-shadow)]">
-          {/* Avatar + name row */}
-          <div className="flex items-start gap-4 mb-5">
-            <DefaultImage
-              alt="Student profile image"
-              variant="avatar"
-              initials="D"
-              tone="violet"
-              className="h-[72px] w-[72px] shrink-0 rounded-full border-[3px] border-[var(--student-surface)] shadow-[0_0_0_1px_var(--student-accent-border),0_8px_20px_rgba(99,102,241,0.18)]"
-            />
-            <div className="min-w-0 flex-1 pt-1">
-              <span className="inline-flex rounded-full bg-[var(--student-accent-soft)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
-                200 Level
-              </span>
-              <h2 className="mt-2 text-[22px] font-semibold leading-tight tracking-tight text-[var(--student-text)]">
-                Dominic Okafor
-              </h2>
-              <p className="mt-1 truncate text-[13px] text-[var(--student-text-muted)]">
-                dominic.okafor@student.edu.ng
-              </p>
-            </div>
-          </div>
+    <div className="min-w-0 flex-1">
+      <h1 className="truncate text-[18px] font-semibold text-[var(--student-text)] md:text-[20px]">
+        Dominic Okafor
+      </h1>
 
-          {/* Divider */}
-          <div className="mb-4 h-px bg-[var(--student-border)]" />
+      <p className="mt-0.5 truncate text-[13px] text-[var(--student-text-muted)]">
+        dominic.okafor@student.edu.ng
+      </p>
 
-          {/* Stats grid */}
-          <div className="grid grid-cols-3 gap-2.5">
-            {statItems.map((item) => (
-              <div
-                key={item.label}
-                className="rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-3.5 text-center"
-              >
-                <p className="text-[26px] font-semibold leading-none tracking-tight text-[var(--student-text)]">
-                  {item.value}
-                </p>
-                <p className="mt-1.5 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--student-text-soft)]">
-                  {item.label}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-[var(--student-text-muted)]">
+        <span className="rounded-full border border-[var(--student-border)] bg-[var(--student-surface-2)] px-2.5 py-1">
+          200 Level
+        </span>
+        <span className="rounded-full border border-[var(--student-border)] bg-[var(--student-surface-2)] px-2.5 py-1">
+          Computer Science
+        </span>
+      </div>
+    </div>
+  </div>
 
-      {/* ── DESKTOP profile header ── */}
-      <section className="hidden rounded-[28px] border border-[var(--student-border)] bg-[var(--student-surface)] p-7 shadow-[var(--student-shadow-lg)] md:block">
-        <div className="flex items-center gap-6">
-          {/* Avatar */}
-          <DefaultImage
-            alt="Student profile image"
-            variant="avatar"
-            initials="D"
-            tone="violet"
-            className="h-[92px] w-[92px] shrink-0 rounded-full border-[3px] border-[var(--student-surface)] shadow-[0_0_0_1px_var(--student-accent-border),0_12px_28px_rgba(99,102,241,0.2)]"
-          />
-
-          {/* Name + stats */}
-          <div className="min-w-0 flex-1">
-            <span className="inline-flex rounded-full bg-[var(--student-accent-soft)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
-              200 Level
-            </span>
-            <h1 className="mt-2.5 text-[2.25rem] font-semibold leading-none tracking-tight text-[var(--student-text)]">
-              Dominic Okafor
-            </h1>
-            <p className="mt-1.5 text-[14px] text-[var(--student-text-muted)]">
-              dominic.okafor@student.edu.ng
-            </p>
-            <div className="mt-4 flex gap-2.5">
-              {statItems.map((item) => (
-                <div
-                  key={item.label}
-                  className="rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-4 py-3"
-                >
-                    <p className="text-[22px] font-semibold leading-none tracking-tight text-[var(--student-text)]">
-                    {item.value}
-                  </p>
-                    <p className="mt-1 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--student-text-soft)]">
-                    {item.label}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Actions */}
-          <div className="flex shrink-0 flex-col items-end gap-2.5">
-            <Link
-              href="/profile/edit"
-              className="inline-flex items-center gap-2 rounded-full bg-[var(--student-accent)] px-4 py-2.5 text-[13px] font-semibold text-white shadow-[0_8px_18px_rgba(79,70,229,0.22)] transition hover:bg-indigo-700"
-            >
-              <SquarePen className="h-3.5 w-3.5" strokeWidth={2} />
-              Edit Profile
-            </Link>
-            <button
-              type="button"
-              aria-label="Open profile settings"
-              className="inline-flex items-center gap-2 rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-2.5 text-[13px] font-medium text-[var(--student-text-muted)] transition hover:border-indigo-200 hover:text-[var(--student-accent)]"
-            >
-              <Settings className="h-3.5 w-3.5" strokeWidth={2} />
-              Settings
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* ── Everything below this line is unchanged ── */}
+  {/* Stats */}
+  <div className="mt-6 grid grid-cols-3 border-t border-[var(--student-border)] pt-4">
+    {statItems.map((item, index) => (
+      <div
+        key={item.label}
+        className={`text-center ${
+          index !== 0 ? "border-l border-[var(--student-border)]" : ""
+        }`}
+      >
+        <p className="text-[20px] font-semibold text-[var(--student-text)] md:text-[22px]">
+          {item.value}
+        </p>
+        <p className="mt-1 text-[11px] text-[var(--student-text-muted)] md:text-[12px]">
+          {item.label}
+        </p>
+      </div>
+    ))}
+  </div>
+</section>
 
       <section className="rounded-[24px] border border-[var(--student-accent-border)] bg-[linear-gradient(180deg,var(--student-accent-soft)_0%,rgba(79,70,229,0.10)_100%)] px-5 py-5 shadow-[0_16px_32px_rgba(79,70,229,0.08)]">
         <div className="flex items-center justify-between gap-4">
@@ -340,7 +265,6 @@ export default function ProfilePage() {
           danger
         />
       </section>
-
     </div>
   );
 }
