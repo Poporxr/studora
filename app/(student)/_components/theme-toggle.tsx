@@ -1,46 +1,59 @@
 "use client";
 
-import { MoonStar, SunMedium } from "lucide-react";
-import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 
 type ThemeToggleProps = {
-  showLabel?: boolean;
   className?: string;
 };
 
 export function ThemeToggle({
-  showLabel = false,
   className = "",
 }: ThemeToggleProps) {
-  const { resolvedTheme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
+  const [theme, setTheme] = useState<"light" | "dark">(() => {
+    if (typeof window === "undefined") {
+      return "light";
+    }
+
+    const storedTheme = window.localStorage.getItem("studora-theme");
+    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    return storedTheme === "dark" || storedTheme === "light"
+      ? storedTheme
+      : prefersDark
+        ? "dark"
+        : "light";
+  });
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
+    document.documentElement.classList.toggle("dark", theme === "dark");
+  }, [theme]);
 
-  const isDark = mounted ? resolvedTheme === "dark" : true;
+  const isDark = theme === "dark";
+
+  const toggleTheme = () => {
+    const nextTheme = isDark ? "light" : "dark";
+    document.documentElement.classList.toggle("dark", nextTheme === "dark");
+    window.localStorage.setItem("studora-theme", nextTheme);
+    setTheme(nextTheme);
+  };
 
   return (
     <button
       type="button"
+      role="switch"
+      aria-checked={isDark}
       aria-label={`Switch to ${isDark ? "light" : "dark"} mode`}
-      onClick={() => setTheme(isDark ? "light" : "dark")}
-      className={`inline-flex items-center gap-2 rounded-full border border-slate-200/80 bg-white/90 px-3 py-2 text-slate-700 shadow-[0_12px_32px_rgba(15,23,42,0.08)] backdrop-blur-xl transition hover:border-violet-300/60 hover:text-violet-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/60 dark:border-white/10 dark:bg-white/[0.06] dark:text-zinc-100 dark:shadow-[0_16px_40px_rgba(0,0,0,0.25)] dark:hover:border-violet-400/35 dark:hover:text-violet-200 ${className}`}
+      onClick={toggleTheme}
+      className={`relative inline-flex h-8 w-14 cursor-pointer items-center rounded-full border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/60 ${
+        isDark
+          ? "border-indigo-500 bg-indigo-500"
+          : "border-slate-300 bg-slate-300"
+      } ${className}`}
     >
-      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-amber-500 dark:bg-white/10 dark:text-violet-200">
-        {isDark ? (
-          <MoonStar className="h-4 w-4" strokeWidth={2} />
-        ) : (
-          <SunMedium className="h-4 w-4" strokeWidth={2} />
-        )}
-      </span>
-      {showLabel ? (
-        <span className="text-sm font-medium">
-          {isDark ? "Dark mode" : "Light mode"}
-        </span>
-      ) : null}
+      <span
+        className={`absolute h-6 w-6 rounded-full bg-white shadow-[0_2px_8px_rgba(15,23,42,0.18)] transition-transform ${
+          isDark ? "translate-x-7" : "translate-x-1"
+        }`}
+      />
     </button>
   );
 }

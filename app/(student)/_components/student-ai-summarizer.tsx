@@ -61,7 +61,7 @@ export function StudentAiSummarizer() {
 
   const handleCopy = (text: string | null) => {
     if (!text) return;
-    navigator.clipboard.writeText(text).catch(() => {});
+    navigator.clipboard.writeText(text).catch(() => { });
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };
@@ -125,11 +125,10 @@ export function StudentAiSummarizer() {
             key={currentTab}
             type="button"
             onClick={() => setTab(currentTab)}
-            className={`flex flex-1 items-center justify-center gap-2 border-b-2 pb-3 pt-1 text-[14px] font-semibold transition-colors ${
-              tab === currentTab
+            className={`flex flex-1 items-center justify-center gap-2 border-b-2 pb-3 pt-1 text-[14px] font-semibold transition-colors ${tab === currentTab
                 ? "border-indigo-600 text-indigo-600"
                 : "border-transparent text-slate-500"
-            }`}
+              }`}
           >
             {currentTab === "text" ? (
               <AlignLeft className="h-4 w-4" strokeWidth={2} />
@@ -233,11 +232,10 @@ export function StudentAiSummarizer() {
                   if (file) handleFile(file);
                 }}
                 onClick={() => fileInputRef.current?.click()}
-                className={`mb-3.5 cursor-pointer rounded-[18px] border-[1.5px] border-dashed p-8 text-center transition-colors ${
-                  isDragging
+                className={`mb-3.5 cursor-pointer rounded-[18px] border-[1.5px] border-dashed p-8 text-center transition-colors ${isDragging
                     ? "border-indigo-400 bg-indigo-50"
                     : "border-slate-300 hover:border-indigo-300 hover:bg-slate-50"
-                }`}
+                  }`}
               >
                 <div className="mx-auto mb-3.5 flex h-[52px] w-[52px] items-center justify-center rounded-[16px] bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
                   <Upload className="h-6 w-6" strokeWidth={1.8} />
