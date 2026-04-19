@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { X } from "lucide-react";
+import { Newspaper, X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
@@ -17,6 +17,7 @@ type StudentDrawerProps = {
 
 export function StudentDrawer({ open, onClose }: StudentDrawerProps) {
   const pathname = usePathname();
+  const blogActive = pathname === "/blog" || pathname.startsWith("/blog/");
 
   useEffect(() => {
     if (!open) {
@@ -118,6 +119,28 @@ export function StudentDrawer({ open, onClose }: StudentDrawerProps) {
               </Link>
             );
           })}
+
+          <Link
+            href="/blog"
+            aria-current={blogActive ? "page" : undefined}
+            onClick={onClose}
+            className={`group flex items-center gap-3 rounded-2xl border px-4 py-3 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/60 ${
+              blogActive
+                ? "border-indigo-200 bg-indigo-50 text-indigo-700 shadow-[0_12px_30px_rgba(79,70,229,0.10)]"
+                : "border-transparent bg-transparent text-slate-600 hover:border-[#e2e8f0] hover:bg-slate-50 hover:text-slate-900"
+            }`}
+          >
+            <span
+              className={`relative flex h-11 w-11 items-center justify-center rounded-2xl ${
+                blogActive
+                  ? "bg-indigo-100 text-indigo-700"
+                  : "bg-slate-100 text-slate-500"
+              }`}
+            >
+              <Newspaper className="h-5 w-5" strokeWidth={2.1} />
+            </span>
+            <span className="text-sm font-medium">Blog</span>
+          </Link>
         </nav>
 
         <div className="mt-auto rounded-[22px] border border-[#e2e8f0] bg-slate-50 p-4 shadow-[0_16px_36px_rgba(15,23,42,0.06)]">

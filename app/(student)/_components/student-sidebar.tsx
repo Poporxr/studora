@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LogOut } from "lucide-react";
+import { LogOut, Newspaper } from "lucide-react";
 
 import {
   isStudentNavItemActive,
@@ -11,6 +11,8 @@ import {
 
 export function StudentSidebar() {
   const pathname = usePathname();
+  const blogActive =
+    pathname === "/blog" || pathname.startsWith("/blog/");
 
   return (
     <aside className="hidden h-full w-[280px] shrink-0 border-r border-[#e2e8f0] bg-white lg:flex lg:flex-col">
@@ -58,9 +60,35 @@ export function StudentSidebar() {
               </Link>
             );
           })}
+
+          <Link
+            href="/blog"
+            aria-current={blogActive ? "page" : undefined}
+            className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 ${
+              blogActive
+                ? "bg-indigo-50 text-indigo-700 shadow-[0_8px_18px_rgba(79,70,229,0.10)]"
+                : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            }`}
+          >
+            <span
+              className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition ${
+                blogActive
+                  ? "border-indigo-200 bg-indigo-100 text-indigo-700"
+                  : "border-transparent bg-slate-100 text-slate-500 group-hover:bg-slate-200 group-hover:text-slate-700"
+              }`}
+            >
+              <Newspaper className="h-4.5 w-4.5" strokeWidth={2} />
+            </span>
+
+            <span className="flex-1 text-sm font-medium">Blog</span>
+
+            {blogActive ? (
+              <span className="h-1.5 w-1.5 rounded-full bg-indigo-600" />
+            ) : null}
+          </Link>
         </nav>
 
-        <div className="mt-6 border-t border-[#e2e8f0] pt-4">
+        <div className="mt-4 border-t border-[#e2e8f0] pt-2">
           <button
             type="button"
             className="group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-slate-600 transition hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-200"

@@ -1,4 +1,12 @@
-import { StudentPageShell } from "../../_components/student-shell";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+
+import {
+  BlogArticleHeader,
+  BlogContentSection,
+  BlogTopicsCard,
+} from "../../_components/student-blog";
+import { getStudentBlogArticle } from "../../_components/student-blog-data";
 
 export default async function BlogPostPage({
   params,
@@ -6,18 +14,38 @@ export default async function BlogPostPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  const article = getStudentBlogArticle(slug);
+
+  if (!article) {
+    notFound();
+  }
 
   return (
-    <StudentPageShell
-      eyebrow="Blog Post"
-      title={slug.replace(/-/g, " ")}
-      description="This dynamic blog route is ready for article content, metadata, author profiles, and related post recommendations."
-    >
-      <div className="rounded-3xl border border-slate-200/80 bg-white/88 p-6 shadow-[0_18px_50px_rgba(15,23,42,0.08)] dark:border-white/10 dark:bg-white/[0.04] dark:shadow-[0_18px_50px_rgba(0,0,0,0.24)]">
-        <p className="text-sm leading-7 text-slate-600 dark:text-zinc-400">
-          Blog slug: <span className="font-semibold text-slate-950 dark:text-white">{slug}</span>
-        </p>
+    <div className="space-y-6 pb-3 md:space-y-8">
+      <BlogArticleHeader article={article} />
+
+      <BlogTopicsCard title="What You'll Learn" items={article.learnings} />
+
+      <section className="space-y-6">
+        {article.sections.map((section) => (
+          <BlogContentSection
+            key={section.heading}
+            heading={section.heading}
+            paragraphs={section.paragraphs}
+          />
+        ))}
+      </section>
+
+      <BlogTopicsCard title="Core Topics" items={article.topics} variant="list" />
+
+      <div className="pb-2">
+        <Link
+          href="/resources"
+          className="inline-flex w-full items-center justify-center rounded-[18px] bg-[#4f46e5] px-4 py-3.5 text-sm font-semibold text-white shadow-[0_14px_30px_rgba(79,70,229,0.22)] transition hover:bg-[#4338ca]"
+        >
+          Continue Reading
+        </Link>
       </div>
-    </StudentPageShell>
+    </div>
   );
 }

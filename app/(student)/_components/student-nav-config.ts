@@ -20,7 +20,7 @@ export const studentNavItems: StudentNavItem[] = [
     href: "/dashboard",
     label: "Dashboard",
     icon: House,
-    match: ["/dashboard", "/blog"],
+    match: ["/dashboard"],
   },
   {
     href: "/resources",
