@@ -77,7 +77,7 @@ export function StudentAiSummarizer() {
       <div className="flex items-center justify-between">
         <Link
           href="/tools"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
         >
           <ArrowLeft className="h-4 w-4" strokeWidth={2} />
         </Link>
@@ -85,49 +85,49 @@ export function StudentAiSummarizer() {
         <div className="flex gap-2.5">
           <button
             type="button"
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
           >
             <Bookmark className="h-4 w-4" strokeWidth={2} />
           </button>
           <button
             type="button"
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
           >
             <MoreHorizontal className="h-4 w-4" strokeWidth={2} />
           </button>
         </div>
       </div>
 
-      <div className="rounded-[24px] border border-[#e2e8f0] bg-white p-5 shadow-[0_10px_24px_rgba(15,23,42,0.05)]">
+      <div className="rounded-[24px] border border-[var(--student-border)] bg-[var(--student-surface)] p-5 shadow-[var(--student-shadow)]">
         <div className="flex items-start justify-between gap-4">
           <div className="flex min-w-0 items-start gap-4">
             <div className="min-w-0">
               <StudentAiSummarizerProBadge />
-              <h1 className="mt-2.5 text-[20px] font-semibold leading-tight tracking-tight text-slate-950">
+              <h1 className="mt-2.5 text-[20px] font-semibold leading-tight tracking-tight text-[var(--student-text)]">
                 AI Note Summarizer
               </h1>
-              <p className="mt-1.5 text-[13px] leading-6 text-slate-500">
+              <p className="mt-1.5 text-[13px] leading-6 text-[var(--student-text-muted)]">
                 Convert long notes into concise key points you can revise in
                 minutes.
               </p>
             </div>
           </div>
-          <div className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-slate-100 px-3.5 py-2 text-[13px] font-semibold text-slate-700 ring-1 ring-slate-200">
-            Usage <span className="text-indigo-600">{usage}</span> /{" "}
+          <div className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--student-surface-alt)] px-3.5 py-2 text-[13px] font-semibold text-[var(--student-text-muted)] ring-1 ring-[var(--student-border)]">
+            Usage <span className="text-[var(--student-accent)]">{usage}</span> /{" "}
             {AI_SUMMARIZER_MAX_USAGE}
           </div>
         </div>
       </div>
 
-      <div className="flex border-b border-slate-200">
+      <div className="flex border-b border-[var(--student-border)]">
         {(["text", "pdf"] as AiSummarizerTab[]).map((currentTab) => (
           <button
             key={currentTab}
             type="button"
             onClick={() => setTab(currentTab)}
             className={`flex flex-1 items-center justify-center gap-2 border-b-2 pb-3 pt-1 text-[14px] font-semibold transition-colors ${tab === currentTab
-                ? "border-indigo-600 text-indigo-600"
-                : "border-transparent text-slate-500"
+                ? "border-[var(--student-accent)] text-[var(--student-accent)]"
+                : "border-transparent text-[var(--student-text-muted)]"
               }`}
           >
             {currentTab === "text" ? (
@@ -142,12 +142,12 @@ export function StudentAiSummarizer() {
 
       {tab === "text" && (
         <>
-          <div className="rounded-[24px] border border-[#e2e8f0] bg-white p-5 shadow-[0_10px_24px_rgba(15,23,42,0.05)]">
+          <div className="rounded-[24px] border border-[var(--student-border)] bg-[var(--student-surface)] p-5 shadow-[var(--student-shadow)]">
             <div className="mb-3.5 flex items-center justify-between gap-3">
-              <span className="text-[14px] font-semibold text-slate-950">
+              <span className="text-[14px] font-semibold text-[var(--student-text)]">
                 Paste your notes
               </span>
-              <span className="text-[12px] text-slate-500">
+              <span className="text-[12px] text-[var(--student-text-muted)]">
                 {notes.length} / {AI_SUMMARIZER_MAX_CHARS.toLocaleString()}{" "}
                 characters
               </span>
@@ -160,7 +160,7 @@ export function StudentAiSummarizer() {
               }
               rows={8}
               placeholder="Paste your lecture notes, textbook content, or study materials here..."
-              className="w-full resize-none rounded-[16px] border border-slate-200 bg-slate-50 p-4 text-[14px] leading-relaxed text-slate-700 outline-none transition focus:border-indigo-400"
+              className="w-full resize-none rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-4 text-[14px] leading-relaxed text-[var(--student-text-muted)] outline-none transition focus:border-indigo-400"
             />
 
             <div className="mt-3.5 flex gap-2.5">
@@ -170,7 +170,7 @@ export function StudentAiSummarizer() {
                   setNotes("");
                   setTextSummary(null);
                 }}
-                className="flex items-center gap-2 rounded-[14px] border border-slate-200 bg-slate-50 px-5 py-3 text-[14px] font-semibold text-slate-700 transition hover:bg-slate-100"
+                className="flex items-center gap-2 rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-5 py-3 text-[14px] font-semibold text-[var(--student-text-muted)] transition hover:bg-[var(--student-border)]"
               >
                 <Trash2 className="h-4 w-4" strokeWidth={2} />
                 Clear
@@ -183,7 +183,7 @@ export function StudentAiSummarizer() {
                   isSummarizing ||
                   usage >= AI_SUMMARIZER_MAX_USAGE
                 }
-                className="flex flex-1 items-center justify-center gap-2 rounded-[14px] bg-indigo-600 py-3 text-[14px] font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex flex-1 items-center justify-center gap-2 rounded-[14px] bg-[var(--student-accent)] py-3 text-[14px] font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Sparkles className="h-4 w-4" strokeWidth={2} />
                 {isSummarizing ? "Summarizing..." : "Summarize notes"}
@@ -191,9 +191,9 @@ export function StudentAiSummarizer() {
             </div>
           </div>
 
-          <div className="rounded-[24px] border border-[#e2e8f0] bg-white p-5 shadow-[0_10px_24px_rgba(15,23,42,0.05)]">
+          <div className="rounded-[24px] border border-[var(--student-border)] bg-[var(--student-surface)] p-5 shadow-[var(--student-shadow)]">
             <div className="mb-4 flex items-center justify-between gap-3">
-              <span className="text-[14px] font-semibold text-slate-950">
+              <span className="text-[14px] font-semibold text-[var(--student-text)]">
                 Summary result
               </span>
               <button
@@ -217,7 +217,7 @@ export function StudentAiSummarizer() {
 
       {tab === "pdf" && (
         <>
-          <div className="rounded-[24px] border border-[#e2e8f0] bg-white p-5 shadow-[0_10px_24px_rgba(15,23,42,0.05)]">
+          <div className="rounded-[24px] border border-[var(--student-border)] bg-[var(--student-surface)] p-5 shadow-[var(--student-shadow)]">
             {!pdfFile ? (
               <div
                 onDragOver={(event) => {
@@ -233,22 +233,22 @@ export function StudentAiSummarizer() {
                 }}
                 onClick={() => fileInputRef.current?.click()}
                 className={`mb-3.5 cursor-pointer rounded-[18px] border-[1.5px] border-dashed p-8 text-center transition-colors ${isDragging
-                    ? "border-indigo-400 bg-indigo-50"
-                    : "border-slate-300 hover:border-indigo-300 hover:bg-slate-50"
+                    ? "border-indigo-400 bg-[var(--student-accent-soft)]"
+                    : "border-[var(--student-border-strong)] hover:border-indigo-300 hover:bg-[var(--student-surface-alt)]"
                   }`}
               >
-                <div className="mx-auto mb-3.5 flex h-[52px] w-[52px] items-center justify-center rounded-[16px] bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
+                <div className="mx-auto mb-3.5 flex h-[52px] w-[52px] items-center justify-center rounded-[16px] bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
                   <Upload className="h-6 w-6" strokeWidth={1.8} />
                 </div>
-                <p className="mb-1.5 text-[15px] font-semibold text-slate-950">
+                <p className="mb-1.5 text-[15px] font-semibold text-[var(--student-text)]">
                   Drop your PDF here
                 </p>
-                <p className="mb-4 text-[13px] text-slate-500">
+                <p className="mb-4 text-[13px] text-[var(--student-text-muted)]">
                   or click to browse from your device
                 </p>
                 <button
                   type="button"
-                  className="inline-flex items-center gap-2 rounded-[10px] border border-indigo-100 bg-indigo-50 px-4 py-2 text-[13px] font-semibold text-indigo-700"
+                  className="inline-flex items-center gap-2 rounded-[10px] border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-4 py-2 text-[13px] font-semibold text-[var(--student-accent)]"
                   onClick={(event) => {
                     event.stopPropagation();
                     fileInputRef.current?.click();
@@ -259,15 +259,15 @@ export function StudentAiSummarizer() {
                 </button>
               </div>
             ) : (
-              <div className="mb-3.5 flex items-center gap-3 rounded-[16px] border border-slate-200 bg-slate-50 p-3.5">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
+              <div className="mb-3.5 flex items-center gap-3 rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-3.5">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
                   <FileText className="h-5 w-5" strokeWidth={2} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[14px] font-semibold text-slate-950">
+                  <p className="truncate text-[14px] font-semibold text-[var(--student-text)]">
                     {pdfFile.name}
                   </p>
-                  <p className="text-[12px] text-slate-500">
+                  <p className="text-[12px] text-[var(--student-text-muted)]">
                     {(pdfFile.size / 1024 / 1024).toFixed(1)} MB
                   </p>
                 </div>
@@ -277,7 +277,7 @@ export function StudentAiSummarizer() {
                     setPdfFile(null);
                     setPdfSummary(null);
                   }}
-                  className="p-1.5 text-slate-500"
+                  className="p-1.5 text-[var(--student-text-muted)]"
                 >
                   <X className="h-3.5 w-3.5" strokeWidth={2.5} />
                 </button>
@@ -300,22 +300,22 @@ export function StudentAiSummarizer() {
               disabled={
                 !pdfFile || isSummarizing || usage >= AI_SUMMARIZER_MAX_USAGE
               }
-              className="flex w-full items-center justify-center gap-2 rounded-[14px] bg-indigo-600 py-3 text-[14px] font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-2 rounded-[14px] bg-[var(--student-accent)] py-3 text-[14px] font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Sparkles className="h-4 w-4" strokeWidth={2} />
               {isSummarizing ? "Summarizing..." : "Summarize PDF"}
             </button>
           </div>
 
-          <div className="rounded-[24px] border border-[#e2e8f0] bg-white p-5 shadow-[0_10px_24px_rgba(15,23,42,0.05)]">
+          <div className="rounded-[24px] border border-[var(--student-border)] bg-[var(--student-surface)] p-5 shadow-[var(--student-shadow)]">
             <div className="mb-4 flex items-center justify-between gap-3">
-              <span className="text-[14px] font-semibold text-slate-950">
+              <span className="text-[14px] font-semibold text-[var(--student-text)]">
                 Summary result
               </span>
               <button
                 type="button"
                 onClick={() => handleCopy(pdfSummary)}
-                className="flex items-center gap-1.5 text-[13px] font-semibold text-indigo-600"
+                className="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--student-accent)]"
               >
                 <Copy className="h-3.5 w-3.5" strokeWidth={2} />
                 Copy
@@ -330,23 +330,23 @@ export function StudentAiSummarizer() {
         </>
       )}
 
-      <div className="rounded-[24px] border border-[#e2e8f0] bg-white p-5 shadow-[0_10px_24px_rgba(15,23,42,0.05)]">
+      <div className="rounded-[24px] border border-[var(--student-border)] bg-[var(--student-surface)] p-5 shadow-[var(--student-shadow)]">
         <div className="mb-4 flex items-center gap-2.5">
-          <Info className="h-[18px] w-[18px] text-indigo-600" strokeWidth={1.8} />
-          <span className="text-[14px] font-semibold text-slate-950">
+          <Info className="h-[18px] w-[18px] text-[var(--student-accent)]" strokeWidth={1.8} />
+          <span className="text-[14px] font-semibold text-[var(--student-text)]">
             Quick tips
           </span>
         </div>
-        <div className="divide-y divide-slate-100 space-y-0">
+        <div className="divide-y divide-[var(--student-border)] space-y-0">
           {AI_SUMMARIZER_TIPS.map(({ icon: Icon, text }, index) => (
             <div
               key={index}
               className="flex items-start gap-3 py-3 first:pt-0 last:pb-0"
             >
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-slate-50 text-indigo-600 ring-1 ring-slate-200">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-[var(--student-surface-alt)] text-[var(--student-accent)] ring-1 ring-[var(--student-border)]">
                 <Icon className="h-[15px] w-[15px]" strokeWidth={2} />
               </div>
-              <p className="pt-1 text-[13px] leading-relaxed text-slate-500">
+              <p className="pt-1 text-[13px] leading-relaxed text-[var(--student-text-muted)]">
                 {text}
               </p>
             </div>

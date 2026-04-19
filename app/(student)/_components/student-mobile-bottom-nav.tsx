@@ -15,7 +15,7 @@ export function StudentMobileBottomNav() {
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 md:hidden">
       <nav
         aria-label="Student mobile navigation"
-        className="pointer-events-auto flex w-full items-end justify-between border-t border-[#e2e8f0] bg-[rgba(248,250,252,0.98)] px-2 pb-[calc(env(safe-area-inset-bottom,0px)+0.85rem)] pt-2 shadow-[0_-10px_30px_rgba(15,23,42,0.05)] backdrop-blur-xl"
+        className="pointer-events-auto flex w-full items-end justify-between border-t border-[var(--student-border)] bg-[var(--student-shell-strong)] px-2 pb-[calc(env(safe-area-inset-bottom,0px)+0.85rem)] pt-2 shadow-[0_-10px_30px_rgba(15,23,42,0.05)] backdrop-blur-xl dark:shadow-[0_-10px_30px_rgba(0,0,0,0.22)]"
       >
         {studentNavItems.map((item) => {
           const active = isStudentNavItemActive(pathname, item);
@@ -32,8 +32,8 @@ export function StudentMobileBottomNav() {
               <span
                 className={`relative flex h-10 w-10 items-center justify-center rounded-[13px] transition-all duration-200 ${
                   active
-                    ? "bg-indigo-50 text-indigo-700 ring-1 ring-indigo-100"
-                    : "text-slate-500 group-hover:bg-slate-100 group-hover:text-slate-900"
+                    ? "bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]"
+                    : "text-[var(--student-text-muted)] group-hover:bg-[var(--student-surface-alt)] group-hover:text-[var(--student-text)]"
                 }`}
               >
                 <Icon className="h-[18px] w-[18px]" strokeWidth={2.7} />
@@ -45,7 +45,7 @@ export function StudentMobileBottomNav() {
 
               <span
                 className={`max-w-full truncate text-[10px] font-medium leading-none tracking-[-0.01em] transition ${
-                  active ? "text-indigo-700" : "text-slate-600 group-hover:text-slate-900"
+                  active ? "text-[var(--student-accent)]" : "text-[var(--student-text-muted)] group-hover:text-[var(--student-text)]"
                 }`}
               >
                 {mobileLabel}

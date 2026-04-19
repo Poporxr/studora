@@ -38,17 +38,17 @@ export default function BlogPage() {
       </section>
 
       <section className="hidden space-y-6 md:block">
-        <div className="rounded-[28px] border border-[#e2e8f0] bg-[linear-gradient(180deg,#ffffff_0%,#f8fafc_100%)] p-6 shadow-[0_18px_40px_rgba(15,23,42,0.06)]">
+        <div className="rounded-[28px] border border-[var(--student-border)] bg-[linear-gradient(180deg,var(--student-surface)_0%,var(--student-surface-muted)_100%)] p-6 shadow-[var(--student-shadow-lg)]">
           <div className="flex items-start justify-between gap-6">
             <div className="space-y-3">
-              <span className="inline-flex rounded-full bg-indigo-50 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-indigo-700 ring-1 ring-indigo-100">
+              <span className="inline-flex rounded-full bg-[var(--student-accent-soft)] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
                 Student Blog
               </span>
               <div className="space-y-2">
-                <h1 className="text-[34px] font-semibold tracking-tight text-slate-950">
+                <h1 className="text-[34px] font-semibold tracking-tight text-[var(--student-text)]">
                   Articles that help students study better
                 </h1>
-                <p className="max-w-2xl text-[15px] leading-7 text-slate-600">
+                <p className="max-w-2xl text-[15px] leading-7 text-[var(--student-text-muted)]">
                   Explore practical guides, revision insights, and useful reads
                   curated for smarter learning.
                 </p>
@@ -58,7 +58,7 @@ export default function BlogPage() {
             <Link
               href="/blog"
               aria-label="Search blog"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#e2e8f0] bg-white text-slate-700 shadow-[0_8px_20px_rgba(15,23,42,0.05)] transition hover:border-indigo-200 hover:text-indigo-700"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:border-indigo-200 hover:text-[var(--student-accent)]"
             >
               <span className="sr-only">Search blog</span>
               <svg
@@ -93,10 +93,10 @@ export default function BlogPage() {
 
         <div className="space-y-3">
           <div className="space-y-1">
-            <h2 className="text-[20px] font-semibold tracking-tight text-slate-950">
+            <h2 className="text-[20px] font-semibold tracking-tight text-[var(--student-text)]">
               Latest Articles
             </h2>
-            <p className="text-[14px] leading-6 text-slate-500">
+            <p className="text-[14px] leading-6 text-[var(--student-text-muted)]">
               Fresh reads, revision guides, and focused study support.
             </p>
           </div>
@@ -112,7 +112,7 @@ export default function BlogPage() {
       </section>
 
       <section className="space-y-3 md:hidden">
-        <h2 className="text-[18px] font-semibold tracking-tight text-slate-950">
+        <h2 className="text-[18px] font-semibold tracking-tight text-[var(--student-text)]">
           Latest Articles
         </h2>
 

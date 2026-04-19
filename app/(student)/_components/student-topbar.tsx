@@ -13,7 +13,7 @@ type StudentTopbarProps = {
 
 export function StudentTopbar({ onMenuOpen }: StudentTopbarProps) {
   return (
-    <header className="sticky top-0 z-30 hidden border-b border-[#e2e8f0] bg-[rgba(248,250,252,0.92)] backdrop-blur supports-[backdrop-filter]:bg-[rgba(248,250,252,0.82)] md:block">
+    <header className="sticky top-0 z-30 hidden border-b border-[var(--student-border)] bg-[var(--student-shell)] backdrop-blur supports-[backdrop-filter]:bg-[var(--student-shell)] md:block">
       <div className="flex h-16 items-center justify-between px-4 sm:px-5 lg:px-8">
         
         {/* LEFT */}
@@ -22,7 +22,7 @@ export function StudentTopbar({ onMenuOpen }: StudentTopbarProps) {
           type="button"
           onClick={onMenuOpen}
           aria-label="Open navigation menu"
-          className="hidden h-10 w-10 items-center justify-center rounded-xl border border-[#e2e8f0] bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 md:inline-flex lg:hidden"
+          className="hidden h-10 w-10 items-center justify-center rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 md:inline-flex lg:hidden"
         >
           <Menu className="h-5 w-5" strokeWidth={2} />
         </button>
@@ -30,7 +30,7 @@ export function StudentTopbar({ onMenuOpen }: StudentTopbarProps) {
           <Link href="/dashboard" className="flex items-center gap-3">
             <StudoraLogo
               compact
-              className="h-8 w-auto text-slate-900 sm:h-9"
+              className="h-8 w-auto text-[var(--student-text)] sm:h-9"
             />
           </Link>
         </div>
@@ -40,7 +40,7 @@ export function StudentTopbar({ onMenuOpen }: StudentTopbarProps) {
           
           {/* Notifications */}
           <StudentNotificationsTrigger
-            className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#e2e8f0] bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+            className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
             iconClassName="h-5 w-5"
             dotClassName="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-[#ef4444]"
           />
@@ -49,7 +49,7 @@ export function StudentTopbar({ onMenuOpen }: StudentTopbarProps) {
           <button
             type="button"
             aria-label="Open account menu"
-            className="rounded-full transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300"
+            className="rounded-full transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 dark:focus-visible:ring-slate-600"
           >
             <DefaultImage
               alt="Student profile image"

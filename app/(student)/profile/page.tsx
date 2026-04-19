@@ -85,13 +85,13 @@ function ProfileRow({
   return (
     <Link
       href={href}
-      className="group flex items-center gap-3 px-4 py-4 transition first:rounded-t-[22px] last:rounded-b-[22px] hover:bg-slate-50"
+      className="group flex items-center gap-3 px-4 py-4 transition first:rounded-t-[22px] last:rounded-b-[22px] hover:bg-[var(--student-surface-alt)]"
     >
       <div
         className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] ${
           danger
-            ? "bg-red-50 text-red-600 ring-1 ring-red-100"
-            : "bg-slate-100 text-slate-600 ring-1 ring-slate-200"
+            ? "bg-red-500/10 text-red-600 ring-1 ring-red-500/15"
+            : "bg-[var(--student-surface-alt)] text-[var(--student-text-muted)] ring-1 ring-[var(--student-border)]"
         }`}
       >
         <Icon className="h-[18px] w-[18px]" strokeWidth={2} />
@@ -100,17 +100,17 @@ function ProfileRow({
       <div className="min-w-0 flex-1">
         <h3
           className={`text-[15px] font-semibold tracking-tight ${
-            danger ? "text-red-600" : "text-slate-900"
+            danger ? "text-red-600" : "text-[var(--student-text)]"
           }`}
         >
           {title}
         </h3>
-        <p className="mt-0.5 text-[13px] leading-5 text-slate-500">
+        <p className="mt-0.5 text-[13px] leading-5 text-[var(--student-text-muted)]">
           {description}
         </p>
       </div>
 
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-50 text-slate-400 transition group-hover:bg-indigo-50 group-hover:text-indigo-600">
+      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--student-surface-alt)] text-[var(--student-text-soft)] transition group-hover:bg-[var(--student-accent-soft)] group-hover:text-[var(--student-accent)]">
         <ChevronRight className="h-4 w-4" />
       </div>
     </Link>
@@ -131,10 +131,10 @@ function ProfileSection({
 }) {
   return (
     <section className="space-y-3.5">
-      <h2 className="text-[18px] font-semibold tracking-tight text-slate-950">
+      <h2 className="text-[18px] font-semibold tracking-tight text-[var(--student-text)]">
         {title}
       </h2>
-      <div className="overflow-hidden rounded-[24px] border border-[#e2e8f0] bg-white shadow-[0_10px_24px_rgba(15,23,42,0.05)] divide-y divide-slate-100">
+      <div className="divide-y overflow-hidden rounded-[24px] border border-[var(--student-border)] bg-[var(--student-surface)] shadow-[var(--student-shadow)] divide-[var(--student-border)]">
         {items.map((item) => (
           <ProfileRow key={item.title} {...item} />
         ))}
@@ -146,16 +146,16 @@ function ProfileSection({
 function ProfileAppearanceSection() {
   return (
     <section className="space-y-3.5">
-      <h2 className="text-[18px] font-semibold tracking-tight text-slate-950">
+      <h2 className="text-[18px] font-semibold tracking-tight text-[var(--student-text)]">
         Appearance
       </h2>
-      <div className="rounded-[24px] border border-[#e2e8f0] bg-white px-4 py-4 shadow-[0_10px_24px_rgba(15,23,42,0.05)]">
+      <div className="rounded-[24px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4 shadow-[var(--student-shadow)]">
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
-            <h3 className="text-[15px] font-semibold tracking-tight text-slate-900">
+            <h3 className="text-[15px] font-semibold tracking-tight text-[var(--student-text)]">
               Dark mode
             </h3>
-            <p className="mt-0.5 text-[13px] leading-5 text-slate-500">
+            <p className="mt-0.5 text-[13px] leading-5 text-[var(--student-text-muted)]">
               Switch the app theme.
             </p>
           </div>
@@ -174,20 +174,20 @@ export default function ProfilePage() {
       <section className="space-y-5 pt-1 md:hidden">
         {/* Page title row */}
         <div className="flex items-center justify-between">
-          <h1 className="text-[2.25rem] font-semibold leading-none tracking-tight text-slate-950">
+          <h1 className="text-[2.25rem] font-semibold leading-none tracking-tight text-[var(--student-text)]">
             Profile
           </h1>
           <button
             type="button"
             aria-label="Open profile settings"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-600 shadow-[0_8px_20px_rgba(15,23,42,0.05)] transition hover:border-indigo-200 hover:text-indigo-700"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:border-indigo-200 hover:text-[var(--student-accent)]"
           >
             <Settings className="h-[18px] w-[18px]" strokeWidth={2} />
           </button>
         </div>
 
         {/* Profile card */}
-        <div className="rounded-[24px] border border-[#e2e8f0] bg-white p-5 shadow-[0_10px_24px_rgba(15,23,42,0.05)]">
+        <div className="rounded-[24px] border border-[var(--student-border)] bg-[var(--student-surface)] p-5 shadow-[var(--student-shadow)]">
           {/* Avatar + name row */}
           <div className="flex items-start gap-4 mb-5">
             <DefaultImage
@@ -195,35 +195,35 @@ export default function ProfilePage() {
               variant="avatar"
               initials="D"
               tone="violet"
-              className="h-[72px] w-[72px] shrink-0 rounded-full border-[3px] border-white shadow-[0_0_0_1px_#e0e7ff,0_8px_20px_rgba(99,102,241,0.18)]"
+              className="h-[72px] w-[72px] shrink-0 rounded-full border-[3px] border-[var(--student-surface)] shadow-[0_0_0_1px_var(--student-accent-border),0_8px_20px_rgba(99,102,241,0.18)]"
             />
             <div className="min-w-0 flex-1 pt-1">
-              <span className="inline-flex rounded-full bg-indigo-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-indigo-700 ring-1 ring-indigo-100">
+              <span className="inline-flex rounded-full bg-[var(--student-accent-soft)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
                 200 Level
               </span>
-              <h2 className="mt-2 text-[22px] font-semibold leading-tight tracking-tight text-slate-950">
+              <h2 className="mt-2 text-[22px] font-semibold leading-tight tracking-tight text-[var(--student-text)]">
                 Dominic Okafor
               </h2>
-              <p className="mt-1 text-[13px] text-slate-500 truncate">
+              <p className="mt-1 truncate text-[13px] text-[var(--student-text-muted)]">
                 dominic.okafor@student.edu.ng
               </p>
             </div>
           </div>
 
           {/* Divider */}
-          <div className="h-px bg-slate-100 mb-4" />
+          <div className="mb-4 h-px bg-[var(--student-border)]" />
 
           {/* Stats grid */}
           <div className="grid grid-cols-3 gap-2.5">
             {statItems.map((item) => (
               <div
                 key={item.label}
-                className="rounded-[16px] border border-[#e2e8f0] bg-slate-50 px-3 py-3.5 text-center"
+                className="rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-3.5 text-center"
               >
-                <p className="text-[26px] font-semibold leading-none tracking-tight text-slate-950">
+                <p className="text-[26px] font-semibold leading-none tracking-tight text-[var(--student-text)]">
                   {item.value}
                 </p>
-                <p className="mt-1.5 text-[11px] font-medium uppercase tracking-[0.06em] text-slate-400">
+                <p className="mt-1.5 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--student-text-soft)]">
                   {item.label}
                 </p>
               </div>
@@ -233,7 +233,7 @@ export default function ProfilePage() {
       </section>
 
       {/* ── DESKTOP profile header ── */}
-      <section className="hidden rounded-[28px] border border-[#e2e8f0] bg-white p-7 shadow-[0_16px_40px_rgba(15,23,42,0.06)] md:block">
+      <section className="hidden rounded-[28px] border border-[var(--student-border)] bg-[var(--student-surface)] p-7 shadow-[var(--student-shadow-lg)] md:block">
         <div className="flex items-center gap-6">
           {/* Avatar */}
           <DefaultImage
@@ -241,30 +241,30 @@ export default function ProfilePage() {
             variant="avatar"
             initials="D"
             tone="violet"
-            className="h-[92px] w-[92px] shrink-0 rounded-full border-[3px] border-white shadow-[0_0_0_1px_#e0e7ff,0_12px_28px_rgba(99,102,241,0.2)]"
+            className="h-[92px] w-[92px] shrink-0 rounded-full border-[3px] border-[var(--student-surface)] shadow-[0_0_0_1px_var(--student-accent-border),0_12px_28px_rgba(99,102,241,0.2)]"
           />
 
           {/* Name + stats */}
           <div className="min-w-0 flex-1">
-            <span className="inline-flex rounded-full bg-indigo-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-indigo-700 ring-1 ring-indigo-100">
+            <span className="inline-flex rounded-full bg-[var(--student-accent-soft)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
               200 Level
             </span>
-            <h1 className="mt-2.5 text-[2.25rem] font-semibold leading-none tracking-tight text-slate-950">
+            <h1 className="mt-2.5 text-[2.25rem] font-semibold leading-none tracking-tight text-[var(--student-text)]">
               Dominic Okafor
             </h1>
-            <p className="mt-1.5 text-[14px] text-slate-500">
+            <p className="mt-1.5 text-[14px] text-[var(--student-text-muted)]">
               dominic.okafor@student.edu.ng
             </p>
             <div className="mt-4 flex gap-2.5">
               {statItems.map((item) => (
                 <div
                   key={item.label}
-                  className="rounded-[14px] border border-[#e2e8f0] bg-slate-50 px-4 py-3"
+                  className="rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-4 py-3"
                 >
-                  <p className="text-[22px] font-semibold leading-none tracking-tight text-slate-950">
+                    <p className="text-[22px] font-semibold leading-none tracking-tight text-[var(--student-text)]">
                     {item.value}
                   </p>
-                  <p className="mt-1 text-[11px] font-medium uppercase tracking-[0.06em] text-slate-400">
+                    <p className="mt-1 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--student-text-soft)]">
                     {item.label}
                   </p>
                 </div>
@@ -276,7 +276,7 @@ export default function ProfilePage() {
           <div className="flex shrink-0 flex-col items-end gap-2.5">
             <Link
               href="/profile/edit"
-              className="inline-flex items-center gap-2 rounded-full bg-indigo-600 px-4 py-2.5 text-[13px] font-semibold text-white shadow-[0_8px_18px_rgba(79,70,229,0.22)] transition hover:bg-indigo-700"
+              className="inline-flex items-center gap-2 rounded-full bg-[var(--student-accent)] px-4 py-2.5 text-[13px] font-semibold text-white shadow-[0_8px_18px_rgba(79,70,229,0.22)] transition hover:bg-indigo-700"
             >
               <SquarePen className="h-3.5 w-3.5" strokeWidth={2} />
               Edit Profile
@@ -284,7 +284,7 @@ export default function ProfilePage() {
             <button
               type="button"
               aria-label="Open profile settings"
-              className="inline-flex items-center gap-2 rounded-full border border-[#e2e8f0] bg-white px-4 py-2.5 text-[13px] font-medium text-slate-600 transition hover:border-indigo-200 hover:text-indigo-700"
+              className="inline-flex items-center gap-2 rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-2.5 text-[13px] font-medium text-[var(--student-text-muted)] transition hover:border-indigo-200 hover:text-[var(--student-accent)]"
             >
               <Settings className="h-3.5 w-3.5" strokeWidth={2} />
               Settings
@@ -295,22 +295,22 @@ export default function ProfilePage() {
 
       {/* ── Everything below this line is unchanged ── */}
 
-      <section className="rounded-[24px] border border-indigo-100 bg-[linear-gradient(180deg,#eef2ff_0%,#e6ebff_100%)] px-5 py-5 shadow-[0_16px_32px_rgba(79,70,229,0.08)]">
+      <section className="rounded-[24px] border border-[var(--student-accent-border)] bg-[linear-gradient(180deg,var(--student-accent-soft)_0%,rgba(79,70,229,0.10)_100%)] px-5 py-5 shadow-[0_16px_32px_rgba(79,70,229,0.08)]">
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
-            <div className="mb-3 inline-flex h-11 w-11 items-center justify-center rounded-full bg-indigo-100 text-indigo-700 ring-1 ring-indigo-200">
+            <div className="mb-3 inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
               <span className="text-[18px]">👑</span>
             </div>
-            <h2 className="text-[20px] font-semibold tracking-tight text-slate-950">
+            <h2 className="text-[20px] font-semibold tracking-tight text-[var(--student-text)]">
               You&apos;re on Free Plan
             </h2>
-            <p className="mt-1 text-[13px] leading-6 text-slate-600">
+            <p className="mt-1 text-[13px] leading-6 text-[var(--student-text-muted)]">
               Upgrade to Pro for unlimited access and advanced features.
             </p>
           </div>
           <button
             type="button"
-            className="inline-flex shrink-0 rounded-full bg-indigo-600 px-5 py-3 text-[14px] font-semibold text-white shadow-[0_10px_22px_rgba(79,70,229,0.22)] transition hover:bg-indigo-700"
+            className="inline-flex shrink-0 rounded-full bg-[var(--student-accent)] px-5 py-3 text-[14px] font-semibold text-white shadow-[0_10px_22px_rgba(79,70,229,0.22)] transition hover:bg-indigo-700"
           >
             Upgrade
           </button>
@@ -321,7 +321,7 @@ export default function ProfilePage() {
       <ProfileAppearanceSection />
       <ProfileSection title="Study" items={studyItems} />
 
-      <section className="overflow-hidden rounded-[24px] border border-[#e2e8f0] bg-white shadow-[0_10px_24px_rgba(15,23,42,0.05)]">
+      <section className="overflow-hidden rounded-[24px] border border-[var(--student-border)] bg-[var(--student-surface)] shadow-[var(--student-shadow)]">
         <ProfileRow
           href="/logout"
           title="Log Out"

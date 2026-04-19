@@ -11,12 +11,12 @@ export function StudentSectionHeader({
 }) {
   return (
     <div className="flex items-center justify-between gap-4">
-      <h2 className="text-[18px] font-semibold tracking-tight text-slate-950">
+      <h2 className="text-[18px] font-semibold tracking-tight text-[var(--student-text)]">
         {title}
       </h2>
       <Link
         href={href}
-        className="text-[14px] font-semibold text-indigo-600 transition hover:text-indigo-700"
+        className="text-[14px] font-semibold text-[var(--student-accent)] transition hover:text-indigo-400"
       >
         {action}
       </Link>

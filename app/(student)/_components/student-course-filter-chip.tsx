@@ -14,8 +14,8 @@ export function StudentCourseFilterChip({
       type="button"
       className={`inline-flex items-center gap-1.5 rounded-[8px] border px-3 py-1.5 text-[12px] font-medium transition ${
         active
-          ? "border-indigo-200 bg-indigo-50 text-indigo-700"
-          : "border-slate-200 bg-white text-slate-500"
+          ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] text-[var(--student-accent)]"
+          : "border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)]"
       }`}
     >
       {label}
