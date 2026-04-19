@@ -1,11 +1,7 @@
-import { StudentPageShell } from "../../_components/student-shell";
+import { StudentAiSummarizer } from "../../_components/student-ai-summarizer";
 
-export default function AiNoteSummarizerPage() {
+export default function AiSummarizerPage() {
   return (
-    <StudentPageShell
-      eyebrow="Tool"
-      title="AI Note Summarizer"
-      description="Placeholder route for uploading or pasting lecture notes and generating concise AI-assisted summaries."
-    />
+      <StudentAiSummarizer />
   );
 }
