@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import {
   Bell,
-  BookOpen,
+  Combine,
   House,
   Sparkles,
   UserRound,
@@ -25,7 +25,7 @@ export const studentNavItems: StudentNavItem[] = [
   {
     href: "/resources",
     label: "Resources",
-    icon: BookOpen,
+    icon: Combine,
     match: ["/resources", "/courses"],
   },
   {

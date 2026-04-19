@@ -22,6 +22,7 @@ import { StudentNotificationsTrigger } from "../_components/student-notification
 
 const quickActions = [
   {
+    key: "resources",
     href: "/resources",
     label: "Resources",
     description: "Browse materials",
@@ -30,6 +31,7 @@ const quickActions = [
     iconCore: "bg-[#4f46e5]",
   },
   {
+    key: "gpa",
     href: "/tools/gpa-calculator",
     label: "GPA",
     description: "Track results",
@@ -38,6 +40,7 @@ const quickActions = [
     iconCore: "bg-[#0f172a]",
   },
   {
+    key: "summarizer",
     href: "/tools/ai-note-summarizer",
     label: "Summarizer",
     description: "Summarize notes",
@@ -46,9 +49,10 @@ const quickActions = [
     iconCore: "bg-[#6366f1]",
   },
   {
-    href: "/resources",
-    label: "Upload",
-    description: "Add resources",
+    key: "upload",
+    href: "/resources/cmp201-past-questions",
+    label: "Past Qs",
+    description: "Practice exams",
     icon: ClipboardList,
     iconWrap: "bg-slate-100 text-slate-700 ring-slate-200",
     iconCore: "bg-[#334155]",
@@ -215,7 +219,7 @@ export default function DashboardPage() {
 
             return (
               <Link
-                key={action.href}
+                key={action.key}
                 href={action.href}
                 className="group relative overflow-hidden rounded-[18px] border border-[#e2e8f0] bg-white px-3 py-3 shadow-[0_10px_24px_rgba(15,23,42,0.05)] transition duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-[0_16px_34px_rgba(15,23,42,0.08)] sm:rounded-[20px] sm:px-4 sm:py-4"
               >
