@@ -276,7 +276,7 @@ export default function DashboardPage() {
             <Link
               key={resource.href}
               href={resource.href}
-              className="group relative overflow-hidden rounded-[var(--radius-lg)] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4 shadow-[var(--student-shadow)] transition duration-200 hover:-translate-y-0.5 hover:border-[var(--student-accent-border)] hover:shadow-[var(--student-shadow-lg)]"
+              className="group relative overflow-hidden rounded-[20px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4 shadow-[var(--student-shadow)] transition duration-200 hover:-translate-y-0.5 hover:border-[var(--student-accent-border)] hover:shadow-[var(--student-shadow-lg)]"
             >
               <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[var(--student-border-strong)] to-transparent" />
 
@@ -333,7 +333,7 @@ export default function DashboardPage() {
             <Link
               key={`${item.tag}-${item.title}`}
               href={item.href}
-              className="group relative overflow-hidden rounded-[var(--radius-lg)] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4 shadow-[var(--student-shadow)] transition duration-200 hover:-translate-y-0.5 hover:border-[var(--student-accent-border)] hover:shadow-[var(--student-shadow-lg)]"
+              className="group relative overflow-hidden rounded-[20px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4 shadow-[var(--student-shadow)] transition duration-200 hover:-translate-y-0.5 hover:border-[var(--student-accent-border)] hover:shadow-[var(--student-shadow-lg)]"
             >
               <div className="flex items-center justify-between gap-3">
                 <span className="inline-flex max-w-fit items-center rounded-full bg-[var(--student-surface-alt)] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--student-text-muted)] ring-1 ring-[var(--student-border)]">
@@ -373,7 +373,7 @@ export default function DashboardPage() {
             <Link
               key={article.href}
               href={article.href}
-              className="group relative flex min-w-[260px] max-w-[260px] flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4 shadow-[var(--student-shadow)] transition duration-200 hover:-translate-y-0.5 hover:border-[var(--student-accent-border)] hover:shadow-[var(--student-shadow-lg)] sm:min-w-[300px] sm:max-w-[300px]"
+              className="group relative flex min-w-[260px] max-w-[260px] flex-col overflow-hidden rounded-[20px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4 shadow-[var(--student-shadow)] transition duration-200 hover:-translate-y-0.5 hover:border-[var(--student-accent-border)] hover:shadow-[var(--student-shadow-lg)] sm:min-w-[300px] sm:max-w-[300px]"
             >
               <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[var(--student-border-strong)] to-transparent" />
 

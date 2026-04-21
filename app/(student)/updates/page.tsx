@@ -138,24 +138,6 @@ export default function UpdatesPage() {
               ))}
             </div>
           </div>
-
-          <div className="flex shrink-0 items-center gap-3">
-            <button
-              type="button"
-              aria-label="Search updates"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:border-indigo-200 hover:text-[var(--student-accent)]"
-            >
-              <Search className="h-5 w-5" strokeWidth={2.2} />
-            </button>
-
-            <DefaultImage
-              alt="Student profile image"
-              variant="avatar"
-              initials="D"
-              tone="violet"
-              className="h-11 w-11 rounded-full border border-[var(--student-border)]"
-            />
-          </div>
         </div>
       </section>
 

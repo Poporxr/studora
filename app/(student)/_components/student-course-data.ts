@@ -25,6 +25,15 @@ export type StudentCourseResource = {
   size: string;
 };
 
+export type StudentCourseBookmark = {
+  id: string;
+  label: string;
+  title: string;
+  source: string;
+  savedAt: string;
+  detail: string;
+};
+
 export type StudentCourseDetail = {
   code: string;
   level: string;
@@ -34,6 +43,7 @@ export type StudentCourseDetail = {
   filters: string[];
   notesFound: string;
   resources: StudentCourseResource[];
+  bookmarks: StudentCourseBookmark[];
 };
 
 export const myCourses: StudentCourseSummary[] = [
@@ -149,6 +159,32 @@ const courseDetails: Record<string, StudentCourseDetail> = {
         size: "5.6 MB",
       },
     ],
+    bookmarks: [
+      {
+        id: "cmp201-bookmark-arrays",
+        label: "Lecture Note",
+        title: "Array traversal tricks and complexity table",
+        source: "Week 2 handout",
+        savedAt: "Saved 2 hours ago",
+        detail: "Quick reference for time complexity patterns and common iteration mistakes.",
+      },
+      {
+        id: "cmp201-bookmark-trees",
+        label: "Past Question",
+        title: "Binary tree traversal question set",
+        source: "2019 exam revision",
+        savedAt: "Saved yesterday",
+        detail: "Marked because it mirrors the recursion pattern used in the last class.",
+      },
+      {
+        id: "cmp201-bookmark-queues",
+        label: "AI Summary",
+        title: "Queue implementation comparison",
+        source: "Summarized from class notes",
+        savedAt: "Saved last week",
+        detail: "Short explanation of circular queues versus linked-list queues.",
+      },
+    ],
   },
   CSC203: {
     code: "CSC 203",
@@ -178,6 +214,24 @@ const courseDetails: Record<string, StudentCourseDetail> = {
         size: "3.4 MB",
       },
     ],
+    bookmarks: [
+      {
+        id: "csc203-bookmark-normalization",
+        label: "Lecture Note",
+        title: "Normalization checklist up to 3NF",
+        source: "Module 3",
+        savedAt: "Saved 3 days ago",
+        detail: "Useful breakdown for spotting partial and transitive dependencies quickly.",
+      },
+      {
+        id: "csc203-bookmark-indexes",
+        label: "Revision Card",
+        title: "Clustered vs non-clustered indexes",
+        source: "Student flashcard",
+        savedAt: "Saved 1 week ago",
+        detail: "Compact table for interview-style comparisons and exam definitions.",
+      },
+    ],
   },
   GST101: {
     code: "GST 101",
@@ -198,6 +252,16 @@ const courseDetails: Record<string, StudentCourseDetail> = {
         size: "6.2 MB",
       },
     ],
+    bookmarks: [
+      {
+        id: "gst101-bookmark-essay-structure",
+        label: "Writing Tip",
+        title: "Essay structure template",
+        source: "Lecture slide 6",
+        savedAt: "Saved today",
+        detail: "Opening, thesis, body flow, and conclusion pattern for timed assessments.",
+      },
+    ],
   },
   MAT201: {
     code: "MAT 201",
@@ -216,6 +280,16 @@ const courseDetails: Record<string, StudentCourseDetail> = {
         addedAt: "3 days ago",
         downloads: "1.4K Downloads",
         size: "7.8 MB",
+      },
+    ],
+    bookmarks: [
+      {
+        id: "mat201-bookmark-truth-table",
+        label: "Formula Sheet",
+        title: "Truth table shortcuts",
+        source: "Tutorial class",
+        savedAt: "Saved 4 days ago",
+        detail: "Condensed steps for implication, biconditional, and contradiction proofs.",
       },
     ],
   },
