@@ -62,41 +62,42 @@ export function StudentTimetablePlannerWorkspace() {
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
-            <div className="min-w-0 rounded-[18px] border border-slate-200 bg-[linear-gradient(180deg,#ffffff_0%,#f8fafc_100%)] p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] sm:p-4">
-              <label className="mb-1.5 block text-[10px] font-medium uppercase tracking-[0.06em] text-slate-500">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+            <div className="min-w-0 overflow-hidden rounded-[18px] border border-slate-200 bg-[linear-gradient(180deg,#ffffff_0%,#f8fafc_100%)] p-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] sm:p-4">
+              <label className="mb-1.5 block truncate text-[9px] font-medium uppercase tracking-[0.06em] text-slate-500 sm:text-[10px]">
                 Start date
               </label>
-              <div className="relative">
+              <div className="relative min-w-0 max-w-full overflow-hidden">
                 <CalendarDays
-                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                  className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 sm:left-3.5 sm:h-4 sm:w-4"
                   strokeWidth={2}
                 />
                 <input
                   type="date"
                   value={startDate}
                   onChange={(event) => setStartDate(event.target.value)}
-                  className="w-full min-w-0 rounded-[14px] border border-[#e2e8f0] bg-slate-50 py-3 pl-10 pr-3 text-[12px] text-slate-800 outline-none transition-colors focus:border-indigo-400 focus:bg-white sm:pr-4 sm:text-[14px]"
+                  className="block w-full min-w-0 max-w-full overflow-hidden rounded-[14px] border border-[#e2e8f0] bg-slate-50 py-2.5 pl-8 pr-1.5 text-[10px] tracking-[-0.03em] text-slate-800 outline-none transition-colors [appearance:textfield] [color-scheme:light] focus:border-indigo-400 focus:bg-white [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:right-2 [&::-webkit-calendar-picker-indicator]:m-0 [&::-webkit-calendar-picker-indicator]:h-3.5 [&::-webkit-calendar-picker-indicator]:w-3.5 [&::-webkit-datetime-edit]:overflow-hidden [&::-webkit-datetime-edit]:whitespace-nowrap [&::-webkit-datetime-edit-fields-wrapper]:overflow-hidden [&::-webkit-datetime-edit-fields-wrapper]:max-w-full [&::-webkit-datetime-edit-fields-wrapper]:pr-4 sm:py-3 sm:pl-10 sm:pr-4 sm:text-[14px] sm:tracking-normal"
+                  style={{ minWidth: 0, inlineSize: "100%" }}
                 />
               </div>
             </div>
 
-            <div className="min-w-0 rounded-[18px] border border-slate-200 bg-[linear-gradient(180deg,#eef2ff_0%,#ffffff_100%)] p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] sm:p-4">
-              <label className="mb-1.5 block text-[10px] font-medium uppercase tracking-[0.06em] text-slate-500">
+            <div className="min-w-0 overflow-hidden rounded-[18px] border border-slate-200 bg-[linear-gradient(180deg,#eef2ff_0%,#ffffff_100%)] p-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] sm:p-4">
+              <label className="mb-1.5 block truncate text-[9px] font-medium uppercase tracking-[0.06em] text-slate-500 sm:text-[10px]">
                 Study hours per day
               </label>
-              <div className="relative">
+              <div className="relative min-w-0">
                 <select
                   value={studyHours}
                   onChange={(event) => setStudyHours(event.target.value)}
-                  className="w-full min-w-0 cursor-pointer appearance-none rounded-[14px] border border-indigo-100 bg-white/80 px-3 py-3 pr-8 text-[12px] font-medium text-slate-800 outline-none transition-colors focus:border-indigo-400 focus:bg-white sm:px-4 sm:text-[14px]"
+                  className="w-full min-w-0 cursor-pointer appearance-none rounded-[14px] border border-indigo-100 bg-white/80 px-2.5 py-2.5 pr-7 text-[10px] font-medium text-slate-800 outline-none transition-colors focus:border-indigo-400 focus:bg-white sm:px-4 sm:py-3 sm:text-[14px]"
                 >
                   {HOURS_OPTIONS.map((option) => (
                     <option key={option}>{option}</option>
                   ))}
                 </select>
                 <ChevronRight
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 rotate-90 text-slate-400"
+                  className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 rotate-90 text-slate-400 sm:right-3 sm:h-4 sm:w-4"
                   strokeWidth={2.5}
                 />
               </div>
