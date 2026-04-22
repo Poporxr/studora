@@ -1,4 +1,5 @@
 import HeroSection from "@/components/HeroSection";
+import LandingTrustedBy from "@/components/LandingTrustedBy";
 import LandingValueProps from "@/components/LandingValueProps";
 import LandingWhySection from "@/components/LandingWhySection";
 import NavBar from "@/components/NavBar";
@@ -10,6 +11,7 @@ export default function LandingPage() {
 
       <main className="mx-auto max-w-7xl px-4 pb-20 pt-6 sm:px-6 sm:pt-8 lg:px-8 lg:pt-10">
         <HeroSection />
+        <LandingTrustedBy />
         <LandingValueProps />
         <LandingWhySection />
       </main>
