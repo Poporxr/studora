@@ -5,7 +5,7 @@ import {
   BookOpenText,
   ClipboardCheck,
   MessageSquareText,
-  ChartPie,
+  CalendarDays,
 } from "lucide-react";
 
 export type StudentToolsQuickPick = {
@@ -115,15 +115,15 @@ export const allTools: StudentToolsTool[] = [
     icon: BookOpenText,
   },
   {
-    href: "/tools/gpa-calculator",
-    name: "CGPA Tracker",
-    desc: "Visualize your progress",
+    href: "/tools/timetable-planner",
+    name: "Timetable Planner",
+    desc: "Plan classes and study blocks",
     tier: "free",
     accent:
-      "bg-[linear-gradient(180deg,#ccfbf1_0%,#99f6e4_100%)] dark:bg-[linear-gradient(180deg,rgba(20,184,166,0.18)_0%,rgba(20,184,166,0.08)_100%)]",
-    iconColor: "text-teal-600 dark:text-teal-300",
-    border: "border-teal-100 dark:border-teal-500/15",
-    icon: ChartPie,
+      "bg-[linear-gradient(180deg,#dbeafe_0%,#c7d2fe_100%)] dark:bg-[linear-gradient(180deg,rgba(59,130,246,0.18)_0%,rgba(99,102,241,0.12)_100%)]",
+    iconColor: "text-blue-600 dark:text-indigo-200",
+    border: "border-blue-100 dark:border-indigo-500/15",
+    icon: CalendarDays,
   },
   {
     href: "/tools/quiz-generator",

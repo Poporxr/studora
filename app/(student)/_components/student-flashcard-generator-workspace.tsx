@@ -86,29 +86,61 @@ function FreeBadge() {
 }
 
 function FlashcardHero({ usage }: { usage: number }) {
+  const usagePercent = Math.min((usage / MAX_USAGE) * 100, 100);
+
   return (
-    <div className="rounded-[24px] border border-[#e2e8f0] bg-white p-4 shadow-[0_10px_24px_rgba(15,23,42,0.05)] sm:p-5">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex min-w-0 items-start gap-3 sm:gap-4">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[18px] border border-orange-100 bg-[linear-gradient(180deg,#ffedd5_0%,#fdba74_100%)] shadow-[0_10px_24px_rgba(249,115,22,0.16)] sm:h-[72px] sm:w-[72px] sm:rounded-[20px]">
-            <BookCopy className="h-7 w-7 text-orange-600 sm:h-8 sm:w-8" strokeWidth={2} />
+    <section className="relative overflow-hidden rounded-[24px] border border-slate-200/80 bg-white p-4 shadow-[0_12px_30px_rgba(15,23,42,0.06)] sm:rounded-[28px] sm:p-5 lg:p-6">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(251,146,60,0.10),transparent_30%),radial-gradient(circle_at_bottom_left,rgba(99,102,241,0.06),transparent_28%)]" />
+
+      <div className="relative flex flex-col gap-4">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex min-w-0 items-start gap-3 sm:gap-4">
+            <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-[18px] border border-orange-200/70 bg-[linear-gradient(180deg,#fff7ed_0%,#fdba74_100%)] shadow-[0_12px_26px_rgba(249,115,22,0.14)] sm:h-16 sm:w-16 sm:rounded-[20px] lg:h-[72px] lg:w-[72px]">
+              <BookCopy
+                className="h-6 w-6 text-orange-600 sm:h-7 sm:w-7 lg:h-8 lg:w-8"
+                strokeWidth={2}
+              />
+            </div>
+
+            <div className="min-w-0">
+              <FreeBadge />
+
+              <h1 className="mt-2 text-[19px] font-semibold leading-tight tracking-[-0.02em] text-slate-950 sm:text-[22px] lg:text-[24px]">
+                Flashcard Generator
+              </h1>
+
+              <p className="mt-1.5 max-w-[34rem] text-[13px] leading-5 text-slate-500 sm:text-[14px] sm:leading-6 lg:text-[15px]">
+                Turn your notes into smart flashcards you can review faster,
+                retain better, and revisit anytime.
+              </p>
+            </div>
           </div>
-          <div className="min-w-0">
-            <FreeBadge />
-            <h1 className="mt-2.5 text-[20px] font-semibold leading-tight tracking-tight text-slate-950">
-              Flashcard Generator
-            </h1>
-            <p className="mt-1.5 max-w-[28rem] text-[13px] leading-6 text-slate-500 sm:text-[14px]">
-              Turn your notes into smart flashcards you can review quickly.
-            </p>
+
+          <div className="w-full sm:w-auto">
+            <div className="inline-flex w-full items-center justify-between rounded-[16px] border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 text-[13px] font-semibold text-slate-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] sm:w-auto sm:justify-start sm:rounded-full sm:bg-slate-50 sm:px-4">
+              <span className="text-slate-500">Usage</span>
+              <span className="ml-2 text-slate-900">
+                <span className="text-indigo-600">{usage}</span> / {MAX_USAGE}
+              </span>
+            </div>
           </div>
         </div>
 
-        <div className="inline-flex self-start rounded-full bg-slate-100 px-3.5 py-2 text-[13px] font-semibold text-slate-700 ring-1 ring-slate-200">
-          Usage: <span className="ml-1 text-indigo-600">{usage}</span> / {MAX_USAGE}
+        <div className="relative">
+          <div className="mb-2 flex items-center justify-between text-[11px] font-medium uppercase tracking-[0.12em] text-slate-400">
+            <span>Usage Progress</span>
+            <span>{Math.round(usagePercent)}%</span>
+          </div>
+
+          <div className="h-2.5 overflow-hidden rounded-full bg-slate-100 ring-1 ring-slate-200/80">
+            <div
+              className="h-full rounded-full bg-[linear-gradient(90deg,#f59e0b_0%,#fb923c_55%,#6366f1_100%)] transition-all duration-300"
+              style={{ width: `${usagePercent}%` }}
+            />
+          </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -330,7 +362,7 @@ export function StudentFlashcardGeneratorWorkspace() {
         </div>
 
         <div className="space-y-4 px-4 py-4 sm:px-5 sm:py-5">
-          <div className="grid grid-cols-1 gap-2 rounded-[18px] bg-slate-100 p-1.5 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-2 rounded-[18px] bg-slate-100 p-1.5 sm:grid-cols-2">
             {(
               [
                 {

@@ -1,8 +1,8 @@
 import type { LucideIcon } from "lucide-react";
 import {
   BookOpenText,
+  CalendarDays,
   Calculator,
-  ChartPie,
   ClipboardCheck,
   MessageSquareText,
   Sparkles,
@@ -113,14 +113,14 @@ export const studentAllTools: StudentToolItem[] = [
     iconColor: "text-amber-600",
   },
   {
-    href: "/tools/gpa-calculator",
-    label: "CGPA Tracker",
-    description: "Visualize your progress",
+    href: "/tools/timetable-planner",
+    label: "Timetable Planner",
+    description: "Plan classes and study blocks",
     badge: "Free",
     badgeTone: "free",
-    icon: ChartPie,
-    iconSurface: "bg-sky-50",
-    iconColor: "text-sky-600",
+    icon: CalendarDays,
+    iconSurface: "bg-indigo-50",
+    iconColor: "text-indigo-600",
   },
   {
     href: "/tools/quiz-generator",
