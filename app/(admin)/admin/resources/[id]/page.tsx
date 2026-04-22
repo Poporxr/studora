@@ -1,4 +1,4 @@
-import "../../admin.css";
+import "@/app/(admin)/admin.css";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -506,11 +506,20 @@ export default function ResourceDetail({ params }: { params: { id: string } }) {
                   marginBottom: 16,
                 }}
               >
-                {[
-                  ["1,247", "Views", Eye],
-                  ["342", "Downloads", Download],
-                  ["89", "Unique Users", Users],
-                ].map(([v, l, Icon]: any) => (
+                {(
+                  [
+                    ["1,247", "Views", Eye],
+                    ["342", "Downloads", Download],
+                    ["89", "Unique Users", Users],
+                  ] as [
+                    string,
+                    string,
+                    React.ComponentType<{
+                      size: number;
+                      style?: React.CSSProperties;
+                    }>
+                  ][]
+                ).map(([v, l, Icon]) => (
                   <div
                     key={l}
                     style={{

@@ -22,7 +22,7 @@ const mainLinks = [
   { href: "/admin/resources", label: "Resources", icon: FolderOpen },
   { href: "/admin/submissions", label: "Submissions", icon: FileText },
   { href: "/admin/users", label: "Users", icon: Users },
-  { href: "/admin/posts", label: "Posts", icon: MessageSquare },
+  // { href: "/admin/posts", label: "Posts", icon: MessageSquare },
   { href: "/admin/updates", label: "Updates", icon: Bell },
 ];
 
