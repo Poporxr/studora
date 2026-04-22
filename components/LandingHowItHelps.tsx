@@ -26,7 +26,7 @@ const helpItems = [
 
 export default function LandingHowItHelps() {
   return (
-    <section className="mt-16 sm:mt-20">
+    <section id="about" className="mt-16 scroll-mt-28 sm:mt-20">
       <div className="max-w-[640px]">
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--student-accent)]">
           How Studora Helps

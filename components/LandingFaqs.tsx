@@ -34,7 +34,7 @@ export default function LandingFaqs() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
-    <section className="mt-16 sm:mt-20">
+    <section id="faqs" className="mt-16 scroll-mt-28 sm:mt-20">
       <div className="max-w-[720px]">
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--student-accent)]">
           FAQs
@@ -68,7 +68,7 @@ export default function LandingFaqs() {
                 </span>
 
                 <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-accent)]">
-                  <span className="text-[18px] leading-none">{isOpen ? "−" : "+"}</span>
+                  <span className="text-[18px] leading-none">{isOpen ? "-" : "+"}</span>
                 </span>
               </button>
 
