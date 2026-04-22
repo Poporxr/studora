@@ -105,31 +105,31 @@ export function StudentTimetablePlannerModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="min-w-0">
-              <label className="mb-1.5 block text-[12px] font-medium uppercase tracking-[0.06em] text-slate-500">
-                Start time
-              </label>
-              <input
-                type="time"
-                value={startTime}
-                onChange={(event) => setStartTime(event.target.value)}
-                className="w-full min-w-0 rounded-[12px] border border-[#e2e8f0] bg-slate-50 px-3 py-2.5 text-[13px] text-slate-800 outline-none transition-colors focus:border-indigo-400 focus:bg-white sm:px-3.5 sm:text-[14px]"
-              />
-            </div>
+<div className="grid grid-cols-2 gap-3">
+  <div className="min-w-0">
+    <label className="mb-1.5 block text-[12px] font-medium uppercase tracking-[0.06em] text-slate-500">
+      Start time
+    </label>
+    <input
+      type="time"
+      value={startTime}
+      onChange={(event) => setStartTime(event.target.value)}
+      className="block h-[44px] w-full min-w-0 appearance-none rounded-[12px] border border-[#e2e8f0] bg-slate-50 px-2.5 py-2.5 text-[13px] text-slate-800 outline-none transition-colors focus:border-indigo-400 focus:bg-white"
+    />
+  </div>
 
-            <div className="min-w-0">
-              <label className="mb-1.5 block text-[12px] font-medium uppercase tracking-[0.06em] text-slate-500">
-                End time
-              </label>
-              <input
-                type="time"
-                value={endTime}
-                onChange={(event) => setEndTime(event.target.value)}
-                className="w-full min-w-0 rounded-[12px] border border-[#e2e8f0] bg-slate-50 px-3 py-2.5 text-[13px] text-slate-800 outline-none transition-colors focus:border-indigo-400 focus:bg-white sm:px-3.5 sm:text-[14px]"
-              />
-            </div>
-          </div>
+  <div className="min-w-0">
+    <label className="mb-1.5 block text-[12px] font-medium uppercase tracking-[0.06em] text-slate-500">
+      End time
+    </label>
+    <input
+      type="time"
+      value={endTime}
+      onChange={(event) => setEndTime(event.target.value)}
+      className="block h-[44px] w-full min-w-0 appearance-none rounded-[12px] border border-[#e2e8f0] bg-slate-50 px-2.5 py-2.5 text-[13px] text-slate-800 outline-none transition-colors focus:border-indigo-400 focus:bg-white"
+    />
+  </div>
+</div>
 
           <div>
             <label className="mb-2 block text-[12px] font-medium uppercase tracking-[0.06em] text-slate-500">
