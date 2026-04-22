@@ -1,8 +1,12 @@
+import Footer from "@/components/Footer";
 import HeroSection from "@/components/HeroSection";
+import LandingFaqs from "@/components/LandingFaqs";
+import LandingFinalCta from "@/components/LandingFinalCta";
+import LandingHowItHelps from "@/components/LandingHowItHelps";
+import LandingHowItWorks from "@/components/LandingHowItWorks";
+import LandingStudentFeedback from "@/components/LandingStudentFeedback";
 import LandingTrustedBy from "@/components/LandingTrustedBy";
 import LandingToolsShowcase from "@/components/LandingToolsShowcase";
-import LandingValueProps from "@/components/LandingValueProps";
-import LandingWhySection from "@/components/LandingWhySection";
 import NavBar from "@/components/NavBar";
 
 export default function LandingPage() {
@@ -14,9 +18,14 @@ export default function LandingPage() {
         <HeroSection />
         <LandingTrustedBy />
         <LandingToolsShowcase />
-        <LandingValueProps />
-        <LandingWhySection />
+        <LandingHowItHelps />
+        <LandingHowItWorks />
+        <LandingStudentFeedback />
+        <LandingFaqs />
+        <LandingFinalCta />
       </main>
+
+      <Footer />
     </div>
   );
 }
