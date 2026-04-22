@@ -10,8 +10,8 @@ import { StudoraLogo } from "@/app/(student)/student/_components/studora-logo";
 const navItems = [
   { name: "Home", href: "/", match: "home" },
   { name: "About", href: "/#about", match: "about" },
-  { name: "FAQs", href: "/#faqs", match: "faqs" },
-  { name: "Contact", href: "/#contact", match: "contact" },
+  { name: "FAQs", href: "/faqs", match: "faqs" },
+  { name: "Contact", href: "/contact", match: "contact" },
   { name: "Pricing", href: "/pricing", match: "pricing" },
 ] as const;
 
@@ -22,11 +22,19 @@ export default function NavBar() {
 
   useEffect(() => {
     if (pathname !== "/") {
-      setActiveSection(pathname === "/pricing" ? "pricing" : "home");
+      if (pathname === "/pricing") {
+        setActiveSection("pricing");
+      } else if (pathname === "/faqs") {
+        setActiveSection("faqs");
+      } else if (pathname === "/contact") {
+        setActiveSection("contact");
+      } else {
+        setActiveSection("home");
+      }
       return;
     }
 
-    const sectionIds = ["about", "faqs", "contact"] as const;
+    const sectionIds = ["about", "faqs"] as const;
 
     const updateActiveSection = () => {
       const hash = window.location.hash.replace("#", "");
@@ -63,6 +71,14 @@ export default function NavBar() {
   const isItemActive = (match: string) => {
     if (match === "pricing") {
       return pathname === "/pricing";
+    }
+
+    if (match === "faqs") {
+      return pathname === "/faqs";
+    }
+
+    if (match === "contact") {
+      return pathname === "/contact";
     }
 
     if (pathname !== "/") {
