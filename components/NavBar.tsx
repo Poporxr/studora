@@ -1,21 +1,81 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ArrowRight, Menu, X } from "lucide-react";
 
 import { StudoraLogo } from "@/app/(student)/student/_components/studora-logo";
 
 const navItems = [
-  { name: "Home", href: "/" },
-  { name: "About", href: "/#about" },
-  { name: "FAQs", href: "/#faqs" },
-  { name: "Contact", href: "/#contact" },
-  { name: "Pricing", href: "/#pricing" },
+  { name: "Home", href: "/", match: "home" },
+  { name: "About", href: "/#about", match: "about" },
+  { name: "FAQs", href: "/#faqs", match: "faqs" },
+  { name: "Contact", href: "/#contact", match: "contact" },
+  { name: "Pricing", href: "/pricing", match: "pricing" },
 ] as const;
 
 export default function NavBar() {
+  const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState("home");
+
+  useEffect(() => {
+    if (pathname !== "/") {
+      setActiveSection(pathname === "/pricing" ? "pricing" : "home");
+      return;
+    }
+
+    const sectionIds = ["about", "faqs", "contact"] as const;
+
+    const updateActiveSection = () => {
+      const hash = window.location.hash.replace("#", "");
+      if (hash && sectionIds.includes(hash as (typeof sectionIds)[number])) {
+        setActiveSection(hash);
+        return;
+      }
+
+      const scrollPosition = window.scrollY + 140;
+      let current = "home";
+
+      for (const id of sectionIds) {
+        const element = document.getElementById(id);
+        if (!element) continue;
+
+        if (element.offsetTop <= scrollPosition) {
+          current = id;
+        }
+      }
+
+      setActiveSection(current);
+    };
+
+    updateActiveSection();
+    window.addEventListener("scroll", updateActiveSection, { passive: true });
+    window.addEventListener("hashchange", updateActiveSection);
+
+    return () => {
+      window.removeEventListener("scroll", updateActiveSection);
+      window.removeEventListener("hashchange", updateActiveSection);
+    };
+  }, [pathname]);
+
+  const isItemActive = (match: string) => {
+    if (match === "pricing") {
+      return pathname === "/pricing";
+    }
+
+    if (pathname !== "/") {
+      return match === "home" && pathname === "/";
+    }
+
+    return activeSection === match;
+  };
+
+  const getNavItemClassName = (active: boolean) =>
+    active
+      ? "bg-[var(--student-accent-soft)] text-[var(--student-accent)]"
+      : "text-[var(--student-text-muted)] hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]";
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--student-border)] bg-[color:var(--student-shell)]/95 backdrop-blur-xl">
@@ -33,15 +93,13 @@ export default function NavBar() {
         </Link>
 
         <nav className="hidden items-center gap-1 rounded-[18px] border border-[var(--student-border)] bg-[var(--student-surface)]/84 px-2 py-2 lg:flex">
-          {navItems.map((item, index) => (
+          {navItems.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className={`rounded-[12px] px-4 py-2 text-[14px] font-medium transition ${
-                index === 0
-                  ? "bg-[var(--student-accent-soft)] text-[var(--student-accent)]"
-                  : "text-[var(--student-text-muted)] hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
-              }`}
+              className={`rounded-[12px] px-4 py-2 text-[14px] font-medium transition ${getNavItemClassName(
+                isItemActive(item.match),
+              )}`}
             >
               {item.name}
             </Link>
@@ -85,16 +143,14 @@ export default function NavBar() {
           <div className="mx-auto max-w-7xl">
             <div className="rounded-[18px] border border-[var(--student-border)] bg-[var(--student-surface)]/92 p-2 shadow-[0_14px_32px_rgba(15,23,42,0.06)]">
               <nav className="grid gap-1">
-                {navItems.map((item, index) => (
+                {navItems.map((item) => (
                   <Link
                     key={item.href}
                     href={item.href}
                     onClick={() => setIsOpen(false)}
-                    className={`rounded-[14px] px-4 py-3 text-[14px] font-medium transition ${
-                      index === 0
-                        ? "bg-[var(--student-accent-soft)] text-[var(--student-accent)]"
-                        : "text-[var(--student-text-muted)] hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
-                    }`}
+                    className={`rounded-[14px] px-4 py-3 text-[14px] font-medium transition ${getNavItemClassName(
+                      isItemActive(item.match),
+                    )}`}
                   >
                     {item.name}
                   </Link>

@@ -9,7 +9,7 @@ const highlights = [
 
 export default function LandingFinalCta() {
   return (
-    <section id="pricing" className="mt-16 scroll-mt-28 sm:mt-20">
+    <section className="mt-16 sm:mt-20">
       <div className="rounded-[22px] border border-[var(--student-border)] bg-[linear-gradient(180deg,rgba(255,255,255,0.9)_0%,rgba(244,247,251,0.92)_100%)] px-5 py-8 text-center shadow-[0_14px_32px_rgba(15,23,42,0.05)] sm:px-8 sm:py-10">
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--student-accent)]">
           Ready To Start

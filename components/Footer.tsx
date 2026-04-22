@@ -7,7 +7,7 @@ const productLinks = [
   { label: "Features", href: "/#features" },
   { label: "Resources", href: "/student/resources" },
   { label: "Tools", href: "/student/tools" },
-  { label: "Pricing", href: "/#pricing" },
+  { label: "Pricing", href: "/pricing" },
 ] as const;
 
 const companyLinks = [
