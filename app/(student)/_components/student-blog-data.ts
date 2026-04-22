@@ -26,31 +26,24 @@ export type StudentBlogArticle = {
   }>;
 };
 
-function createBlogCover(
-  title: string,
-  category: string,
-  accent: string,
-) {
-  const svg = `
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700">
-      <rect width="1200" height="700" fill="#e2e8f0"/>
-      <rect x="44" y="44" width="1112" height="612" rx="32" fill="#f8fafc"/>
-      <rect x="92" y="108" width="248" height="34" rx="17" fill="${accent}" fill-opacity="0.14"/>
-      <rect x="92" y="182" width="566" height="28" rx="14" fill="#0f172a" fill-opacity="0.14"/>
-      <rect x="92" y="228" width="516" height="28" rx="14" fill="#0f172a" fill-opacity="0.1"/>
-      <rect x="92" y="274" width="438" height="28" rx="14" fill="#0f172a" fill-opacity="0.08"/>
-      <rect x="92" y="474" width="240" height="18" rx="9" fill="#475569" fill-opacity="0.18"/>
-      <rect x="92" y="512" width="186" height="18" rx="9" fill="#475569" fill-opacity="0.14"/>
-      <circle cx="972" cy="192" r="132" fill="${accent}" fill-opacity="0.12"/>
-      <circle cx="1036" cy="284" r="88" fill="${accent}" fill-opacity="0.2"/>
-      <circle cx="908" cy="322" r="56" fill="${accent}" fill-opacity="0.1"/>
-      <text x="92" y="132" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="${accent}">${category}</text>
-      <text x="92" y="436" font-family="Arial, sans-serif" font-size="48" font-weight="700" fill="#0f172a">${title}</text>
-    </svg>
-  `;
-
-  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+function withCloudinaryAutoDelivery(url: string) {
+  return url.replace("/image/upload/", "/image/upload/f_auto,q_auto,dpr_auto/");
 }
+
+const articleCoverImages = [
+  withCloudinaryAutoDelivery(
+    "https://res.cloudinary.com/doc3mb9if/image/upload/v1776822486/ChatGPT_Image_Apr_22_2026_02_43_29_AM_lbzawq.png",
+  ),
+  withCloudinaryAutoDelivery(
+    "https://res.cloudinary.com/doc3mb9if/image/upload/v1776822489/ChatGPT_Image_Apr_22_2026_02_45_49_AM_m5bmif.png",
+  ),
+  withCloudinaryAutoDelivery(
+    "https://res.cloudinary.com/doc3mb9if/image/upload/v1776822489/ChatGPT_Image_Apr_22_2026_02_44_58_AM_js6cw3.png",
+  ),
+  withCloudinaryAutoDelivery(
+    "https://res.cloudinary.com/doc3mb9if/image/upload/v1776822490/ChatGPT_Image_Apr_22_2026_02_46_54_AM_delckc.png",
+  ),
+] as const;
 
 export const blogCategories = [
   "All",
@@ -78,11 +71,7 @@ export const studentBlogArticles: StudentBlogArticle[] = [
       role: "Academic Writer",
       initials: "JS",
     },
-    imageSrc: createBlogCover(
-      "CMP 201 Guide",
-      "STUDY GUIDE",
-      "#2563eb",
-    ),
+    imageSrc: articleCoverImages[0],
     imageTone: "blue",
     learnings: [
       "How to split CMP 201 into manageable revision blocks",
@@ -137,7 +126,7 @@ export const studentBlogArticles: StudentBlogArticle[] = [
       initials: "MC",
     },
     views: 1200,
-    imageSrc: createBlogCover("Study Smarter", "AI TIPS", "#6366f1"),
+    imageSrc: articleCoverImages[1],
     imageTone: "violet",
     learnings: [
       "Where AI saves the most time during revision",
@@ -183,7 +172,7 @@ export const studentBlogArticles: StudentBlogArticle[] = [
       role: "Studora Team",
       initials: "ST",
     },
-    imageSrc: createBlogCover("Tech Week", "CAMPUS NEWS", "#0f766e"),
+    imageSrc: articleCoverImages[2],
     imageTone: "teal",
     views: 1200,
     learnings: [

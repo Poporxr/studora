@@ -113,6 +113,7 @@ export function BlogListingCard({
               src={article.imageSrc}
               alt={article.title}
               fill
+              sizes="120px"
               className="object-cover transition duration-300 group-hover:scale-[1.03]"
             />
           ) : (
@@ -206,6 +207,7 @@ export function BlogDesktopFeaturedCard({
             src={article.imageSrc}
             alt={article.title}
             fill
+            sizes="(max-width: 1024px) 100vw, 56vw"
             className="object-cover transition duration-300 group-hover:scale-[1.02]"
           />
         ) : (

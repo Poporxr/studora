@@ -14,6 +14,7 @@ import {
   DefaultImage,
   defaultImageIcons,
 } from "../_components/default-image";
+import { studentBlogArticles } from "../_components/student-blog-data";
 import {
   StudentDashboardTimetableDesktop,
   StudentDashboardTimetableMobile,
@@ -99,26 +100,14 @@ const updates = [
   },
 ];
 
-const articles = [
-  {
-    href: "/blog/how-to-pass-cmp-201",
-    tag: "STUDY GUIDE",
-    title: "How to Pass CMP 201: A Complete Study Guide",
-    meta: "Jane Smith • 5 min read",
-  },
-  {
-    href: "/blog/tech-week-events-you-shouldnt-miss",
-    tag: "CAMPUS NEWS",
-    title: "Tech Week 2024: Events You Shouldn't Miss",
-    meta: "Admin • 3 min read",
-  },
-  {
-    href: "/blog/5-ways-to-use-ai-to-study-smarter",
-    tag: "AI TIPS",
-    title: "5 Ways to Use AI to Study Smarter",
-    meta: "Michael Chen • 4 min read",
-  },
-];
+const articles = studentBlogArticles.slice(0, 3).map((article) => ({
+  href: `/blog/${article.slug}`,
+  tag: article.tag,
+  title: article.title,
+  meta: `${article.author.name} • ${article.readTime}`,
+  imageSrc: article.imageSrc,
+  imageTone: article.imageTone,
+}));
 
 const todaySchedule = {
   dayLabel: "Today, Monday",
@@ -376,6 +365,28 @@ export default function DashboardPage() {
               className="group relative flex min-w-[260px] max-w-[260px] flex-col overflow-hidden rounded-[20px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4 shadow-[var(--student-shadow)] transition duration-200 hover:-translate-y-0.5 hover:border-[var(--student-accent-border)] hover:shadow-[var(--student-shadow-lg)] sm:min-w-[300px] sm:max-w-[300px]"
             >
               <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[var(--student-border-strong)] to-transparent" />
+
+              <div className="relative mb-4 h-[150px] overflow-hidden rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface-alt)]">
+                {article.imageSrc ? (
+                  <Image
+                    src={article.imageSrc}
+                    alt={article.title}
+                    fill
+                    sizes="(max-width: 640px) 260px, 300px"
+                    className="object-cover transition duration-300 group-hover:scale-[1.03]"
+                  />
+                ) : (
+                  <DefaultImage
+                    alt={article.title}
+                    title={article.title}
+                    subtitle={article.meta}
+                    badge={article.tag}
+                    tone={article.imageTone}
+                    icon={defaultImageIcons.article}
+                    className="h-full"
+                  />
+                )}
+              </div>
 
               <div className="flex items-center justify-between gap-3">
                 <span className="inline-flex max-w-fit items-center rounded-full bg-[var(--student-accent-soft)] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">

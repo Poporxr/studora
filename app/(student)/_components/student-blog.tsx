@@ -113,6 +113,7 @@ export function BlogCard({ article }: { article: StudentBlogArticle }) {
               src={article.imageSrc}
               alt={article.title}
               fill
+              sizes="120px"
               className="object-cover transition duration-300 group-hover:scale-[1.03]"
             />
           ) : (
@@ -241,6 +242,7 @@ export function BlogArticleHeader({
                 src={article.imageSrc}
                 alt={`${article.title} cover image`}
                 fill
+                sizes="(max-width: 640px) 100vw, 960px"
                 className="object-cover"
               />
             </div>
