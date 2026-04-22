@@ -42,14 +42,6 @@ export function StudentTimetablePlannerHero() {
             </p>
           </div>
         </div>
-
-        <button
-          type="button"
-          className="inline-flex w-full items-center justify-center gap-2 rounded-[14px] border border-indigo-200/80 bg-white px-4 py-3 text-[13px] font-semibold text-indigo-600 shadow-[0_6px_18px_rgba(99,102,241,0.08)] transition hover:bg-indigo-50 sm:w-auto sm:self-start sm:rounded-full sm:px-4 sm:py-2.5"
-        >
-          <LayoutGrid className="h-4 w-4 sm:h-3.5 sm:w-3.5" strokeWidth={2} />
-          Templates
-        </button>
       </div>
     </section>
   );
