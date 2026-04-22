@@ -25,7 +25,7 @@ export function StudentCourseShell({
       <section className="space-y-6 pt-1">
         <div className="flex items-center justify-between">
           <Link
-            href="/courses"
+            href="/student/courses"
             aria-label="Back to courses"
             className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
           >
@@ -76,7 +76,7 @@ export function StudentCourseShell({
 
           {showResourceCta ? (
             <Link
-              href={`/courses/${courseCode}/resources`}
+              href={`/student/courses/${courseCode}/resources`}
               className="flex items-center justify-between gap-4 rounded-[22px] border border-[var(--student-accent-border)] bg-[linear-gradient(135deg,var(--student-accent-soft),var(--student-surface))] px-4 py-4 shadow-[var(--student-shadow)] transition hover:border-[var(--student-accent)]"
             >
               <div className="min-w-0">

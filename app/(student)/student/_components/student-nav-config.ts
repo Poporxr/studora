@@ -7,6 +7,8 @@ import {
   UserRound,
 } from "lucide-react";
 
+const STUDENT_BASE_PATH = "/student";
+
 export type StudentNavItem = {
   href: string;
   label: string;
@@ -17,35 +19,35 @@ export type StudentNavItem = {
 
 export const studentNavItems: StudentNavItem[] = [
   {
-    href: "/dashboard",
+    href: `${STUDENT_BASE_PATH}/dashboard`,
     label: "Dashboard",
     icon: House,
-    match: ["/dashboard"],
+    match: [`${STUDENT_BASE_PATH}/dashboard`],
   },
   {
-    href: "/courses",
+    href: `${STUDENT_BASE_PATH}/courses`,
     label: "Resources",
     icon: Combine,
-    match: ["/resources", "/courses"],
+    match: [`${STUDENT_BASE_PATH}/resources`, `${STUDENT_BASE_PATH}/courses`],
   },
   {
-    href: "/tools",
+    href: `${STUDENT_BASE_PATH}/tools`,
     label: "Tools",
     icon: Sparkles,
-    match: ["/tools"],
+    match: [`${STUDENT_BASE_PATH}/tools`],
   },
   {
-    href: "/updates",
+    href: `${STUDENT_BASE_PATH}/updates`,
     label: "Updates",
     icon: Bell,
-    match: ["/updates"],
+    match: [`${STUDENT_BASE_PATH}/updates`],
     showIndicator: true,
   },
   {
-    href: "/profile",
+    href: `${STUDENT_BASE_PATH}/profile`,
     label: "Profile",
     icon: UserRound,
-    match: ["/profile"],
+    match: [`${STUDENT_BASE_PATH}/profile`],
   },
 ];
 

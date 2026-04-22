@@ -12,7 +12,7 @@ import {
 export function StudentSidebar() {
   const pathname = usePathname();
   const blogActive =
-    pathname === "/blog" || pathname.startsWith("/blog/");
+    pathname === "/student/blog" || pathname.startsWith("/student/blog/");
 
   return (
     <aside className="hidden h-full w-[280px] shrink-0 border-r border-[var(--student-border)] bg-[var(--student-surface)] lg:flex lg:flex-col">
@@ -62,7 +62,7 @@ export function StudentSidebar() {
           })}
 
           <Link
-            href="/blog"
+            href="/student/blog"
             aria-current={blogActive ? "page" : undefined}
             className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 dark:focus-visible:ring-slate-600 ${
               blogActive

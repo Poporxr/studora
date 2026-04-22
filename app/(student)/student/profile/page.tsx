@@ -16,25 +16,25 @@ import { ThemeToggle } from "../_components/theme-toggle";
 
 const accountItems = [
   {
-    href: "/profile/edit",
+    href: "/student/profile/edit",
     title: "Edit Profile",
     description: "Update your personal information",
     icon: UserRound,
   },
   {
-    href: "/profile/security",
+    href: "/student/profile/security",
     title: "Change Password",
     description: "Keep your account secure",
     icon: LockKeyhole,
   },
   {
-    href: "/profile/notifications",
+    href: "/student/profile/notifications",
     title: "Notification Settings",
     description: "Manage your preferences",
     icon: Bell,
   },
   {
-    href: "/profile/privacy",
+    href: "/student/profile/privacy",
     title: "Privacy & Security",
     description: "Control your data",
     icon: ShieldCheck,
@@ -43,19 +43,19 @@ const accountItems = [
 
 const studyItems = [
   {
-    href: "/profile/downloads",
+    href: "/student/profile/downloads",
     title: "Download History",
     description: "View your downloaded materials",
     icon: Download,
   },
   {
-    href: "/profile/saved",
+    href: "/student/profile/saved",
     title: "Saved Items",
     description: "View your bookmarks and favorites",
     icon: Bookmark,
   },
   {
-    href: "/profile/statistics",
+    href: "/student/profile/statistics",
     title: "Study Statistics",
     description: "Track your learning progress",
     icon: UserRound,

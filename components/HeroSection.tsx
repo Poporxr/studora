@@ -4,26 +4,6 @@ import { ArrowRight, SquareChartGantt } from "lucide-react";
 
 import { landingStats } from "@/components/landing-page-data";
 
-function HeroStats() {
-  return (
-    <div className="mt-7 grid gap-2.5 sm:grid-cols-3">
-      {landingStats.map((stat) => (
-        <div
-          key={stat.label}
-          className="rounded-[18px] border border-[var(--student-border)] bg-white/82 px-4 py-3 backdrop-blur-sm"
-        >
-          <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--student-text-soft)]">
-            {stat.label}
-          </p>
-          <p className="mt-1 text-[18px] font-semibold tracking-tight text-[var(--student-text)]">
-            {stat.value}
-          </p>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 function HeroImage() {
   return (
     <div className="relative">
@@ -102,8 +82,6 @@ export default function HeroSection() {
             Explore tools
           </Link>
         </div>
-
-        <HeroStats />
       </div>
 
       <HeroImage />

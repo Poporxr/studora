@@ -78,13 +78,6 @@ export function StudentCourseDetailPage({
             Go Pro
           </button>
         </div>
-
-        <div className="md:hidden">
-          <button type="button" className="text-[12px] font-medium text-[var(--student-accent)]">
-            Clear all
-          </button>
-        </div>
-
         <div className="hidden rounded-[var(--radius-lg)] border border-[var(--student-border)] bg-[var(--student-surface)] p-5 shadow-[var(--student-shadow)] md:block">
           <h2 className="text-[16px] font-medium text-[var(--student-text)]">
             Course overview

@@ -20,7 +20,8 @@ export function StudentMobileBottomNav() {
         {studentNavItems.map((item) => {
           const active = isStudentNavItemActive(pathname, item);
           const Icon = item.icon;
-          const mobileLabel = item.href === "/dashboard" ? "Home" : item.label;
+          const mobileLabel =
+            item.href === "/student/dashboard" ? "Home" : item.label;
 
           return (
             <Link

@@ -103,7 +103,7 @@ export function BlogCategoryPill({
 export function BlogCard({ article }: { article: StudentBlogArticle }) {
   return (
     <Link
-      href={`/blog/${article.slug}`}
+      href={`/student/blog/${article.slug}`}
       className="group block overflow-hidden rounded-[22px] border border-[var(--student-border)] bg-[var(--student-surface)] shadow-[var(--student-shadow)] transition duration-200 hover:border-[var(--student-accent-border)] hover:shadow-[var(--student-shadow-lg)]"
     >
       <div className="flex">
@@ -168,7 +168,7 @@ export function BlogArticleHeader({
       {/* ACTION ROW ABOVE HEADER */}
       <div className="flex items-center justify-between gap-3">
         <Link
-          href="/blog"
+          href="/student/blog"
           className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:border-indigo-200 hover:text-[var(--student-accent)]"
           aria-label="Back to blog"
         >

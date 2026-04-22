@@ -27,7 +27,7 @@ export function StudentTopbar({ onMenuOpen }: StudentTopbarProps) {
           <Menu className="h-5 w-5" strokeWidth={2} />
         </button>
 
-          <Link href="/dashboard" className="flex items-center gap-3">
+          <Link href="/student/dashboard" className="flex items-center gap-3">
             <StudoraLogo
               compact
               className="h-8 w-auto text-[var(--student-text)] sm:h-9"

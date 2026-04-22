@@ -17,7 +17,8 @@ type StudentDrawerProps = {
 
 export function StudentDrawer({ open, onClose }: StudentDrawerProps) {
   const pathname = usePathname();
-  const blogActive = pathname === "/blog" || pathname.startsWith("/blog/");
+  const blogActive =
+    pathname === "/student/blog" || pathname.startsWith("/student/blog/");
 
   useEffect(() => {
     if (!open) {
@@ -121,7 +122,7 @@ export function StudentDrawer({ open, onClose }: StudentDrawerProps) {
           })}
 
           <Link
-            href="/blog"
+            href="/student/blog"
             aria-current={blogActive ? "page" : undefined}
             onClick={onClose}
             className={`group flex items-center gap-3 rounded-2xl border px-4 py-3 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/60 ${

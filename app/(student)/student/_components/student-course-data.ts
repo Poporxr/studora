@@ -48,7 +48,7 @@ export type StudentCourseDetail = {
 
 export const myCourses: StudentCourseSummary[] = [
   {
-    href: "/courses/CMP201",
+    href: "/student/courses/CMP201",
     level: "200 LEVEL",
     code: "CMP 201",
     title: "Data Structures & Algorithms",
@@ -56,7 +56,7 @@ export const myCourses: StudentCourseSummary[] = [
     resources: 12,
   },
   {
-    href: "/courses/CSC203",
+    href: "/student/courses/CSC203",
     level: "200 LEVEL",
     code: "CSC 203",
     title: "Database Management Systems",
@@ -64,7 +64,7 @@ export const myCourses: StudentCourseSummary[] = [
     resources: 8,
   },
   {
-    href: "/courses/GST101",
+    href: "/student/courses/GST101",
     level: "100 LEVEL",
     code: "GST 101",
     title: "Use of English",
@@ -72,7 +72,7 @@ export const myCourses: StudentCourseSummary[] = [
     resources: 15,
   },
   {
-    href: "/courses/MAT201",
+    href: "/student/courses/MAT201",
     level: "200 LEVEL",
     code: "MAT 201",
     title: "Discrete Mathematics",
@@ -90,21 +90,21 @@ export const courseCategories = [
 
 export const allCourses: StudentExploreCourse[] = [
   {
-    href: "/courses/CSC207",
+    href: "/student/courses/CSC207",
     code: "CSC 207",
     title: "Computer Architecture",
     meta: "200 Level • Prof. S. Okafor",
     badge: "8 New",
   },
   {
-    href: "/courses/CIT105",
+    href: "/student/courses/CIT105",
     code: "CIT 105",
     title: "Introduction to IT",
     meta: "100 Level • Dr. M. Yusuf",
     badge: "5 New",
   },
   {
-    href: "/courses/STA201",
+    href: "/student/courses/STA201",
     code: "STA 201",
     title: "Probability & Statistics",
     meta: "200 Level • Prof. R. Ahmed",
