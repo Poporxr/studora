@@ -27,19 +27,6 @@ function HeroImage() {
         </div>
       </div>
 
-      <div className="lg:hidden">
-        <div className="overflow-hidden rounded-[26px] border border-[var(--student-border)] bg-white/84 p-2 shadow-[0_20px_50px_rgba(15,23,42,0.10)] backdrop-blur-sm">
-          <Image
-            src="/hero/ChatGPT Image Apr 22, 2026, 11_58_47 AM.png"
-            alt="Studora dashboard preview"
-            width={1536}
-            height={1024}
-            priority
-            className="h-auto w-full rounded-[20px] object-cover object-left-top"
-            sizes="100vw"
-          />
-        </div>
-      </div>
     </div>
   );
 }
