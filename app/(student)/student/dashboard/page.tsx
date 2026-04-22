@@ -24,7 +24,7 @@ import { StudentNotificationsTrigger } from "../_components/student-notification
 const quickActions = [
   {
     key: "resources",
-    href: "/courses",
+    href: "/student/courses",
     label: "Resources",
     description: "Browse materials",
     icon: FolderOpen,
@@ -256,7 +256,7 @@ export default function DashboardPage() {
       <section>
         <SectionHeading
           title="Recent Resources"
-          href="/courses"
+          href="/student/courses"
           action="View All"
         />
 

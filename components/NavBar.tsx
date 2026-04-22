@@ -5,7 +5,7 @@ import { StudoraLogo } from "@/app/(student)/student/_components/studora-logo";
 
 const navItems = [
   { name: "Home", href: "/" },
-  { name: "Courses", href: "/courses" },
+  { name: "Courses", href: "/student/courses" },
   { name: "Tools", href: "/tools" },
   { name: "Resources", href: "/resources" },
   { name: "Blog", href: "/blog" },

@@ -54,7 +54,7 @@ export const studentQuickTools: StudentQuickTool[] = [
     iconCore: "bg-amber-600",
   },
   {
-    href: "/courses",
+    href: "/student/courses",
     label: "Past Questions",
     description: "Practice & excel",
     icon: ClipboardCheck,

@@ -57,7 +57,7 @@ export const quickPicks: StudentToolsQuickPick[] = [
     icon: BookOpenText,
   },
   {
-    href: "/courses",
+    href: "/student/courses",
     label: "Past Questions",
     sub: "Practice & excel",
     color:

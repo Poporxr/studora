@@ -106,7 +106,7 @@ export function StudentCourseResourcesClient({
     <div className="space-y-4 pb-6 pt-1">
       <div className="flex items-center justify-between gap-3">
         <Link
-          href="/courses"
+          href="/student/courses"
           aria-label="Back"
           className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text)] transition hover:bg-[var(--student-surface-alt)]"
         >

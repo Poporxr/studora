@@ -57,7 +57,7 @@ export default function CoursesPage() {
       </section>
 
       <section className="space-y-4">
-        <StudentSectionHeader title="My Courses" href="/courses" />
+        <StudentSectionHeader title="My Courses" href="/student/courses" />
 
         <div className="space-y-3 lg:grid lg:grid-cols-2 lg:items-stretch lg:gap-4 lg:space-y-0">
           {myCourses.map((course) => (
