@@ -65,34 +65,6 @@ export default function CoursesPage() {
           ))}
         </div>
       </section>
-
-      <section className="space-y-4">
-        <h2 className="text-[18px] font-semibold tracking-tight text-[var(--student-text)]">
-          Explore All Courses
-        </h2>
-
-        <div className="flex gap-2.5 overflow-x-auto pb-1 no-scrollbar">
-          {categories.map((category, index) => (
-            <button
-              key={category}
-              type="button"
-              className={`shrink-0 rounded-full border px-4 py-3 text-[13px] font-medium transition ${
-                index === 0
-                  ? "border-[var(--student-accent-border)] bg-[var(--student-accent)] text-white shadow-[0_10px_22px_rgba(79,70,229,0.22)]"
-                  : "border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)]"
-              }`}
-            >
-              {category}
-            </button>
-          ))}
-        </div>
-
-        <div className="space-y-3 lg:grid lg:grid-cols-2 lg:items-stretch lg:gap-4 lg:space-y-0">
-          {allCourses.map((course) => (
-            <StudentExploreCourseCard key={course.href} course={course} />
-          ))}
-        </div>
-      </section>
     </div>
   );
 }
