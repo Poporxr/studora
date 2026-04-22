@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Menu } from "lucide-react";
 
-import { StudoraLogo } from "@/app/(student)/_components/studora-logo";
+import { StudoraLogo } from "@/app/(student)/student/_components/studora-logo";
 
 const navItems = [
   { name: "Home", href: "/" },

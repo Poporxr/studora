@@ -73,7 +73,7 @@ export default function HeroSection() {
           Smart study operating system for students
         </div>
 
-        <h1 className="mt-5 text-[2.55rem] font-semibold leading-[1.02] tracking-[-0.055em] text-[var(--student-text)] sm:text-[3.45rem] lg:text-[4.4rem]">
+        <h1 className="mt-5 text-[2.55rem] font-semibold leading-[1.02] tracking-[-0.055em] text-[var(--student-text)] sm:text-[3.45rem] lg:text-[3.5rem]">
           Study clearly.
           <br />
           Plan faster.
