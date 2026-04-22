@@ -1,8 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { ArrowLeft, ChevronRight, Search } from "lucide-react";
 
 import { DefaultImage, defaultImageIcons } from "./default-image";
+import { StudentCourseResourcesPagination } from "./student-course-resources-pagination";
 import type { StudentBlogArticle } from "./student-blog-data";
 
 function formatShortDate(value?: string) {
@@ -102,7 +103,7 @@ export function BlogListingCard({
 
   return (
     <Link
-      href={`/blog/${article.slug}`}
+      href={`/student/blog/${article.slug}`}
       className="group block overflow-hidden rounded-[22px] border border-[var(--student-border)] bg-[var(--student-surface)] shadow-[var(--student-shadow)] transition duration-200 hover:border-[var(--student-accent-border)] hover:shadow-[var(--student-shadow-lg)]"
     >
       <div className="flex">
@@ -198,7 +199,7 @@ export function BlogDesktopFeaturedCard({
 }) {
   return (
     <Link
-      href={`/blog/${article.slug}`}
+      href={`/student/blog/${article.slug}`}
       className="group hidden overflow-hidden rounded-[28px] border border-[var(--student-border)] bg-[var(--student-surface)] shadow-[var(--student-shadow-lg)] transition duration-200 hover:-translate-y-0.5 hover:border-[var(--student-accent-border)] hover:shadow-[var(--student-shadow-lg)] md:grid md:grid-cols-[1.1fr_minmax(0,0.9fr)]"
     >
       <div className="relative min-h-[320px] overflow-hidden border-r border-[var(--student-border)] bg-[var(--student-surface-alt)]">
@@ -282,7 +283,7 @@ export function BlogDesktopListCard({
 }) {
   return (
     <Link
-      href={`/blog/${article.slug}`}
+      href={`/student/blog/${article.slug}`}
       className="group hidden h-full w-full items-start gap-4 rounded-[22px] border border-[var(--student-border)] bg-[var(--student-surface)] p-4 shadow-[var(--student-shadow)] transition duration-200 hover:-translate-y-0.5 hover:border-[var(--student-accent-border)] hover:shadow-[var(--student-shadow-lg)] md:flex"
     >
       <div className="relative h-[132px] w-[132px] shrink-0 overflow-hidden rounded-[18px] border border-[var(--student-border)] bg-[var(--student-surface-alt)]">
@@ -350,28 +351,20 @@ export function BlogDesktopListCard({
   );
 }
 
-export function BlogPagination() {
+export function BlogPagination({
+  currentPage,
+  totalPages,
+  onPageChange,
+}: {
+  currentPage: number;
+  totalPages: number;
+  onPageChange: (page: number) => void;
+}) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-[20px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-3 shadow-[var(--student-shadow)]">
-      <button
-        type="button"
-        className="inline-flex items-center gap-1.5 rounded-full border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-2 text-[12px] font-medium text-[var(--student-text-muted)] transition hover:border-indigo-200 hover:text-[var(--student-accent)]"
-      >
-        <ChevronLeft className="h-4 w-4" />
-        Previous
-      </button>
-
-      <div className="rounded-full border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-3.5 py-2 text-[12px] font-semibold text-[var(--student-accent)]">
-        Page 1 of 12
-      </div>
-
-      <button
-        type="button"
-        className="inline-flex items-center gap-1.5 rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] px-3 py-2 text-[12px] font-medium text-[var(--student-text-muted)] transition hover:border-indigo-200 hover:text-[var(--student-accent)]"
-      >
-        Next
-        <ChevronRight className="h-4 w-4" />
-      </button>
-    </div>
+    <StudentCourseResourcesPagination
+      currentPage={currentPage}
+      totalPages={totalPages}
+      onPageChange={onPageChange}
+    />
   );
 }

@@ -101,7 +101,7 @@ const updates = [
 ];
 
 const articles = studentBlogArticles.slice(0, 3).map((article) => ({
-  href: `/blog/${article.slug}`,
+  href: `/student/blog/${article.slug}`,
   tag: article.tag,
   title: article.title,
   meta: `${article.author.name} • ${article.readTime}`,

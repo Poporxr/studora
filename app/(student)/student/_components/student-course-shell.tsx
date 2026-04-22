@@ -103,14 +103,14 @@ export function StudentCourseShell({
         <div className="flex gap-0 border-b border-[var(--student-border)]">
           <div className="px-4 first:pl-0">
             <StudentCourseTab
-              href={`/courses/${courseCode}`}
+              href={`/student/courses/${courseCode}`}
               label="Top Resources"
               active={activeTab === "resources"}
             />
           </div>
           <div className="px-4 first:pl-0">
             <StudentCourseTab
-              href={`/courses/${courseCode}/bookmarks`}
+              href={`/student/courses/${courseCode}/bookmarks`}
               label="Bookmarks"
               active={activeTab === "bookmarks"}
               icon={<Bookmark className="h-3.5 w-3.5" strokeWidth={2} />}
