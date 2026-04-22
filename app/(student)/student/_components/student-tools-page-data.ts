@@ -30,7 +30,7 @@ export type StudentToolsTool = {
 
 export const quickPicks: StudentToolsQuickPick[] = [
   {
-    href: "/tools/gpa-calculator",
+    href: "/student/tools/gpa-calculator",
     label: "GPA Calculator",
     sub: "Calculate instantly",
     color:
@@ -39,7 +39,7 @@ export const quickPicks: StudentToolsQuickPick[] = [
     icon: Calculator,
   },
   {
-    href: "/tools/ai-note-summarizer",
+    href: "/student/tools/ai-note-summarizer",
     label: "AI Summarizer",
     sub: "Summarize notes",
     color:
@@ -48,7 +48,7 @@ export const quickPicks: StudentToolsQuickPick[] = [
     icon: Sparkles,
   },
   {
-    href: "/tools/flashcard-generator",
+    href: "/student/tools/flashcard-generator",
     label: "Flashcards",
     sub: "Study with cards",
     color:
@@ -71,7 +71,7 @@ export const toolFilters = ["All", "Academic", "AI Tools", "Study", "Planner"];
 
 export const allTools: StudentToolsTool[] = [
   {
-    href: "/tools/gpa-calculator",
+    href: "/student/tools/gpa-calculator",
     name: "GPA Calculator",
     desc: "Track your grades",
     tier: "free",
@@ -82,7 +82,7 @@ export const allTools: StudentToolsTool[] = [
     icon: Calculator,
   },
   {
-    href: "/tools/ai-note-summarizer",
+    href: "/student/tools/ai-note-summarizer",
     name: "AI Note Summarizer",
     desc: "Summarize any text",
     tier: "pro",
@@ -93,7 +93,7 @@ export const allTools: StudentToolsTool[] = [
     icon: Sparkles,
   },
   {
-    href: "/tools/pdf-chat",
+    href: "/student/tools/pdf-chat",
     name: "PDF Chat",
     desc: "Chat with your PDFs",
     tier: "pro",
@@ -104,7 +104,7 @@ export const allTools: StudentToolsTool[] = [
     icon: MessageSquareText,
   },
   {
-    href: "/tools/flashcard-generator",
+    href: "/student/tools/flashcard-generator",
     name: "Flashcard Generator",
     desc: "Turn notes into cards",
     tier: "free",
@@ -115,7 +115,7 @@ export const allTools: StudentToolsTool[] = [
     icon: BookOpenText,
   },
   {
-    href: "/tools/timetable-planner",
+    href: "/student/tools/timetable-planner",
     name: "Timetable Planner",
     desc: "Plan classes and study blocks",
     tier: "free",
@@ -126,7 +126,7 @@ export const allTools: StudentToolsTool[] = [
     icon: CalendarDays,
   },
   {
-    href: "/tools/quiz-generator",
+    href: "/student/tools/quiz-generator",
     name: "Quiz Generator",
     desc: "Generate practice tests",
     tier: "pro",

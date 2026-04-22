@@ -30,7 +30,7 @@ export type StudentToolItem = {
 
 export const studentQuickTools: StudentQuickTool[] = [
   {
-    href: "/tools/gpa-calculator",
+    href: "/student/tools/gpa-calculator",
     label: "GPA Calculator",
     description: "Calculate instantly",
     icon: Calculator,
@@ -38,7 +38,7 @@ export const studentQuickTools: StudentQuickTool[] = [
     iconCore: "bg-emerald-600",
   },
   {
-    href: "/tools/ai-note-summarizer",
+    href: "/student/tools/ai-note-summarizer",
     label: "AI Summarizer",
     description: "Summarize notes",
     icon: Sparkles,
@@ -46,7 +46,7 @@ export const studentQuickTools: StudentQuickTool[] = [
     iconCore: "bg-indigo-600",
   },
   {
-    href: "/tools/flashcard-generator",
+    href: "/student/tools/flashcard-generator",
     label: "Flashcards",
     description: "Study with cards",
     icon: BookOpenText,
@@ -73,7 +73,7 @@ export const studentToolCategories = [
 
 export const studentAllTools: StudentToolItem[] = [
   {
-    href: "/tools/gpa-calculator",
+    href: "/student/tools/gpa-calculator",
     label: "GPA Calculator",
     description: "Track your grades",
     badge: "Free",
@@ -83,7 +83,7 @@ export const studentAllTools: StudentToolItem[] = [
     iconColor: "text-emerald-600",
   },
   {
-    href: "/tools/ai-note-summarizer",
+    href: "/student/tools/ai-note-summarizer",
     label: "AI Note Summarizer",
     description: "Summarize any text",
     badge: "Pro",
@@ -93,7 +93,7 @@ export const studentAllTools: StudentToolItem[] = [
     iconColor: "text-indigo-600",
   },
   {
-    href: "/tools/pdf-chat",
+    href: "/student/tools/pdf-chat",
     label: "PDF Chat",
     description: "Chat with your PDFs",
     badge: "Pro",
@@ -103,7 +103,7 @@ export const studentAllTools: StudentToolItem[] = [
     iconColor: "text-blue-600",
   },
   {
-    href: "/tools/flashcard-generator",
+    href: "/student/tools/flashcard-generator",
     label: "Flashcard Generator",
     description: "Turn notes into cards",
     badge: "Free",
@@ -113,7 +113,7 @@ export const studentAllTools: StudentToolItem[] = [
     iconColor: "text-amber-600",
   },
   {
-    href: "/tools/timetable-planner",
+    href: "/student/tools/timetable-planner",
     label: "Timetable Planner",
     description: "Plan classes and study blocks",
     badge: "Free",
@@ -123,7 +123,7 @@ export const studentAllTools: StudentToolItem[] = [
     iconColor: "text-indigo-600",
   },
   {
-    href: "/tools/quiz-generator",
+    href: "/student/tools/quiz-generator",
     label: "Quiz Generator",
     description: "Generate practice tests",
     badge: "Pro",

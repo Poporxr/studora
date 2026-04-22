@@ -56,7 +56,7 @@ export default function ToolsPage() {
       </section>
 
       <section className="space-y-4">
-        <StudentSectionHeader title="Quick Picks" href="/tools" />
+        <StudentSectionHeader title="Quick Picks" href="/student/tools" />
 
         <div className="grid grid-cols-4 gap-3">
           {quickPicks.map((tool) => (

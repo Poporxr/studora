@@ -34,7 +34,7 @@ const quickActions = [
   },
   {
     key: "gpa",
-    href: "/tools/gpa-calculator",
+    href: "/student/tools/gpa-calculator",
     label: "GPA",
     description: "Track results",
     icon: Calculator,
@@ -44,7 +44,7 @@ const quickActions = [
   },
   {
     key: "summarizer",
-    href: "/tools/ai-note-summarizer",
+    href: "/student/tools/ai-note-summarizer",
     label: "Summarizer",
     description: "Summarize notes",
     icon: Sparkles,
@@ -54,7 +54,7 @@ const quickActions = [
   },
   {
     key: "upload",
-    href: "/resources/cmp201-past-questions",
+    href: "/student/courses/CMP201/resources",
     label: "Past Qs",
     description: "Practice exams",
     icon: ClipboardList,
@@ -66,7 +66,7 @@ const quickActions = [
 
 const recentResources = [
   {
-    href: "/resources/cmp201-lecture-notes",
+    href: "/student/courses/CMP201/resources",
     code: "CMP 201",
     title: "Lecture Notes and Recursion Drill Pack",
     author: "Prof. A. Ibrahim",
@@ -74,7 +74,7 @@ const recentResources = [
     authorImageSrc: null,
   },
   {
-    href: "/resources/mth205-past-questions",
+    href: "/student/courses/MAT201/resources",
     code: "MTH 205",
     title: "Past Questions and Worked Solutions",
     author: "Dr. R. Okafor",
@@ -85,14 +85,14 @@ const recentResources = [
 
 const updates = [
   {
-    href: "/updates",
+    href: "/student/updates",
     tag: "PLATFORM",
     time: "2 hours ago",
     title: "Mid-Semester timetable resources are now organized",
     body: "Find exam prep notes, guides, and supporting files faster from the resources hub.",
   },
   {
-    href: "/updates",
+    href: "/student/updates",
     tag: "RESOURCE",
     time: "Yesterday",
     title: "CMP 201 revision material updated",
@@ -204,7 +204,7 @@ export default function DashboardPage() {
       </section>
 
       <section>
-        <SectionHeading title="Quick Actions" href="/tools" action="View All" />
+        <SectionHeading title="Quick Actions" href="/student/tools" action="View All" />
 
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
           {quickActions.map((action) => {
@@ -315,7 +315,7 @@ export default function DashboardPage() {
       </section>
 
       <section>
-        <SectionHeading title="Latest Updates" href="/updates" action="View All" />
+        <SectionHeading title="Latest Updates" href="/student/updates" action="View All" />
 
         <div className="grid gap-3 md:grid-cols-2">
           {updates.map((item) => (
@@ -355,7 +355,7 @@ export default function DashboardPage() {
       </section>
 
       <section>
-        <SectionHeading title="Latest Articles" href="/blog" action="View Blog" />
+        <SectionHeading title="Latest Articles" href="/student/blog" action="View Blog" />
 
         <div className="flex gap-3 overflow-x-auto pb-1 no-scrollbar">
           {articles.map((article) => (
