@@ -29,12 +29,12 @@ const mainLinks = [
 const mgmtLinks = [
   { href: "/admin/tools", label: "Tools", icon: Wrench },
   { href: "/admin/plans", label: "Plans & Subscriptions", icon: CreditCard },
-  { href: "/admin/analytics", label: "Analytics", icon: BarChart2 },
+  // { href: "/admin/analytics", label: "Analytics", icon: BarChart2 },
 ];
 
 const sysLinks = [
   { href: "/admin/settings", label: "Settings", icon: Settings },
-  { href: "/admin/audit-logs", label: "Audit Logs", icon: ScrollText },
+  // { href: "/admin/audit-logs", label: "Audit Logs", icon: ScrollText },
 ];
 
 function NavLink({

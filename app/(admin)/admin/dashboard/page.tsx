@@ -1,4 +1,4 @@
-import "../admin.css";
+import "@/app/(admin)/admin.css";
 import Link from "next/link";
 import {
   Users,

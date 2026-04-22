@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
-import { AdminSidebar } from "./_components/AdminSidebar";
-import { AdminTopbar } from "./_components/AdminTopbar";
+import { AdminSidebar } from "./admin/_components/AdminSidebar";
+import { AdminTopbar } from "./admin/_components/AdminTopbar";
 
 // Replace this with your actual auth logic
 // e.g. getServerSession, auth(), clerk auth, etc.
