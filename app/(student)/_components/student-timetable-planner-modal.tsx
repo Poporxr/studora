@@ -42,8 +42,9 @@ export function StudentTimetablePlannerModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
-      <div className="max-h-[calc(100vh-2rem)] w-full max-w-md overflow-y-auto rounded-[24px] border border-[#e2e8f0] bg-white p-5 shadow-[0_24px_48px_rgba(15,23,42,0.14)]">
+    <div className="fixed inset-0 z-50 bg-black/30">
+      <div className="flex min-h-full items-center justify-center p-4">
+        <div className="my-auto max-h-[calc(100vh-2rem)] w-full max-w-md overflow-y-auto rounded-[24px] border border-[#e2e8f0] bg-white p-5 shadow-[0_24px_48px_rgba(15,23,42,0.14)]">
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-[16px] font-semibold text-slate-900">Add activity</h3>
           <button
@@ -104,8 +105,8 @@ export function StudentTimetablePlannerModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="min-w-0">
               <label className="mb-1.5 block text-[12px] font-medium uppercase tracking-[0.06em] text-slate-500">
                 Start time
               </label>
@@ -113,11 +114,11 @@ export function StudentTimetablePlannerModal({
                 type="time"
                 value={startTime}
                 onChange={(event) => setStartTime(event.target.value)}
-                className="w-full rounded-[12px] border border-[#e2e8f0] bg-slate-50 px-3.5 py-2.5 text-[14px] text-slate-800 outline-none transition-colors focus:border-indigo-400 focus:bg-white"
+                className="w-full min-w-0 rounded-[12px] border border-[#e2e8f0] bg-slate-50 px-3 py-2.5 text-[13px] text-slate-800 outline-none transition-colors focus:border-indigo-400 focus:bg-white sm:px-3.5 sm:text-[14px]"
               />
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label className="mb-1.5 block text-[12px] font-medium uppercase tracking-[0.06em] text-slate-500">
                 End time
               </label>
@@ -125,7 +126,7 @@ export function StudentTimetablePlannerModal({
                 type="time"
                 value={endTime}
                 onChange={(event) => setEndTime(event.target.value)}
-                className="w-full rounded-[12px] border border-[#e2e8f0] bg-slate-50 px-3.5 py-2.5 text-[14px] text-slate-800 outline-none transition-colors focus:border-indigo-400 focus:bg-white"
+                className="w-full min-w-0 rounded-[12px] border border-[#e2e8f0] bg-slate-50 px-3 py-2.5 text-[13px] text-slate-800 outline-none transition-colors focus:border-indigo-400 focus:bg-white sm:px-3.5 sm:text-[14px]"
               />
             </div>
           </div>
@@ -172,6 +173,7 @@ export function StudentTimetablePlannerModal({
             Add activity
           </button>
         </div>
+      </div>
       </div>
     </div>
   );

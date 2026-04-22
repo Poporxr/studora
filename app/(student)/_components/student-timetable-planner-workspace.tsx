@@ -62,7 +62,7 @@ export function StudentTimetablePlannerWorkspace() {
             </h2>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
             <div className="min-w-0 rounded-[18px] border border-slate-200 bg-[linear-gradient(180deg,#ffffff_0%,#f8fafc_100%)] p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] sm:p-4">
               <label className="mb-1.5 block text-[10px] font-medium uppercase tracking-[0.06em] text-slate-500">
                 Start date
@@ -76,7 +76,7 @@ export function StudentTimetablePlannerWorkspace() {
                   type="date"
                   value={startDate}
                   onChange={(event) => setStartDate(event.target.value)}
-                  className="w-full rounded-[14px] border border-[#e2e8f0] bg-slate-50 py-3 pl-10 pr-3 text-[10px] text-slate-800 outline-none transition-colors focus:border-indigo-400 focus:bg-white sm:pr-4 sm:text-[14px]"
+                  className="w-full min-w-0 rounded-[14px] border border-[#e2e8f0] bg-slate-50 py-3 pl-10 pr-3 text-[12px] text-slate-800 outline-none transition-colors focus:border-indigo-400 focus:bg-white sm:pr-4 sm:text-[14px]"
                 />
               </div>
             </div>
@@ -89,7 +89,7 @@ export function StudentTimetablePlannerWorkspace() {
                 <select
                   value={studyHours}
                   onChange={(event) => setStudyHours(event.target.value)}
-                  className="w-full cursor-pointer appearance-none rounded-[14px] border border-indigo-100 bg-white/80 px-3 py-3 pr-8 text-[10px] font-medium text-slate-800 outline-none transition-colors focus:border-indigo-400 focus:bg-white sm:px-4 sm:text-[12px]"
+                  className="w-full min-w-0 cursor-pointer appearance-none rounded-[14px] border border-indigo-100 bg-white/80 px-3 py-3 pr-8 text-[12px] font-medium text-slate-800 outline-none transition-colors focus:border-indigo-400 focus:bg-white sm:px-4 sm:text-[14px]"
                 >
                   {HOURS_OPTIONS.map((option) => (
                     <option key={option}>{option}</option>

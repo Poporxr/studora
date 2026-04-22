@@ -483,11 +483,11 @@ export function StudentFlashcardGeneratorWorkspace() {
             </div>
           )}
 
-          <div className="grid gap-2.5 sm:grid-cols-[168px_minmax(0,1fr)]">
+          <div className="grid grid-cols-[minmax(0,148px)_minmax(0,1fr)] gap-2.5 sm:grid-cols-[168px_minmax(0,1fr)]">
             <button
               type="button"
               onClick={handleClear}
-              className="inline-flex items-center justify-center gap-2 rounded-[14px] border border-[#e2e8f0] bg-slate-50 px-5 py-3 text-[14px] font-semibold text-slate-700 transition hover:bg-slate-100"
+              className="inline-flex min-w-0 items-center justify-center gap-2 rounded-[14px] border border-[#e2e8f0] bg-slate-50 px-3 py-3 text-[13px] font-semibold text-slate-700 transition hover:bg-slate-100 sm:px-5 sm:text-[14px]"
             >
               <Trash2 className="h-4 w-4" strokeWidth={2} />
               Clear
@@ -500,7 +500,7 @@ export function StudentFlashcardGeneratorWorkspace() {
                 usage >= MAX_USAGE ||
                 (tab === "text" ? !notes.trim() : !pdfFile)
               }
-              className="inline-flex items-center justify-center gap-2 rounded-[14px] bg-indigo-600 px-5 py-3 text-[14px] font-semibold text-white shadow-[0_12px_24px_rgba(79,70,229,0.24)] transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-w-0 items-center justify-center gap-2 rounded-[14px] bg-indigo-600 px-3 py-3 text-[13px] font-semibold text-white shadow-[0_12px_24px_rgba(79,70,229,0.24)] transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 sm:px-5 sm:text-[14px]"
             >
               <Sparkles className="h-4 w-4" strokeWidth={2} />
               {isGenerating ? "Generating..." : "Generate Flashcards"}
