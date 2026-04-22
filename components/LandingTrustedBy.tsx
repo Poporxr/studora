@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useRef } from "react";
 import { BadgeCheck, Building2, LibraryBig, School2 } from "lucide-react";
 
 const trustedPartners = [
@@ -39,9 +42,124 @@ const trustedPartners = [
   },
 ] as const;
 
-export default function LandingTrustedBy() {
+function TrustedCard({
+  partner,
+  index,
+}: {
+  partner: (typeof trustedPartners)[number];
+  index: number;
+}) {
   return (
-    <section className="mt-12 px-1 py-2 sm:px-0">
+    <div className="w-[220px] shrink-0 rounded-[16px] border border-[var(--student-border)] bg-white/78 px-3 py-3 shadow-[0_10px_28px_rgba(15,23,42,0.04)] backdrop-blur-sm sm:w-[240px]">
+      <div className="flex items-center gap-2.5">
+        <span
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] text-[12px] font-semibold ${partner.tone}`}
+        >
+          {partner.mark}
+        </span>
+
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[13px] font-semibold tracking-tight text-[var(--student-text)] sm:text-[14px]">
+            {partner.name}
+          </p>
+          <p className="mt-0.5 truncate text-[11px] text-[var(--student-text-muted)]">
+            {partner.note}
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-2.5 flex items-center gap-1.5 text-[10px] text-[var(--student-text-soft)]">
+        {index % 3 === 0 ? (
+          <School2 className="h-3.5 w-3.5 shrink-0" strokeWidth={2.1} />
+        ) : index % 3 === 1 ? (
+          <LibraryBig className="h-3.5 w-3.5 shrink-0" strokeWidth={2.1} />
+        ) : (
+          <Building2 className="h-3.5 w-3.5 shrink-0" strokeWidth={2.1} />
+        )}
+        <span className="truncate">Academic ecosystem partner</span>
+      </div>
+    </div>
+  );
+}
+
+function TrustedMarqueeRow({
+  items,
+  direction,
+  speed = 28,
+}: {
+  items: readonly (typeof trustedPartners)[number][];
+  direction: "left" | "right";
+  speed?: number;
+}) {
+  const trackRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const track = trackRef.current;
+
+    if (!track) {
+      return;
+    }
+
+    let frameId = 0;
+    let lastTime = 0;
+    let offset = 0;
+
+    const step = (time: number) => {
+      if (!track) {
+        return;
+      }
+
+      if (lastTime === 0) {
+        lastTime = time;
+      }
+
+      const delta = (time - lastTime) / 1000;
+      lastTime = time;
+
+      const distance = track.scrollWidth / 2;
+
+      if (distance > 0) {
+        offset = (offset + speed * delta) % distance;
+
+        const translate =
+          direction === "left" ? -offset : -(distance - offset);
+
+        track.style.transform = `translate3d(${translate}px, 0, 0)`;
+      }
+
+      frameId = window.requestAnimationFrame(step);
+    };
+
+    frameId = window.requestAnimationFrame(step);
+
+    return () => {
+      window.cancelAnimationFrame(frameId);
+    };
+  }, [direction, speed]);
+
+  const duplicated = [...items, ...items];
+
+  return (
+    <div className="overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
+      <div ref={trackRef} className="flex w-max flex-nowrap gap-3 will-change-transform">
+        {duplicated.map((partner, index) => (
+          <TrustedCard
+            key={`${direction}-${partner.name}-${index}`}
+            partner={partner}
+            index={index}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function LandingTrustedBy() {
+  const topRow = trustedPartners.slice(0, 3);
+  const bottomRow = trustedPartners.slice(3);
+
+  return (
+    <section className="mt-12 py-2">
       <div className="mx-auto max-w-5xl">
         <div className="text-center">
           <div className="inline-flex items-center gap-2 rounded-full border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--student-accent)] sm:px-3.5 sm:text-[11px]">
@@ -59,41 +177,13 @@ export default function LandingTrustedBy() {
           </p>
         </div>
 
-        <div className="mt-7 grid gap-2.5 sm:grid-cols-2 lg:mt-8 lg:grid-cols-3 lg:gap-3">
-          {trustedPartners.map((partner, index) => (
-            <div
-              key={partner.name}
-              className="group rounded-[18px] border border-[var(--student-border)] bg-white/72 px-3.5 py-3.5 shadow-[0_10px_28px_rgba(15,23,42,0.04)] transition hover:border-[var(--student-accent-border)] hover:bg-white sm:rounded-[20px] sm:px-4 sm:py-4"
-            >
-              <div className="flex items-center gap-3">
-                <span
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] text-[12px] font-semibold sm:h-11 sm:w-11 sm:rounded-[14px] sm:text-[13px] ${partner.tone}`}
-                >
-                  {partner.mark}
-                </span>
+        <div className="mt-7 space-y-3 lg:hidden">
+          <TrustedMarqueeRow items={topRow} direction="left" speed={26} />
+          <TrustedMarqueeRow items={bottomRow} direction="right" speed={30} />
+        </div>
 
-                <div className="min-w-0">
-                  <p className="text-[13px] font-semibold tracking-tight text-[var(--student-text)] sm:text-[14px]">
-                    {partner.name}
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-[var(--student-text-muted)] sm:text-[12px]">
-                    {partner.note}
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-3 flex items-center gap-2 text-[10px] text-[var(--student-text-soft)] sm:mt-4 sm:text-[11px]">
-                {index % 3 === 0 ? (
-                  <School2 className="h-3.5 w-3.5" strokeWidth={2.1} />
-                ) : index % 3 === 1 ? (
-                  <LibraryBig className="h-3.5 w-3.5" strokeWidth={2.1} />
-                ) : (
-                  <Building2 className="h-3.5 w-3.5" strokeWidth={2.1} />
-                )}
-                <span>Academic ecosystem partner</span>
-              </div>
-            </div>
-          ))}
+        <div className="mt-8 hidden lg:block">
+          <TrustedMarqueeRow items={trustedPartners} direction="left" speed={34} />
         </div>
       </div>
     </section>
