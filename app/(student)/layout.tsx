@@ -3,14 +3,14 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
 
-import { StudentDrawer } from "./_components/student-drawer";
-import { StudentMobileBottomNav } from "./_components/student-mobile-bottom-nav";
+import { StudentDrawer } from "./student/_components/student-drawer";
+import { StudentMobileBottomNav } from "./student/_components/student-mobile-bottom-nav";
 import {
   StudentNotificationsPanel,
   StudentNotificationsProvider,
-} from "./_components/student-notifications";
-import { StudentSidebar } from "./_components/student-sidebar";
-import { StudentTopbar } from "./_components/student-topbar";
+} from "./student/_components/student-notifications";
+import { StudentSidebar } from "./student/_components/student-sidebar";
+import { StudentTopbar } from "./student/_components/student-topbar";
 
 export default function StudentLayout({
   children,
