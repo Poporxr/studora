@@ -172,8 +172,8 @@ export default function LandingTrustedBy() {
           </h2>
 
           <p className="mx-auto mt-3 max-w-2xl px-2 text-[13px] leading-6 text-[var(--student-text-muted)] sm:px-0 sm:text-[15px] sm:leading-7">
-            Studora feels educational first: organized, credible, and calm, with
-            the polish of a modern product instead of a noisy generic SaaS page.
+            Studora supports structured learning with organized resources,
+            practical study tools, and a calm workspace for academic progress.
           </p>
         </div>
 

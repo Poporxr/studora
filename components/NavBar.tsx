@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRight, Menu, X } from "lucide-react";
@@ -9,7 +9,7 @@ import { StudoraLogo } from "@/app/(student)/student/_components/studora-logo";
 
 const navItems = [
   { name: "Home", href: "/", match: "home" },
-  { name: "About", href: "/#about", match: "about" },
+  { name: "About", href: "/about", match: "about" },
   { name: "FAQs", href: "/faqs", match: "faqs" },
   { name: "Contact", href: "/contact", match: "contact" },
   { name: "Pricing", href: "/pricing", match: "pricing" },
@@ -18,59 +18,18 @@ const navItems = [
 export default function NavBar() {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
-  const [activeSection, setActiveSection] = useState("home");
-
-  useEffect(() => {
-    if (pathname !== "/") {
-      if (pathname === "/pricing") {
-        setActiveSection("pricing");
-      } else if (pathname === "/faqs") {
-        setActiveSection("faqs");
-      } else if (pathname === "/contact") {
-        setActiveSection("contact");
-      } else {
-        setActiveSection("home");
-      }
-      return;
-    }
-
-    const sectionIds = ["about", "faqs"] as const;
-
-    const updateActiveSection = () => {
-      const hash = window.location.hash.replace("#", "");
-      if (hash && sectionIds.includes(hash as (typeof sectionIds)[number])) {
-        setActiveSection(hash);
-        return;
-      }
-
-      const scrollPosition = window.scrollY + 140;
-      let current = "home";
-
-      for (const id of sectionIds) {
-        const element = document.getElementById(id);
-        if (!element) continue;
-
-        if (element.offsetTop <= scrollPosition) {
-          current = id;
-        }
-      }
-
-      setActiveSection(current);
-    };
-
-    updateActiveSection();
-    window.addEventListener("scroll", updateActiveSection, { passive: true });
-    window.addEventListener("hashchange", updateActiveSection);
-
-    return () => {
-      window.removeEventListener("scroll", updateActiveSection);
-      window.removeEventListener("hashchange", updateActiveSection);
-    };
-  }, [pathname]);
 
   const isItemActive = (match: string) => {
+    if (match === "home") {
+      return pathname === "/";
+    }
+
     if (match === "pricing") {
       return pathname === "/pricing";
+    }
+
+    if (match === "about") {
+      return pathname === "/about";
     }
 
     if (match === "faqs") {
@@ -81,11 +40,7 @@ export default function NavBar() {
       return pathname === "/contact";
     }
 
-    if (pathname !== "/") {
-      return match === "home" && pathname === "/";
-    }
-
-    return activeSection === match;
+    return false;
   };
 
   const getNavItemClassName = (active: boolean) =>

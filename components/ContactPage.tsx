@@ -1,171 +1,171 @@
 import Link from "next/link";
-import { ArrowRight, Mail } from "lucide-react";
+import { ArrowRight, Mail, Clock, MessageSquare } from "lucide-react";
 
 import Footer from "@/components/Footer";
 import NavBar from "@/components/NavBar";
 
-const quickTopics = [
-  "Account and onboarding help",
-  "Pricing and upgrade questions",
-  "Tool feedback and bug reports",
-  "Partnership and campus inquiries",
+const topics = [
+  "Account and onboarding",
+  "Pricing and upgrades",
+  "Bug reports and feedback",
+  "Campus and partnerships",
 ] as const;
 
 export default function ContactPage() {
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,rgba(79,70,229,0.08),transparent_24%),radial-gradient(circle_at_85%_12%,rgba(6,182,212,0.08),transparent_20%),linear-gradient(180deg,#f8fafc_0%,#f4f7fb_100%)]">
+    <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,rgba(79,70,229,0.07),transparent_22%),linear-gradient(180deg,#f8fafc_0%,#f4f7fb_100%)]">
       <NavBar />
 
-      <main className="mx-auto max-w-7xl px-4 pb-20 pt-6 sm:px-6 sm:pt-8 lg:px-8 lg:pt-10">
-        <section className="grid gap-8 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:items-start">
-          <div className="max-w-[620px]">
-            <p className="inline-flex items-center rounded-full border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--student-accent)]">
-              Contact
-            </p>
-            <h1 className="mt-4 text-[2.2rem] font-semibold tracking-[-0.06em] text-[var(--student-text)] sm:text-[3rem]">
-              Send a message and we will get back to you.
-            </h1>
-            <p className="mt-4 text-[15px] leading-7 text-[var(--student-text-muted)] sm:text-[16px]">
-              Use the form to reach out about support, pricing, product
-              questions, partnerships, or feedback about the student experience.
-            </p>
+      <main className="mx-auto max-w-6xl px-4 pb-24 pt-10 sm:px-6 sm:pt-14 lg:px-8 lg:pt-16">
+        <div className="grid gap-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-start lg:gap-16">
 
-            <div className="mt-8 grid gap-3 sm:grid-cols-2">
-              {quickTopics.map((topic) => (
-                <div
-                  key={topic}
-                  className="rounded-[16px] border border-[var(--student-border)] bg-white/80 px-4 py-3 text-[14px] text-[var(--student-text-muted)] shadow-[0_10px_24px_rgba(15,23,42,0.04)]"
-                >
-                  {topic}
-                </div>
-              ))}
+          {/* ── Left ── */}
+          <div className="lg:sticky lg:top-24">
+
+            {/* Eyebrow */}
+            <div className="mb-5 inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-indigo-600">
+              <MessageSquare className="h-3 w-3" strokeWidth={2} />
+              Contact
             </div>
 
-            <div className="mt-8 rounded-[18px] border border-[var(--student-border)] bg-white/84 p-4 shadow-[0_12px_28px_rgba(15,23,42,0.04)]">
-              <div className="flex items-start gap-3">
-                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[var(--student-accent-soft)] text-[var(--student-accent)]">
-                  <Mail className="h-4.5 w-4.5" strokeWidth={2.1} />
-                </span>
+            {/* Heading */}
+            <h1 className="text-[2.4rem] font-bold leading-[1.05] tracking-[-0.04em] text-slate-950 sm:text-[3rem] lg:text-[3.4rem]">
+              Let's talk.{" "}
+              <span className="text-indigo-600">We're here.</span>
+            </h1>
+
+            <p className="mt-4 text-[15px] leading-7 text-slate-500 max-w-[360px]">
+              Reach out about support, pricing, partnerships, or anything about the student experience. We reply within one business day.
+            </p>
+
+            {/* Contact rows */}
+            <div className="mt-8 divide-y divide-slate-100">
+              <div className="flex items-center gap-3.5 py-4">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-indigo-50 border border-indigo-100">
+                  <Mail className="h-4 w-4 text-indigo-600" strokeWidth={2} />
+                </div>
                 <div>
-                  <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[var(--student-accent)]">
-                    Email
-                  </p>
-                  <p className="mt-1 text-[15px] font-semibold text-[var(--student-text)]">
-                    hello@studora.app
-                  </p>
-                  <p className="mt-1 text-[13.5px] leading-6 text-[var(--student-text-muted)]">
-                    Use the form for the fastest way to reach out. We usually
-                    reply within 1 to 2 business days.
-                  </p>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">Email</p>
+                  <p className="text-[14px] font-semibold text-slate-900">hello@studora.app</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3.5 py-4">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-indigo-50 border border-indigo-100">
+                  <Clock className="h-4 w-4 text-indigo-600" strokeWidth={2} />
+                </div>
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">Response time</p>
+                  <p className="text-[14px] font-semibold text-slate-900">Within 1 business day</p>
                 </div>
               </div>
             </div>
+
+            {/* Topics pill list */}
+            <div className="mt-6 rounded-[20px] border border-indigo-200 bg-indigo-50 px-5 py-5">
+              <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.08em] text-indigo-600">
+                What you can ask about
+              </p>
+              <ul className="space-y-2.5">
+                {topics.map((t) => (
+                  <li key={t} className="flex items-center gap-2.5 text-[13px] font-medium text-indigo-800">
+                    <span className="h-[5px] w-[5px] shrink-0 rounded-full bg-indigo-500" />
+                    {t}
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
 
-          <div className="rounded-[24px] border border-[var(--student-border)] bg-white/90 p-5 shadow-[0_18px_40px_rgba(15,23,42,0.06)] sm:p-6 lg:sticky lg:top-28">
-            <div className="max-w-[34rem]">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--student-accent)]">
-                Contact Form
-              </p>
-              <h2 className="mt-3 text-[1.6rem] font-semibold tracking-[-0.05em] text-[var(--student-text)] sm:text-[1.9rem]">
-                Tell us what you need help with.
+          {/* ── Right: Form card ── */}
+          <div className="rounded-[28px] border border-[#e2e8f0] bg-white p-7 shadow-[0_24px_64px_rgba(15,23,42,0.08)] sm:p-9">
+            <div className="mb-7">
+              <h2 className="text-[22px] font-bold tracking-[-0.03em] text-slate-950">
+                Send a message
               </h2>
-              <p className="mt-2 text-[14px] leading-7 text-[var(--student-text-muted)]">
-                Fill in the details below and send your message directly.
+              <p className="mt-1.5 text-[14px] text-slate-500">
+                Fill in the details and we'll get right back to you.
               </p>
             </div>
 
-            <form className="mt-6 space-y-4">
+            <form className="space-y-5">
+              {/* Row 1 */}
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block">
-                  <span className="mb-2 block text-[13px] font-medium text-[var(--student-text)]">
+                  <span className="mb-2 block text-[12px] font-semibold uppercase tracking-[0.07em] text-slate-400">
                     Full name
                   </span>
                   <input
                     type="text"
                     placeholder="Your name"
-                    className="w-full rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-3 text-[14px] text-[var(--student-text)] outline-none transition placeholder:text-[var(--student-text-muted)] focus:border-[var(--student-accent-border)] focus:bg-white"
+                    className="w-full rounded-[14px] border border-[#e2e8f0] bg-slate-50 px-4 py-3 text-[14px] text-slate-900 outline-none placeholder:text-slate-400 transition focus:border-indigo-300 focus:bg-white"
                   />
                 </label>
-
                 <label className="block">
-                  <span className="mb-2 block text-[13px] font-medium text-[var(--student-text)]">
-                    Email address
+                  <span className="mb-2 block text-[12px] font-semibold uppercase tracking-[0.07em] text-slate-400">
+                    Email
                   </span>
                   <input
                     type="email"
                     placeholder="you@example.com"
-                    className="w-full rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-3 text-[14px] text-[var(--student-text)] outline-none transition placeholder:text-[var(--student-text-muted)] focus:border-[var(--student-accent-border)] focus:bg-white"
+                    className="w-full rounded-[14px] border border-[#e2e8f0] bg-slate-50 px-4 py-3 text-[14px] text-slate-900 outline-none placeholder:text-slate-400 transition focus:border-indigo-300 focus:bg-white"
                   />
                 </label>
               </div>
 
+              {/* Row 2 */}
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block">
-                  <span className="mb-2 block text-[13px] font-medium text-[var(--student-text)]">
+                  <span className="mb-2 block text-[12px] font-semibold uppercase tracking-[0.07em] text-slate-400">
                     Topic
                   </span>
-                  <select className="w-full rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-3 text-[14px] text-[var(--student-text)] outline-none transition focus:border-[var(--student-accent-border)] focus:bg-white">
+                  <select className="w-full appearance-none rounded-[14px] border border-[#e2e8f0] bg-slate-50 px-4 py-3 text-[14px] text-slate-900 outline-none transition focus:border-indigo-300 focus:bg-white cursor-pointer">
                     <option>Support</option>
                     <option>Pricing</option>
                     <option>Partnership</option>
                     <option>Feedback</option>
                   </select>
                 </label>
-
                 <label className="block">
-                  <span className="mb-2 block text-[13px] font-medium text-[var(--student-text)]">
-                    School or role
+                  <span className="mb-2 block text-[12px] font-semibold uppercase tracking-[0.07em] text-slate-400">
+                    Role or school
                   </span>
                   <input
                     type="text"
-                    placeholder="Student, team, school..."
-                    className="w-full rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-3 text-[14px] text-[var(--student-text)] outline-none transition placeholder:text-[var(--student-text-muted)] focus:border-[var(--student-accent-border)] focus:bg-white"
+                    placeholder="Student, team, institution..."
+                    className="w-full rounded-[14px] border border-[#e2e8f0] bg-slate-50 px-4 py-3 text-[14px] text-slate-900 outline-none placeholder:text-slate-400 transition focus:border-indigo-300 focus:bg-white"
                   />
                 </label>
               </div>
 
+              {/* Message */}
               <label className="block">
-                <span className="mb-2 block text-[13px] font-medium text-[var(--student-text)]">
+                <span className="mb-2 block text-[12px] font-semibold uppercase tracking-[0.07em] text-slate-400">
                   Message
                 </span>
                 <textarea
-                  rows={7}
+                  rows={6}
                   placeholder="Tell us what you need help with..."
-                  className="w-full resize-none rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-3 text-[14px] leading-6 text-[var(--student-text)] outline-none transition placeholder:text-[var(--student-text-muted)] focus:border-[var(--student-accent-border)] focus:bg-white"
+                  className="w-full resize-none rounded-[14px] border border-[#e2e8f0] bg-slate-50 px-4 py-3 text-[14px] leading-6 text-slate-900 outline-none placeholder:text-slate-400 transition focus:border-indigo-300 focus:bg-white"
                 />
               </label>
 
-              <div className="flex flex-col gap-3 border-t border-[var(--student-border)] pt-4 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-[13px] leading-6 text-[var(--student-text-muted)]">
-                  By sending this form, you agree that we can reply to your
-                  message through the email address you provide.
+              {/* Footer */}
+              <div className="flex flex-col gap-4 border-t border-slate-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-[12px] leading-5 text-slate-400 max-w-[260px]">
+                  We'll reply to the email address you provide above.
                 </p>
-
                 <button
                   type="submit"
-                  className="inline-flex items-center justify-center gap-2 rounded-[14px] bg-[var(--student-accent)] px-5 py-3 text-[14px] font-semibold text-white transition hover:bg-[var(--student-accent-strong)]"
+                  className="inline-flex items-center justify-center gap-2 rounded-[14px] bg-indigo-600 px-6 py-3 text-[14px] font-bold text-white shadow-[0_8px_20px_rgba(79,70,229,0.22)] transition hover:bg-indigo-700 active:scale-[0.98]"
                 >
                   Send message
-                  <ArrowRight className="h-4 w-4" strokeWidth={2.2} />
+                  <ArrowRight className="h-4 w-4" strokeWidth={2.5} />
                 </button>
               </div>
             </form>
-
-            <div className="mt-5 flex flex-col gap-3 rounded-[18px] border border-[var(--student-border)] bg-[var(--student-surface)]/84 p-4 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-[13.5px] text-[var(--student-text-muted)]">
-                Need pricing details before sending a message?
-              </p>
-              <Link
-                href="/pricing"
-                className="inline-flex items-center gap-2 text-[14px] font-semibold text-[var(--student-accent)] transition hover:text-[var(--student-accent-strong)]"
-              >
-                View pricing
-                <ArrowRight className="h-4 w-4" strokeWidth={2.2} />
-              </Link>
-            </div>
           </div>
-        </section>
+
+        </div>
       </main>
 
       <Footer />
