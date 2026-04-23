@@ -3,6 +3,7 @@ import { ArrowRight, Mail, Clock, MessageSquare } from "lucide-react";
 
 import Footer from "@/components/Footer";
 import NavBar from "@/components/NavBar";
+import PublicPageShell from "@/components/PublicPageShell";
 
 const topics = [
   "Account and onboarding",
@@ -13,7 +14,7 @@ const topics = [
 
 export default function ContactPage() {
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,rgba(79,70,229,0.07),transparent_22%),linear-gradient(180deg,#f8fafc_0%,#f4f7fb_100%)]">
+    <PublicPageShell className="min-h-screen bg-[radial-gradient(circle_at_top_left,rgba(79,70,229,0.07),transparent_22%),linear-gradient(180deg,#f8fafc_0%,#f4f7fb_100%)]">
       <NavBar />
 
       <main className="mx-auto max-w-6xl px-4 pb-24 pt-10 sm:px-6 sm:pt-14 lg:px-8 lg:pt-16">
@@ -169,6 +170,6 @@ export default function ContactPage() {
       </main>
 
       <Footer />
-    </div>
+    </PublicPageShell>
   );
 }
