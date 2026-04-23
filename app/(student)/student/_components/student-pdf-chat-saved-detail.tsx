@@ -2,12 +2,11 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
-  Bookmark,
   Copy,
   FileText,
-  MessageCircle,
   RotateCcw,
   Sparkles,
+  Trash2,
 } from "lucide-react";
 
 import type { StudentPdfChatSavedItem } from "./student-pdf-chat-saved-data";
@@ -56,10 +55,10 @@ export function StudentPdfChatSavedDetail({
           </button>
           <button
             type="button"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:text-[var(--student-accent)]"
-            aria-label="Save chat"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-rose-200 bg-rose-50 text-rose-600 transition hover:bg-rose-100"
+            aria-label="Delete saved chat"
           >
-            <Bookmark className="h-4 w-4" strokeWidth={2} />
+            <Trash2 className="h-4 w-4" strokeWidth={2} />
           </button>
         </div>
       </div>
