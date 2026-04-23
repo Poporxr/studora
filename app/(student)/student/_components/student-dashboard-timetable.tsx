@@ -30,7 +30,7 @@ function TimetableSectionHeading() {
         Today&apos;s Timetable
       </h2>
       <Link
-        href="/tools/timetable-planner"
+        href="/student/tools/timetable-planner"
         className="inline-flex items-center gap-1 text-[13px] font-semibold text-[var(--student-accent)] transition hover:text-indigo-400"
       >
         Open Timetable
@@ -113,7 +113,7 @@ export function StudentDashboardTimetableMobile({
             {schedule.remainingCount === 1 ? "" : "s"} later today
           </p>
           <Link
-            href="/tools/timetable-planner"
+            href="/student/tools/timetable-planner"
             className="inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--student-accent)] transition hover:text-indigo-400"
           >
             View full day
@@ -234,7 +234,7 @@ export function StudentDashboardTimetableDesktop({
 
             <div className="mt-4 border-t border-[var(--student-border)] pt-3">
               <Link
-                href="/tools/timetable-planner"
+                href="/student/tools/timetable-planner"
                 className="inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--student-accent)] transition hover:text-indigo-400"
               >
                 Open full timetable

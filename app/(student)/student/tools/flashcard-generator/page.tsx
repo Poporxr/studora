@@ -8,7 +8,7 @@ export default function FlashcardGeneratorPage() {
     <div className="space-y-4 pb-6 pt-1">
       <div className="flex items-center justify-between">
         <Link
-          href="/tools"
+          href="/student/tools"
           aria-label="Back to tools"
           className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-700 shadow-[0_8px_20px_rgba(15,23,42,0.05)] transition hover:border-indigo-200 hover:text-indigo-700"
         >

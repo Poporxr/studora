@@ -46,8 +46,8 @@ export function StudentBlogIndexClient() {
       <BlogListingTopbar
         title="Blog"
         subtitle="Learn, grow, and stay inspired."
-        backHref="/dashboard"
-        searchHref="/blog"
+        backHref="/student/dashboard"
+        searchHref="/student/blog"
       />
 
       <section className="md:hidden">
@@ -81,7 +81,7 @@ export function StudentBlogIndexClient() {
             </div>
 
             <Link
-              href="/blog"
+              href="/student/blog"
               aria-label="Search blog"
               className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:border-indigo-200 hover:text-[var(--student-accent)]"
             >

@@ -1,6 +1,12 @@
+import Footer from "@/components/Footer";
 import HeroSection from "@/components/HeroSection";
-import LandingValueProps from "@/components/LandingValueProps";
-import LandingWhySection from "@/components/LandingWhySection";
+import LandingFaqs from "@/components/LandingFaqs";
+import LandingFinalCta from "@/components/LandingFinalCta";
+import LandingHowItHelps from "@/components/LandingHowItHelps";
+import LandingHowItWorks from "@/components/LandingHowItWorks";
+import LandingStudentFeedback from "@/components/LandingStudentFeedback";
+import LandingTrustedBy from "@/components/LandingTrustedBy";
+import LandingToolsShowcase from "@/components/LandingToolsShowcase";
 import NavBar from "@/components/NavBar";
 
 export default function LandingPage() {
@@ -10,9 +16,16 @@ export default function LandingPage() {
 
       <main className="mx-auto max-w-7xl px-4 pb-20 pt-6 sm:px-6 sm:pt-8 lg:px-8 lg:pt-10">
         <HeroSection />
-        <LandingValueProps />
-        <LandingWhySection />
+        <LandingTrustedBy />
+        <LandingToolsShowcase />
+        <LandingHowItHelps />
+        <LandingHowItWorks />
+        <LandingStudentFeedback />
+        <LandingFaqs />
+        <LandingFinalCta />
       </main>
+
+      <Footer />
     </div>
   );
 }
