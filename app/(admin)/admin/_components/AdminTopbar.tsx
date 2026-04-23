@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { Bell, Search } from "lucide-react";
+import { StudoraLogo } from "@/app/(student)/student/_components/studora-logo";
 
 interface AdminTopbarProps {
   user: { name: string; email: string; role: string };
@@ -16,7 +18,12 @@ export function AdminTopbar({ user }: AdminTopbarProps) {
 
   return (
     <header className="admin-topbar">
-      {/* Search */}
+      <div className="topbar-brand">
+        <Link href="/admin/dashboard" className="topbar-logo-link">
+          <StudoraLogo compact className="topbar-logo-mark" />
+        </Link>
+      </div>
+
       <div className="topbar-search">
         <Search
           size={14}
@@ -26,7 +33,6 @@ export function AdminTopbar({ user }: AdminTopbarProps) {
         <span className="topbar-kbd">⌘K</span>
       </div>
 
-      {/* Right */}
       <div className="topbar-right">
         <button className="topbar-icon-btn" title="Notifications">
           <Bell size={15} />

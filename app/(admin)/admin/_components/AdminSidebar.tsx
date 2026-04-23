@@ -7,15 +7,13 @@ import {
   FolderOpen,
   FileText,
   Users,
-  MessageSquare,
   Bell,
   Wrench,
   CreditCard,
-  BarChart2,
   Settings,
-  ScrollText,
   ChevronDown,
 } from "lucide-react";
+import { StudoraLogo } from "@/app/(student)/student/_components/studora-logo";
 
 const mainLinks = [
   { href: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -49,9 +47,16 @@ function NavLink({
   const pathname = usePathname();
   const active = pathname === href || pathname.startsWith(href + "/");
   return (
-    <Link href={href} className={`sidebar-link${active ? " active" : ""}`}>
-      <Icon size={15} />
-      {label}
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={`sidebar-link${active ? " active" : ""}`}
+    >
+      <span className="sidebar-link-icon">
+        <Icon size={16} />
+      </span>
+      <span className="sidebar-link-label">{label}</span>
+      {active ? <span className="sidebar-link-indicator" /> : null}
     </Link>
   );
 }
@@ -59,29 +64,13 @@ function NavLink({
 export function AdminSidebar() {
   return (
     <aside className="admin-sidebar">
-      {/* Logo */}
       <div className="sidebar-logo">
-        <div className="sidebar-logo-icon">
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a2.5 2.5 0 0 1 0-5H20" />
-          </svg>
-        </div>
-        <div className="sidebar-logo-text">
-          <div className="name">Campus Resource</div>
-          <div className="sub">Admin Panel</div>
-        </div>
+        <Link href="/admin/dashboard" className="sidebar-logo-link">
+          <StudoraLogo compact className="sidebar-logo-mark" />
+        </Link>
+        <p className="sidebar-section-label sidebar-heading">Navigation</p>
       </div>
 
-      {/* Nav */}
       <nav className="sidebar-nav">
         <span className="sidebar-section-label">Main</span>
         {mainLinks.map((l) => (
@@ -105,7 +94,7 @@ export function AdminSidebar() {
           <div className="sidebar-user-avatar">AD</div>
           <div className="sidebar-user-info">
             <div className="user-name">Admin</div>
-            <div className="user-role">Super Administrator</div>
+            <div className="user-role">Administrator</div>
           </div>
           <ChevronDown
             size={13}

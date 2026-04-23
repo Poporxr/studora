@@ -7,8 +7,6 @@ import {
   Upload,
   TrendingUp,
   TrendingDown,
-  Clock,
-  XCircle,
 } from "lucide-react";
 
 const stats = [
