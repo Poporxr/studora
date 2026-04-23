@@ -22,6 +22,7 @@ export type StudentToolsTool = {
   name: string;
   desc: string;
   tier: "free" | "pro";
+  categories: Array<(typeof toolFilters)[number]>;
   accent: string;
   iconColor: string;
   border: string;
@@ -67,7 +68,7 @@ export const quickPicks: StudentToolsQuickPick[] = [
   },
 ];
 
-export const toolFilters = ["All", "Academic", "AI Tools", "Study", "Planner"];
+export const toolFilters = ["All", "Academic", "AI Tools", "Study", "Planner"] as const;
 
 export const allTools: StudentToolsTool[] = [
   {
@@ -75,6 +76,7 @@ export const allTools: StudentToolsTool[] = [
     name: "GPA Calculator",
     desc: "Track your grades",
     tier: "free",
+    categories: ["Academic"],
     accent:
       "bg-[linear-gradient(180deg,#d1fae5_0%,#a7f3d0_100%)] dark:bg-[linear-gradient(180deg,rgba(16,185,129,0.18)_0%,rgba(16,185,129,0.08)_100%)]",
     iconColor: "text-emerald-600 dark:text-emerald-300",
@@ -86,6 +88,7 @@ export const allTools: StudentToolsTool[] = [
     name: "AI Note Summarizer",
     desc: "Summarize any text",
     tier: "pro",
+    categories: ["AI Tools", "Study"],
     accent:
       "bg-[linear-gradient(180deg,#ede9fe_0%,#ddd6fe_100%)] dark:bg-[linear-gradient(180deg,rgba(99,102,241,0.2)_0%,rgba(99,102,241,0.1)_100%)]",
     iconColor: "text-violet-600 dark:text-indigo-200",
@@ -97,6 +100,7 @@ export const allTools: StudentToolsTool[] = [
     name: "PDF Chat",
     desc: "Chat with your PDFs",
     tier: "pro",
+    categories: ["AI Tools", "Study"],
     accent:
       "bg-[linear-gradient(180deg,#dbeafe_0%,#bfdbfe_100%)] dark:bg-[linear-gradient(180deg,rgba(59,130,246,0.18)_0%,rgba(59,130,246,0.08)_100%)]",
     iconColor: "text-blue-600 dark:text-sky-300",
@@ -107,7 +111,8 @@ export const allTools: StudentToolsTool[] = [
     href: "/student/tools/flashcard-generator",
     name: "Flashcard Generator",
     desc: "Turn notes into cards",
-    tier: "free",
+    tier: "pro",
+    categories: ["AI Tools", "Study"],
     accent:
       "bg-[linear-gradient(180deg,#ffedd5_0%,#fed7aa_100%)] dark:bg-[linear-gradient(180deg,rgba(245,158,11,0.18)_0%,rgba(245,158,11,0.08)_100%)]",
     iconColor: "text-orange-500 dark:text-amber-300",
@@ -119,6 +124,7 @@ export const allTools: StudentToolsTool[] = [
     name: "Timetable Planner",
     desc: "Plan classes and study blocks",
     tier: "free",
+    categories: ["Planner", "Academic"],
     accent:
       "bg-[linear-gradient(180deg,#dbeafe_0%,#c7d2fe_100%)] dark:bg-[linear-gradient(180deg,rgba(59,130,246,0.18)_0%,rgba(99,102,241,0.12)_100%)]",
     iconColor: "text-blue-600 dark:text-indigo-200",
@@ -130,6 +136,7 @@ export const allTools: StudentToolsTool[] = [
     name: "Quiz Generator",
     desc: "Generate practice tests",
     tier: "pro",
+    categories: ["AI Tools", "Study", "Academic"],
     accent:
       "bg-[linear-gradient(180deg,#e0e7ff_0%,#c7d2fe_100%)] dark:bg-[linear-gradient(180deg,rgba(99,102,241,0.2)_0%,rgba(99,102,241,0.1)_100%)]",
     iconColor: "text-indigo-600 dark:text-indigo-200",

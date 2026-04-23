@@ -77,10 +77,10 @@ function StepBadge({ n }: { n: number }) {
   );
 }
 
-function FreeBadge() {
+function ProBadge() {
   return (
-    <span className="inline-flex items-center rounded-full bg-orange-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-orange-600 ring-1 ring-orange-200">
-      Free Tool
+    <span className="inline-flex items-center rounded-full bg-[var(--student-accent-soft)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
+      Pro Tool
     </span>
   );
 }
@@ -103,7 +103,7 @@ function FlashcardHero({ usage }: { usage: number }) {
             </div>
 
             <div className="min-w-0">
-              <FreeBadge />
+              <ProBadge />
 
               <h1 className="mt-2 text-[19px] font-semibold leading-tight tracking-[-0.02em] text-slate-950 sm:text-[22px] lg:text-[24px]">
                 Flashcard Generator
