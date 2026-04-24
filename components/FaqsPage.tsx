@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import Footer from "@/components/Footer";
 import NavBar from "@/components/NavBar";
 import PublicPageShell from "@/components/PublicPageShell";
+import { marketingConfig } from "@/lib/marketing-config";
 
 const faqSections = [
   {
@@ -126,10 +127,10 @@ export default function FaqsPage() {
                 <ArrowRight className="h-4 w-4" strokeWidth={2.2} />
               </Link>
               <Link
-                href="/pricing"
+                href={marketingConfig.waitlistEnabled ? marketingConfig.waitlistHref : "/pricing"}
                 className="inline-flex items-center justify-center rounded-[14px] border border-[var(--student-border)] bg-white px-4 py-3 text-[14px] font-semibold text-[var(--student-text)] transition hover:border-[var(--student-border-strong)]"
               >
-                View pricing
+                {marketingConfig.waitlistEnabled ? "Join waitlist" : "View pricing"}
               </Link>
             </div>
           </div>

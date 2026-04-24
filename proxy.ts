@@ -7,7 +7,6 @@ const ALLOWED_PUBLIC_PATHS = new Set([
   "/contact",
   "/cookies",
   "/faqs",
-  "/pricing",
   "/privacy",
   "/terms",
   "/tools",

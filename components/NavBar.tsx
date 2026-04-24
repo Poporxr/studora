@@ -14,7 +14,6 @@ const navItems = [
   { name: "About", href: "/about", match: "about" },
   { name: "FAQs", href: "/faqs", match: "faqs" },
   { name: "Contact", href: "/contact", match: "contact" },
-  { name: "Pricing", href: "/pricing", match: "pricing" },
 ] as const;
 
 export default function NavBar() {
@@ -25,10 +24,6 @@ export default function NavBar() {
   const isItemActive = (match: string) => {
     if (match === "home") {
       return pathname === "/";
-    }
-
-    if (match === "pricing") {
-      return pathname === "/pricing";
     }
 
     if (match === "tools") {

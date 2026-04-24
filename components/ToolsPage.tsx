@@ -180,8 +180,8 @@ export default function ToolsPage() {
   const intro = waitlistEnabled
     ? "This page is a clearer preview of the study toolkit students will get when Studora goes live. It covers what each tool is for, how students would use it, and the supporting features around history, saved sessions, and proper tracking."
     : "Studora brings core academic tools into one place so students can study, plan, save useful sessions, and track progress without jumping across disconnected apps.";
-  const secondaryHref = waitlistEnabled ? "/pricing" : "/signup";
-  const secondaryLabel = waitlistEnabled ? "See planned pricing" : "Get started";
+  const secondaryHref = waitlistEnabled ? "/contact" : "/signup";
+  const secondaryLabel = waitlistEnabled ? "Contact us" : "Get started";
   const lineupEyebrow = waitlistEnabled ? "Tool Lineup" : "Tool Suite";
   const lineupHeading = waitlistEnabled
     ? "What each tool will help students do."

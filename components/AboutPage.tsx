@@ -9,6 +9,7 @@ import {
 import Footer from "@/components/Footer";
 import NavBar from "@/components/NavBar";
 import PublicPageShell from "@/components/PublicPageShell";
+import { marketingConfig } from "@/lib/marketing-config";
 
 const pillars = [
   {
@@ -68,10 +69,10 @@ export default function AboutPage() {
 
             <div className="mt-7 flex flex-col gap-3 sm:flex-row">
               <Link
-                href="/pricing"
+                href={marketingConfig.waitlistEnabled ? marketingConfig.waitlistHref : "/pricing"}
                 className="inline-flex items-center justify-center gap-2 rounded-[14px] bg-[var(--student-accent)] px-5 py-3 text-[14px] font-semibold text-white transition hover:bg-[var(--student-accent-strong)]"
               >
-                View pricing
+                {marketingConfig.waitlistEnabled ? "Join waitlist" : "View pricing"}
                 <ArrowRight className="h-4 w-4" strokeWidth={2.2} />
               </Link>
               <Link

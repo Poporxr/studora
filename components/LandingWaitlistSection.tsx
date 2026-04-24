@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ArrowRight, Clock3, ListChecks, Users2, Gift } from "lucide-react";
 
+import { marketingConfig } from "@/lib/marketing-config";
+
 const reasons = [
   {
     title: "Shape the first version",
@@ -33,12 +35,6 @@ const signals = [
   "Your level or year",
   "Your biggest study workflow problem",
   "The feature you want most from Studora",
-] as const;
-
-const stats = [
-  { value: "2.4K", label: "On waitlist" },
-  { value: "38", label: "Schools" },
-  { value: "6", label: "Countries" },
 ] as const;
 
 export default function LandingWaitlistSection() {
@@ -112,7 +108,7 @@ export default function LandingWaitlistSection() {
           {/* Bottom — signals + CTAs */}
           <div className="bg-white px-7 py-7">
             <p className="mb-3.5 text-[11px] font-bold uppercase tracking-[0.09em] text-slate-400">
-              We're tracking
+              We&apos;re tracking
             </p>
 
             <div className="space-y-2">
@@ -140,10 +136,10 @@ export default function LandingWaitlistSection() {
                 <ArrowRight className="h-4 w-4" strokeWidth={2.5} />
               </Link>
               <Link
-                href="/pricing"
+                href={marketingConfig.toolsHref}
                 className="inline-flex items-center justify-center rounded-[14px] border border-[#e2e8f0] bg-white px-5 py-3 text-[14px] font-semibold text-slate-700 transition hover:border-indigo-200 hover:bg-slate-50"
               >
-                See planned pricing
+                See the product
               </Link>
             </div>
           </div>
