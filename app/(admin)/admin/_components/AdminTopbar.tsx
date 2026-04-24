@@ -24,7 +24,7 @@ function Breadcrumb() {
             <ChevronRight size={11} className="text-[#1a2640]" />
             <span
               className={`text-[12px] font-medium ${
-                isLast ? "text-indigo-400" : "text-[#334155]"
+                isLast ? "text-indigo-300" : "text-[#7f94af]"
               }`}
             >
               {label}
@@ -58,12 +58,12 @@ export function AdminTopbar({ user }: AdminTopbarProps) {
 
       {/* Search */}
       <div className="group hidden w-[260px] items-center gap-2 rounded-[9px] border border-[#1a2640] bg-[#060d1a] px-3 py-[6px] text-[13px] transition focus-within:border-[rgba(99,102,241,0.35)] focus-within:shadow-[0_0_0_3px_rgba(99,102,241,0.08)] md:flex">
-        <Search size={13} className="shrink-0 text-[#2d4060]" />
+        <Search size={13} className="shrink-0 text-[#6f86a6]" />
         <input
           placeholder="Search..."
-          className="flex-1 border-none bg-transparent text-[13px] text-[#94a3b8] outline-none placeholder:text-[#2d4060]"
+          className="flex-1 border-none bg-transparent text-[13px] text-[#d7e0ec] outline-none placeholder:text-[#6f86a6]"
         />
-        <kbd className="rounded border border-[#1a2640] bg-[#0b1120] px-1.5 py-px font-mono text-[10px] text-[#2d4060]">
+        <kbd className="rounded border border-[#1a2640] bg-[#0b1120] px-1.5 py-px font-mono text-[10px] text-[#7f94af]">
           ⌘K
         </kbd>
       </div>
@@ -72,7 +72,7 @@ export function AdminTopbar({ user }: AdminTopbarProps) {
       <div className="flex items-center gap-2">
         <button
           title="Notifications"
-          className="relative flex h-[34px] w-[34px] items-center justify-center rounded-[9px] border border-[#1a2640] bg-[#060d1a] text-[#3a5070] transition hover:border-[rgba(99,102,241,0.3)] hover:bg-[rgba(99,102,241,0.08)] hover:text-[#818cf8]"
+          className="relative flex h-[34px] w-[34px] items-center justify-center rounded-[9px] border border-[#1a2640] bg-[#060d1a] text-[#7f94af] transition hover:border-[rgba(99,102,241,0.3)] hover:bg-[rgba(99,102,241,0.08)] hover:text-[#a5b4fc]"
         >
           <Bell size={15} strokeWidth={2} />
           <span className="absolute right-[7px] top-[7px] h-[6px] w-[6px] rounded-full border-[1.5px] border-[#0b1120] bg-indigo-500" />
