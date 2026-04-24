@@ -16,24 +16,29 @@ import {
 import { StudoraLogo } from "@/app/(student)/student/_components/studora-logo";
 
 const mainLinks = [
-  { href: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/admin/resources", label: "Resources", icon: FolderOpen },
+  { href: "/admin/dashboard",   label: "Dashboard",   icon: LayoutDashboard },
+  { href: "/admin/resources",   label: "Resources",   icon: FolderOpen },
   { href: "/admin/submissions", label: "Submissions", icon: FileText },
-  { href: "/admin/users", label: "Users", icon: Users },
-  // { href: "/admin/posts", label: "Posts", icon: MessageSquare },
-  { href: "/admin/updates", label: "Updates", icon: Bell },
+  { href: "/admin/users",       label: "Users",       icon: Users },
+  { href: "/admin/updates",     label: "Updates",     icon: Bell },
 ];
 
 const mgmtLinks = [
-  { href: "/admin/tools", label: "Tools", icon: Wrench },
+  { href: "/admin/tools", label: "Tools",               icon: Wrench },
   { href: "/admin/plans", label: "Plans & Subscriptions", icon: CreditCard },
-  // { href: "/admin/analytics", label: "Analytics", icon: BarChart2 },
 ];
 
 const sysLinks = [
   { href: "/admin/settings", label: "Settings", icon: Settings },
-  // { href: "/admin/audit-logs", label: "Audit Logs", icon: ScrollText },
 ];
+
+function SectionLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="px-2 pb-1 pt-4 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[#1e3050]">
+      {children}
+    </p>
+  );
+}
 
 function NavLink({
   href,
@@ -46,83 +51,73 @@ function NavLink({
 }) {
   const pathname = usePathname();
   const active = pathname === href || pathname.startsWith(href + "/");
+
   return (
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`flex items-center gap-2.5 rounded-[12px] border px-3 py-2.5 text-[14px] font-medium transition ${
+      className={`group flex items-center gap-2.5 rounded-[10px] border px-2.5 py-2 text-[13px] font-medium transition-all ${
         active
-          ? "border-indigo-500/24 bg-[rgba(99,102,241,0.14)] text-indigo-400"
-          : "border-transparent text-slate-400 hover:border-[#233247] hover:bg-[#1e293b] hover:text-slate-100"
+          ? "border-[rgba(99,102,241,0.22)] bg-[rgba(99,102,241,0.10)] text-[#a5b4fc]"
+          : "border-transparent text-[#3a5070] hover:border-[#1a2640] hover:bg-[#0d1929] hover:text-[#94a3b8]"
       }`}
     >
+      {/* Icon pill */}
       <span
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border bg-[#0f172a] transition ${
+        className={`flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] border transition-all ${
           active
-            ? "border-indigo-500/24 bg-[rgba(99,102,241,0.14)] text-indigo-200"
-            : "border-transparent text-slate-400"
+            ? "border-[rgba(99,102,241,0.25)] bg-[rgba(99,102,241,0.15)] text-[#818cf8]"
+            : "border-transparent bg-[#0d1929] text-[#3a5070] group-hover:border-[#1a2640] group-hover:text-[#64748b]"
         }`}
       >
-        <Icon size={16} />
+        <Icon size={14} strokeWidth={2} />
       </span>
-      <span className="flex-1">{label}</span>
-      {active ? <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-500" /> : null}
+
+      <span className="flex-1 truncate">{label}</span>
+
+      {active && (
+        <span className="h-[5px] w-[5px] shrink-0 rounded-full bg-indigo-500" />
+      )}
     </Link>
   );
 }
 
 export function AdminSidebar() {
   return (
-    <aside className="relative z-[1] hidden h-full w-[280px] shrink-0 flex-col overflow-hidden rounded-l-[24px] border border-r-0 border-[#233247] bg-[#111827] lg:flex">
-      <div className="flex shrink-0 flex-col gap-[18px] px-[18px] pb-2 pt-5">
-        <Link href="/admin/dashboard" className="inline-flex items-center">
-          <StudoraLogo compact className="h-9 w-auto text-slate-100" />
+    <aside className="flex h-screen w-[236px] shrink-0 flex-col border-r border-[#1a2640] bg-[#0b1120]">
+      {/* Logo */}
+      <div className="flex shrink-0 items-center gap-2.5 border-b border-[#1a2640] px-4 py-4">
+        <Link href="/admin/dashboard" className="flex items-center gap-2 min-w-0">
+          <StudoraLogo compact className="h-8 w-auto text-slate-100" />
         </Link>
-        <p className="px-2 pt-[10px] font-mono text-[11px] uppercase tracking-[0.12em] text-slate-500">
-          Navigation
-        </p>
+        <span className="ml-auto shrink-0 rounded-[5px] border border-[#1e3050] bg-[#0d1929] px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.08em] text-[#334155]">
+          Admin
+        </span>
       </div>
 
-      <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 pb-4">
-        <span className="px-2 pt-[10px] font-mono text-[11px] uppercase tracking-[0.12em] text-slate-500">
-          Main
-        </span>
-        {mainLinks.map((l) => (
-          <NavLink key={l.href} {...l} />
-        ))}
+      {/* Nav */}
+      <nav className="flex flex-1 flex-col overflow-y-auto px-3 pb-3 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-[#1a2640]">
+        <SectionLabel>Main</SectionLabel>
+        {mainLinks.map((l) => <NavLink key={l.href} {...l} />)}
 
-        <span className="px-2 pt-[10px] font-mono text-[11px] uppercase tracking-[0.12em] text-slate-500">
-          Management
-        </span>
-        {mgmtLinks.map((l) => (
-          <NavLink key={l.href} {...l} />
-        ))}
+        <SectionLabel>Management</SectionLabel>
+        {mgmtLinks.map((l) => <NavLink key={l.href} {...l} />)}
 
-        <span className="px-2 pt-[10px] font-mono text-[11px] uppercase tracking-[0.12em] text-slate-500">
-          System
-        </span>
-        {sysLinks.map((l) => (
-          <NavLink key={l.href} {...l} />
-        ))}
+        <SectionLabel>System</SectionLabel>
+        {sysLinks.map((l) => <NavLink key={l.href} {...l} />)}
       </nav>
 
-      <div className="shrink-0 border-t border-[#233247] p-3">
-        <div className="flex items-center gap-2.5 rounded-[12px] px-3 py-2.5 transition hover:bg-[#1e293b]">
-          <div className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full border border-indigo-500/20 bg-gradient-to-br from-violet-500/90 to-violet-900/90 text-[11px] font-semibold text-white">
+      {/* User row */}
+      <div className="shrink-0 border-t border-[#1a2640] p-3">
+        <div className="flex cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-2 transition hover:bg-[#0d1929]">
+          <div className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full border border-[rgba(99,102,241,0.2)] bg-gradient-to-br from-indigo-500 to-indigo-700 text-[11px] font-bold text-white">
             AD
           </div>
-          <div>
-            <div className="text-[12px] font-medium leading-[1.3] text-slate-100">
-              Admin
-            </div>
-            <div className="font-mono text-[10px] text-slate-500">
-              Administrator
-            </div>
+          <div className="min-w-0">
+            <p className="text-[12px] font-semibold leading-tight text-[#cbd5e1]">Admin</p>
+            <p className="font-mono text-[10px] text-[#2d4060]">Administrator</p>
           </div>
-          <ChevronDown
-            size={13}
-            className="ml-auto text-slate-500"
-          />
+          <ChevronDown size={12} className="ml-auto shrink-0 text-[#2d4060]" />
         </div>
       </div>
     </aside>
