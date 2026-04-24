@@ -1,14 +1,13 @@
-import "@/app/(admin)/admin.css";
 import {
   Eye,
   MoreVertical,
   CheckCircle,
   XCircle,
   Clock,
-  FileText,
   TrendingUp,
   TrendingDown,
   Filter,
+  Search,
 } from "lucide-react";
 
 const stats = [
@@ -17,7 +16,7 @@ const stats = [
   { label: "Approved Today", value: "38", delta: "+12.0%", up: true },
   { label: "Rejected Today", value: "7", delta: "↓2.1%", up: false },
   { label: "Avg Review Time", value: "4.2h", delta: "↓18min", up: true },
-];
+] as const;
 
 const submissions = [
   {
@@ -108,50 +107,40 @@ const submissions = [
     status: "pending",
     ext: "DOCX",
   },
-];
-
-const extClass: Record<string, string> = {
-  PDF: "file-icon-pdf",
-  DOCX: "file-icon-docx",
-  ZIP: "file-icon-zip",
-  PPTX: "file-icon-pptx",
-};
+] as const;
 
 export default function AdminSubmissions() {
   return (
-    <>
-      <div className="page-header">
+    <div className="mx-auto w-full max-w-[1180px]">
+      <div className="mb-7 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <h1 className="page-title">Submissions</h1>
-          <p className="page-subtitle">
+          <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-slate-100">Submissions</h1>
+          <p className="mt-1 text-[13px] text-slate-400">
             Review and moderate all incoming resource submissions.
           </p>
         </div>
-        <div className="page-actions">
-          <button className="btn btn-secondary">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button className="inline-flex items-center gap-2 rounded-[10px] border border-[#233247] bg-[#111827] px-4 py-2 text-[13px] font-medium text-slate-100 transition hover:border-indigo-500/24 hover:bg-[rgba(99,102,241,0.14)]">
             <Filter size={14} /> Bulk Actions
           </button>
-          <button className="btn btn-primary">
+          <button className="inline-flex items-center gap-2 rounded-[10px] border border-indigo-500/20 bg-gradient-to-br from-indigo-500 to-indigo-700 px-4 py-2 text-[13px] font-medium text-white shadow-[0_12px_24px_rgba(79,70,229,0.16)] transition hover:from-indigo-400 hover:to-indigo-600">
             <CheckCircle size={14} /> Approve Selected
           </button>
         </div>
       </div>
 
-      <div
-        className="stats-grid"
-        style={{ gridTemplateColumns: "repeat(5,1fr)" }}
-      >
+      <div className="mb-7 grid gap-3.5 sm:grid-cols-2 xl:grid-cols-5">
         {stats.map((s) => (
-          <div className="stat-card" key={s.label}>
-            <div className="stat-card-label">{s.label}</div>
-            <div className="stat-card-value">{s.value}</div>
-            <div className="stat-card-delta">
+          <div className="rounded-[14px] border border-[#233247] bg-[#111827] p-[18px_20px] shadow-[0_12px_30px_rgba(0,0,0,0.22)] transition hover:-translate-y-px hover:border-indigo-500/24 hover:shadow-[0_18px_42px_rgba(0,0,0,0.28)]" key={s.label}>
+            <div className="font-mono text-[11px] uppercase tracking-[0.04em] text-slate-400">{s.label}</div>
+            <div className="mt-1 text-[26px] font-semibold leading-none tracking-[-0.02em] text-slate-100">{s.value}</div>
+            <div className="mt-2 flex items-center gap-1 font-mono text-[11px] text-slate-500">
               {s.up ? (
-                <TrendingUp size={10} className="delta-up" />
+                <TrendingUp size={10} className="text-indigo-400" />
               ) : (
-                <TrendingDown size={10} className="delta-down" />
+                <TrendingDown size={10} className="text-slate-500" />
               )}
-              <span className={s.up ? "delta-up" : "delta-down"}>
+              <span className={s.up ? "text-indigo-400" : "text-slate-500"}>
                 {s.delta}
               </span>
             </div>
@@ -159,239 +148,177 @@ export default function AdminSubmissions() {
         ))}
       </div>
 
-      <div
-        style={{
-          background: "rgba(255,255,255,0.03)",
-          border: "1px solid var(--border)",
-          borderRadius: "var(--radius-lg)",
-          padding: "14px 20px",
-          marginBottom: 20,
-          display: "flex",
-          alignItems: "center",
-          gap: 12,
-        }}
-      >
-        <Clock size={15} style={{ color: "var(--gray-400)" }} />
-        <span style={{ fontSize: 13, color: "var(--text-secondary)" }}>
-          <strong style={{ color: "var(--white)" }}>142 submissions</strong> are
-          awaiting review. Oldest pending submission is{" "}
-          <strong style={{ color: "var(--gray-300)" }}>3 days old</strong>.
+      <div className="mb-5 flex flex-wrap items-center gap-3 rounded-[14px] border border-[#233247] bg-white/[0.03] px-5 py-3.5">
+        <Clock size={15} className="text-slate-500" />
+        <span className="text-[13px] text-slate-400">
+          <strong className="text-slate-100">142 submissions</strong> are awaiting
+          review. Oldest pending submission is{" "}
+          <strong className="text-slate-300">3 days old</strong>.
         </span>
-        <button
-          className="btn btn-secondary"
-          style={{ marginLeft: "auto", fontSize: 12 }}
-        >
+        <button className="ml-auto inline-flex items-center rounded-[10px] border border-[#233247] bg-[#111827] px-4 py-2 text-[12px] text-slate-100 transition hover:border-indigo-500/24 hover:bg-[rgba(99,102,241,0.14)]">
           Review Oldest First
         </button>
       </div>
 
-      <div className="card">
-        <div className="card-body" style={{ paddingBottom: 0 }}>
-          <div className="filters-row">
-            <div className="filter-search">
-              <FileText size={13} style={{ color: "var(--text-muted)" }} />
-              <input placeholder="Search by title or uploader..." />
+      <div className="rounded-[14px] border border-[#233247] bg-[#111827] shadow-[0_12px_30px_rgba(0,0,0,0.22)] backdrop-blur-xl">
+        <div className="p-5">
+          <div className="mb-5 flex flex-wrap items-center gap-2.5">
+            <div className="flex min-w-[200px] flex-1 items-center gap-2 rounded-[10px] border border-[#233247] bg-[#111827] px-3 py-2 transition focus-within:border-indigo-500/24 focus-within:shadow-[0_0_0_4px_rgba(99,102,241,0.08)]">
+              <Search size={13} className="text-slate-500" />
+              <input
+                placeholder="Search by title or uploader..."
+                className="w-full border-none bg-transparent text-[13px] text-slate-100 outline-none placeholder:text-slate-500"
+              />
             </div>
-            <select className="filter-select">
+            <select className="min-w-[130px] appearance-none rounded-[10px] border border-[#233247] bg-[#111827] px-3 py-2 pr-7 text-[13px] text-slate-300 outline-none">
               <option>All Status</option>
               <option>Pending</option>
               <option>Approved</option>
               <option>Rejected</option>
             </select>
-            <select className="filter-select">
+            <select className="min-w-[130px] appearance-none rounded-[10px] border border-[#233247] bg-[#111827] px-3 py-2 pr-7 text-[13px] text-slate-300 outline-none">
               <option>All Types</option>
               <option>Lecture Notes</option>
               <option>Past Questions</option>
               <option>Assignment</option>
             </select>
-            <select className="filter-select">
+            <select className="min-w-[130px] appearance-none rounded-[10px] border border-[#233247] bg-[#111827] px-3 py-2 pr-7 text-[13px] text-slate-300 outline-none">
               <option>All Courses</option>
               <option>CSC 203</option>
               <option>MAT 201</option>
               <option>PHY 101</option>
             </select>
-            <div className="filter-divider" />
-            <button className="btn btn-ghost" style={{ fontSize: 12 }}>
-              Reset
-            </button>
-            <button className="btn btn-primary" style={{ fontSize: 12 }}>
-              Apply Filters
-            </button>
+            <div className="ml-auto flex items-center gap-2.5">
+              <button className="inline-flex items-center gap-2 rounded-[10px] border border-transparent px-4 py-2 text-[13px] font-medium text-slate-400 transition hover:bg-[#1e293b] hover:text-slate-100">Reset</button>
+              <button className="inline-flex items-center gap-2 rounded-[10px] border border-indigo-500/20 bg-gradient-to-br from-indigo-500 to-indigo-700 px-4 py-2 text-[13px] font-medium text-white shadow-[0_12px_24px_rgba(79,70,229,0.16)] transition hover:from-indigo-400 hover:to-indigo-600">Apply Filters</button>
+            </div>
           </div>
-          <div
-            style={{
-              fontSize: 12,
-              color: "var(--text-muted)",
-              fontFamily: "var(--font-mono)",
-              marginBottom: 12,
-            }}
-          >
+          <div className="mb-3 font-mono text-[12px] text-slate-500">
             Showing 1–10 of 1,284
-            <span style={{ float: "right" }}>
-              Sort by:{" "}
-              <strong style={{ color: "var(--text-secondary)" }}>
-                Newest First
-              </strong>
+            <span className="float-right">
+              Sort by: <strong className="text-slate-400">Newest First</strong>
             </span>
           </div>
         </div>
 
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th style={{ width: 32 }}>
-                <input
-                  type="checkbox"
-                  style={{ accentColor: "var(--white)" }}
-                />
-              </th>
-              <th>File</th>
-              <th>Course</th>
-              <th>Type</th>
-              <th>Submitted By</th>
-              <th>Submitted</th>
-              <th>Status</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {submissions.map((s) => (
-              <tr key={s.title}>
-                <td>
-                  <input
-                    type="checkbox"
-                    style={{ accentColor: "var(--white)" }}
-                  />
-                </td>
-                <td>
-                  <div className="file-cell">
-                    <div
-                      className={`file-icon ${
-                        extClass[s.ext] ?? "file-icon-pdf"
-                      }`}
-                    >
-                      {s.ext}
-                    </div>
-                    <div>
-                      <div className="file-name">{s.title}</div>
-                      <div className="file-size">{s.size}</div>
-                    </div>
-                  </div>
-                </td>
-                <td>
-                  <span
-                    className="badge badge-pending"
-                    style={{ fontSize: 10 }}
-                  >
-                    {s.course}
-                  </span>
-                </td>
-                <td style={{ fontSize: 12, color: "var(--text-secondary)" }}>
-                  {s.type}
-                </td>
-                <td>
-                  <div className="user-cell">
-                    <div
-                      className="user-avatar"
-                      style={{ width: 28, height: 28, fontSize: 10 }}
-                    >
-                      {s.uploader
-                        .split(" ")
-                        .map((n: string) => n[0])
-                        .join("")
-                        .replace(/[^A-Za-z]/g, "")
-                        .slice(0, 2)
-                        .toUpperCase()}
-                    </div>
-                    <div>
-                      <div className="user-name">{s.uploader}</div>
-                      <div className="user-email">{s.role}</div>
-                    </div>
-                  </div>
-                </td>
-                <td
-                  style={{
-                    fontSize: 12,
-                    color: "var(--text-muted)",
-                    fontFamily: "var(--font-mono)",
-                  }}
-                >
-                  {s.submitted}
-                </td>
-                <td>
-                  <span className={`badge badge-${s.status}`}>
-                    {s.status.charAt(0).toUpperCase() + s.status.slice(1)}
-                  </span>
-                </td>
-                <td>
-                  <div className="action-btns">
-                    <button className="action-btn" title="View">
-                      <Eye size={12} />
-                    </button>
-                    {s.status === "pending" && (
-                      <>
-                        <button className="action-btn" title="Approve">
-                          <CheckCircle size={12} />
-                        </button>
-                        <button className="action-btn" title="Reject">
-                          <XCircle size={12} />
-                        </button>
-                      </>
-                    )}
-                    <button className="action-btn" title="More">
-                      <MoreVertical size={12} />
-                    </button>
-                  </div>
-                </td>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[840px] border-collapse">
+            <thead>
+              <tr>
+                  <th className="border-b border-[#233247] px-4 py-2.5 text-left font-mono text-[11px] font-normal uppercase tracking-[0.06em] text-slate-500" style={{ width: 32 }}>
+                  <input type="checkbox" className="accent-white" />
+                </th>
+                {[
+                  "File",
+                  "Course",
+                  "Type",
+                  "Submitted By",
+                  "Submitted",
+                  "Status",
+                  "Actions",
+                ].map((head) => (
+                  <th className="border-b border-[#233247] px-4 py-2.5 text-left font-mono text-[11px] font-normal uppercase tracking-[0.06em] text-slate-500" key={head}>
+                    {head}
+                  </th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {submissions.map((s) => (
+                <tr className="transition hover:bg-white/[0.02]" key={s.title}>
+                  <td className="border-b border-[#233247] px-4 py-3 text-[13px] align-middle text-slate-100">
+                    <input type="checkbox" className="accent-white" />
+                  </td>
+                  <td className="border-b border-[#233247] px-4 py-3 text-[13px] align-middle text-slate-100">
+                    <div className="flex items-center gap-2.5">
+                      <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border border-[#233247] font-mono text-[9px] font-semibold tracking-[0.03em] ${s.ext === "DOCX" ? "bg-[#f1f5f9] text-slate-700" : s.ext === "ZIP" ? "bg-[#f8fafc] text-slate-500" : s.ext === "PPTX" ? "bg-[#eef2ff] text-indigo-600" : "bg-[#eef2ff] text-indigo-600"}`}>{s.ext}</div>
+                      <div>
+                        <div className="text-[13px] font-medium text-slate-100">{s.title}</div>
+                        <div className="font-mono text-[11px] text-slate-500">{s.size}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="border-b border-[#233247] px-4 py-3 text-[13px] align-middle text-slate-100">
+                    <span className="inline-flex items-center rounded-full border border-white/10 bg-[#1e293b] px-[9px] py-[3px] font-mono text-[11px] font-medium tracking-[0.03em] text-slate-300">{s.course}</span>
+                  </td>
+                  <td className="border-b border-[#233247] px-4 py-3 text-[12px] text-slate-400">
+                    {s.type}
+                  </td>
+                  <td className="border-b border-[#233247] px-4 py-3 text-[13px] align-middle text-slate-100">
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#233247] bg-gradient-to-br from-indigo-500 to-indigo-700 text-[10px] font-semibold text-slate-100">
+                        {s.uploader
+                          .split(" ")
+                          .map((n) => n[0])
+                          .join("")
+                          .replace(/[^A-Za-z]/g, "")
+                          .slice(0, 2)
+                          .toUpperCase()}
+                      </div>
+                      <div>
+                        <div className="text-[13px] font-medium text-slate-100">{s.uploader}</div>
+                        <div className="font-mono text-[11px] text-slate-500">{s.role}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="border-b border-[#233247] px-4 py-3 font-mono text-[12px] text-slate-500">
+                    {s.submitted}
+                  </td>
+                  <td className="border-b border-[#233247] px-4 py-3 text-[13px] align-middle text-slate-100">
+                    <span className={`inline-flex items-center rounded-full border px-[9px] py-[3px] font-mono text-[11px] font-medium tracking-[0.03em] ${s.status === "pending" ? "border-white/10 bg-[#1e293b] text-slate-300" : s.status === "approved" ? "border-indigo-500/24 bg-[rgba(99,102,241,0.14)] text-indigo-200" : "border-white/5 bg-[#0f172a] text-slate-400"}`}>
+                      {s.status.charAt(0).toUpperCase() + s.status.slice(1)}
+                    </span>
+                  </td>
+                  <td className="border-b border-[#233247] px-4 py-3 text-[13px] align-middle text-slate-100">
+                    <div className="flex items-center gap-1.5">
+                      <button className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] border border-[#233247] text-slate-500 transition hover:border-indigo-500/24 hover:bg-[rgba(99,102,241,0.14)] hover:text-indigo-300" title="View">
+                        <Eye size={12} />
+                      </button>
+                      {s.status === "pending" ? (
+                        <>
+                        <button className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] border border-[#233247] text-slate-500 transition hover:border-indigo-500/24 hover:bg-[rgba(99,102,241,0.14)] hover:text-indigo-300" title="Approve">
+                            <CheckCircle size={12} />
+                          </button>
+                        <button className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] border border-[#233247] text-slate-500 transition hover:border-indigo-500/24 hover:bg-[rgba(99,102,241,0.14)] hover:text-indigo-300" title="Reject">
+                            <XCircle size={12} />
+                          </button>
+                        </>
+                      ) : null}
+                      <button className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] border border-[#233247] text-slate-500 transition hover:border-indigo-500/24 hover:bg-[rgba(99,102,241,0.14)] hover:text-indigo-300" title="More">
+                        <MoreVertical size={12} />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
 
-        <div className="pagination">
-          <span className="pagination-info">Showing 1–10 of 1,284</span>
-          <div className="pagination-pages">
-            <button className="page-btn" disabled>
+        <div className="flex flex-col gap-3 border-t border-[#233247] px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
+          <span className="font-mono text-[12px] text-slate-500">Showing 1–10 of 1,284</span>
+          <div className="flex items-center gap-1">
+            <button className="inline-flex h-[30px] w-[30px] items-center justify-center rounded-[6px] border border-[#233247] text-[12px] font-mono text-slate-400 transition disabled:cursor-not-allowed disabled:opacity-30 hover:border-indigo-500/24 hover:bg-[rgba(99,102,241,0.14)] hover:text-indigo-300" disabled>
               ‹
             </button>
             {[1, 2, 3, 4, 5].map((p) => (
-              <button key={p} className={`page-btn${p === 1 ? " active" : ""}`}>
+              <button key={p} className={p === 1 ? "inline-flex h-[30px] w-[30px] items-center justify-center rounded-[6px] border border-indigo-500/20 bg-gradient-to-br from-indigo-500 to-indigo-700 text-[12px] font-mono text-white transition" : "inline-flex h-[30px] w-[30px] items-center justify-center rounded-[6px] border border-[#233247] text-[12px] font-mono text-slate-400 transition hover:border-indigo-500/24 hover:bg-[rgba(99,102,241,0.14)] hover:text-indigo-300"}>
                 {p}
               </button>
             ))}
-            <span style={{ color: "var(--text-muted)", fontSize: 12 }}>…</span>
-            <button className="page-btn">129</button>
-            <button className="page-btn">›</button>
+            <span className="px-1 text-[12px] text-slate-500">…</span>
+            <button className="inline-flex h-[30px] w-[30px] items-center justify-center rounded-[6px] border border-[#233247] text-[12px] font-mono text-slate-400 transition hover:border-indigo-500/24 hover:bg-[rgba(99,102,241,0.14)] hover:text-indigo-300">129</button>
+            <button className="inline-flex h-[30px] w-[30px] items-center justify-center rounded-[6px] border border-[#233247] text-[12px] font-mono text-slate-400 transition hover:border-indigo-500/24 hover:bg-[rgba(99,102,241,0.14)] hover:text-indigo-300">›</button>
           </div>
-          <div
-            style={{
-              fontSize: 12,
-              color: "var(--text-muted)",
-              fontFamily: "var(--font-mono)",
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-            }}
-          >
+          <div className="flex items-center gap-2 font-mono text-[12px] text-slate-500">
             Go to page
             <input
               defaultValue="1"
-              style={{
-                width: 44,
-                padding: "3px 6px",
-                background: "var(--bg-card)",
-                border: "1px solid var(--border)",
-                borderRadius: "var(--radius-sm)",
-                color: "var(--text-primary)",
-                fontSize: 12,
-                fontFamily: "var(--font-mono)",
-                outline: "none",
-                textAlign: "center",
-              }}
+              className="w-11 rounded-[6px] border border-[#233247] bg-[#111827] px-1.5 py-1 text-center text-[12px] text-slate-100 outline-none"
             />
           </div>
         </div>
       </div>
-    </>
+    </div>
   );
 }
