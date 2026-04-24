@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 
-import { sendWaitlistConfirmationEmail } from "@/lib/email/send-waitlist-confirmation";
+import {
+  sendWaitlistAdminNotificationEmail,
+  sendWaitlistConfirmationEmail,
+} from "@/lib/email/send-waitlist-confirmation";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 
 type WaitlistPayload = {
@@ -85,20 +88,31 @@ export async function POST(request: Request) {
       );
     }
 
-    try {
-      await sendWaitlistConfirmationEmail({
+    const emailResults = await Promise.allSettled([
+      sendWaitlistConfirmationEmail({
         email,
         matricNo,
         department,
-      });
-    } catch (emailError) {
-      console.error("Failed to send waitlist confirmation email:", emailError);
+      }),
+      sendWaitlistAdminNotificationEmail({
+        email,
+        matricNo,
+        department,
+      }),
+    ]);
+
+    const failedEmails = emailResults.filter(
+      (result) => result.status === "rejected",
+    );
+
+    if (failedEmails.length > 0) {
+      console.error("Failed to send waitlist emails:", failedEmails);
 
       return NextResponse.json({
         success: true,
         emailSent: false,
         warning:
-          "Your waitlist entry was saved, but the confirmation email could not be sent.",
+          "Your waitlist entry was saved, but one or more notification emails could not be sent.",
       });
     }
 

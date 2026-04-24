@@ -4,6 +4,7 @@ type WaitlistConfirmationInput = {
   matricNo: string;
 };
 
+const adminEmail = process.env.ADMIN_EMAIL;
 const resendApiKey = process.env.RESEND_API_KEY;
 const resendFromEmail = process.env.RESEND_FROM_EMAIL;
 const replyToEmail = process.env.REPLY_TO;
@@ -105,6 +106,68 @@ export async function sendWaitlistConfirmationEmail({
     const errorText = await response.text();
     throw new Error(
       `Resend email request failed with status ${response.status}: ${errorText}`,
+    );
+  }
+}
+
+export async function sendWaitlistAdminNotificationEmail({
+  department,
+  email,
+  matricNo,
+}: WaitlistConfirmationInput) {
+  if (!resendApiKey || !resendFromEmail || !adminEmail) {
+    throw new Error("Waitlist admin email env vars are missing.");
+  }
+
+  const safeDepartment = escapeHtml(department);
+  const safeEmail = escapeHtml(email);
+  const safeMatricNo = escapeHtml(matricNo);
+
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${resendApiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: resendFromEmail,
+      to: [adminEmail],
+      reply_to: replyToEmail ? [replyToEmail] : undefined,
+      subject: "New Studora waitlist signup",
+      html: `
+        <div style="margin:0;background:#f8fafc;padding:32px 16px;font-family:Inter,'Plus Jakarta Sans',Arial,sans-serif;color:#0f172a;">
+          <div style="margin:0 auto;max-width:560px;overflow:hidden;border:1px solid #e2e8f0;border-radius:24px;background:#ffffff;box-shadow:0 18px 44px rgba(15,23,42,0.08);">
+            <div style="height:6px;background:linear-gradient(90deg,#0f172a 0%,#4f46e5 100%);"></div>
+            <div style="padding:32px 28px;">
+              <div style="display:inline-block;border:1px solid #cbd5e1;border-radius:999px;background:#f8fafc;padding:7px 12px;font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#334155;">
+                Admin Notification
+              </div>
+              <h1 style="margin:18px 0 0;font-size:28px;line-height:1.15;letter-spacing:-0.04em;color:#0f172a;">
+                A new student joined the waitlist.
+              </h1>
+              <p style="margin:16px 0 0;font-size:15px;line-height:1.75;color:#475569;">
+                A successful waitlist signup was recorded and the student confirmation email flow has been triggered.
+              </p>
+
+              <div style="margin-top:24px;border:1px solid #e2e8f0;border-radius:18px;background:#f8fafc;padding:18px 18px 8px;">
+                <div style="margin:0 0 14px;font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#4f46e5;">
+                  Signup details
+                </div>
+                <p style="margin:0 0 10px;font-size:14px;line-height:1.6;color:#0f172a;"><strong>Email:</strong> ${safeEmail}</p>
+                <p style="margin:0 0 10px;font-size:14px;line-height:1.6;color:#0f172a;"><strong>Matric Number:</strong> ${safeMatricNo}</p>
+                <p style="margin:0 0 10px;font-size:14px;line-height:1.6;color:#0f172a;"><strong>Department:</strong> ${safeDepartment}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      `,
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(
+      `Resend admin email request failed with status ${response.status}: ${errorText}`,
     );
   }
 }
