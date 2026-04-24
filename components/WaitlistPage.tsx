@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import {
   ArrowRight,
   CheckCircle2,
@@ -13,6 +12,8 @@ import {
 import Footer from "@/components/Footer";
 import NavBar from "@/components/NavBar";
 import PublicPageShell from "@/components/PublicPageShell";
+import { useToast } from "@/components/providers/toast-provider";
+import { Spinner } from "@/components/ui/spinner";
 
 type WaitlistFormState = {
   email: string;
@@ -51,12 +52,15 @@ const reasons = [
 ] as const;
 
 export default function WaitlistPage() {
+  const { showToast } = useToast();
   const [form, setForm] = useState<WaitlistFormState>({
     email: "",
     matricNo: "",
     department: "",
   });
   const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   function updateField<K extends keyof WaitlistFormState>(
     key: K,
@@ -65,9 +69,57 @@ export default function WaitlistPage() {
     setForm((prev) => ({ ...prev, [key]: value }));
   }
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setSubmitted(true);
+    setIsSubmitting(true);
+    setErrorMessage("");
+
+    try {
+      const response = await fetch("/api/waitlist", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(form),
+      });
+
+      const result = (await response.json()) as {
+        emailSent?: boolean;
+        error?: string;
+        success?: boolean;
+        warning?: string;
+      };
+
+      if (!response.ok) {
+        const message = result.error ?? "Something went wrong.";
+        setErrorMessage(message);
+        showToast({
+          title: "Could not join waitlist",
+          description: message,
+          variant: "error",
+        });
+        return;
+      }
+
+      setSubmitted(true);
+      showToast({
+        title: "You joined the waitlist",
+        description:
+          result.warning ??
+          "Your details were saved for rollout and early-access updates.",
+        variant: "success",
+      });
+    } catch {
+      const message = "Could not submit the form. Try again.";
+      setErrorMessage(message);
+      showToast({
+        title: "Submission failed",
+        description: message,
+        variant: "error",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -144,19 +196,12 @@ export default function WaitlistPage() {
                   <CheckCircle2 className="h-6 w-6 text-emerald-600" strokeWidth={2} />
                 </div>
                 <h2 className="mt-5 text-[1.8rem] font-bold tracking-[-0.04em] text-slate-950">
-                  You're on the waitlist.
+                  You&apos;re on the waitlist.
                 </h2>
                 <p className="mt-3 max-w-[380px] text-[14px] leading-[1.75] text-slate-500">
-                  We've recorded your interest. This helps us understand where
+                  We&apos;ve recorded your interest. This helps us understand where
                   demand is strongest before rollout begins.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => setSubmitted(false)}
-                  className="mt-7 inline-flex items-center justify-center rounded-[14px] border border-[#e2e8f0] bg-slate-50 px-5 py-2.5 text-[13px] font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-white"
-                >
-                  Edit details
-                </button>
               </div>
             ) : (
               /* ── Form ── */
@@ -215,12 +260,28 @@ export default function WaitlistPage() {
 
                   <div className="pt-2">
                     <div className="mb-4 h-px bg-slate-100" />
+                    {errorMessage ? (
+                      <p className="mb-4 text-[12px] leading-5 text-rose-600">
+                        {errorMessage}
+                      </p>
+                    ) : null}
                     <button
                       type="submit"
-                      className="flex w-full items-center justify-center gap-2 rounded-[14px] bg-indigo-600 py-3.5 text-[14px] font-bold text-white shadow-[0_8px_20px_rgba(79,70,229,0.22)] transition hover:bg-indigo-700 active:scale-[0.99]"
+                      disabled={isSubmitting}
+                      aria-busy={isSubmitting}
+                      className="flex w-full items-center justify-center gap-2 rounded-[14px] bg-indigo-600 py-3.5 text-[14px] font-bold text-white shadow-[0_8px_20px_rgba(79,70,229,0.22)] transition hover:bg-indigo-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-indigo-500 disabled:shadow-none disabled:hover:bg-indigo-500"
                     >
-                      Join waitlist
-                      <ArrowRight className="h-4 w-4" strokeWidth={2.5} />
+                      {isSubmitting ? (
+                        <>
+                          <Spinner className="size-4 text-white" />
+                          Joining waitlist...
+                        </>
+                      ) : (
+                        <>
+                          Join waitlist
+                          <ArrowRight className="h-4 w-4" strokeWidth={2.5} />
+                        </>
+                      )}
                     </button>
                     <p className="mt-4 text-center text-[12px] leading-[1.6] text-slate-400">
                       We only use your details to plan early access rollout.

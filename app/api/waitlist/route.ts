@@ -1,0 +1,112 @@
+import { NextResponse } from "next/server";
+
+import { sendWaitlistConfirmationEmail } from "@/lib/email/send-waitlist-confirmation";
+import { getSupabaseAdmin } from "@/lib/supabase/admin";
+
+type WaitlistPayload = {
+  email?: string;
+  matricNo?: string;
+  department?: string;
+};
+
+function normalize(value: string | undefined) {
+  return value?.trim() ?? "";
+}
+
+function resolveWaitlistErrorMessage(error: {
+  code?: string;
+  message?: string;
+} | null) {
+  if (!error) {
+    return "Could not save your waitlist entry.";
+  }
+
+  if (error.code === "42P01") {
+    return "Waitlist storage is connected, but the waitlist_signups table has not been created yet.";
+  }
+
+  if (error.code === "23505") {
+    return "This email is already on the waitlist.";
+  }
+
+  return error.message?.trim() || "Could not save your waitlist entry.";
+}
+
+export async function POST(request: Request) {
+  let payload: WaitlistPayload;
+
+  try {
+    payload = (await request.json()) as WaitlistPayload;
+  } catch {
+    return NextResponse.json(
+      { error: "Invalid request body." },
+      { status: 400 },
+    );
+  }
+
+  const email = normalize(payload.email).toLowerCase();
+  const matricNo = normalize(payload.matricNo);
+  const department = normalize(payload.department);
+
+  if (!email || !matricNo || !department) {
+    return NextResponse.json(
+      { error: "Email, matric number, and department are required." },
+      { status: 400 },
+    );
+  }
+
+  if (!email.includes("@")) {
+    return NextResponse.json(
+      { error: "Enter a valid email address." },
+      { status: 400 },
+    );
+  }
+
+  try {
+    const supabase = getSupabaseAdmin();
+
+    const { error } = await supabase.from("waitlist_signups").upsert(
+      {
+        email,
+        matric_no: matricNo,
+        department,
+        source: "waitlist_page",
+        newsletter_opt_in: true,
+      },
+      {
+        onConflict: "email",
+      },
+    );
+
+    if (error) {
+      return NextResponse.json(
+        { error: resolveWaitlistErrorMessage(error) },
+        { status: 500 },
+      );
+    }
+
+    try {
+      await sendWaitlistConfirmationEmail({
+        email,
+        matricNo,
+        department,
+      });
+    } catch (emailError) {
+      console.error("Failed to send waitlist confirmation email:", emailError);
+
+      return NextResponse.json({
+        success: true,
+        emailSent: false,
+        warning:
+          "Your waitlist entry was saved, but the confirmation email could not be sent.",
+      });
+    }
+
+    return NextResponse.json({ success: true, emailSent: true });
+  } catch {
+    return NextResponse.json(
+      { error: "Waitlist storage is not configured yet." },
+      { status: 500 },
+    );
+  }
+}
