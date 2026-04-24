@@ -1,6 +1,6 @@
 export const marketingConfig = {
   waitlistEnabled: process.env.NEXT_PUBLIC_WAITLIST_ENABLED === "true",
-  waitlistHref: "/#waitlist",
+  waitlistHref: "/waitlist",
   signupHref: "/signup",
   toolsHref: "/tools",
 } as const;
