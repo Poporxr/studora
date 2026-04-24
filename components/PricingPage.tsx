@@ -4,6 +4,7 @@ import { ArrowRight, Check, Sparkles } from "lucide-react";
 import Footer from "@/components/Footer";
 import NavBar from "@/components/NavBar";
 import PublicPageShell from "@/components/PublicPageShell";
+import { marketingConfig } from "@/lib/marketing-config";
 
 const plans = [
   {
@@ -84,6 +85,8 @@ const comparisonRows = [
 ] as const;
 
 export default function PricingPage() {
+  const waitlistEnabled = marketingConfig.waitlistEnabled;
+
   return (
     <PublicPageShell className="min-h-screen bg-[radial-gradient(circle_at_top_left,rgba(79,70,229,0.08),transparent_24%),radial-gradient(circle_at_85%_12%,rgba(6,182,212,0.08),transparent_20%),linear-gradient(180deg,#f8fafc_0%,#f4f7fb_100%)]">
       <NavBar />
@@ -91,14 +94,17 @@ export default function PricingPage() {
       <main className="mx-auto max-w-7xl px-4 pb-20 pt-6 sm:px-6 sm:pt-8 lg:px-8 lg:pt-10">
         <section className="mx-auto max-w-[760px] text-center">
           <p className="inline-flex items-center rounded-full border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--student-accent)]">
-            Pricing
+            {waitlistEnabled ? "Waitlist + Pricing" : "Pricing"}
           </p>
           <h1 className="mt-4 text-[2.2rem] font-semibold tracking-[-0.06em] text-[var(--student-text)] sm:text-[3rem]">
-            Simple plans for a calmer student workflow.
+            {waitlistEnabled
+              ? "Planned pricing while early student interest is building."
+              : "Simple plans for a calmer student workflow."}
           </h1>
           <p className="mt-4 text-[15px] leading-7 text-[var(--student-text-muted)] sm:text-[16px]">
-            Start free, organize your study life, and upgrade only if you want
-            more powerful tools and deeper support.
+            {waitlistEnabled
+              ? "The plans below show where Studora is headed. For now, the main move is to join the waitlist and help validate what students want most."
+              : "Start free, organize your study life, and upgrade only if you want more powerful tools and deeper support."}
           </p>
         </section>
 
@@ -130,25 +136,27 @@ export default function PricingPage() {
                 {plan.featured ? (
                   <span className="inline-flex items-center gap-1 rounded-full border border-[var(--student-accent-border)] bg-white/88 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--student-accent)]">
                     <Sparkles className="h-3.5 w-3.5" strokeWidth={2} />
-                    Popular
+                    {waitlistEnabled ? "Early demand" : "Popular"}
                   </span>
                 ) : null}
               </div>
 
               <p className="mt-4 text-[14px] leading-7 text-[var(--student-text-muted)]">
-                {plan.description}
+                {waitlistEnabled
+                  ? `${plan.description} Join the waitlist to show interest in this tier and help us decide what ships first.`
+                  : plan.description}
               </p>
 
               <div className="mt-6">
                 <Link
-                  href={plan.ctaHref}
+                  href={waitlistEnabled ? marketingConfig.waitlistHref : plan.ctaHref}
                   className={`inline-flex w-full items-center justify-center gap-2 rounded-[16px] px-5 py-3.5 text-[14px] font-semibold transition sm:w-auto ${
                     plan.featured
                       ? "bg-[var(--student-accent)] text-white hover:bg-[var(--student-accent-strong)]"
                       : "border border-[var(--student-border)] bg-white text-[var(--student-text)] hover:border-[var(--student-border-strong)]"
                   }`}
                 >
-                  {plan.ctaLabel}
+                  {waitlistEnabled ? "Join waitlist" : plan.ctaLabel}
                   <ArrowRight className="h-4 w-4" strokeWidth={2.2} />
                 </Link>
               </div>
@@ -217,31 +225,33 @@ export default function PricingPage() {
         <section className="mt-10 rounded-[24px] border border-[var(--student-accent-border)] bg-[linear-gradient(180deg,rgba(99,102,241,0.1)_0%,rgba(255,255,255,0.9)_100%)] px-5 py-7 sm:px-7 sm:py-8">
           <div className="max-w-[760px]">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--student-accent)]">
-              Keep It Flexible
+              {waitlistEnabled ? "Join Early" : "Keep It Flexible"}
             </p>
             <h2 className="mt-3 text-[1.8rem] font-semibold tracking-[-0.05em] text-[var(--student-text)] sm:text-[2.2rem]">
-              Start free and upgrade only when it actually helps.
+              {waitlistEnabled
+                ? "Join the waitlist and show which plan students actually want."
+                : "Start free and upgrade only when it actually helps."}
             </h2>
             <p className="mt-3 text-[14px] leading-7 text-[var(--student-text-muted)] sm:text-[15px]">
-              The goal is to support students without making the product feel
-              heavy. Use the free plan to get organized, then move up when you
-              want more study power.
+              {waitlistEnabled
+                ? "Right now the strongest signal is interest. The waitlist helps validate demand before opening wider access or locking the plans in."
+                : "The goal is to support students without making the product feel heavy. Use the free plan to get organized, then move up when you want more study power."}
             </p>
           </div>
 
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <Link
-              href="/signup"
+              href={waitlistEnabled ? marketingConfig.waitlistHref : "/signup"}
               className="inline-flex items-center justify-center gap-2 rounded-[14px] bg-[var(--student-accent)] px-5 py-3 text-[14px] font-semibold text-white transition hover:bg-[var(--student-accent-strong)]"
             >
-              Start free
+              {waitlistEnabled ? "Join waitlist" : "Start free"}
               <ArrowRight className="h-4 w-4" strokeWidth={2.2} />
             </Link>
             <Link
-              href="/student/tools"
+              href={marketingConfig.toolsHref}
               className="inline-flex items-center justify-center rounded-[14px] border border-[var(--student-border)] bg-white/88 px-5 py-3 text-[14px] font-semibold text-[var(--student-text)] transition hover:border-[var(--student-border-strong)] hover:bg-white"
             >
-              Explore the tools
+              {waitlistEnabled ? "See the product" : "Explore the tools"}
             </Link>
           </div>
         </section>

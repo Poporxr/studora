@@ -9,6 +9,8 @@ import {
   Sparkles,
 } from "lucide-react";
 
+import { marketingConfig } from "@/lib/marketing-config";
+
 const toolCards = [
   {
     title: "AI Note Summarizer",
@@ -87,7 +89,7 @@ export default function LandingToolsShowcase() {
 
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
             <Link
-              href="/student/tools"
+              href={marketingConfig.toolsHref}
               className="inline-flex items-center justify-center gap-2 rounded-[14px] bg-[var(--student-accent)] px-5 py-3 text-[14px] font-semibold text-white shadow-[0_14px_32px_rgba(99,102,241,0.25)] transition hover:translate-y-[-1px] hover:bg-[var(--student-accent-strong)]"
             >
               Explore all tools
@@ -95,7 +97,7 @@ export default function LandingToolsShowcase() {
             </Link>
 
             <Link
-              href="/student/tools/flashcard-generator"
+              href={`${marketingConfig.toolsHref}#flashcard-generator`}
               className="inline-flex items-center justify-center rounded-[14px] border border-[var(--student-border)] bg-white/86 px-5 py-3 text-[14px] font-semibold text-[var(--student-text)] transition hover:border-[var(--student-border-strong)] hover:bg-white"
             >
               Try a generator

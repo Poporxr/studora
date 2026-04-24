@@ -3,27 +3,28 @@ import { Mail } from "lucide-react";
 
 import { StudoraLogo } from "@/app/(student)/student/_components/studora-logo";
 
-const productLinks = [
+const productLinks: ReadonlyArray<{ label: string; href: string }> = [
   { label: "Features", href: "/#features" },
-  { label: "Resources", href: "/student/resources" },
-  { label: "Tools", href: "/student/tools" },
+  { label: "Tools", href: "/tools" },
   { label: "Pricing", href: "/pricing" },
 ] as const;
 
-const companyLinks = [
+const companyLinks: ReadonlyArray<{ label: string; href: string }> = [
   { label: "About", href: "/about" },
-  { label: "Blog", href: "/student/blog" },
-  { label: "Updates", href: "/student/updates" },
   { label: "Contact", href: "/contact" },
 ] as const;
 
-const legalLinks = [
+const legalLinks: ReadonlyArray<{ label: string; href: string }> = [
   { label: "Privacy Policy", href: "/privacy" },
   { label: "Terms of Service", href: "/terms" },
   { label: "Cookie Policy", href: "/cookies" },
 ] as const;
 
-const socialLinks = [
+const socialLinks: ReadonlyArray<{
+  label: string;
+  href: string;
+  icon: () => React.JSX.Element;
+}> = [
   { label: "Instagram", href: "https://instagram.com", icon: InstagramIcon },
   { label: "Facebook", href: "https://facebook.com", icon: FacebookIcon },
   { label: "TikTok", href: "https://tiktok.com", icon: TikTokIcon },

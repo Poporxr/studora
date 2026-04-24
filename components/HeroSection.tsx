@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, SquareChartGantt } from "lucide-react";
 
-import { landingStats } from "@/components/landing-page-data";
+import { marketingConfig, getPrimaryCta } from "@/lib/marketing-config";
 
 function HeroImage() {
   return (
@@ -32,41 +32,59 @@ function HeroImage() {
 }
 
 export default function HeroSection() {
+  const primaryCta = getPrimaryCta();
+
   return (
     <section className="grid items-center gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-14">
       <div className="max-w-xl">
         <div className="inline-flex items-center gap-2 rounded-[999px] border border-[var(--student-accent-border)] bg-white/84 px-4 py-2 text-[12px] font-semibold text-[var(--student-accent)] backdrop-blur-sm">
           <SquareChartGantt className="h-3.5 w-3.5" strokeWidth={2.2} />
-          Smart study operating system for students
+          {marketingConfig.waitlistEnabled
+            ? "Early access waitlist now open"
+            : "Your smarter student workspace"}
         </div>
 
-        <h1 className="mt-5 text-[2.55rem] font-semibold leading-[1.02] tracking-[-0.055em] text-[var(--student-text)] sm:text-[3.45rem] lg:text-[3.5rem]">
-          Study clearly.
-          <br />
-          Plan faster.
-          <br />
-          <span className="text-[var(--student-accent)]">Stay ahead with Studora.</span>
+        <h1 className="mt-5 text-[2rem] font-semibold leading-[1.02] tracking-[-0.055em] text-[var(--student-text)] sm:text-[3rem] lg:text-[3rem]">
+          {marketingConfig.waitlistEnabled ? (
+            <>
+              One student hub for
+              <br />
+              <span className="text-[var(--student-accent)]">
+                courses, tools, and updates.
+              </span>
+            </>
+          ) : (
+            <>
+              Study smarter.
+              <br />
+              Stay organized.
+              <br />
+              <span className="text-[var(--student-accent)]">
+                Move faster with Studora.
+              </span>
+            </>
+          )}
         </h1>
 
         <p className="mt-5 max-w-lg text-[15px] leading-7 text-[var(--student-text-muted)] sm:text-[16px]">
-          A premium student workspace for managing courses, using AI tools,
-          organizing resources, and keeping your week under control without
-          the usual clutter.
+          {marketingConfig.waitlistEnabled
+            ? "Studora is being built to help students access course resources, past questions, AI study tools, timetables, and important updates from one clean workspace. Join the waitlist to get early access and help shape what comes first."
+            : "Studora brings your courses, resources, AI study tools, schedules, and academic updates into one calm workspace built to help you stay focused and in control."}
         </p>
 
         <div className="mt-7 flex flex-col gap-3 sm:flex-row">
           <Link
-            href="/signup"
+            href={primaryCta.href}
             className="inline-flex items-center justify-center gap-2 rounded-[14px] bg-[var(--student-accent)] px-6 py-3.5 text-[14px] font-semibold text-white transition hover:bg-[var(--student-accent-strong)]"
           >
-            Get started free
+            {primaryCta.label}
             <ArrowRight className="h-4.5 w-4.5" strokeWidth={2.2} />
           </Link>
           <Link
-            href="/tools"
+            href={marketingConfig.toolsHref}
             className="inline-flex items-center justify-center rounded-[14px] border border-[var(--student-border)] bg-white/86 px-6 py-3.5 text-[14px] font-semibold text-[var(--student-text)] backdrop-blur-sm transition hover:border-[var(--student-border-strong)] hover:bg-white"
           >
-            Explore tools
+            {marketingConfig.waitlistEnabled ? "See the product" : "Explore tools"}
           </Link>
         </div>
       </div>

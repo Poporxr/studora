@@ -7,8 +7,10 @@ import LandingHowItWorks from "@/components/LandingHowItWorks";
 import LandingStudentFeedback from "@/components/LandingStudentFeedback";
 import LandingTrustedBy from "@/components/LandingTrustedBy";
 import LandingToolsShowcase from "@/components/LandingToolsShowcase";
+import LandingWaitlistSection from "@/components/LandingWaitlistSection";
 import NavBar from "@/components/NavBar";
 import PublicPageShell from "@/components/PublicPageShell";
+import { marketingConfig } from "@/lib/marketing-config";
 
 export default function LandingPage() {
   return (
@@ -22,6 +24,7 @@ export default function LandingPage() {
         <LandingHowItHelps />
         <LandingHowItWorks />
         <LandingStudentFeedback />
+        {marketingConfig.waitlistEnabled ? <LandingWaitlistSection /> : null}
         <LandingFaqs />
         <LandingFinalCta />
       </main>
