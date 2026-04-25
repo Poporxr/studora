@@ -9,6 +9,28 @@ const resendApiKey = process.env.RESEND_API_KEY;
 const resendFromEmail = process.env.RESEND_FROM_EMAIL;
 const replyToEmail = process.env.REPLY_TO;
 
+function usesResendDevSender() {
+  return resendFromEmail?.includes("resend.dev") ?? false;
+}
+
+function assertResendRecipientAllowed(recipientEmail: string) {
+  if (!usesResendDevSender()) {
+    return;
+  }
+
+  if (!adminEmail) {
+    throw new Error(
+      "RESEND_FROM_EMAIL is using the resend.dev test domain. Verify a sending domain in Resend before sending confirmation emails to user addresses.",
+    );
+  }
+
+  if (recipientEmail.toLowerCase() !== adminEmail.toLowerCase()) {
+    throw new Error(
+      "RESEND_FROM_EMAIL is using the resend.dev test domain. Resend will only deliver test emails to your own verified address until you verify a sending domain.",
+    );
+  }
+}
+
 function escapeHtml(value: string) {
   return value
     .replaceAll("&", "&amp;")
@@ -26,6 +48,8 @@ export async function sendWaitlistConfirmationEmail({
   if (!resendApiKey || !resendFromEmail) {
     throw new Error("Waitlist email env vars are missing.");
   }
+
+  assertResendRecipientAllowed(email);
 
   const safeDepartment = escapeHtml(department);
   const safeEmail = escapeHtml(email);
@@ -118,6 +142,8 @@ export async function sendWaitlistAdminNotificationEmail({
   if (!resendApiKey || !resendFromEmail || !adminEmail) {
     throw new Error("Waitlist admin email env vars are missing.");
   }
+
+  assertResendRecipientAllowed(adminEmail);
 
   const safeDepartment = escapeHtml(department);
   const safeEmail = escapeHtml(email);

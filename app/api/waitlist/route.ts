@@ -105,25 +105,38 @@ export async function POST(request: Request) {
       }),
     ]);
 
-    const failedEmails = emailResults.filter(
-      (result) => result.status === "rejected",
-    ) as RejectedEmailResult[];
+    const failedEmails = emailResults
+      .map((result, index) => ({ result, type: index === 0 ? "confirmation" : "admin" }))
+      .filter(
+        (entry) => entry.result.status === "rejected",
+      ) as Array<{
+      result: RejectedEmailResult;
+      type: "confirmation" | "admin";
+    }>;
 
     if (failedEmails.length > 0) {
-      console.error(
-        "Failed to send waitlist emails:",
-        failedEmails.map((result) =>
+      const failureMessages = failedEmails.map(({ result, type }) => {
+        const reason =
           result.reason instanceof Error
             ? result.reason.message
-            : String(result.reason),
-        ),
+            : String(result.reason);
+
+        return `${type} email: ${reason}`;
+      });
+
+      console.error(
+        "Failed to send waitlist emails:",
+        failureMessages,
       );
 
       return NextResponse.json({
         success: true,
         emailSent: false,
         warning:
-          "Your waitlist entry was saved, but the confirmation email could not be sent yet.",
+          failedEmails.some(({ type }) => type === "confirmation")
+            ? "Your waitlist entry was saved, but the user confirmation email could not be sent. If you are using Resend's resend.dev sender, verify a sending domain and switch RESEND_FROM_EMAIL to that domain."
+            : "Your waitlist entry was saved, but an admin notification email could not be sent.",
+        details: failureMessages,
       });
     }
 

@@ -271,7 +271,7 @@ export default function AdminResources() {
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-[18px] border border-[#1c2740] bg-[#0d1326] shadow-[0_12px_30px_rgba(0,0,0,0.16)]">
+      <section className="relative rounded-[18px] border border-[#1c2740] bg-[#0d1326] shadow-[0_12px_30px_rgba(0,0,0,0.16)]">
         <div className="border-b border-[#1a2238] bg-[#10172b]/65 px-4 py-3">
           <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center xl:flex-nowrap">
@@ -393,7 +393,7 @@ export default function AdminResources() {
                         <MoreVertical size={12.5} />
                       </button>
                       {openMenuId === resource.id ? (
-                        <div className="absolute right-0 top-9 z-20 w-40 rounded-[12px] border border-[#25314d] bg-[#0b1120] p-1.5 shadow-[0_12px_30px_rgba(0,0,0,0.28)]">
+                        <div className="absolute right-0 top-9 z-50 w-40 rounded-[12px] border border-[#25314d] bg-[#0b1120] p-1.5 shadow-[0_12px_30px_rgba(0,0,0,0.28)]">
                           <Link
                             href={`/admin/resources/${resource.id}`}
                             onClick={(event) => {
@@ -435,7 +435,7 @@ export default function AdminResources() {
         </table>
       </section>
 
-      <section className="flex justify-center px-1 py-1">
+      <section className="rounded-[18px] border border-[#1c2740] bg-[#0d1326] px-4 py-3 shadow-[0_12px_30px_rgba(0,0,0,0.16)]">
         <div className="flex items-center gap-1.5">
           <button className="inline-flex h-8 w-8 items-center justify-center rounded-[9px] border border-[#25314d] bg-[#0b1120] text-slate-400 transition hover:border-indigo-500/25 hover:text-indigo-300">
             <ChevronLeft size={13} />

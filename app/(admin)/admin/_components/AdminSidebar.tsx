@@ -12,6 +12,7 @@ import {
   CreditCard,
   Settings,
   ChevronDown,
+  BookText,
 } from "lucide-react";
 import { StudoraLogo } from "@/app/(student)/student/_components/studora-logo";
 
@@ -20,6 +21,7 @@ const mainLinks = [
   { href: "/admin/resources",   label: "Resources",   icon: FolderOpen },
   { href: "/admin/submissions", label: "Submissions", icon: FileText },
   { href: "/admin/users",       label: "Users",       icon: Users },
+  { href: "/admin/blog",        label: "Blog",        icon: BookText },
   { href: "/admin/updates",     label: "Updates",     icon: Bell },
 ];
 
