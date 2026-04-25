@@ -1,4 +1,8 @@
 import { redirect } from "next/navigation";
+import {
+  AdminNotificationsPanel,
+  AdminNotificationsProvider,
+} from "./admin/_components/admin-notifications";
 import { AdminSidebar } from "./admin/_components/AdminSidebar";
 import { AdminTopbar } from "./admin/_components/AdminTopbar";
 
@@ -19,15 +23,17 @@ export default async function AdminLayout({
   }
 
   return (
-    // Full-bleed — no padding, touches all edges
-    <div className="flex h-screen w-screen overflow-hidden bg-[#060d1a] font-sans text-slate-200">
-      <AdminSidebar />
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <AdminTopbar user={session} />
-        <main className="flex-1 overflow-y-auto px-6 pb-10 pt-5 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-[#1a2640]">
-          {children}
-        </main>
+    <AdminNotificationsProvider>
+      <div className="flex h-screen w-screen overflow-hidden bg-[#060d1a] font-sans text-slate-200">
+        <AdminNotificationsPanel />
+        <AdminSidebar />
+        <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+          <AdminTopbar user={session} />
+          <main className="no-scrollbar flex-1 overflow-y-auto overflow-x-hidden px-6 pb-10 pt-5">
+            {children}
+          </main>
+        </div>
       </div>
-    </div>
+    </AdminNotificationsProvider>
   );
 }
