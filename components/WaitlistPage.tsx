@@ -59,6 +59,7 @@ export default function WaitlistPage() {
     department: "",
   });
   const [submitted, setSubmitted] = useState(false);
+  const [submissionWarning, setSubmissionWarning] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -73,6 +74,7 @@ export default function WaitlistPage() {
     e.preventDefault();
     setIsSubmitting(true);
     setErrorMessage("");
+    setSubmissionWarning("");
 
     try {
       const response = await fetch("/api/waitlist", {
@@ -101,12 +103,23 @@ export default function WaitlistPage() {
         return;
       }
 
+      if (result.emailSent === false) {
+        const message =
+          result.warning ??
+          "Your details were saved, but the confirmation email was not sent.";
+        setSubmissionWarning(message);
+        showToast({
+          title: "Signup saved, email not sent",
+          description: message,
+          variant: "error",
+        });
+        return;
+      }
+
       setSubmitted(true);
       showToast({
         title: "You joined the waitlist",
-        description:
-          result.warning ??
-          "Your details were saved for rollout and early-access updates.",
+        description: "Your details were saved for rollout and early-access updates.",
         variant: "success",
       });
     } catch {
@@ -263,6 +276,11 @@ export default function WaitlistPage() {
                     {errorMessage ? (
                       <p className="mb-4 text-[12px] leading-5 text-rose-600">
                         {errorMessage}
+                      </p>
+                    ) : null}
+                    {submissionWarning ? (
+                      <p className="mb-4 text-[12px] leading-5 text-amber-700">
+                        {submissionWarning}
                       </p>
                     ) : null}
                     <button

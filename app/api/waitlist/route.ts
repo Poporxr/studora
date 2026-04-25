@@ -12,6 +12,10 @@ type WaitlistPayload = {
   department?: string;
 };
 
+type RejectedEmailResult = PromiseRejectedResult & {
+  reason?: Error | string;
+};
+
 function normalize(value: string | undefined) {
   return value?.trim() ?? "";
 }
@@ -103,16 +107,23 @@ export async function POST(request: Request) {
 
     const failedEmails = emailResults.filter(
       (result) => result.status === "rejected",
-    );
+    ) as RejectedEmailResult[];
 
     if (failedEmails.length > 0) {
-      console.error("Failed to send waitlist emails:", failedEmails);
+      console.error(
+        "Failed to send waitlist emails:",
+        failedEmails.map((result) =>
+          result.reason instanceof Error
+            ? result.reason.message
+            : String(result.reason),
+        ),
+      );
 
       return NextResponse.json({
         success: true,
         emailSent: false,
         warning:
-          "Your waitlist entry was saved, but one or more notification emails could not be sent.",
+          "Your waitlist entry was saved, but the confirmation email could not be sent yet.",
       });
     }
 
