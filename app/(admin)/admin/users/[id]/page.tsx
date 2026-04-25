@@ -415,65 +415,65 @@ export default async function AdminSingleUserPage({
           </Panel>
         </div>
 
-<Panel className="overflow-hidden p-5 lg:col-span-8">
-  <div className="flex items-start justify-between gap-4">
-    <SectionTitle icon={UserRound} title="About Student" />
+        <Panel className="overflow-hidden p-5 lg:col-span-8">
+          <div className="flex items-start justify-between gap-4">
+            <SectionTitle icon={UserRound} title="About Student" />
 
-    <span className="rounded-full border border-violet-500/20 bg-violet-500/10 px-2.5 py-1 text-[11px] font-medium text-violet-200">
-      Academic Profile
-    </span>
-  </div>
+            <span className="rounded-full border border-violet-500/20 bg-violet-500/10 px-2.5 py-1 text-[11px] font-medium text-violet-200">
+              Academic Profile
+            </span>
+          </div>
 
-  <div className="mt-5 rounded-[14px] border border-[#1a2238] bg-[#0b1120]/65 p-4">
-    <p className="max-w-3xl text-[14px] leading-7 text-slate-300">
-      {user.about}
-    </p>
-  </div>
+          <div className="mt-5 rounded-[14px] border border-[#1a2238] bg-[#0b1120]/65 p-4">
+            <p className="max-w-3xl text-[14px] leading-7 text-slate-300">
+              {user.about}
+            </p>
+          </div>
 
-  <div className="mt-4 grid gap-3 sm:grid-cols-2">
-    {[
-      ["Faculty", user.faculty],
-      ["Department", user.department],
-      ["Level", user.level],
-      ["Matric Number", user.matricNo],
-    ].map(([label, value]) => (
-      <div
-        key={label}
-        className="rounded-[14px] border border-[#1a2238] bg-[linear-gradient(180deg,#0c1326_0%,#091021_100%)] px-4 py-3"
-      >
-        <p className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-slate-500">
-          {label}
-        </p>
-        <p className="mt-1.5 truncate text-[13px] font-medium text-slate-100">
-          {value}
-        </p>
-      </div>
-    ))}
-  </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {[
+              ["Faculty", user.faculty],
+              ["Department", user.department],
+              ["Level", user.level],
+              ["Matric Number", user.matricNo],
+            ].map(([label, value]) => (
+              <div
+                key={label}
+                className="rounded-[14px] border border-[#1a2238] bg-[linear-gradient(180deg,#0c1326_0%,#091021_100%)] px-4 py-3"
+              >
+                <p className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-slate-500">
+                  {label}
+                </p>
+                <p className="mt-1.5 truncate text-[13px] font-medium text-slate-100">
+                  {value}
+                </p>
+              </div>
+            ))}
+          </div>
 
-  <div className="mt-5 rounded-[14px] border border-[#1a2238] bg-[#0b1120]/60 p-4">
-    <div className="flex items-center justify-between gap-3">
-      <h3 className="text-[13px] font-semibold text-slate-100">
-        Skills & Interests
-      </h3>
+          <div className="mt-5 rounded-[14px] border border-[#1a2238] bg-[#0b1120]/60 p-4">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="text-[13px] font-semibold text-slate-100">
+                Skills & Interests
+              </h3>
 
-      <span className="text-[11px] text-slate-500">
-        {user.skills.length} listed
-      </span>
-    </div>
+              <span className="text-[11px] text-slate-500">
+                {user.skills.length} listed
+              </span>
+            </div>
 
-    <div className="mt-3 flex flex-wrap gap-2">
-      {user.skills.map((skill) => (
-        <span
-          key={skill}
-          className="inline-flex items-center rounded-full border border-[#26314f] bg-[#10172a] px-3 py-1.5 text-[11px] font-medium text-slate-300 transition hover:border-violet-500/30 hover:text-violet-200"
-        >
-          {skill}
-        </span>
-      ))}
-    </div>
-  </div>
-</Panel>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {user.skills.map((skill) => (
+                <span
+                  key={skill}
+                  className="inline-flex items-center rounded-full border border-[#26314f] bg-[#10172a] px-3 py-1.5 text-[11px] font-medium text-slate-300 transition hover:border-violet-500/30 hover:text-violet-200"
+                >
+                  {skill}
+                </span>
+              ))}
+            </div>
+          </div>
+        </Panel>
 
       </section>
 
