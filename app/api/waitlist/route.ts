@@ -134,7 +134,7 @@ export async function POST(request: Request) {
         emailSent: false,
         warning:
           failedEmails.some(({ type }) => type === "confirmation")
-            ? "Your waitlist entry was saved, but the user confirmation email could not be sent. If you are using Resend's resend.dev sender, verify a sending domain and switch RESEND_FROM_EMAIL to that domain."
+            ? "Your details were saved, but the confirmation email was not sent."
             : "Your waitlist entry was saved, but an admin notification email could not be sent.",
         details: failureMessages,
       });
