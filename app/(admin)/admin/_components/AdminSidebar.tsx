@@ -96,7 +96,7 @@ export function AdminSidebar() {
       </div>
 
       {/* Nav */}
-      <nav className="flex flex-1 flex-col overflow-y-auto px-3 pb-3 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-[#1a2640]">
+      <nav className="no-scrollbar flex flex-1 flex-col overflow-y-auto px-3 pb-3">
         <SectionLabel>Main</SectionLabel>
         {mainLinks.map((l) => <NavLink key={l.href} {...l} />)}
 
