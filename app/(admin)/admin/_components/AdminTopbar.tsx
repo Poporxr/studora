@@ -45,7 +45,7 @@ export function AdminTopbar({ user }: AdminTopbarProps) {
     .toUpperCase();
 
   return (
-    <header className="flex h-[54px] shrink-0 items-center justify-between gap-4 border-b border-[#1a2640] bg-[#0b1120] px-5">
+    <header className="flex h-[64px] shrink-0 items-center justify-between gap-4 border-b border-[#1a2640] bg-[#0b1120] px-5">
       {/* Mobile logo */}
       <div className="flex items-center md:hidden">
         <Link href="/admin/dashboard">
