@@ -4,6 +4,7 @@ import {
   CalendarDays,
   Calculator,
   ClipboardCheck,
+  ClipboardPen,
   MessageSquareText,
   Sparkles,
 } from "lucide-react";
@@ -60,6 +61,14 @@ export const studentQuickTools: StudentQuickTool[] = [
     icon: ClipboardCheck,
     iconSurface: "bg-blue-50 ring-blue-100",
     iconCore: "bg-blue-600",
+  },
+  {
+    href: "/student/tools/assignment-analyzer",
+    label: "Assignment",
+    description: "Plan structure",
+    icon: ClipboardPen,
+    iconSurface: "bg-violet-50 ring-violet-100",
+    iconCore: "bg-violet-600",
   },
 ];
 
@@ -129,6 +138,16 @@ export const studentAllTools: StudentToolItem[] = [
     badge: "Pro",
     badgeTone: "pro",
     icon: ClipboardCheck,
+    iconSurface: "bg-violet-50",
+    iconColor: "text-violet-600",
+  },
+  {
+    href: "/student/tools/assignment-analyzer",
+    label: "Assignment Analyzer",
+    description: "Break down assignment structure",
+    badge: "Pro",
+    badgeTone: "pro",
+    icon: ClipboardPen,
     iconSurface: "bg-violet-50",
     iconColor: "text-violet-600",
   },

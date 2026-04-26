@@ -4,6 +4,7 @@ import {
   Calculator,
   BookOpenText,
   ClipboardCheck,
+  ClipboardPen,
   MessageSquareText,
   CalendarDays,
 } from "lucide-react";
@@ -65,6 +66,15 @@ export const quickPicks: StudentToolsQuickPick[] = [
       "bg-[linear-gradient(180deg,#dbeafe_0%,#bfdbfe_100%)] dark:bg-[linear-gradient(180deg,rgba(59,130,246,0.18)_0%,rgba(59,130,246,0.08)_100%)]",
     iconColor: "text-blue-600 dark:text-sky-300",
     icon: ClipboardCheck,
+  },
+  {
+    href: "/student/tools/assignment-analyzer",
+    label: "Assignment",
+    sub: "Plan structure",
+    color:
+      "bg-[linear-gradient(180deg,#f5f3ff_0%,#ddd6fe_100%)] dark:bg-[linear-gradient(180deg,rgba(124,58,237,0.18)_0%,rgba(99,102,241,0.08)_100%)]",
+    iconColor: "text-violet-600 dark:text-violet-200",
+    icon: ClipboardPen,
   },
 ];
 
@@ -154,5 +164,17 @@ export const allTools: StudentToolsTool[] = [
     iconColor: "text-blue-600 dark:text-sky-300",
     border: "border-blue-100 dark:border-sky-500/15",
     icon: ClipboardCheck,
+  },
+  {
+    href: "/student/tools/assignment-analyzer",
+    name: "Assignment Analyzer",
+    desc: "Break down tasks and structure",
+    tier: "pro",
+    categories: ["AI Tools", "Study", "Academic"],
+    accent:
+      "bg-[linear-gradient(180deg,#f5f3ff_0%,#ddd6fe_100%)] dark:bg-[linear-gradient(180deg,rgba(124,58,237,0.18)_0%,rgba(99,102,241,0.08)_100%)]",
+    iconColor: "text-violet-600 dark:text-violet-200",
+    border: "border-violet-100 dark:border-violet-500/15",
+    icon: ClipboardPen,
   },
 ];
