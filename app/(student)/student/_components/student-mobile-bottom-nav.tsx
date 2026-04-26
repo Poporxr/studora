@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 
 import {
   isStudentNavItemActive,
@@ -10,6 +11,24 @@ import {
 
 export function StudentMobileBottomNav() {
   const pathname = usePathname();
+  const [hiddenByTool, setHiddenByTool] = useState(false);
+
+  useEffect(() => {
+    const handleVisibility = (event: Event) => {
+      const customEvent = event as CustomEvent<{ hidden: boolean }>;
+      setHiddenByTool(Boolean(customEvent.detail.hidden));
+    };
+
+    window.addEventListener("student-mobile-nav-visibility", handleVisibility);
+
+    return () => {
+      window.removeEventListener("student-mobile-nav-visibility", handleVisibility);
+    };
+  }, []);
+
+  if (hiddenByTool) {
+    return null;
+  }
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 md:hidden">

@@ -58,9 +58,9 @@ export const quickPicks: StudentToolsQuickPick[] = [
     icon: BookOpenText,
   },
   {
-    href: "/student/courses",
-    label: "Past Questions",
-    sub: "Practice & excel",
+    href: "/student/tools/past-questions-solver",
+    label: "Past Solver",
+    sub: "Solve questions",
     color:
       "bg-[linear-gradient(180deg,#dbeafe_0%,#bfdbfe_100%)] dark:bg-[linear-gradient(180deg,rgba(59,130,246,0.18)_0%,rgba(59,130,246,0.08)_100%)]",
     iconColor: "text-blue-600 dark:text-sky-300",
@@ -141,6 +141,18 @@ export const allTools: StudentToolsTool[] = [
       "bg-[linear-gradient(180deg,#e0e7ff_0%,#c7d2fe_100%)] dark:bg-[linear-gradient(180deg,rgba(99,102,241,0.2)_0%,rgba(99,102,241,0.1)_100%)]",
     iconColor: "text-indigo-600 dark:text-indigo-200",
     border: "border-indigo-100 dark:border-indigo-500/15",
+    icon: ClipboardCheck,
+  },
+  {
+    href: "/student/tools/past-questions-solver",
+    name: "Past Questions Solver",
+    desc: "Solve exam questions",
+    tier: "pro",
+    categories: ["AI Tools", "Study", "Academic"],
+    accent:
+      "bg-[linear-gradient(180deg,#dbeafe_0%,#bfdbfe_100%)] dark:bg-[linear-gradient(180deg,rgba(59,130,246,0.18)_0%,rgba(59,130,246,0.08)_100%)]",
+    iconColor: "text-blue-600 dark:text-sky-300",
+    border: "border-blue-100 dark:border-sky-500/15",
     icon: ClipboardCheck,
   },
 ];
