@@ -48,6 +48,7 @@ type AssignmentAnalysis = {
 
 const MAX_CHARS = 5000;
 const MAX_USAGE = 20;
+const MIN_TEXT_CHARS = 80;
 
 const resultTabs: Array<{ id: ResultTab; label: string }> = [
   { id: "outline", label: "Outline" },
@@ -264,7 +265,7 @@ function AssignmentInputView({
   const analyzeDisabled =
     isAnalyzing ||
     usage >= MAX_USAGE ||
-    (inputTab === "text" && !assignmentText.trim()) ||
+    (inputTab === "text" && assignmentText.trim().length < MIN_TEXT_CHARS) ||
     (inputTab === "upload" && !uploadedFile);
 
   const handleFile = (file: File) => {
@@ -418,7 +419,7 @@ function AssignmentInputView({
                   className="min-h-[180px] w-full resize-none bg-transparent text-[14px] leading-7 text-slate-800 outline-none placeholder:text-slate-400 sm:min-h-[210px]"
                 />
                 <div className="mt-2 flex justify-end text-[12px] text-slate-500">
-                  {assignmentText.length.toLocaleString()} /{" "}
+                  Min {MIN_TEXT_CHARS} · {assignmentText.length.toLocaleString()} /{" "}
                   {MAX_CHARS.toLocaleString()} characters
                 </div>
               </div>

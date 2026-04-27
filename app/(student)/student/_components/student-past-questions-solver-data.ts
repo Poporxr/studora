@@ -3,6 +3,7 @@ import { BookOpenCheck, ClipboardCheck, FileText } from "lucide-react";
 
 export const PAST_QUESTIONS_SOLVER_MAX_CHARS = 12000;
 export const PAST_QUESTIONS_SOLVER_MAX_USAGE = 10;
+export const PAST_QUESTIONS_SOLVER_MIN_TEXT_CHARS = 80;
 
 export type PastQuestionsSolverTab = "question" | "upload";
 export type PastQuestionsFilter = "all" | "objective" | "theory";

@@ -32,15 +32,6 @@ export type StudentToolsTool = {
 
 export const quickPicks: StudentToolsQuickPick[] = [
   {
-    href: "/student/tools/gpa-calculator",
-    label: "GPA Calculator",
-    sub: "Calculate instantly",
-    color:
-      "bg-[linear-gradient(180deg,#d1fae5_0%,#a7f3d0_100%)] dark:bg-[linear-gradient(180deg,rgba(16,185,129,0.18)_0%,rgba(16,185,129,0.08)_100%)]",
-    iconColor: "text-emerald-600 dark:text-emerald-300",
-    icon: Calculator,
-  },
-  {
     href: "/student/tools/ai-note-summarizer",
     label: "AI Summarizer",
     sub: "Summarize notes",
@@ -50,21 +41,21 @@ export const quickPicks: StudentToolsQuickPick[] = [
     icon: Sparkles,
   },
   {
-    href: "/student/tools/flashcard-generator",
-    label: "Flashcards",
-    sub: "Study with cards",
-    color:
-      "bg-[linear-gradient(180deg,#ffedd5_0%,#fed7aa_100%)] dark:bg-[linear-gradient(180deg,rgba(245,158,11,0.18)_0%,rgba(245,158,11,0.08)_100%)]",
-    iconColor: "text-orange-500 dark:text-amber-300",
-    icon: BookOpenText,
-  },
-  {
     href: "/student/tools/past-questions-solver",
     label: "Past Solver",
     sub: "Solve questions",
     color:
       "bg-[linear-gradient(180deg,#dbeafe_0%,#bfdbfe_100%)] dark:bg-[linear-gradient(180deg,rgba(59,130,246,0.18)_0%,rgba(59,130,246,0.08)_100%)]",
     iconColor: "text-blue-600 dark:text-sky-300",
+    icon: ClipboardCheck,
+  },
+  {
+    href: "/student/tools/quiz-generator",
+    label: "Quiz",
+    sub: "Practice tests",
+    color:
+      "bg-[linear-gradient(180deg,#e0e7ff_0%,#c7d2fe_100%)] dark:bg-[linear-gradient(180deg,rgba(99,102,241,0.2)_0%,rgba(99,102,241,0.1)_100%)]",
+    iconColor: "text-indigo-600 dark:text-indigo-200",
     icon: ClipboardCheck,
   },
   {

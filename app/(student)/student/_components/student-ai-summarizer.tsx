@@ -31,6 +31,8 @@ import { StudentAiSummarizerProBadge } from "./student-ai-summarizer-pro-badge";
 import { StudentAiSummarizerSummaryPlaceholder } from "./student-ai-summarizer-summary-placeholder";
 import { StudentAiSummarizerSummaryResult } from "./student-ai-summarizer-summary-result";
 
+const MIN_TEXT_CHARS = 80;
+
 export function StudentAiSummarizer() {
   const [tab, setTab] = useState<AiSummarizerTab>("text");
   const [notes, setNotes] = useState("");
@@ -45,7 +47,9 @@ export function StudentAiSummarizer() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleSummarizeText = async () => {
-    if (!notes.trim() || usage >= AI_SUMMARIZER_MAX_USAGE) return;
+    if (notes.trim().length < MIN_TEXT_CHARS || usage >= AI_SUMMARIZER_MAX_USAGE) {
+      return;
+    }
     setIsSummarizing(true);
     await new Promise((resolve) => setTimeout(resolve, 1800));
     setTextSummary(buildTextSummary(notes));
@@ -193,8 +197,8 @@ export function StudentAiSummarizer() {
                 Paste your notes
               </span>
               <span className="text-[12px] text-[var(--student-text-muted)]">
-                {notes.length} / {AI_SUMMARIZER_MAX_CHARS.toLocaleString()}{" "}
-                characters
+                Min {MIN_TEXT_CHARS} · {notes.length} /{" "}
+                {AI_SUMMARIZER_MAX_CHARS.toLocaleString()} characters
               </span>
             </div>
 
@@ -224,7 +228,7 @@ export function StudentAiSummarizer() {
                 type="button"
                 onClick={handleSummarizeText}
                 disabled={
-                  !notes.trim() ||
+                  notes.trim().length < MIN_TEXT_CHARS ||
                   isSummarizing ||
                   usage >= AI_SUMMARIZER_MAX_USAGE
                 }

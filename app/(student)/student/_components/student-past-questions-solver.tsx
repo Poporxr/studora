@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
   PAST_QUESTIONS_SOLVER_MAX_USAGE,
+  PAST_QUESTIONS_SOLVER_MIN_TEXT_CHARS,
   type DetectedPastQuestion,
   type PastQuestionsFilter,
   type PastQuestionsSolverTab,
@@ -144,7 +145,12 @@ export function StudentPastQuestionsSolver() {
 
   const handleScan = async () => {
     if (usage >= PAST_QUESTIONS_SOLVER_MAX_USAGE) return;
-    if (inputTab === "question" && !questionText.trim()) return;
+    if (
+      inputTab === "question" &&
+      questionText.trim().length < PAST_QUESTIONS_SOLVER_MIN_TEXT_CHARS
+    ) {
+      return;
+    }
     if (inputTab === "upload" && !uploadedFile) return;
 
     setIsScanning(true);

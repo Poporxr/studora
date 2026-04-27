@@ -21,6 +21,7 @@ import {
 import {
   PAST_QUESTIONS_SOLVER_MAX_CHARS,
   PAST_QUESTIONS_SOLVER_MAX_USAGE,
+  PAST_QUESTIONS_SOLVER_MIN_TEXT_CHARS,
   PAST_QUESTIONS_SOLVER_TIPS,
   type PastQuestionsSolverTab,
 } from "./student-past-questions-solver-data";
@@ -135,7 +136,8 @@ export function StudentPastQuestionsSolverInputView({
   const scanDisabled =
     isScanning ||
     usage >= PAST_QUESTIONS_SOLVER_MAX_USAGE ||
-    (inputTab === "question" && !questionText.trim()) ||
+    (inputTab === "question" &&
+      questionText.trim().length < PAST_QUESTIONS_SOLVER_MIN_TEXT_CHARS) ||
     (inputTab === "upload" && !uploadedFile);
 
   return (
@@ -246,7 +248,7 @@ export function StudentPastQuestionsSolverInputView({
                 Paste question text
               </span>
               <span className="text-[12px] text-slate-400">
-                {questionText.length} /{" "}
+                Min {PAST_QUESTIONS_SOLVER_MIN_TEXT_CHARS} · {questionText.length} /{" "}
                 {PAST_QUESTIONS_SOLVER_MAX_CHARS.toLocaleString()}
               </span>
             </div>

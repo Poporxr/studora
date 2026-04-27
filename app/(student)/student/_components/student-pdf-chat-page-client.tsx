@@ -13,10 +13,12 @@ import { StudentPdfChatWorkspace } from "./student-pdf-chat-workspace";
 
 export function StudentPdfChatPageClient() {
   const [showMoreMenu, setShowMoreMenu] = useState(false);
+  const [standaloneView, setStandaloneView] = useState(false);
 
   return (
     <div className="space-y-4 pb-6 pt-1">
-      <div className="flex items-center justify-between">
+      {!standaloneView ? (
+        <div className="flex items-center justify-between">
         <Link
           href="/student/tools"
           aria-label="Back to tools"
@@ -83,9 +85,10 @@ export function StudentPdfChatPageClient() {
             ) : null}
           </div>
         </div>
-      </div>
+        </div>
+      ) : null}
 
-      <StudentPdfChatWorkspace />
+      <StudentPdfChatWorkspace onStandaloneChange={setStandaloneView} />
     </div>
   );
 }

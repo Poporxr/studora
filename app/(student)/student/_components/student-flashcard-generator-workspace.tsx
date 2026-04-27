@@ -8,7 +8,6 @@ import {
   ChevronRight,
   FileUp,
   Lightbulb,
-  Plus,
   Sparkles,
   Trash2,
   Upload,
@@ -27,6 +26,7 @@ type Flashcard = {
 
 const MAX_USAGE = 20;
 const MAX_CHARS = 50000;
+const MIN_TEXT_CHARS = 80;
 
 const SAMPLE_FRONTS = [
   "What is the core concept introduced in this material?",
@@ -294,8 +294,6 @@ export function StudentFlashcardGeneratorWorkspace() {
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const activeCard = flashcards[activeIndex] ?? null;
-
   const helperText = useMemo(() => {
     if (difficulty === "Easy") return "Focus on direct facts and basic recall.";
     if (difficulty === "Hard") return "Cards will lean more conceptual and exam-like.";
@@ -304,7 +302,7 @@ export function StudentFlashcardGeneratorWorkspace() {
 
   const handleGenerate = async () => {
     if (usage >= MAX_USAGE) return;
-    if (tab === "text" && !notes.trim()) return;
+    if (tab === "text" && notes.trim().length < MIN_TEXT_CHARS) return;
     if (tab === "pdf" && !pdfFile) return;
 
     setIsGenerating(true);
@@ -407,7 +405,8 @@ export function StudentFlashcardGeneratorWorkspace() {
                 className="min-h-[180px] w-full resize-none bg-transparent text-[14px] leading-7 text-slate-800 outline-none placeholder:text-slate-400 sm:min-h-[210px]"
               />
               <div className="mt-2 flex justify-end text-[12px] text-slate-500">
-                {notes.length.toLocaleString()} / {MAX_CHARS.toLocaleString()} characters
+                Min {MIN_TEXT_CHARS} · {notes.length.toLocaleString()} /{" "}
+                {MAX_CHARS.toLocaleString()} characters
               </div>
             </div>
           ) : (
@@ -498,7 +497,7 @@ export function StudentFlashcardGeneratorWorkspace() {
               disabled={
                 isGenerating ||
                 usage >= MAX_USAGE ||
-                (tab === "text" ? !notes.trim() : !pdfFile)
+                (tab === "text" ? notes.trim().length < MIN_TEXT_CHARS : !pdfFile)
               }
               className="inline-flex min-w-0 items-center justify-center gap-2 rounded-[14px] bg-indigo-600 px-3 py-3 text-[13px] font-semibold text-white shadow-[0_12px_24px_rgba(79,70,229,0.24)] transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 sm:px-5 sm:text-[14px]"
             >
