@@ -5,6 +5,7 @@ import {
   CalendarDays,
   Calculator,
   ClipboardCheck,
+  ClipboardPen,
   MessageSquareText,
   Sparkles,
 } from "lucide-react";
@@ -12,6 +13,22 @@ import {
 import { marketingConfig } from "@/lib/marketing-config";
 
 const toolCards = [
+  {
+    title: "Past Questions Solver",
+    blurb: "Solve exam questions",
+    icon: ClipboardCheck,
+    tone:
+      "bg-blue-500/10 text-blue-700 border-blue-500/10",
+    className: "",
+  },
+  {
+    title: "Assignment Analyzer",
+    blurb: "Plan better answers",
+    icon: ClipboardPen,
+    tone:
+      "bg-violet-500/10 text-violet-700 border-violet-500/10",
+    className: "",
+  },
   {
     title: "AI Note Summarizer",
     blurb: "Clean revision points",
@@ -22,29 +39,29 @@ const toolCards = [
       "left-1 top-8 w-[228px] rotate-[-8deg] sm:w-[244px] lg:left-3 lg:top-10",
   },
   {
-    title: "Flashcard Generator",
-    blurb: "Turn notes into cards",
-    icon: BookOpenText,
-    tone:
-      "bg-amber-500/10 text-amber-700 border-amber-500/10",
-    className:
-      "right-3 top-2 w-[216px] rotate-[7deg] sm:w-[234px] lg:right-7 lg:top-4",
-  },
-  {
     title: "Quiz Generator",
     blurb: "Practice in seconds",
     icon: ClipboardCheck,
     tone:
       "bg-violet-500/10 text-violet-700 border-violet-500/10",
     className:
+      "right-3 top-2 w-[216px] rotate-[7deg] sm:w-[234px] lg:right-7 lg:top-4",
+  },
+  {
+    title: "Flashcard Generator",
+    blurb: "Turn notes into cards",
+    icon: BookOpenText,
+    tone:
+      "bg-amber-500/10 text-amber-700 border-amber-500/10",
+    className:
       "left-7 top-[154px] w-[246px] rotate-[4deg] sm:w-[266px] lg:left-12 lg:top-[170px]",
   },
   {
-    title: "Timetable Planner",
-    blurb: "Plan classes clearly",
-    icon: CalendarDays,
+    title: "PDF Chat",
+    blurb: "Ask your documents",
+    icon: MessageSquareText,
     tone:
-      "bg-cyan-500/10 text-cyan-700 border-cyan-500/10",
+      "bg-sky-500/10 text-sky-700 border-sky-500/10",
     className:
       "right-1 top-[140px] w-[236px] rotate-[-6deg] sm:w-[256px] lg:right-1 lg:top-[162px]",
   },
@@ -58,11 +75,11 @@ const toolCards = [
       "left-3 bottom-[92px] w-[216px] rotate-[6deg] sm:w-[230px] lg:left-2 lg:bottom-[76px]",
   },
   {
-    title: "PDF Chat",
-    blurb: "Ask your documents",
-    icon: MessageSquareText,
+    title: "Timetable Planner",
+    blurb: "Plan classes clearly",
+    icon: CalendarDays,
     tone:
-      "bg-sky-500/10 text-sky-700 border-sky-500/10",
+      "bg-cyan-500/10 text-cyan-700 border-cyan-500/10",
     className:
       "right-5 bottom-5 w-[244px] rotate-[-4deg] sm:w-[264px] lg:right-8 lg:bottom-1",
   },
@@ -82,9 +99,10 @@ export default function LandingToolsShowcase() {
           </h2>
 
           <p className="mt-4 max-w-[52ch] text-[14px] leading-7 text-[var(--student-text-muted)] sm:text-[15px]">
-            Studora brings summaries, quizzes, flashcards, GPA tracking, timetable
-            planning, and document chat into one calm system, so students can stay
-            focused without jumping between disconnected apps.
+            Studora brings past-question solving, assignment planning, summaries,
+            quizzes, flashcards, document chat, GPA tracking, and timetable planning
+            into one calm system, so students can stay focused without jumping
+            between disconnected apps.
           </p>
 
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
@@ -97,10 +115,10 @@ export default function LandingToolsShowcase() {
             </Link>
 
             <Link
-              href={`${marketingConfig.toolsHref}#flashcard-generator`}
+              href={`${marketingConfig.toolsHref}#past-questions-solver`}
               className="inline-flex items-center justify-center rounded-[14px] border border-[var(--student-border)] bg-white/86 px-5 py-3 text-[14px] font-semibold text-[var(--student-text)] transition hover:border-[var(--student-border-strong)] hover:bg-white"
             >
-              Try a generator
+              Start with past questions
             </Link>
           </div>
         </div>

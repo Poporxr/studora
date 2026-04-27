@@ -1,7 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 
 import { StudentDrawer } from "./student/_components/student-drawer";
 import { StudentMobileBottomNav } from "./student/_components/student-mobile-bottom-nav";
@@ -18,10 +19,17 @@ export default function StudentLayout({
   children: ReactNode;
 }>) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const pathname = usePathname();
+  const mainRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+  }, [pathname]);
 
   return (
     <StudentNotificationsProvider>
-      <div className="h-screen overflow-hidden bg-[var(--student-app-bg)] text-[var(--student-text)] transition-colors duration-300">
+      <div className="h-dvh overflow-hidden bg-[var(--student-app-bg)] text-[var(--student-text)] transition-colors duration-300">
         <div className="pointer-events-none fixed inset-0 overflow-hidden">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(99,102,241,0.08),transparent_24%),radial-gradient(circle_at_84%_18%,rgba(79,70,229,0.05),transparent_22%)] dark:bg-[radial-gradient(circle_at_top,rgba(99,102,241,0.12),transparent_28%),radial-gradient(circle_at_84%_18%,rgba(59,130,246,0.08),transparent_24%)]" />
           <div className="absolute left-[-8rem] top-[-10rem] h-80 w-80 rounded-full bg-indigo-500/8 blur-[130px] dark:bg-indigo-500/12" />
@@ -40,7 +48,10 @@ export default function StudentLayout({
             <div className="relative flex min-h-0 flex-1 overflow-hidden">
               <StudentSidebar />
 
-              <main className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 pb-28 pt-4 sm:px-5 md:pb-8 md:pt-6 lg:px-8 lg:py-8">
+              <main
+                ref={mainRef}
+                className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 pb-28 pt-4 sm:px-5 md:pb-8 md:pt-6 lg:px-8 lg:py-8"
+              >
                 <div className="mx-auto w-full max-w-[430px] sm:max-w-[720px] lg:max-w-[1180px]">
                   {children}
                 </div>

@@ -236,8 +236,8 @@ function ChatSessionView({
   const [showMenu, setShowMenu] = useState(false);
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col overflow-y-auto bg-[var(--student-shell)] px-4 pb-[150px] pt-[73px] md:top-16 md:pb-[128px] md:pt-[65px] lg:left-[280px]">
-      <header className="fixed inset-x-0 top-0 z-50 flex items-center justify-between gap-3 border-b border-[#e2e8f0] bg-white px-4 py-2.5 shadow-[0_4px_14px_rgba(15,23,42,0.04)] md:top-16 lg:left-[280px]">
+    <div className="fixed inset-x-0 top-0 z-40 flex h-dvh flex-col overflow-hidden bg-[var(--student-shell)] md:top-16 md:h-[calc(100dvh-4rem)] lg:left-[280px]">
+      <header className="z-10 flex shrink-0 items-center justify-between gap-3 border-b border-[#e2e8f0] bg-white px-4 py-2.5 shadow-[0_4px_14px_rgba(15,23,42,0.04)]">
         <button
           type="button"
           onClick={onBack}
@@ -307,60 +307,62 @@ function ChatSessionView({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[960px] flex-1 space-y-4 py-3">
-        {messages.length === 0 ? (
-          <div className="flex min-h-[320px] flex-col items-center justify-center px-4 py-8 text-center">
-            <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
-              <Sparkles className="h-7 w-7" strokeWidth={2} />
+      <main className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+        <div className="mx-auto w-full max-w-[960px] space-y-4">
+          {messages.length === 0 ? (
+            <div className="flex min-h-[320px] flex-col items-center justify-center px-4 py-8 text-center">
+              <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
+                <Sparkles className="h-7 w-7" strokeWidth={2} />
+              </div>
+              <h1 className="text-[22px] font-bold tracking-tight text-slate-950">
+                Hi! I&apos;m your PDF assistant
+              </h1>
+              <p className="mt-3 max-w-[30rem] text-[14px] leading-7 text-slate-500">
+                Ask me anything about your document. I can summarize, explain key
+                points, and help you find important information.
+              </p>
             </div>
-            <h1 className="text-[22px] font-bold tracking-tight text-slate-950">
-              Hi! I&apos;m your PDF assistant
-            </h1>
-            <p className="mt-3 max-w-[30rem] text-[14px] leading-7 text-slate-500">
-              Ask me anything about your document. I can summarize, explain key
-              points, and help you find important information.
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {messages.map((message, index) => (
-              <div
-                key={`${message.role}-${index}`}
-                className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}
-              >
-                {message.role === "ai" ? (
+          ) : (
+            <div className="space-y-3">
+              {messages.map((message, index) => (
+                <div
+                  key={`${message.role}-${index}`}
+                  className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}
+                >
+                  {message.role === "ai" ? (
+                    <div className="mr-2 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-indigo-100 bg-indigo-50">
+                      <Sparkles className="h-4 w-4 text-indigo-600" strokeWidth={2} />
+                    </div>
+                  ) : null}
+                  <div
+                    className={`max-w-[84%] rounded-[16px] px-4 py-3 text-[13px] leading-relaxed ${
+                      message.role === "user"
+                        ? "rounded-br-[5px] bg-indigo-600 text-white"
+                        : "rounded-bl-[5px] border border-[#e2e8f0] bg-white text-slate-700 shadow-[0_4px_14px_rgba(15,23,42,0.04)]"
+                    }`}
+                  >
+                    {message.text}
+                  </div>
+                </div>
+              ))}
+              {isSending ? (
+                <div className="flex justify-start">
                   <div className="mr-2 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-indigo-100 bg-indigo-50">
                     <Sparkles className="h-4 w-4 text-indigo-600" strokeWidth={2} />
                   </div>
-                ) : null}
-                <div
-                  className={`max-w-[84%] rounded-[16px] px-4 py-3 text-[13px] leading-relaxed ${
-                    message.role === "user"
-                      ? "rounded-br-[5px] bg-indigo-600 text-white"
-                      : "rounded-bl-[5px] border border-[#e2e8f0] bg-white text-slate-700 shadow-[0_4px_14px_rgba(15,23,42,0.04)]"
-                  }`}
-                >
-                  {message.text}
+                  <div className="flex items-center gap-1.5 rounded-[16px] rounded-bl-[5px] border border-[#e2e8f0] bg-white px-4 py-3 shadow-[0_4px_14px_rgba(15,23,42,0.04)]">
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-300 [animation-delay:0ms]" />
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-300 [animation-delay:150ms]" />
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-300 [animation-delay:300ms]" />
+                  </div>
                 </div>
-              </div>
-            ))}
-            {isSending ? (
-              <div className="flex justify-start">
-                <div className="mr-2 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-indigo-100 bg-indigo-50">
-                  <Sparkles className="h-4 w-4 text-indigo-600" strokeWidth={2} />
-                </div>
-                <div className="flex items-center gap-1.5 rounded-[16px] rounded-bl-[5px] border border-[#e2e8f0] bg-white px-4 py-3 shadow-[0_4px_14px_rgba(15,23,42,0.04)]">
-                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-300 [animation-delay:0ms]" />
-                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-300 [animation-delay:150ms]" />
-                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-300 [animation-delay:300ms]" />
-                </div>
-              </div>
-            ) : null}
-          </div>
-        )}
+              ) : null}
+            </div>
+          )}
+        </div>
       </main>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#e2e8f0] bg-[var(--student-shell)]/95 px-4 pb-[calc(env(safe-area-inset-bottom,0px)+1.25rem)] pt-2.5 backdrop-blur-xl lg:left-[280px]">
+      <div className="shrink-0 border-t border-[#e2e8f0] bg-[var(--student-shell)]/95 px-4 pb-[calc(env(safe-area-inset-bottom,0px)+1.25rem)] pt-2.5 backdrop-blur-xl">
         <div className="mx-auto max-w-[960px] space-y-2">
           <div>
             <p className="mb-2 text-[12px] font-bold text-indigo-600">Try asking</p>
