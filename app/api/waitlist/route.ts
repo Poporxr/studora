@@ -33,7 +33,7 @@ function resolveWaitlistErrorMessage(error: {
   }
 
   if (error.code === "23505") {
-    return "This email is already on the waitlist.";
+    return "Email or matric number already used.";
   }
 
   return error.message?.trim() || "Could not save your waitlist entry.";
@@ -72,16 +72,42 @@ export async function POST(request: Request) {
   try {
     const supabase = getSupabaseAdmin();
 
-    const { error } = await supabase.from("waitlist_signups").upsert(
+    const { data: existingSignups, error: existingSignupsError } = await supabase
+      .from("waitlist_signups")
+      .select("email, matric_no")
+      .or(`email.eq.${email},matric_no.eq.${matricNo}`)
+      .limit(2);
+
+    if (existingSignupsError) {
+      return NextResponse.json(
+        { error: resolveWaitlistErrorMessage(existingSignupsError) },
+        { status: 500 },
+      );
+    }
+
+    const emailExists =
+      existingSignups?.some((signup) => signup.email === email) ?? false;
+    const matricNoExists =
+      existingSignups?.some((signup) => signup.matric_no === matricNo) ?? false;
+
+    if (emailExists || matricNoExists) {
+      const message =
+        emailExists && matricNoExists
+          ? "Email and matric number already used."
+          : emailExists
+            ? "Email already used."
+            : "Matric number already used.";
+
+      return NextResponse.json({ error: message }, { status: 409 });
+    }
+
+    const { error } = await supabase.from("waitlist_signups").insert(
       {
         email,
         matric_no: matricNo,
         department,
         source: "waitlist_page",
         newsletter_opt_in: true,
-      },
-      {
-        onConflict: "email",
       },
     );
 

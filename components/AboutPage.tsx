@@ -13,32 +13,32 @@ import { marketingConfig } from "@/lib/marketing-config";
 
 const pillars = [
   {
-    title: "Organized academic workflow",
+    title: "Unified academic workspace",
     description:
-      "Studora brings courses, materials, and study actions into one clearer system instead of scattering them across separate apps.",
+      "Studora brings courses, notes, resources, deadlines, and study tools into one refined system so students no longer depend on scattered apps and disconnected folders.",
     icon: FolderKanban,
     tone: "bg-cyan-500/10 text-cyan-700",
   },
   {
-    title: "Useful student tools",
+    title: "Intelligent student tools",
     description:
-      "The product focuses on practical tools students actually use: summaries, quizzes, flashcards, timetable planning, and progress support.",
+      "From summaries and quizzes to flashcards, planning, and progress support, every tool is built around real student needs and everyday academic use.",
     icon: Sparkles,
     tone: "bg-[var(--student-accent-soft)] text-[var(--student-accent)]",
   },
   {
-    title: "Calmer planning",
+    title: "Clearer planning, calmer execution",
     description:
-      "The experience is designed to reduce clutter so students can plan their week, find what they need, and revise with less friction.",
+      "Studora helps students stay ahead with less stress by making weekly planning, task visibility, and revision flow feel simple and focused.",
     icon: CalendarDays,
     tone: "bg-emerald-500/10 text-emerald-700",
   },
 ] as const;
 
 const principles = [
-  "Keep the student experience simple enough for daily use",
-  "Make tools feel integrated instead of bolted on",
-  "Design around academic workflows, not generic productivity trends",
+  "Keep the student experience effortless enough for daily reliance",
+  "Build tools that feel native, connected, and premium",
+  "Design for real academic life, not generic productivity culture",
 ] as const;
 
 export default function AboutPage() {
@@ -52,29 +52,40 @@ export default function AboutPage() {
             <p className="inline-flex items-center rounded-full border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--student-accent)]">
               About Studora
             </p>
+
             <h1 className="mt-4 text-[1.8rem] font-semibold tracking-[-0.06em] text-[var(--student-text)] sm:text-[2rem]">
-              Built to make student work feel more structured and less scattered.
+              Built for modern students who want structure, clarity, and better results.
             </h1>
+
             <p className="mt-4 text-[15px] leading-7 text-[var(--student-text-muted)] sm:text-[16px]">
-              Studora is a student-focused workspace designed around a simple
-              idea: courses, resources, planning, and study tools should feel
-              connected instead of fragmented.
+              Studora is a premium student workspace designed to simplify academic life.
+              Instead of juggling multiple apps for notes, planning, materials,
+              and study sessions, students get one connected environment built
+              specifically for how university life actually works.
             </p>
+
             <p className="mt-4 text-[15px] leading-7 text-[var(--student-text-muted)] sm:text-[16px]">
-              Rather than acting like a generic productivity app, Studora tries
-              to fit the real academic routine students already have: keeping up
-              with classes, finding materials quickly, and revising with the
-              right support.
+              We believe student software should feel purposeful, elegant, and
+              genuinely useful. That means faster access to resources, smarter
+              study support, better organization, and a calmer way to stay on top
+              of coursework.
             </p>
 
             <div className="mt-7 flex flex-col gap-3 sm:flex-row">
               <Link
-                href={marketingConfig.waitlistEnabled ? marketingConfig.waitlistHref : "/pricing"}
+                href={
+                  marketingConfig.waitlistEnabled
+                    ? marketingConfig.waitlistHref
+                    : "/pricing"
+                }
                 className="inline-flex items-center justify-center gap-2 rounded-[14px] bg-[var(--student-accent)] px-5 py-3 text-[14px] font-semibold text-white transition hover:bg-[var(--student-accent-strong)]"
               >
-                {marketingConfig.waitlistEnabled ? "Join waitlist" : "View pricing"}
+                {marketingConfig.waitlistEnabled
+                  ? "Join waitlist"
+                  : "View pricing"}
                 <ArrowRight className="h-4 w-4" strokeWidth={2.2} />
               </Link>
+
               <Link
                 href="/contact"
                 className="inline-flex items-center justify-center rounded-[14px] border border-[var(--student-border)] bg-white/88 px-5 py-3 text-[14px] font-semibold text-[var(--student-text)] transition hover:border-[var(--student-border-strong)] hover:bg-white"
@@ -88,6 +99,7 @@ export default function AboutPage() {
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--student-accent)]">
               What We Focus On
             </p>
+
             <div className="mt-5 grid gap-3">
               {principles.map((item, index) => (
                 <div
@@ -97,6 +109,7 @@ export default function AboutPage() {
                   <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--student-accent)]">
                     0{index + 1}
                   </p>
+
                   <p className="mt-2 text-[14px] leading-7 text-[var(--student-text-muted)]">
                     {item}
                   </p>
@@ -120,9 +133,11 @@ export default function AboutPage() {
                 >
                   <Icon className="h-4.5 w-4.5" strokeWidth={2.1} />
                 </div>
+
                 <h2 className="mt-4 text-[17px] font-semibold tracking-tight text-[var(--student-text)]">
                   {pillar.title}
                 </h2>
+
                 <p className="mt-2 text-[14px] leading-7 text-[var(--student-text-muted)]">
                   {pillar.description}
                 </p>
@@ -136,13 +151,15 @@ export default function AboutPage() {
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--student-accent)]">
               Why It Matters
             </p>
+
             <h2 className="mt-3 text-[1.4rem] font-semibold tracking-[-0.05em] text-[var(--student-text)] sm:text-[1.8rem]">
-              Students already manage enough. The software should reduce friction, not add to it.
+              Students already carry enough pressure. Their tools should create momentum, not friction.
             </h2>
+
             <p className="mt-3 text-[14px] leading-7 text-[var(--student-text-muted)] sm:text-[15px]">
-              Studora aims to support the real student routine with clearer
-              organization, more usable tools, and a more focused digital study
-              environment.
+              Studora exists to give students a smarter digital foundation for
+              studying, planning, and progressing—through a cleaner experience,
+              stronger organization, and tools that truly support academic success.
             </p>
           </div>
         </section>

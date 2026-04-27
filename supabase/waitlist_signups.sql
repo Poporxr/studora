@@ -12,6 +12,9 @@ create table if not exists public.waitlist_signups (
 create unique index if not exists waitlist_signups_email_key
   on public.waitlist_signups (email);
 
+create unique index if not exists waitlist_signups_matric_no_key
+  on public.waitlist_signups (matric_no);
+
 create or replace function public.set_waitlist_updated_at()
 returns trigger
 language plpgsql
