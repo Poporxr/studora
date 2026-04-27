@@ -2,11 +2,11 @@ import Link from "next/link";
 import { Mail } from "lucide-react";
 
 import { StudoraLogo } from "@/app/(student)/student/_components/studora-logo";
+import { marketingConfig } from "@/lib/marketing-config";
 
-const productLinks: ReadonlyArray<{ label: string; href: string }> = [
+const baseProductLinks: ReadonlyArray<{ label: string; href: string }> = [
   { label: "Features", href: "/#features" },
   { label: "Tools", href: "/tools" },
-  { label: "Pricing", href: "/pricing" },
 ] as const;
 
 const companyLinks: ReadonlyArray<{ label: string; href: string }> = [
@@ -32,6 +32,10 @@ const socialLinks: ReadonlyArray<{
 ] as const;
 
 export default function Footer() {
+  const productLinks = marketingConfig.waitlistEnabled
+    ? baseProductLinks
+    : [...baseProductLinks, { label: "Pricing", href: "/pricing" }];
+
   return (
     <footer
       id="contact"

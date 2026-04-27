@@ -19,7 +19,7 @@ const firaCode = Fira_Code({
 
 export const metadata: Metadata = {
   title: "Studora",
-  description: "Premium student portal experience for courses, tools, and updates.",
+  description: "All-in-one student workspace for courses, study tools, campus updates, planning, and smarter academic progress.",
 };
 
 export default function RootLayout({
