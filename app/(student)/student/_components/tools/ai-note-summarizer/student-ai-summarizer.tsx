@@ -1,18 +1,11 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Link from "next/link";
 import {
   AlignLeft,
-  ArrowLeft,
-  Bookmark,
   Copy,
   FileStack,
   FileText,
-  History,
-  Info,
-  MoreHorizontal,
-  RotateCcw,
   Sparkles,
   Trash2,
   Upload,
@@ -22,14 +15,15 @@ import {
 import {
   AI_SUMMARIZER_MAX_CHARS,
   AI_SUMMARIZER_MAX_USAGE,
-  AI_SUMMARIZER_TIPS,
   type AiSummarizerTab,
   buildPdfSummary,
   buildTextSummary,
 } from "./student-ai-summarizer-data";
-import { StudentAiSummarizerProBadge } from "../shared/student-ai-summarizer-pro-badge";
+import { StudentAiSummarizerHero } from "./student-ai-summarizer-hero";
 import { StudentAiSummarizerSummaryPlaceholder } from "./student-ai-summarizer-summary-placeholder";
 import { StudentAiSummarizerSummaryResult } from "./student-ai-summarizer-summary-result";
+import { StudentAiSummarizerTips } from "./student-ai-summarizer-tips";
+import { StudentAiSummarizerTopbar } from "./student-ai-summarizer-topbar";
 
 const MIN_TEXT_CHARS = 80;
 
@@ -81,92 +75,19 @@ export function StudentAiSummarizer() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <Link
-          href="/student/tools"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
-        >
-          <ArrowLeft className="h-4 w-4" strokeWidth={2} />
-        </Link>
+      <StudentAiSummarizerTopbar
+        showMoreMenu={showMoreMenu}
+        onToggleMoreMenu={() => setShowMoreMenu((value) => !value)}
+        onReset={() => {
+          setNotes("");
+          setPdfFile(null);
+          setTextSummary(null);
+          setPdfSummary(null);
+          setShowMoreMenu(false);
+        }}
+      />
 
-        <div className="flex gap-2.5">
-          <button
-            type="button"
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-accent)]"
-          >
-            <Bookmark className="h-4 w-4" strokeWidth={2} />
-          </button>
-          <div className="relative">
-            <button
-              type="button"
-              aria-label="Open summarizer options"
-              aria-expanded={showMoreMenu}
-              onClick={() => setShowMoreMenu((value) => !value)}
-              className={`flex h-10 w-10 items-center justify-center rounded-full border transition ${
-                showMoreMenu
-                  ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] text-[var(--student-accent)]"
-                  : "border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-accent)]"
-              }`}
-            >
-              <MoreHorizontal className="h-4 w-4" strokeWidth={2} />
-            </button>
-
-            {showMoreMenu ? (
-              <div className="absolute right-0 top-12 z-20 w-[210px] overflow-hidden rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface)] p-1.5 shadow-[0_18px_42px_rgba(15,23,42,0.14)]">
-                <Link
-                  href="/student/tools/ai-note-summarizer/history"
-                  className="flex items-center gap-2.5 rounded-[12px] px-3 py-2.5 text-[13px] font-medium text-[var(--student-text)] transition hover:bg-[var(--student-surface-alt)]"
-                >
-                  <History className="h-4 w-4 text-[var(--student-accent)]" strokeWidth={2} />
-                  History
-                </Link>
-                <button
-                  type="button"
-                  className="flex w-full items-center gap-2.5 rounded-[12px] px-3 py-2.5 text-left text-[13px] font-medium text-[var(--student-text)] transition hover:bg-[var(--student-surface-alt)]"
-                >
-                  <Bookmark className="h-4 w-4 text-[var(--student-accent)]" strokeWidth={2} />
-                  Saved summaries
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setNotes("");
-                    setPdfFile(null);
-                    setTextSummary(null);
-                    setPdfSummary(null);
-                    setShowMoreMenu(false);
-                  }}
-                  className="flex w-full items-center gap-2.5 rounded-[12px] px-3 py-2.5 text-left text-[13px] font-medium text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
-                >
-                  <RotateCcw className="h-4 w-4" strokeWidth={2} />
-                  Reset workspace
-                </button>
-              </div>
-            ) : null}
-          </div>
-        </div>
-      </div>
-
-      <div className="rounded-[24px] border border-[var(--student-border)] bg-[var(--student-surface)] p-5 shadow-[var(--student-shadow)]">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex min-w-0 items-start gap-4">
-            <div className="min-w-0">
-              <StudentAiSummarizerProBadge />
-              <h1 className="mt-2.5 text-[20px] font-semibold leading-tight tracking-tight text-[var(--student-text)]">
-                AI Note Summarizer
-              </h1>
-              <p className="mt-1.5 text-[13px] leading-6 text-[var(--student-text-muted)]">
-                Convert long notes into concise key points you can revise in
-                minutes.
-              </p>
-            </div>
-          </div>
-          <div className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--student-surface-alt)] px-3.5 py-2 text-[13px] font-semibold text-[var(--student-text-muted)] ring-1 ring-[var(--student-border)]">
-            Usage <span className="text-[var(--student-accent)]">{usage}</span> /{" "}
-            {AI_SUMMARIZER_MAX_USAGE}
-          </div>
-        </div>
-      </div>
+      <StudentAiSummarizerHero usage={usage} />
 
       <div className="flex border-b border-[var(--student-border)]">
         {(["text", "pdf"] as AiSummarizerTab[]).map((currentTab) => (
@@ -379,29 +300,7 @@ export function StudentAiSummarizer() {
         </>
       )}
 
-      <div className="rounded-[24px] border border-[var(--student-border)] bg-[var(--student-surface)] p-5 shadow-[var(--student-shadow)]">
-        <div className="mb-4 flex items-center gap-2.5">
-          <Info className="h-[18px] w-[18px] text-[var(--student-accent)] dark:text-indigo-300" strokeWidth={2.05} />
-          <span className="text-[14px] font-semibold text-[var(--student-text)]">
-            Quick tips
-          </span>
-        </div>
-        <div className="divide-y divide-[var(--student-border)] space-y-0">
-          {AI_SUMMARIZER_TIPS.map(({ icon: Icon, text }, index) => (
-            <div
-              key={index}
-              className="flex items-start gap-3 py-3 first:pt-0 last:pb-0"
-            >
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-[var(--student-surface-alt)] text-[var(--student-accent)] ring-1 ring-[var(--student-border)]">
-                <Icon className="h-[15px] w-[15px]" strokeWidth={2.15} />
-              </div>
-              <p className="pt-1 text-[13px] leading-relaxed text-[var(--student-text-muted)]">
-                {text}
-              </p>
-            </div>
-          ))}
-        </div>
-      </div>
+      <StudentAiSummarizerTips />
     </div>
   );
 }

@@ -14,7 +14,6 @@ import {
   XCircle,
 } from "lucide-react";
 
-import { StepBadge } from "./student-quiz-generator-hero";
 import {
   formatTimeLeft,
   QUIZ_TIME_OPTIONS,

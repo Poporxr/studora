@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import {
+  CheckSquare,
   FileUp,
   Lightbulb,
   Sparkles,
@@ -60,8 +61,8 @@ export function StudentQuizGeneratorWorkspace({
   );
 
   const canGenerate =
-    usage < MAX_USAGE &&
-    (tab === "text" ? notes.trim().length >= MIN_TEXT_CHARS : Boolean(pdfFile));
+    usage < QUIZ_MAX_USAGE &&
+    (tab === "text" ? notes.trim().length >= QUIZ_MIN_TEXT_CHARS : Boolean(pdfFile));
   useStudentMobileNavVisibility(
     showSettingsSheet || showSubmitConfirmation || quizStarted || quizSubmitted,
     onStandaloneChange,
@@ -81,7 +82,7 @@ export function StudentQuizGeneratorWorkspace({
     setQuizSubmitted(false);
     setCurrentQuestionIndex(0);
     setSelectedAnswers({});
-    setUsage((current) => Math.min(current + 1, MAX_USAGE));
+    setUsage((current) => Math.min(current + 1, QUIZ_MAX_USAGE));
   };
 
   const leaveQuiz = () => {
@@ -149,7 +150,7 @@ export function StudentQuizGeneratorWorkspace({
 
   return (
     <div className="space-y-4 pb-1 sm:space-y-5">
-      <QuizHero usage={usage} maxUsage={MAX_USAGE} />
+      <QuizHero usage={usage} maxUsage={QUIZ_MAX_USAGE} />
 
       <div className="rounded-[24px] border border-[#e2e8f0] bg-white p-5 shadow-[0_10px_24px_rgba(15,23,42,0.05)]">
         <div className="mb-4 flex items-center justify-between gap-3">
@@ -206,14 +207,14 @@ export function StudentQuizGeneratorWorkspace({
           <div className="mt-4 rounded-[20px] border border-[#e2e8f0] bg-slate-50 p-3 sm:p-4">
             <textarea
               value={notes}
-              onChange={(event) => setNotes(event.target.value.slice(0, MAX_CHARS))}
+              onChange={(event) => setNotes(event.target.value.slice(0, QUIZ_MAX_CHARS))}
               rows={8}
               placeholder="Paste your notes, textbook content, or study material here..."
               className="min-h-[190px] w-full resize-none bg-transparent text-[14px] leading-7 text-slate-800 outline-none placeholder:text-slate-400"
             />
             <div className="mt-2 flex justify-end text-[12px] text-slate-500">
-              Min {MIN_TEXT_CHARS} · {notes.length.toLocaleString()} /{" "}
-              {MAX_CHARS.toLocaleString()} characters
+              Min {QUIZ_MIN_TEXT_CHARS} · {notes.length.toLocaleString()} /{" "}
+              {QUIZ_MAX_CHARS.toLocaleString()} characters
             </div>
           </div>
         ) : (
