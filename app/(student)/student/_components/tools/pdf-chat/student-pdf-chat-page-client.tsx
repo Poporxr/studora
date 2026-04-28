@@ -2,54 +2,35 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  Bookmark,
-  MoreHorizontal,
-  RotateCcw,
-} from "lucide-react";
+import { Bookmark, MoreHorizontal, RotateCcw } from "lucide-react";
 
 import { StudentPdfChatWorkspace } from "./student-pdf-chat-workspace";
+import {
+  StudentToolIconButton,
+  StudentToolShell,
+} from "../shared/student-tool-shell";
 
 export function StudentPdfChatPageClient() {
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [standaloneView, setStandaloneView] = useState(false);
 
   return (
-    <div className="space-y-4 pb-6 pt-1">
-      {!standaloneView ? (
-        <div className="flex items-center justify-between">
-        <Link
-          href="/student/tools"
-          aria-label="Back to tools"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-accent)]"
-        >
-          <ArrowLeft className="h-[18px] w-[18px]" strokeWidth={2} />
-        </Link>
-
-        <div className="flex gap-2">
-          <button
-            type="button"
-            aria-label="Bookmark"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-accent)]"
-          >
+    <StudentToolShell
+      hideHeader={standaloneView}
+      actions={
+        <>
+          <StudentToolIconButton ariaLabel="Bookmark">
             <Bookmark className="h-[18px] w-[18px]" strokeWidth={2} />
-          </button>
+          </StudentToolIconButton>
 
           <div className="relative">
-            <button
-              type="button"
-              aria-label="More options"
-              aria-expanded={showMoreMenu}
+            <StudentToolIconButton
+              ariaLabel="More options"
+              active={showMoreMenu}
               onClick={() => setShowMoreMenu((value) => !value)}
-              className={`inline-flex h-10 w-10 items-center justify-center rounded-full border transition ${
-                showMoreMenu
-                  ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] text-[var(--student-accent)]"
-                  : "border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-accent)]"
-              }`}
             >
               <MoreHorizontal className="h-[18px] w-[18px]" strokeWidth={2} />
-            </button>
+            </StudentToolIconButton>
 
             {showMoreMenu ? (
               <div className="absolute right-0 top-12 z-20 w-[210px] overflow-hidden rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface)] p-1.5 shadow-[0_18px_42px_rgba(15,23,42,0.14)]">
@@ -84,11 +65,10 @@ export function StudentPdfChatPageClient() {
               </div>
             ) : null}
           </div>
-        </div>
-        </div>
-      ) : null}
-
+        </>
+      }
+    >
       <StudentPdfChatWorkspace onStandaloneChange={setStandaloneView} />
-    </div>
+    </StudentToolShell>
   );
 }

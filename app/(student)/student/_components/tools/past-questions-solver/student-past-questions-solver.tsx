@@ -1,8 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
+import { useStudentMobileNavVisibility } from "../../use-student-mobile-nav-visibility";
 import {
   PAST_QUESTIONS_SOLVER_MAX_USAGE,
   PAST_QUESTIONS_SOLVER_MIN_TEXT_CHARS,
@@ -100,23 +101,7 @@ export function StudentPastQuestionsSolver() {
       : `${courseCode.trim() || "Pasted"} ${
           examYear.trim() || "Question"
         }`.trim();
-
-  useEffect(() => {
-    const hidden = Boolean(detectedQuestions || selectedQuestion);
-    window.dispatchEvent(
-      new CustomEvent("student-mobile-nav-visibility", {
-        detail: { hidden },
-      }),
-    );
-
-    return () => {
-      window.dispatchEvent(
-        new CustomEvent("student-mobile-nav-visibility", {
-          detail: { hidden: false },
-        }),
-      );
-    };
-  }, [detectedQuestions, selectedQuestion]);
+  useStudentMobileNavVisibility(Boolean(detectedQuestions || selectedQuestion));
 
   const resetWorkspace = () => {
     setCourseCode("");

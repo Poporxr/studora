@@ -25,7 +25,7 @@ import {
   PAST_QUESTIONS_SOLVER_TIPS,
   type PastQuestionsSolverTab,
 } from "./student-past-questions-solver-data";
-import { StudentAiSummarizerProBadge } from "./student-ai-summarizer-pro-badge";
+import { StudentAiSummarizerProBadge } from "../shared/student-ai-summarizer-pro-badge";
 
 function PastQuestionsSolverHero({ usage }: { usage: number }) {
   const usagePercent = Math.min(

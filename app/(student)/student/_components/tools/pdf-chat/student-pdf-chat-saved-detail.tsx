@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 
 import type { StudentPdfChatSavedItem } from "./student-pdf-chat-saved-data";
-import { StudentCourseStatChip } from "./student-course-stat-chip";
+import { StudentCourseStatChip } from "../../student-course-stat-chip";
 
 function DetailSection({
   title,

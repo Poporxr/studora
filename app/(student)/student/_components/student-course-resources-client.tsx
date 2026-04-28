@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpDown, Funnel, Search, X } from "lucide-react";
 
@@ -14,6 +14,7 @@ import {
 import { StudentCourseResourcesCard } from "./student-course-resources-card";
 import { StudentCourseResourcesFilterChip } from "./student-course-resources-filter-chip";
 import { StudentCourseResourcesPagination } from "./student-course-resources-pagination";
+import { usePaginatedItems } from "./use-paginated-items";
 
 export function StudentCourseResourcesClient({
   courseCode,
@@ -27,8 +28,6 @@ export function StudentCourseResourcesClient({
   );
   const [search, setSearch] = useState("");
   const [showSearch, setShowSearch] = useState(false);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [sortLabel] = useState("Latest");
 
   const filterCounts = useMemo(() => {
     return COURSE_RESOURCE_FILTERS.reduce<Record<string, number>>(
@@ -70,27 +69,18 @@ export function StudentCourseResourcesClient({
     });
   }, [activeType, search]);
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredResources.length / COURSE_RESOURCES_PAGE_SIZE),
-  );
-
-  const paginatedResources = useMemo(() => {
-    const start = (currentPage - 1) * COURSE_RESOURCES_PAGE_SIZE;
-    return filteredResources.slice(start, start + COURSE_RESOURCES_PAGE_SIZE);
-  }, [currentPage, filteredResources]);
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [activeType, search]);
-
-  useEffect(() => {
-    setCurrentPage((page) => Math.min(page, totalPages));
-  }, [totalPages]);
+  const {
+    paginatedItems: paginatedResources,
+    resetPage,
+    safePage,
+    setCurrentPage,
+    totalPages,
+  } = usePaginatedItems(filteredResources, COURSE_RESOURCES_PAGE_SIZE);
 
   function clearAll() {
     setActiveType("All");
     setSearch("");
+    resetPage();
   }
 
   function removeFilter(filter: string) {
@@ -100,6 +90,7 @@ export function StudentCourseResourcesClient({
     if (filter.startsWith("Search:")) {
       setSearch("");
     }
+    resetPage();
   }
 
   return (
@@ -143,14 +134,20 @@ export function StudentCourseResourcesClient({
             autoFocus
             type="text"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              resetPage();
+            }}
             placeholder="Search resources"
             className="w-full bg-transparent text-[14px] text-[var(--student-text)] outline-none placeholder:text-[var(--student-text-muted)]"
           />
           {search ? (
             <button
               type="button"
-              onClick={() => setSearch("")}
+              onClick={() => {
+                setSearch("");
+                resetPage();
+              }}
               className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-black/5 text-[var(--student-text-muted)]"
             >
               <X className="h-3.5 w-3.5" strokeWidth={2} />
@@ -176,7 +173,10 @@ export function StudentCourseResourcesClient({
                 label={filter.label}
                 count={filterCounts[filter.value]}
                 active={activeType === filter.value}
-                onClick={() => setActiveType(filter.value)}
+                onClick={() => {
+                  setActiveType(filter.value);
+                  resetPage();
+                }}
               />
             ))}
 
@@ -212,7 +212,7 @@ export function StudentCourseResourcesClient({
             className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--student-border)] bg-[var(--student-surface)] px-3 py-1.5 text-[12px] font-medium text-[var(--student-text-muted)]"
           >
             <ArrowUpDown className="h-[13px] w-[13px]" strokeWidth={2} />
-            {sortLabel}
+            Latest
           </button>
         </div>
 
@@ -234,7 +234,7 @@ export function StudentCourseResourcesClient({
         </div>
 
         <StudentCourseResourcesPagination
-          currentPage={currentPage}
+          currentPage={safePage}
           totalPages={totalPages}
           onPageChange={setCurrentPage}
         />

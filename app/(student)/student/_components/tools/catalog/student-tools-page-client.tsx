@@ -3,9 +3,9 @@
 import { useMemo, useState } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 
-import { DefaultImage } from "./default-image";
-import { StudentNotificationsTrigger } from "./student-notifications";
-import { StudentSectionHeader } from "./student-section-header";
+import { DefaultImage } from "../../default-image";
+import { StudentNotificationsTrigger } from "../../student-notifications";
+import { StudentSectionHeader } from "../../student-section-header";
 import { StudentToolsPageQuickPickCard } from "./student-tools-page-quick-pick-card";
 import { StudentToolsPageToolCard } from "./student-tools-page-tool-card";
 import {

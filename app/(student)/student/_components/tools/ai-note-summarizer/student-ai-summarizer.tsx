@@ -27,7 +27,7 @@ import {
   buildPdfSummary,
   buildTextSummary,
 } from "./student-ai-summarizer-data";
-import { StudentAiSummarizerProBadge } from "./student-ai-summarizer-pro-badge";
+import { StudentAiSummarizerProBadge } from "../shared/student-ai-summarizer-pro-badge";
 import { StudentAiSummarizerSummaryPlaceholder } from "./student-ai-summarizer-summary-placeholder";
 import { StudentAiSummarizerSummaryResult } from "./student-ai-summarizer-summary-result";
 

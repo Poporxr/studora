@@ -4,8 +4,9 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpDown, MessageCircle, Search, X } from "lucide-react";
 
-import { StudentCourseResourcesPagination } from "./student-course-resources-pagination";
-import { StudentCourseStatChip } from "./student-course-stat-chip";
+import { StudentCourseResourcesPagination } from "../../student-course-resources-pagination";
+import { StudentCourseStatChip } from "../../student-course-stat-chip";
+import { usePaginatedItems } from "../../use-paginated-items";
 import { StudentPdfChatSavedCard } from "./student-pdf-chat-saved-card";
 import {
   STUDENT_PDF_CHAT_SAVED_PAGE_SIZE,
@@ -20,20 +21,13 @@ export function StudentPdfChatSavedClient() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("All");
   const [showSearch, setShowSearch] = useState(false);
   const [search, setSearch] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
+  const savedCount = studentPdfChatSavedChats.filter(
+    (item) => item.status === "Saved",
+  ).length;
 
-  const savedCount = useMemo(
-    () => studentPdfChatSavedChats.filter((item) => item.status === "Saved").length,
-    [],
-  );
-
-  const totalQuestions = useMemo(
-    () =>
-      studentPdfChatSavedChats.reduce(
-        (total, item) => total + item.questionCount,
-        0,
-      ),
-    [],
+  const totalQuestions = studentPdfChatSavedChats.reduce(
+    (total, item) => total + item.questionCount,
+    0,
   );
 
   const statusCounts = useMemo(() => {
@@ -67,25 +61,18 @@ export function StudentPdfChatSavedClient() {
     });
   }, [search, statusFilter]);
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredSavedChats.length / STUDENT_PDF_CHAT_SAVED_PAGE_SIZE),
-  );
-
-  const paginatedSavedChats = useMemo(() => {
-    const safePage = Math.min(currentPage, totalPages);
-    const start = (safePage - 1) * STUDENT_PDF_CHAT_SAVED_PAGE_SIZE;
-
-    return filteredSavedChats.slice(
-      start,
-      start + STUDENT_PDF_CHAT_SAVED_PAGE_SIZE,
-    );
-  }, [currentPage, filteredSavedChats, totalPages]);
+  const {
+    paginatedItems: paginatedSavedChats,
+    resetPage,
+    safePage,
+    setCurrentPage,
+    totalPages,
+  } = usePaginatedItems(filteredSavedChats, STUDENT_PDF_CHAT_SAVED_PAGE_SIZE);
 
   function resetFilters() {
     setStatusFilter("All");
     setSearch("");
-    setCurrentPage(1);
+    resetPage();
   }
 
   return (
@@ -169,7 +156,7 @@ export function StudentPdfChatSavedClient() {
               type="button"
               onClick={() => {
                 setStatusFilter(filter);
-                setCurrentPage(1);
+                resetPage();
               }}
               className={`inline-flex items-center gap-1.5 rounded-[8px] border px-3 py-1.5 text-[12px] font-medium transition ${
                 statusFilter === filter
@@ -207,7 +194,7 @@ export function StudentPdfChatSavedClient() {
               value={search}
               onChange={(event) => {
                 setSearch(event.target.value);
-                setCurrentPage(1);
+                resetPage();
               }}
               placeholder="Search PDF chats"
               className="w-full bg-transparent text-[14px] text-[var(--student-text)] outline-none placeholder:text-[var(--student-text-muted)]"
@@ -217,7 +204,7 @@ export function StudentPdfChatSavedClient() {
                 type="button"
                 onClick={() => {
                   setSearch("");
-                  setCurrentPage(1);
+                  resetPage();
                 }}
                 className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-black/5 text-[var(--student-text-muted)]"
                 aria-label="Clear PDF chat search"
@@ -256,7 +243,7 @@ export function StudentPdfChatSavedClient() {
         )}
 
         <StudentCourseResourcesPagination
-          currentPage={Math.min(currentPage, totalPages)}
+          currentPage={safePage}
           totalPages={totalPages}
           onPageChange={setCurrentPage}
         />

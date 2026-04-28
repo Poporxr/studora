@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 
-import { StudentQuizSavedDetail } from "../../../../_components/student-quiz-saved-detail";
-import { getStudentSavedQuizSession } from "../../../../_components/student-quiz-saved-data";
+import { StudentQuizSavedDetail } from "../../../../_components/tools/quiz-generator/student-quiz-saved-detail";
+import { getStudentSavedQuizSession } from "../../../../_components/tools/quiz-generator/student-quiz-saved-data";
 
 export default async function QuizGeneratorSavedDetailPage({
   params,

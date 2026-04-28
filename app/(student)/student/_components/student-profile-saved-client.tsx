@@ -15,6 +15,7 @@ import {
 import { StudentCourseResourcesPagination } from "./student-course-resources-pagination";
 import { StudentCourseStatChip } from "./student-course-stat-chip";
 import { StudentProfileSavedCard } from "./student-profile-saved-card";
+import { usePaginatedItems } from "./use-paginated-items";
 import {
   STUDENT_PROFILE_SAVED_PAGE_SIZE,
   studentSavedItems,
@@ -39,22 +40,15 @@ export function StudentProfileSavedClient() {
     "All Saved",
   );
   const [sortBy, setSortBy] = useState<SortOption>("Latest saved");
-  const [currentPage, setCurrentPage] = useState(1);
   const [showSearch, setShowSearch] = useState(false);
   const [search, setSearch] = useState("");
 
-  const kindOptions = useMemo<Array<"All Saved" | StudentSavedItemKind>>(
-    () => [
-      "All Saved",
-      ...Array.from(new Set(studentSavedItems.map((item) => item.kind))),
-    ],
-    [],
-  );
+  const kindOptions: Array<"All Saved" | StudentSavedItemKind> = [
+    "All Saved",
+    ...Array.from(new Set(studentSavedItems.map((item) => item.kind))),
+  ];
 
-  const verifiedCount = useMemo(
-    () => studentSavedItems.filter((item) => item.verified).length,
-    [],
-  );
+  const verifiedCount = studentSavedItems.filter((item) => item.verified).length;
 
   const filteredItems = useMemo(() => {
     const filtered = studentSavedItems.filter((item) => {
@@ -91,17 +85,13 @@ export function StudentProfileSavedClient() {
     });
   }, [kindFilter, search, sortBy]);
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredItems.length / STUDENT_PROFILE_SAVED_PAGE_SIZE),
-  );
-
-  const paginatedItems = useMemo(() => {
-    const safePage = Math.min(currentPage, totalPages);
-    const start = (safePage - 1) * STUDENT_PROFILE_SAVED_PAGE_SIZE;
-
-    return filteredItems.slice(start, start + STUDENT_PROFILE_SAVED_PAGE_SIZE);
-  }, [currentPage, filteredItems, totalPages]);
+  const {
+    paginatedItems,
+    resetPage,
+    safePage,
+    setCurrentPage,
+    totalPages,
+  } = usePaginatedItems(filteredItems, STUDENT_PROFILE_SAVED_PAGE_SIZE);
 
   const activeFilterCount =
     (kindFilter === "All Saved" ? 0 : 1) + (search.trim() ? 1 : 0);
@@ -110,13 +100,13 @@ export function StudentProfileSavedClient() {
     const currentIndex = sortOptions.indexOf(sortBy);
     const nextIndex = (currentIndex + 1) % sortOptions.length;
     setSortBy(sortOptions[nextIndex]);
-    setCurrentPage(1);
+    resetPage();
   };
 
   const clearFilters = () => {
     setKindFilter("All Saved");
     setSearch("");
-    setCurrentPage(1);
+    resetPage();
   };
 
   return (
@@ -209,7 +199,7 @@ export function StudentProfileSavedClient() {
                 type="button"
                 onClick={() => {
                   setKindFilter(option);
-                  setCurrentPage(1);
+                  resetPage();
                 }}
                 className={`inline-flex items-center gap-1.5 rounded-[8px] border px-3 py-1.5 text-[12px] font-medium transition ${
                   kindFilter === option
@@ -232,7 +222,7 @@ export function StudentProfileSavedClient() {
                 type="button"
                 onClick={() => {
                   setKindFilter("All Saved");
-                  setCurrentPage(1);
+                  resetPage();
                 }}
                 className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-3 py-1.5 text-[12px] font-medium text-[var(--student-accent)] transition"
               >
@@ -245,7 +235,7 @@ export function StudentProfileSavedClient() {
                 type="button"
                 onClick={() => {
                   setSearch("");
-                  setCurrentPage(1);
+                  resetPage();
                 }}
                 className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-3 py-1.5 text-[12px] font-medium text-[var(--student-accent)] transition"
               >
@@ -278,7 +268,7 @@ export function StudentProfileSavedClient() {
               value={search}
               onChange={(event) => {
                 setSearch(event.target.value);
-                setCurrentPage(1);
+                resetPage();
               }}
               placeholder="Search saved items"
               className="w-full bg-transparent text-[14px] text-[var(--student-text)] outline-none placeholder:text-[var(--student-text-muted)]"
@@ -288,7 +278,7 @@ export function StudentProfileSavedClient() {
                 type="button"
                 onClick={() => {
                   setSearch("");
-                  setCurrentPage(1);
+                  resetPage();
                 }}
                 className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-black/5 text-[var(--student-text-muted)]"
               >
@@ -336,7 +326,7 @@ export function StudentProfileSavedClient() {
         )}
 
         <StudentCourseResourcesPagination
-          currentPage={Math.min(currentPage, totalPages)}
+          currentPage={safePage}
           totalPages={totalPages}
           onPageChange={setCurrentPage}
         />

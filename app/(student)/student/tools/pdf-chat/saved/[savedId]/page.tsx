@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 
-import { StudentPdfChatSavedDetail } from "../../../../_components/student-pdf-chat-saved-detail";
-import { getStudentPdfChatSavedItem } from "../../../../_components/student-pdf-chat-saved-data";
+import { StudentPdfChatSavedDetail } from "../../../../_components/tools/pdf-chat/student-pdf-chat-saved-detail";
+import { getStudentPdfChatSavedItem } from "../../../../_components/tools/pdf-chat/student-pdf-chat-saved-data";
 
 export default async function PdfChatSavedDetailPage({
   params,

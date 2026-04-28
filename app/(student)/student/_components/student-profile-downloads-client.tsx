@@ -15,6 +15,7 @@ import {
 import { StudentCourseResourcesPagination } from "./student-course-resources-pagination";
 import { StudentCourseStatChip } from "./student-course-stat-chip";
 import { StudentProfileDownloadCard } from "./student-profile-download-card";
+import { usePaginatedItems } from "./use-paginated-items";
 import {
   STUDENT_PROFILE_DOWNLOADS_PAGE_SIZE,
   studentDownloadedResources,
@@ -50,33 +51,22 @@ function getSizeValue(size: string) {
 export function StudentProfileDownloadsClient() {
   const [fileTypeFilter, setFileTypeFilter] = useState("All File Types");
   const [sortBy, setSortBy] = useState<SortOption>("Latest downloaded");
-  const [currentPage, setCurrentPage] = useState(1);
   const [showSearch, setShowSearch] = useState(false);
   const [search, setSearch] = useState("");
 
-  const fileTypeOptions = useMemo(
-    () => [
-      "All File Types",
-      ...Array.from(
-        new Set(studentDownloadedResources.map((resource) => resource.type)),
-      ),
-    ],
-    [],
+  const fileTypeOptions = [
+    "All File Types",
+    ...Array.from(new Set(studentDownloadedResources.map((resource) => resource.type))),
+  ];
+
+  const totalStorage = studentDownloadedResources.reduce(
+    (sum, resource) => sum + getSizeValue(resource.size),
+    0,
   );
 
-  const totalStorage = useMemo(
-    () =>
-      studentDownloadedResources.reduce(
-        (sum, resource) => sum + getSizeValue(resource.size),
-        0,
-      ),
-    [],
-  );
-
-  const verifiedCount = useMemo(
-    () => studentDownloadedResources.filter((resource) => resource.verified).length,
-    [],
-  );
+  const verifiedCount = studentDownloadedResources.filter(
+    (resource) => resource.verified,
+  ).length;
 
   const filteredResources = useMemo(() => {
     const filtered = studentDownloadedResources.filter((resource) => {
@@ -115,20 +105,13 @@ export function StudentProfileDownloadsClient() {
     });
   }, [fileTypeFilter, search, sortBy]);
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredResources.length / STUDENT_PROFILE_DOWNLOADS_PAGE_SIZE),
-  );
-
-  const paginatedResources = useMemo(() => {
-    const safePage = Math.min(currentPage, totalPages);
-    const start = (safePage - 1) * STUDENT_PROFILE_DOWNLOADS_PAGE_SIZE;
-
-    return filteredResources.slice(
-      start,
-      start + STUDENT_PROFILE_DOWNLOADS_PAGE_SIZE,
-    );
-  }, [currentPage, filteredResources, totalPages]);
+  const {
+    paginatedItems: paginatedResources,
+    resetPage,
+    safePage,
+    setCurrentPage,
+    totalPages,
+  } = usePaginatedItems(filteredResources, STUDENT_PROFILE_DOWNLOADS_PAGE_SIZE);
 
   const activeFilterCount =
     (fileTypeFilter === "All File Types" ? 0 : 1) + (search.trim() ? 1 : 0);
@@ -137,13 +120,13 @@ export function StudentProfileDownloadsClient() {
     const currentIndex = sortOptions.indexOf(sortBy);
     const nextIndex = (currentIndex + 1) % sortOptions.length;
     setSortBy(sortOptions[nextIndex]);
-    setCurrentPage(1);
+    resetPage();
   };
 
   const clearFilters = () => {
     setFileTypeFilter("All File Types");
     setSearch("");
-    setCurrentPage(1);
+    resetPage();
   };
 
   return (
@@ -239,7 +222,7 @@ export function StudentProfileDownloadsClient() {
                 type="button"
                 onClick={() => {
                   setFileTypeFilter(option);
-                  setCurrentPage(1);
+                  resetPage();
                 }}
                 className={`inline-flex items-center gap-1.5 rounded-[8px] border px-3 py-1.5 text-[12px] font-medium transition ${
                   fileTypeFilter === option
@@ -262,7 +245,7 @@ export function StudentProfileDownloadsClient() {
                 type="button"
                 onClick={() => {
                   setFileTypeFilter("All File Types");
-                  setCurrentPage(1);
+                  resetPage();
                 }}
                 className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-3 py-1.5 text-[12px] font-medium text-[var(--student-accent)] transition"
               >
@@ -275,7 +258,7 @@ export function StudentProfileDownloadsClient() {
                 type="button"
                 onClick={() => {
                   setSearch("");
-                  setCurrentPage(1);
+                  resetPage();
                 }}
                 className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-3 py-1.5 text-[12px] font-medium text-[var(--student-accent)] transition"
               >
@@ -308,7 +291,7 @@ export function StudentProfileDownloadsClient() {
               value={search}
               onChange={(event) => {
                 setSearch(event.target.value);
-                setCurrentPage(1);
+                resetPage();
               }}
               placeholder="Search downloads"
               className="w-full bg-transparent text-[14px] text-[var(--student-text)] outline-none placeholder:text-[var(--student-text-muted)]"
@@ -318,7 +301,7 @@ export function StudentProfileDownloadsClient() {
                 type="button"
                 onClick={() => {
                   setSearch("");
-                  setCurrentPage(1);
+                  resetPage();
                 }}
                 className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-black/5 text-[var(--student-text-muted)]"
               >
@@ -361,7 +344,7 @@ export function StudentProfileDownloadsClient() {
         )}
 
         <StudentCourseResourcesPagination
-          currentPage={Math.min(currentPage, totalPages)}
+          currentPage={safePage}
           totalPages={totalPages}
           onPageChange={setCurrentPage}
         />

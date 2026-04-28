@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 
 import type { StudentAiSummaryHistoryItem } from "./student-ai-summarizer-history-data";
-import { StudentCourseStatChip } from "./student-course-stat-chip";
+import { StudentCourseStatChip } from "../../student-course-stat-chip";
 
 function DetailSection({
   title,

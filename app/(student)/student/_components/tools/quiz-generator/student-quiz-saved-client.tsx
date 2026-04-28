@@ -2,85 +2,82 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowUpDown, Search, Sparkles, X } from "lucide-react";
+import { ArrowLeft, ArrowUpDown, CheckSquare, Search, X } from "lucide-react";
 
-import { StudentAiSummarizerHistoryCard } from "./student-ai-summarizer-history-card";
+import { StudentCourseResourcesPagination } from "../../student-course-resources-pagination";
+import { StudentCourseStatChip } from "../../student-course-stat-chip";
+import { usePaginatedItems } from "../../use-paginated-items";
+import { StudentQuizSavedCard } from "./student-quiz-saved-card";
 import {
-  STUDENT_AI_SUMMARIZER_HISTORY_PAGE_SIZE,
-  studentAiSummarizerHistory,
-} from "./student-ai-summarizer-history-data";
-import { StudentCourseResourcesPagination } from "./student-course-resources-pagination";
-import { StudentCourseStatChip } from "./student-course-stat-chip";
+  STUDENT_SAVED_QUIZ_PAGE_SIZE,
+  studentSavedQuizSessions,
+} from "./student-quiz-saved-data";
 
-type SourceFilter = "All" | "Text" | "PDF";
+type StatusFilter = "All" | "Passed" | "Needs review";
 
-const sourceFilters: SourceFilter[] = ["All", "Text", "PDF"];
+const statusFilters: StatusFilter[] = ["All", "Passed", "Needs review"];
 
-export function StudentAiSummarizerHistoryClient() {
-  const [sourceFilter, setSourceFilter] = useState<SourceFilter>("All");
+export function StudentQuizSavedClient() {
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("All");
   const [showSearch, setShowSearch] = useState(false);
   const [search, setSearch] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
-
-  const savedCount = useMemo(
-    () =>
-      studentAiSummarizerHistory.filter((item) => item.status === "Saved")
-        .length,
-    [],
+  const totalAttempted = studentSavedQuizSessions.reduce(
+    (total, session) => total + session.attempted,
+    0,
+  );
+  const totalPassed = studentSavedQuizSessions.reduce(
+    (total, session) => total + session.passed,
+    0,
+  );
+  const totalFailed = studentSavedQuizSessions.reduce(
+    (total, session) => total + session.failed,
+    0,
   );
 
-  const sourceCounts = useMemo(() => {
-    return sourceFilters.reduce<Record<SourceFilter, number>>(
+  const statusCounts = useMemo(() => {
+    return statusFilters.reduce<Record<StatusFilter, number>>(
       (accumulator, filter) => {
         accumulator[filter] =
           filter === "All"
-            ? studentAiSummarizerHistory.length
-            : studentAiSummarizerHistory.filter(
-                (item) => item.sourceType === filter,
+            ? studentSavedQuizSessions.length
+            : studentSavedQuizSessions.filter(
+                (session) => session.status === filter,
               ).length;
         return accumulator;
       },
-      { All: 0, Text: 0, PDF: 0 },
+      { All: 0, Passed: 0, "Needs review": 0 },
     );
   }, []);
 
-  const filteredHistory = useMemo(() => {
+  const filteredSessions = useMemo(() => {
     const query = search.trim().toLowerCase();
 
-    return studentAiSummarizerHistory.filter((item) => {
-      const matchesSource =
-        sourceFilter === "All" || item.sourceType === sourceFilter;
+    return studentSavedQuizSessions.filter((session) => {
+      const matchesStatus =
+        statusFilter === "All" || session.status === statusFilter;
       const matchesSearch =
         !query ||
-        item.title.toLowerCase().includes(query) ||
-        item.inputPreview.toLowerCase().includes(query) ||
-        item.summaryPreview.toLowerCase().includes(query);
+        session.title.toLowerCase().includes(query) ||
+        session.course.toLowerCase().includes(query) ||
+        session.sourceName.toLowerCase().includes(query) ||
+        session.summary.toLowerCase().includes(query);
 
-      return matchesSource && matchesSearch;
+      return matchesStatus && matchesSearch;
     });
-  }, [search, sourceFilter]);
+  }, [search, statusFilter]);
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(
-      filteredHistory.length / STUDENT_AI_SUMMARIZER_HISTORY_PAGE_SIZE,
-    ),
-  );
-
-  const paginatedHistory = useMemo(() => {
-    const safePage = Math.min(currentPage, totalPages);
-    const start = (safePage - 1) * STUDENT_AI_SUMMARIZER_HISTORY_PAGE_SIZE;
-
-    return filteredHistory.slice(
-      start,
-      start + STUDENT_AI_SUMMARIZER_HISTORY_PAGE_SIZE,
-    );
-  }, [currentPage, filteredHistory, totalPages]);
+  const {
+    paginatedItems: paginatedSessions,
+    resetPage,
+    safePage,
+    setCurrentPage,
+    totalPages,
+  } = usePaginatedItems(filteredSessions, STUDENT_SAVED_QUIZ_PAGE_SIZE);
 
   function resetFilters() {
-    setSourceFilter("All");
+    setStatusFilter("All");
     setSearch("");
-    setCurrentPage(1);
+    resetPage();
   }
 
   return (
@@ -88,8 +85,8 @@ export function StudentAiSummarizerHistoryClient() {
       <section className="space-y-5">
         <div className="flex items-center justify-between gap-3">
           <Link
-            href="/student/tools/ai-note-summarizer"
-            aria-label="Back to AI Note Summarizer"
+            href="/student/tools/quiz-generator"
+            aria-label="Back to Quiz Generator"
             className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
           >
             <ArrowLeft className="h-4 w-4" strokeWidth={2} />
@@ -97,7 +94,7 @@ export function StudentAiSummarizerHistoryClient() {
 
           <button
             type="button"
-            aria-label="Toggle history search"
+            aria-label="Toggle saved quiz search"
             onClick={() => setShowSearch((value) => !value)}
             className={`inline-flex h-10 w-10 items-center justify-center rounded-full border transition ${
               showSearch
@@ -115,39 +112,39 @@ export function StudentAiSummarizerHistoryClient() {
               AI Workspace
             </span>
             <h1 className="mt-2.5 text-[28px] font-medium leading-none tracking-tight text-[var(--student-text)]">
-              Summary History
+              Saved Quiz Sessions
             </h1>
             <p className="mt-1.5 max-w-[38rem] text-[14px] leading-[1.55] text-[var(--student-text-muted)]">
-              Reopen your recent note summaries, PDF summaries, and saved study
-              outputs without starting from scratch.
+              Review quiz sessions you chose to keep, revisit missed questions,
+              and track how well each attempt went.
             </p>
 
             <div className="mt-3 flex flex-wrap gap-2">
               <StudentCourseStatChip
-                value={String(studentAiSummarizerHistory.length)}
-                label="summaries"
+                value={String(totalAttempted)}
+                label="attempted"
               />
-              <StudentCourseStatChip value={String(savedCount)} label="saved" />
-              <StudentCourseStatChip value="2" label="sources" />
+              <StudentCourseStatChip value={String(totalPassed)} label="passed" />
+              <StudentCourseStatChip value={String(totalFailed)} label="failed" />
             </div>
           </div>
 
           <Link
-            href="/student/tools/ai-note-summarizer"
+            href="/student/tools/quiz-generator"
             className="flex items-center justify-between gap-4 rounded-[20px] border border-[var(--student-accent-border)] bg-[linear-gradient(135deg,var(--student-accent-soft),var(--student-surface))] px-4 py-3.5 shadow-[var(--student-shadow)] transition hover:border-[var(--student-accent)]"
           >
             <div className="min-w-0">
               <p className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--student-accent)]">
-                <Sparkles className="h-3.5 w-3.5" strokeWidth={2} />
-                AI Summarizer
+                <CheckSquare className="h-3.5 w-3.5" strokeWidth={2} />
+                Quiz Generator
               </p>
               <p className="mt-1 text-[14px] font-medium text-[var(--student-text)]">
-                Create a new summary
+                Generate a new quiz
               </p>
             </div>
 
             <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-white">
-              <Sparkles className="h-4 w-4" strokeWidth={2} />
+              <CheckSquare className="h-4 w-4" strokeWidth={2} />
             </span>
           </Link>
         </div>
@@ -155,26 +152,28 @@ export function StudentAiSummarizerHistoryClient() {
 
       <section className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
-          {sourceFilters.map((filter) => (
+          {statusFilters.map((filter) => (
             <button
               key={filter}
               type="button"
               onClick={() => {
-                setSourceFilter(filter);
-                setCurrentPage(1);
+                setStatusFilter(filter);
+                resetPage();
               }}
               className={`inline-flex items-center gap-1.5 rounded-[8px] border px-3 py-1.5 text-[12px] font-medium transition ${
-                sourceFilter === filter
+                statusFilter === filter
                   ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] text-[var(--student-accent)]"
                   : "border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] hover:bg-[var(--student-surface-alt)]"
               }`}
             >
               {filter}
-              <span className="text-[10px] opacity-70">{sourceCounts[filter]}</span>
+              <span className="text-[10px] opacity-70">
+                {statusCounts[filter]}
+              </span>
             </button>
           ))}
 
-          {(sourceFilter !== "All" || search.trim()) ? (
+          {(statusFilter !== "All" || search.trim()) ? (
             <button
               type="button"
               onClick={resetFilters}
@@ -197,9 +196,9 @@ export function StudentAiSummarizerHistoryClient() {
               value={search}
               onChange={(event) => {
                 setSearch(event.target.value);
-                setCurrentPage(1);
+                resetPage();
               }}
-              placeholder="Search summaries"
+              placeholder="Search saved quiz sessions"
               className="w-full bg-transparent text-[14px] text-[var(--student-text)] outline-none placeholder:text-[var(--student-text-muted)]"
             />
             {search ? (
@@ -207,10 +206,10 @@ export function StudentAiSummarizerHistoryClient() {
                 type="button"
                 onClick={() => {
                   setSearch("");
-                  setCurrentPage(1);
+                  resetPage();
                 }}
                 className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-black/5 text-[var(--student-text-muted)]"
-                aria-label="Clear history search"
+                aria-label="Clear saved quiz search"
               >
                 <X className="h-3.5 w-3.5" strokeWidth={2} />
               </button>
@@ -220,7 +219,7 @@ export function StudentAiSummarizerHistoryClient() {
 
         <div className="flex items-center justify-between gap-3">
           <p className="text-[12px] text-[var(--student-text-muted)]">
-            {filteredHistory.length} summaries found
+            {filteredSessions.length} saved sessions found
           </p>
           <span className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--student-border)] bg-[var(--student-surface)] px-3 py-1.5 text-[12px] font-medium text-[var(--student-text-muted)]">
             <ArrowUpDown className="h-[13px] w-[13px]" strokeWidth={2} />
@@ -228,25 +227,25 @@ export function StudentAiSummarizerHistoryClient() {
           </span>
         </div>
 
-        {paginatedHistory.length > 0 ? (
+        {paginatedSessions.length > 0 ? (
           <div className="space-y-2.5">
-            {paginatedHistory.map((item) => (
-              <StudentAiSummarizerHistoryCard key={item.id} item={item} />
+            {paginatedSessions.map((session) => (
+              <StudentQuizSavedCard key={session.id} session={session} />
             ))}
           </div>
         ) : (
           <div className="rounded-[20px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-10 text-center shadow-[var(--student-shadow)]">
             <h2 className="text-[15px] font-semibold text-[var(--student-text)]">
-              No summaries found
+              No saved quiz sessions found
             </h2>
             <p className="mt-1 text-[13px] leading-6 text-[var(--student-text-muted)]">
-              Try another source type or search keyword.
+              Save a completed quiz session or try another search keyword.
             </p>
           </div>
         )}
 
         <StudentCourseResourcesPagination
-          currentPage={Math.min(currentPage, totalPages)}
+          currentPage={safePage}
           totalPages={totalPages}
           onPageChange={setCurrentPage}
         />

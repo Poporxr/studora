@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -13,6 +13,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import { useStudentMobileNavVisibility } from "../../use-student-mobile-nav-visibility";
 
 const MAX_USAGE = 10;
 
@@ -425,24 +426,7 @@ export function StudentPdfChatWorkspace({
   const [chatStarted, setChatStarted] = useState(false);
 
   const canStart = Boolean(pdfFile);
-
-  useEffect(() => {
-    window.dispatchEvent(
-      new CustomEvent("student-mobile-nav-visibility", {
-        detail: { hidden: chatStarted },
-      }),
-    );
-    onStandaloneChange?.(chatStarted);
-
-    return () => {
-      window.dispatchEvent(
-        new CustomEvent("student-mobile-nav-visibility", {
-          detail: { hidden: false },
-        }),
-      );
-      onStandaloneChange?.(false);
-    };
-  }, [chatStarted, onStandaloneChange]);
+  useStudentMobileNavVisibility(chatStarted, onStandaloneChange, chatStarted);
 
   const handleFile = (file: File) => {
     if (file.type === "application/pdf") {

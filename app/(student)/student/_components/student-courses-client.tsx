@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { ArrowUpDown, Search, SlidersHorizontal, X } from "lucide-react";
 
 import { DefaultImage } from "./default-image";
@@ -10,6 +10,7 @@ import { StudentCourseResourcesPagination } from "./student-course-resources-pag
 import { StudentMobileCourseCard } from "./student-mobile-course-card";
 import { StudentNotificationsTrigger } from "./student-notifications";
 import type { StudentCourseSummary } from "./student-course-data";
+import { usePaginatedItems } from "./use-paginated-items";
 
 const COURSES_PAGE_SIZE = 3;
 const ALL_LEVELS = "All levels";
@@ -26,7 +27,6 @@ export function StudentCoursesClient({
   const [search, setSearch] = useState("");
   const [showSearch, setShowSearch] = useState(false);
   const [activeLevel, setActiveLevel] = useState(ALL_LEVELS);
-  const [currentPage, setCurrentPage] = useState(1);
 
   const levels = useMemo(() => {
     return [
@@ -68,15 +68,14 @@ export function StudentCoursesClient({
     );
   }, [filteredCourses]);
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(sortedCourses.length / COURSES_PAGE_SIZE),
-  );
-
-  const paginatedCourses = useMemo(() => {
-    const start = (currentPage - 1) * COURSES_PAGE_SIZE;
-    return sortedCourses.slice(start, start + COURSES_PAGE_SIZE);
-  }, [currentPage, sortedCourses]);
+  const {
+    currentPage,
+    paginatedItems: paginatedCourses,
+    resetPage,
+    safePage,
+    setCurrentPage,
+    totalPages,
+  } = usePaginatedItems(sortedCourses, COURSES_PAGE_SIZE);
 
   const totalResources = useMemo(
     () => courses.reduce((total, course) => total + course.resources, 0),
@@ -94,21 +93,15 @@ export function StudentCoursesClient({
     );
   }, [courses]);
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [activeLevel, search]);
-
-  useEffect(() => {
-    setCurrentPage((page) => Math.min(page, totalPages));
-  }, [totalPages]);
-
   function clearSearch() {
     setSearch("");
+    resetPage();
   }
 
   function clearFilters() {
     setActiveLevel(ALL_LEVELS);
     setSearch("");
+    resetPage();
   }
 
   return (
@@ -209,7 +202,10 @@ export function StudentCoursesClient({
                 label={level}
                 count={levelCounts[level]}
                 active={activeLevel === level}
-                onClick={() => setActiveLevel(level)}
+                onClick={() => {
+                  setActiveLevel(level);
+                  resetPage();
+                }}
               />
             ))}
           </div>
@@ -254,7 +250,7 @@ export function StudentCoursesClient({
         </div>
 
         <StudentCourseResourcesPagination
-          currentPage={currentPage}
+          currentPage={safePage}
           totalPages={totalPages}
           onPageChange={setCurrentPage}
         />

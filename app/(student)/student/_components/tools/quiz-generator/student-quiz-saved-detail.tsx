@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 
 import type { StudentSavedQuizSession } from "./student-quiz-saved-data";
-import { StudentCourseStatChip } from "./student-course-stat-chip";
+import { StudentCourseStatChip } from "../../student-course-stat-chip";
 
 function DetailSection({
   title,
