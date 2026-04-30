@@ -3,11 +3,13 @@ import {
   BookOpen,
   BookText,
   CreditCard,
+  Building2,
   FileText,
   FolderOpen,
   LayoutDashboard,
   ListChecks,
   Settings,
+  ShieldCheck,
   Users,
   Wrench,
 } from "lucide-react";
@@ -20,29 +22,67 @@ export type AdminNavItem = {
   disabled?: boolean;
 };
 
-export const adminMainLinks: AdminNavItem[] = [
-  { href: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/admin/courses", label: "Courses", icon: BookOpen },
-  { href: "/admin/resources", label: "Resources", icon: FolderOpen },
-  { href: "/admin/submissions", label: "Submissions", icon: FileText },
-  { href: "/admin/users", label: "Users", icon: Users },
-  { href: "/admin/waitlist", label: "Waitlist", icon: ListChecks },
-  { href: "/admin/blog", label: "Blog", icon: BookText },
-  { href: "/admin/updates", label: "Updates", icon: Bell },
-];
+export type AdminNavGroup = {
+  label: string;
+  items: AdminNavItem[];
+};
 
-export const adminManagementLinks: AdminNavItem[] = [
-  { href: "/admin/tools", label: "Tools", icon: Wrench },
+export const adminNavGroups: AdminNavGroup[] = [
   {
-    href: "/admin/plans",
-    label: "Plans & Subscriptions",
-    icon: CreditCard,
-    disabled: true,
+    label: "Overview",
+    items: [{ href: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard }],
   },
-];
-
-export const adminSystemLinks: AdminNavItem[] = [
-  { href: "/admin/settings", label: "Settings", icon: Settings },
+  {
+    label: "Academics",
+    items: [
+      { href: "/admin/faculties", label: "Faculties", icon: Building2 },
+      { href: "/admin/departments", label: "Departments", icon: Building2 },
+      { href: "/admin/courses", label: "Courses", icon: BookOpen },
+      { href: "/admin/resources", label: "Resources", icon: FolderOpen },
+      { href: "/admin/submissions", label: "Submissions", icon: FileText },
+    ],
+  },
+  {
+    label: "Community",
+    items: [
+      { href: "/admin/users", label: "Users", icon: Users },
+      { href: "/admin/waitlist", label: "Waitlist", icon: ListChecks },
+    ],
+  },
+  {
+    label: "Content",
+    items: [
+      { href: "/admin/blog", label: "Blog", icon: BookText },
+      { href: "/admin/updates", label: "Updates", icon: Bell },
+    ],
+  },
+  {
+    label: "AI & Tools",
+    items: [{ href: "/admin/tools", label: "Tools", icon: Wrench }],
+  },
+  {
+    label: "Business",
+    items: [
+      {
+        href: "/admin/plans",
+        label: "Plans & Subscriptions",
+        icon: CreditCard,
+        disabled: true,
+      },
+    ],
+  },
+  {
+    label: "System",
+    items: [
+      {
+        href: "/admin/management",
+        label: "Management",
+        icon: ShieldCheck,
+        disabled: true,
+      },
+      { href: "/admin/settings", label: "Settings", icon: Settings },
+    ],
+  },
 ];
 
 export function isAdminNavItemActive(pathname: string, href: string) {

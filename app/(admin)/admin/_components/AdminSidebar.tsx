@@ -6,9 +6,7 @@ import { useState } from "react";
 import { ChevronDown, X } from "lucide-react";
 import { StudoraLogo } from "@/app/(student)/student/_components/studora-logo";
 import {
-  adminMainLinks,
-  adminManagementLinks,
-  adminSystemLinks,
+  adminNavGroups,
   isAdminNavItemActive,
   type AdminNavItem,
 } from "./admin-nav-data";
@@ -20,7 +18,7 @@ import {
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p className="px-2 pb-1 pt-4 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[#4b6287]">
+    <p className="px-2 pb-1 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[#4b6287]">
       {children}
     </p>
   );
@@ -135,27 +133,17 @@ export function AdminSidebar({
       </div>
 
       {/* Nav */}
-      <nav className="no-scrollbar flex flex-1 flex-col overflow-y-auto px-3 pb-3">
-        <SectionLabel>Main</SectionLabel>
-        <div className="space-y-1.5">
-          {adminMainLinks.map((item) => (
-            <NavLink key={item.href} item={item} onNavigate={onMobileClose} />
-          ))}
-        </div>
-
-        <SectionLabel>Management</SectionLabel>
-        <div className="space-y-1.5">
-          {adminManagementLinks.map((item) => (
-            <NavLink key={item.href} item={item} onNavigate={onMobileClose} />
-          ))}
-        </div>
-
-        <SectionLabel>System</SectionLabel>
-        <div className="space-y-1.5">
-          {adminSystemLinks.map((item) => (
-            <NavLink key={item.href} item={item} onNavigate={onMobileClose} />
-          ))}
-        </div>
+      <nav className="no-scrollbar flex flex-1 flex-col overflow-y-auto px-3 pb-3 pt-3">
+        {adminNavGroups.map((group, index) => (
+          <div key={group.label} className={index === 0 ? "" : "mt-3.5"}>
+            <SectionLabel>{group.label}</SectionLabel>
+            <div className="space-y-1">
+              {group.items.map((item) => (
+                <NavLink key={item.href} item={item} onNavigate={onMobileClose} />
+              ))}
+            </div>
+          </div>
+        ))}
       </nav>
 
       {/* User row */}
