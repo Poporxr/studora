@@ -63,6 +63,7 @@ export const adminNavGroups: AdminNavGroup[] = [
   {
     label: "Business",
     items: [
+      { href: "/admin/payments", label: "Payments", icon: CreditCard },
       {
         href: "/admin/plans",
         label: "Plans & Subscriptions",
