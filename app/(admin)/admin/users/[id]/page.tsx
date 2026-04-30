@@ -11,11 +11,10 @@ import {
   IdCard,
   Mail,
   Phone,
-  ShieldCheck,
   UserRound,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { AdminUserActions } from "./AdminUserActions";
+import { AdminUserActions } from "../../_components/users/AdminUserActions";
 
 type UserRecord = {
   id: string;
@@ -233,7 +232,7 @@ function ContactRow({
   );
 }
 
-export default async function AdminSingleUserPage({
+export default async function AdminUserDetailPage({
   params,
 }: {
   params: Promise<{ id: string }>;

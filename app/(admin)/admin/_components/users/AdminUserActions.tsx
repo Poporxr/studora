@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { AdminConfirmModal } from "../../_components/AdminConfirmModal";
+import { AdminConfirmModal } from "../AdminConfirmModal";
 
 type AdminUserActionsProps = {
   userName: string;

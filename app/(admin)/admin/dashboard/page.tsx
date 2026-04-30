@@ -115,7 +115,7 @@ function linePath(values: number[]) {
     .join(" ");
 }
 
-export default function AdminDashboard() {
+export default function AdminDashboardPage() {
   const now = new Date();
   const dateStr = now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
   const timeStr = now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });

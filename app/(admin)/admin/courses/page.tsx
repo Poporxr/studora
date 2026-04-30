@@ -1,7 +1,3 @@
-"use client";
-
-import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
 import {
   BookOpen,
   ChevronDown,
@@ -11,13 +7,13 @@ import {
   FileText,
   GraduationCap,
   LibraryBig,
-  MoreVertical,
   Plus,
   Search,
   TrendingDown,
   TrendingUp,
   Users,
 } from "lucide-react";
+import { AdminRowActions } from "../_components/AdminRowActions";
 
 const stats = [
   {
@@ -175,21 +171,6 @@ function courseHref(code: string) {
 }
 
 export default function AdminCoursesPage() {
-  const [openMenuCode, setOpenMenuCode] = useState<string | null>(null);
-  const menuRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    function handlePointerDown(event: MouseEvent) {
-      if (!menuRef.current) return;
-      if (!menuRef.current.contains(event.target as Node)) {
-        setOpenMenuCode(null);
-      }
-    }
-
-    document.addEventListener("mousedown", handlePointerDown);
-    return () => document.removeEventListener("mousedown", handlePointerDown);
-  }, []);
-
   return (
     <div className="mx-auto w-full max-w-[1240px] space-y-4">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -360,46 +341,16 @@ export default function AdminCoursesPage() {
                   </td>
 
                   <td className="pl-6 pr-5 py-3.5">
-                    <div className="flex justify-end">
-                      <div
-                        className="relative"
-                        ref={openMenuCode === course.code ? menuRef : null}
-                      >
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setOpenMenuCode((current) =>
-                              current === course.code ? null : course.code,
-                            )
-                          }
-                          className="flex h-7 w-7 items-center justify-center rounded-[8px] border border-[#25314d] bg-[#0b1120] text-slate-400 transition hover:border-indigo-500/25 hover:text-indigo-300"
-                          aria-label={`Open actions for ${course.title}`}
-                          aria-expanded={openMenuCode === course.code}
-                        >
-                          <MoreVertical size={12.5} />
-                        </button>
-
-                        {openMenuCode === course.code ? (
-                          <div className="absolute right-0 top-9 z-50 w-40 rounded-[12px] border border-[#25314d] bg-[#0b1120] p-1.5 shadow-[0_12px_30px_rgba(0,0,0,0.28)]">
-                            <Link
-                              href={courseHref(course.code)}
-                              className="flex w-full items-center rounded-[8px] px-2.5 py-2 text-left text-[12px] text-slate-200 transition hover:bg-white/[0.04]"
-                            >
-                              View course
-                            </Link>
-                            <button className="flex w-full items-center rounded-[8px] px-2.5 py-2 text-left text-[12px] text-slate-200 transition hover:bg-white/[0.04]">
-                              Edit details
-                            </button>
-                            <button className="flex w-full items-center rounded-[8px] px-2.5 py-2 text-left text-[12px] text-slate-200 transition hover:bg-white/[0.04]">
-                              Manage resources
-                            </button>
-                            <button className="flex w-full items-center rounded-[8px] px-2.5 py-2 text-left text-[12px] text-rose-300 transition hover:bg-rose-500/10">
-                              Archive course
-                            </button>
-                          </div>
-                        ) : null}
-                      </div>
-                    </div>
+                    <AdminRowActions
+                      ariaLabel={`Open actions for ${course.title}`}
+                      menuWidth="w-40"
+                      actions={[
+                        { label: "View course", href: courseHref(course.code) },
+                        { label: "Edit details" },
+                        { label: "Manage resources" },
+                        { label: "Archive course", tone: "danger" },
+                      ]}
+                    />
                   </td>
                 </tr>
               ))}

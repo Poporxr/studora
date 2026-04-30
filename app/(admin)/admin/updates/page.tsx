@@ -1,5 +1,3 @@
-"use client";
-
 import { Plus, Bell, Eye, Pencil, Trash2, TrendingUp, Zap, Bug, Shield, Star } from "lucide-react";
 
 const stats = [
@@ -19,7 +17,7 @@ const updates = [
 
 const typeIcon: Record<string, React.ElementType> = { feature: Star, patch: Bug, security: Shield };
 
-export default function AdminUpdates() {
+export default function AdminUpdatesPage() {
   return (
     <div className="mx-auto w-full max-w-[1180px]">
       <div className="mb-7 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">

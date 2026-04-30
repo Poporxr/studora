@@ -1,7 +1,3 @@
-"use client";
-
-import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
 import {
   BookOpen,
   Building2,
@@ -11,13 +7,13 @@ import {
   Download,
   FileText,
   GraduationCap,
-  MoreVertical,
   Plus,
   Search,
   TrendingDown,
   TrendingUp,
   Users,
 } from "lucide-react";
+import { AdminRowActions } from "../_components/AdminRowActions";
 
 const stats = [
   {
@@ -156,21 +152,6 @@ function SelectFilter({ label }: { label: string }) {
 }
 
 export default function AdminFacultiesPage() {
-  const [openMenuCode, setOpenMenuCode] = useState<string | null>(null);
-  const menuRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    function handlePointerDown(event: MouseEvent) {
-      if (!menuRef.current) return;
-      if (!menuRef.current.contains(event.target as Node)) {
-        setOpenMenuCode(null);
-      }
-    }
-
-    document.addEventListener("mousedown", handlePointerDown);
-    return () => document.removeEventListener("mousedown", handlePointerDown);
-  }, []);
-
   return (
     <div className="mx-auto w-full max-w-[1240px] space-y-4">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -337,46 +318,16 @@ export default function AdminFacultiesPage() {
                   </td>
 
                   <td className="py-3.5 pl-6 pr-5">
-                    <div className="flex justify-end">
-                      <div
-                        className="relative"
-                        ref={openMenuCode === faculty.code ? menuRef : null}
-                      >
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setOpenMenuCode((current) =>
-                              current === faculty.code ? null : faculty.code,
-                            )
-                          }
-                          className="flex h-7 w-7 items-center justify-center rounded-[8px] border border-[#25314d] bg-[#0b1120] text-slate-400 transition hover:border-indigo-500/25 hover:text-indigo-300"
-                          aria-label={`Open actions for ${faculty.name}`}
-                          aria-expanded={openMenuCode === faculty.code}
-                        >
-                          <MoreVertical size={12.5} />
-                        </button>
-
-                        {openMenuCode === faculty.code ? (
-                          <div className="absolute right-0 top-9 z-50 w-48 rounded-[12px] border border-[#25314d] bg-[#0b1120] p-1.5 shadow-[0_12px_30px_rgba(0,0,0,0.28)]">
-                            <Link
-                              href={facultyHref(faculty.code)}
-                              className="flex w-full items-center rounded-[8px] px-2.5 py-2 text-left text-[12px] text-slate-200 transition hover:bg-white/[0.04]"
-                            >
-                              View faculty
-                            </Link>
-                            <button className="flex w-full items-center rounded-[8px] px-2.5 py-2 text-left text-[12px] text-slate-200 transition hover:bg-white/[0.04]">
-                              Edit faculty
-                            </button>
-                            <button className="flex w-full items-center rounded-[8px] px-2.5 py-2 text-left text-[12px] text-slate-200 transition hover:bg-white/[0.04]">
-                              Manage departments
-                            </button>
-                            <button className="flex w-full items-center rounded-[8px] px-2.5 py-2 text-left text-[12px] text-rose-300 transition hover:bg-rose-500/10">
-                              Archive faculty
-                            </button>
-                          </div>
-                        ) : null}
-                      </div>
-                    </div>
+                    <AdminRowActions
+                      ariaLabel={`Open actions for ${faculty.name}`}
+                      menuWidth="w-48"
+                      actions={[
+                        { label: "View faculty", href: facultyHref(faculty.code) },
+                        { label: "Edit faculty" },
+                        { label: "Manage departments" },
+                        { label: "Archive faculty", tone: "danger" },
+                      ]}
+                    />
                   </td>
                 </tr>
               ))}
