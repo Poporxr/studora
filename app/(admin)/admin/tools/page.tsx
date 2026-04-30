@@ -22,6 +22,14 @@ import {
   Wand2,
   Zap,
 } from "lucide-react";
+import { AdminConfirmModal } from "../_components/AdminConfirmModal";
+
+type ConfirmAction = {
+  title: string;
+  description: string;
+  confirmLabel: string;
+  tone?: "danger" | "success" | "default";
+};
 
 const stats = [
   {
@@ -183,6 +191,7 @@ function SelectFilter({ label }: { label: string }) {
 
 export default function AdminTools() {
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -401,7 +410,20 @@ export default function AdminTools() {
                             <button className="flex w-full items-center rounded-[8px] px-2.5 py-2 text-left text-[12px] text-slate-200 transition hover:bg-white/[0.04]">
                               Configure
                             </button>
-                            <button className="flex w-full items-center rounded-[8px] px-2.5 py-2 text-left text-[12px] text-rose-300 transition hover:bg-rose-500/10">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuId(null);
+                                setConfirmAction({
+                                  title: `Disable ${tool.name}?`,
+                                  description:
+                                    "Students will stop seeing this tool in the catalog, and active entry points should be blocked until it is enabled again.",
+                                  confirmLabel: "Disable tool",
+                                  tone: "danger",
+                                });
+                              }}
+                              className="flex w-full items-center rounded-[8px] px-2.5 py-2 text-left text-[12px] text-rose-300 transition hover:bg-rose-500/10"
+                            >
                               Disable tool
                             </button>
                           </div>
@@ -443,6 +465,16 @@ export default function AdminTools() {
           </button>
         </div>
       </div>
+
+      <AdminConfirmModal
+        open={Boolean(confirmAction)}
+        title={confirmAction?.title ?? ""}
+        description={confirmAction?.description ?? ""}
+        confirmLabel={confirmAction?.confirmLabel ?? "Confirm"}
+        tone={confirmAction?.tone}
+        onClose={() => setConfirmAction(null)}
+        onConfirm={() => setConfirmAction(null)}
+      />
     </div>
   );
 }

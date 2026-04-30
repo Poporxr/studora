@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useState } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -20,6 +23,14 @@ import {
   XCircle,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { AdminConfirmModal } from "../../_components/AdminConfirmModal";
+
+type ConfirmAction = {
+  title: string;
+  description: string;
+  confirmLabel: string;
+  tone?: "danger" | "success" | "default";
+};
 
 const resource = {
   title: "Data Structures Lecture Notes.pdf",
@@ -189,6 +200,8 @@ function MetricCard({
 }
 
 export default function AdminSingleResourcePage() {
+  const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
+
   return (
     <div className="mx-auto w-full max-w-[1280px] space-y-4">
       {/* Topbar */}
@@ -209,12 +222,36 @@ export default function AdminSingleResourcePage() {
             More Actions
           </button>
 
-          <button className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-rose-500/20 bg-rose-500/8 px-3 text-[12px] font-medium text-rose-200 transition hover:border-rose-400/30">
+          <button
+            type="button"
+            onClick={() =>
+              setConfirmAction({
+                title: "Reject this resource?",
+                description:
+                  "This resource will be moved out of the pending queue and the uploader can be notified with review notes.",
+                confirmLabel: "Reject resource",
+                tone: "danger",
+              })
+            }
+            className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-rose-500/20 bg-rose-500/8 px-3 text-[12px] font-medium text-rose-200 transition hover:border-rose-400/30"
+          >
             <XCircle size={14} />
             Reject
           </button>
 
-          <button className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-indigo-500/20 bg-gradient-to-br from-indigo-500 to-indigo-700 px-3.5 text-[12px] font-semibold text-white shadow-[0_10px_22px_rgba(79,70,229,0.18)] transition hover:from-indigo-400 hover:to-indigo-600">
+          <button
+            type="button"
+            onClick={() =>
+              setConfirmAction({
+                title: "Approve this resource?",
+                description:
+                  "This resource will become available to students in the course resource library.",
+                confirmLabel: "Approve resource",
+                tone: "success",
+              })
+            }
+            className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-indigo-500/20 bg-gradient-to-br from-indigo-500 to-indigo-700 px-3.5 text-[12px] font-semibold text-white shadow-[0_10px_22px_rgba(79,70,229,0.18)] transition hover:from-indigo-400 hover:to-indigo-600"
+          >
             <CheckCircle2 size={14} />
             Approve
           </button>
@@ -537,6 +574,16 @@ export default function AdminSingleResourcePage() {
           </Panel>
         </aside>
       </section>
+
+      <AdminConfirmModal
+        open={Boolean(confirmAction)}
+        title={confirmAction?.title ?? ""}
+        description={confirmAction?.description ?? ""}
+        confirmLabel={confirmAction?.confirmLabel ?? "Confirm"}
+        tone={confirmAction?.tone}
+        onClose={() => setConfirmAction(null)}
+        onConfirm={() => setConfirmAction(null)}
+      />
     </div>
   );
 }

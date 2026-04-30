@@ -18,6 +18,15 @@ import {
   UserPen,
 } from "lucide-react";
 import { studentBlogArticles } from "@/app/(student)/student/_components/student-blog-data";
+import { AdminConfirmModal } from "../_components/AdminConfirmModal";
+import { AdminUploadModal } from "../_components/AdminUploadModal";
+
+type ConfirmAction = {
+  title: string;
+  description: string;
+  confirmLabel: string;
+  tone?: "danger" | "success" | "default";
+};
 
 const stats = [
   {
@@ -116,6 +125,8 @@ function SelectFilter({ label }: { label: string }) {
 
 export default function AdminBlog() {
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
+  const [uploadOpen, setUploadOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -147,7 +158,11 @@ export default function AdminBlog() {
             <Download size={14} />
             Export Posts
           </button>
-          <button className="inline-flex h-10 items-center gap-2 rounded-[11px] border border-indigo-500/20 bg-gradient-to-br from-indigo-500 to-indigo-700 px-4 text-[13px] font-medium text-white shadow-[0_12px_24px_rgba(79,70,229,0.16)] transition hover:from-indigo-400 hover:to-indigo-600">
+          <button
+            type="button"
+            onClick={() => setUploadOpen(true)}
+            className="inline-flex h-10 items-center gap-2 rounded-[11px] border border-indigo-500/20 bg-gradient-to-br from-indigo-500 to-indigo-700 px-4 text-[13px] font-medium text-white shadow-[0_12px_24px_rgba(79,70,229,0.16)] transition hover:from-indigo-400 hover:to-indigo-600"
+          >
             <Plus size={14} />
             New Post
           </button>
@@ -333,7 +348,19 @@ export default function AdminBlog() {
                             <button className="flex w-full items-center rounded-[8px] px-2.5 py-2 text-left text-[12px] text-slate-200 transition hover:bg-white/[0.04]">
                               Edit post
                             </button>
-                            <button className="flex w-full items-center rounded-[8px] px-2.5 py-2 text-left text-[12px] text-rose-300 transition hover:bg-rose-500/10">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuId(null);
+                                setConfirmAction({
+                                  title: "Archive this post?",
+                                  description: `${post.title} will be hidden from public blog listings but kept in the editorial archive.`,
+                                  confirmLabel: "Archive post",
+                                  tone: "danger",
+                                });
+                              }}
+                              className="flex w-full items-center rounded-[8px] px-2.5 py-2 text-left text-[12px] text-rose-300 transition hover:bg-rose-500/10"
+                            >
                               Archive
                             </button>
                           </div>
@@ -375,6 +402,23 @@ export default function AdminBlog() {
           </button>
         </div>
       </div>
+
+      <AdminConfirmModal
+        open={Boolean(confirmAction)}
+        title={confirmAction?.title ?? ""}
+        description={confirmAction?.description ?? ""}
+        confirmLabel={confirmAction?.confirmLabel ?? "Confirm"}
+        tone={confirmAction?.tone}
+        onClose={() => setConfirmAction(null)}
+        onConfirm={() => setConfirmAction(null)}
+      />
+      <AdminUploadModal
+        open={uploadOpen}
+        title="Upload blog files"
+        description="Upload a draft, markdown file, document, or article asset to stage a new blog post."
+        accept=".md,.txt,.doc,.docx,.pdf,.png,.jpg,.jpeg"
+        onClose={() => setUploadOpen(false)}
+      />
     </div>
   );
 }

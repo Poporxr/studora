@@ -19,6 +19,14 @@ import {
   UserRoundX,
   Users,
 } from "lucide-react";
+import { AdminConfirmModal } from "../_components/AdminConfirmModal";
+
+type ConfirmAction = {
+  title: string;
+  description: string;
+  confirmLabel: string;
+  tone?: "danger" | "success" | "default";
+};
 
 const stats = [
   {
@@ -226,6 +234,7 @@ function SelectFilter({ label }: { label: string }) {
 
 export default function AdminUsers() {
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -450,7 +459,20 @@ export default function AdminUsers() {
                             <button className="flex w-full items-center rounded-[8px] px-2.5 py-2 text-left text-[12px] text-slate-200 transition hover:bg-white/[0.04]">
                               Edit user
                             </button>
-                            <button className="flex w-full items-center rounded-[8px] px-2.5 py-2 text-left text-[12px] text-rose-300 transition hover:bg-rose-500/10">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuId(null);
+                                setConfirmAction({
+                                  title: `Suspend ${user.name}?`,
+                                  description:
+                                    "This will pause the user's access to student tools, saved resources, and account activity until an admin restores access.",
+                                  confirmLabel: "Suspend user",
+                                  tone: "danger",
+                                });
+                              }}
+                              className="flex w-full items-center rounded-[8px] px-2.5 py-2 text-left text-[12px] text-rose-300 transition hover:bg-rose-500/10"
+                            >
                               Suspend
                             </button>
                           </div>
@@ -492,6 +514,16 @@ export default function AdminUsers() {
           </button>
         </div>
       </div>
+
+      <AdminConfirmModal
+        open={Boolean(confirmAction)}
+        title={confirmAction?.title ?? ""}
+        description={confirmAction?.description ?? ""}
+        confirmLabel={confirmAction?.confirmLabel ?? "Confirm"}
+        tone={confirmAction?.tone}
+        onClose={() => setConfirmAction(null)}
+        onConfirm={() => setConfirmAction(null)}
+      />
     </div>
   );
 }

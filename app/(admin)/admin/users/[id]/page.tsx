@@ -15,6 +15,7 @@ import {
   UserRound,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { AdminUserActions } from "./AdminUserActions";
 
 type UserRecord = {
   id: string;
@@ -404,14 +405,7 @@ export default async function AdminSingleUserPage({
               </div>
             </div>
 
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
-              <button className="inline-flex h-10 items-center justify-center gap-2 rounded-[11px] bg-violet-600 px-4 text-[13px] font-semibold text-white shadow-[0_10px_24px_rgba(124,58,237,0.22)] transition hover:bg-violet-500">
-                Edit User
-              </button>
-              <button className="inline-flex h-10 items-center justify-center gap-2 rounded-[11px] border border-rose-500/25 bg-rose-500/8 px-4 text-[13px] font-semibold text-rose-300 transition hover:border-rose-400/40 hover:bg-rose-500/12">
-                Suspend User
-              </button>
-            </div>
+            <AdminUserActions userName={user.name} />
           </Panel>
         </div>
 

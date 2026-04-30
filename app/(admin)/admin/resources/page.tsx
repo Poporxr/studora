@@ -19,6 +19,15 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
+import { AdminConfirmModal } from "../_components/AdminConfirmModal";
+import { AdminUploadModal } from "../_components/AdminUploadModal";
+
+type ConfirmAction = {
+  title: string;
+  description: string;
+  confirmLabel: string;
+  tone?: "danger" | "success" | "default";
+};
 
 const stats = [
   {
@@ -187,6 +196,8 @@ function SelectFilter({ label }: { label: string }) {
 export default function AdminResources() {
   const router = useRouter();
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
+  const [uploadOpen, setUploadOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -218,7 +229,11 @@ export default function AdminResources() {
             <Download size={14} />
             Export
           </button>
-          <button className="inline-flex h-10 items-center gap-2 rounded-[11px] border border-indigo-500/20 bg-gradient-to-br from-indigo-500 to-indigo-700 px-4 text-[13px] font-medium text-white shadow-[0_12px_24px_rgba(79,70,229,0.16)] transition hover:from-indigo-400 hover:to-indigo-600">
+          <button
+            type="button"
+            onClick={() => setUploadOpen(true)}
+            className="inline-flex h-10 items-center gap-2 rounded-[11px] border border-indigo-500/20 bg-gradient-to-br from-indigo-500 to-indigo-700 px-4 text-[13px] font-medium text-white shadow-[0_12px_24px_rgba(79,70,229,0.16)] transition hover:from-indigo-400 hover:to-indigo-600"
+          >
             <Upload size={14} />
             Upload Resource
           </button>
@@ -419,6 +434,12 @@ export default function AdminResources() {
                             onClick={(event) => {
                               event.stopPropagation();
                               setOpenMenuId(null);
+                              setConfirmAction({
+                                title: "Archive this resource?",
+                                description: `${resource.name} will be hidden from student resource lists and preserved for admin review history.`,
+                                confirmLabel: "Archive resource",
+                                tone: "danger",
+                              });
                             }}
                             className="block w-full rounded-[9px] px-3 py-2 text-left text-[12px] text-rose-300 transition hover:bg-rose-500/10"
                           >
@@ -460,6 +481,23 @@ export default function AdminResources() {
           </button>
         </div>
       </section>
+
+      <AdminConfirmModal
+        open={Boolean(confirmAction)}
+        title={confirmAction?.title ?? ""}
+        description={confirmAction?.description ?? ""}
+        confirmLabel={confirmAction?.confirmLabel ?? "Confirm"}
+        tone={confirmAction?.tone}
+        onClose={() => setConfirmAction(null)}
+        onConfirm={() => setConfirmAction(null)}
+      />
+      <AdminUploadModal
+        open={uploadOpen}
+        title="Upload resource files"
+        description="Choose course materials, notes, past questions, slides, or supporting files to stage for resource review."
+        accept=".pdf,.doc,.docx,.ppt,.pptx,.zip,.png,.jpg,.jpeg"
+        onClose={() => setUploadOpen(false)}
+      />
     </div>
   );
 }

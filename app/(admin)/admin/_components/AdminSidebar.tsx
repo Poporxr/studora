@@ -2,37 +2,21 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  LayoutDashboard,
-  FolderOpen,
-  FileText,
-  Users,
-  Bell,
-  Wrench,
-  CreditCard,
-  Settings,
-  ChevronDown,
-  BookText,
-} from "lucide-react";
+import { useState } from "react";
+import { ChevronDown, X } from "lucide-react";
 import { StudoraLogo } from "@/app/(student)/student/_components/studora-logo";
-
-const mainLinks = [
-  { href: "/admin/dashboard",   label: "Dashboard",   icon: LayoutDashboard },
-  { href: "/admin/resources",   label: "Resources",   icon: FolderOpen },
-  { href: "/admin/submissions", label: "Submissions", icon: FileText },
-  { href: "/admin/users",       label: "Users",       icon: Users },
-  { href: "/admin/blog",        label: "Blog",        icon: BookText },
-  { href: "/admin/updates",     label: "Updates",     icon: Bell },
-];
-
-const mgmtLinks = [
-  { href: "/admin/tools", label: "Tools",               icon: Wrench },
-  { href: "/admin/plans", label: "Plans & Subscriptions", icon: CreditCard },
-];
-
-const sysLinks = [
-  { href: "/admin/settings", label: "Settings", icon: Settings },
-];
+import {
+  adminMainLinks,
+  adminManagementLinks,
+  adminSystemLinks,
+  isAdminNavItemActive,
+  type AdminNavItem,
+} from "./admin-nav-data";
+import {
+  AdminAvatar,
+  AdminProfileCard,
+  type AdminSession,
+} from "./AdminProfileCard";
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
@@ -43,20 +27,38 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 }
 
 function NavLink({
-  href,
-  label,
-  icon: Icon,
+  item,
+  onNavigate,
 }: {
-  href: string;
-  label: string;
-  icon: React.ElementType;
+  item: AdminNavItem;
+  onNavigate: () => void;
 }) {
   const pathname = usePathname();
-  const active = pathname === href || pathname.startsWith(href + "/");
+  const active = isAdminNavItemActive(pathname, item.href);
+  const Icon = item.icon;
+
+  if (item.disabled) {
+    return (
+      <button
+        type="button"
+        disabled
+        className="group flex cursor-not-allowed items-center gap-2.5 rounded-[10px] border border-transparent px-2.5 py-2 text-[13px] font-medium text-[#526987]"
+      >
+        <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] border border-transparent bg-[#0d1929] text-[#526987]">
+          <Icon size={14} strokeWidth={2} />
+        </span>
+        <span className="flex-1 truncate text-left">{item.label}</span>
+        <span className="rounded-full border border-[#1a2640] px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.08em] text-[#6f86a6]">
+          Soon
+        </span>
+      </button>
+    );
+  }
 
   return (
     <Link
-      href={href}
+      href={item.href}
+      onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={`group flex items-center gap-2.5 rounded-[10px] border px-2.5 py-2 text-[13px] font-medium transition-all ${
         active
@@ -75,7 +77,7 @@ function NavLink({
         <Icon size={14} strokeWidth={2} />
       </span>
 
-      <span className="flex-1 truncate">{label}</span>
+      <span className="flex-1 truncate">{item.label}</span>
 
       {active && (
         <span className="h-[5px] w-[5px] shrink-0 rounded-full bg-indigo-500" />
@@ -84,44 +86,96 @@ function NavLink({
   );
 }
 
-export function AdminSidebar() {
+export function AdminSidebar({
+  mobileOpen,
+  onMobileClose,
+  user,
+}: {
+  mobileOpen: boolean;
+  onMobileClose: () => void;
+  user: AdminSession;
+}) {
+  const [profileOpen, setProfileOpen] = useState(false);
+
   return (
-    <aside className="flex h-screen w-[264px] shrink-0 flex-col border-r border-[#1a2640] bg-[#0b1120]">
+    <>
+      <button
+        type="button"
+        aria-label="Close admin navigation"
+        onClick={onMobileClose}
+        className={`fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-sm transition lg:hidden ${
+          mobileOpen ? "opacity-100" : "pointer-events-none opacity-0"
+        }`}
+      />
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 flex h-dvh w-[264px] shrink-0 flex-col border-r border-[#1a2640] bg-[#0b1120] transition-transform duration-200 lg:static lg:z-auto lg:h-screen lg:translate-x-0 ${
+          mobileOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
       {/* Logo */}
       <div className="flex shrink-0 items-center gap-2.5 border-b border-[#1a2640] px-4 py-4">
-        <Link href="/admin/dashboard" className="flex items-center gap-2 min-w-0">
+        <Link
+          href="/admin/dashboard"
+          onClick={onMobileClose}
+          className="flex items-center gap-2 min-w-0"
+        >
           <StudoraLogo compact className="h-8 w-auto text-slate-100" />
         </Link>
         <span className="ml-auto shrink-0 rounded-[5px] border border-[#28405f] bg-[#0d1929] px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.08em] text-[#7f94af]">
           Admin
         </span>
+        <button
+          type="button"
+          onClick={onMobileClose}
+          className="ml-1 inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[#1a2640] text-slate-500 transition hover:text-slate-200 lg:hidden"
+          aria-label="Close sidebar"
+        >
+          <X size={14} />
+        </button>
       </div>
 
       {/* Nav */}
       <nav className="no-scrollbar flex flex-1 flex-col overflow-y-auto px-3 pb-3">
         <SectionLabel>Main</SectionLabel>
-        {mainLinks.map((l) => <NavLink key={l.href} {...l} />)}
+        {adminMainLinks.map((item) => (
+          <NavLink key={item.href} item={item} onNavigate={onMobileClose} />
+        ))}
 
         <SectionLabel>Management</SectionLabel>
-        {mgmtLinks.map((l) => <NavLink key={l.href} {...l} />)}
+        {adminManagementLinks.map((item) => (
+          <NavLink key={item.href} item={item} onNavigate={onMobileClose} />
+        ))}
 
         <SectionLabel>System</SectionLabel>
-        {sysLinks.map((l) => <NavLink key={l.href} {...l} />)}
+        {adminSystemLinks.map((item) => (
+          <NavLink key={item.href} item={item} onNavigate={onMobileClose} />
+        ))}
       </nav>
 
       {/* User row */}
-      <div className="shrink-0 border-t border-[#1a2640] p-3">
-        <div className="flex cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-2 transition hover:bg-[#0d1929]">
-          <div className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full border border-[rgba(99,102,241,0.2)] bg-gradient-to-br from-indigo-500 to-indigo-700 text-[11px] font-bold text-white">
-            AD
+      <div className="relative shrink-0 border-t border-[#1a2640] p-3">
+        {profileOpen ? (
+          <div className="absolute bottom-[72px] left-3 right-3">
+            <AdminProfileCard user={user} onClose={() => setProfileOpen(false)} />
           </div>
+        ) : null}
+        <button
+          type="button"
+          onClick={() => setProfileOpen((open) => !open)}
+          className="flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left transition hover:bg-[#0d1929]"
+          aria-expanded={profileOpen}
+        >
+          <AdminAvatar user={user} />
           <div className="min-w-0">
-            <p className="text-[12px] font-semibold leading-tight text-[#cbd5e1]">Admin</p>
+            <p className="text-[12px] font-semibold leading-tight text-[#cbd5e1]">
+              {user.name}
+            </p>
             <p className="font-mono text-[10px] text-[#6f86a6]">Administrator</p>
           </div>
           <ChevronDown size={12} className="ml-auto shrink-0 text-[#6f86a6]" />
-        </div>
+        </button>
       </div>
     </aside>
+    </>
   );
 }
