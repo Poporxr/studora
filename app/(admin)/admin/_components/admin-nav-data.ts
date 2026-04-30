@@ -1,5 +1,6 @@
 import {
   Bell,
+  BookOpen,
   BookText,
   CreditCard,
   FileText,
@@ -21,6 +22,7 @@ export type AdminNavItem = {
 
 export const adminMainLinks: AdminNavItem[] = [
   { href: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/admin/courses", label: "Courses", icon: BookOpen },
   { href: "/admin/resources", label: "Resources", icon: FolderOpen },
   { href: "/admin/submissions", label: "Submissions", icon: FileText },
   { href: "/admin/users", label: "Users", icon: Users },
