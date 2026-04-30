@@ -137,19 +137,25 @@ export function AdminSidebar({
       {/* Nav */}
       <nav className="no-scrollbar flex flex-1 flex-col overflow-y-auto px-3 pb-3">
         <SectionLabel>Main</SectionLabel>
-        {adminMainLinks.map((item) => (
-          <NavLink key={item.href} item={item} onNavigate={onMobileClose} />
-        ))}
+        <div className="space-y-1.5">
+          {adminMainLinks.map((item) => (
+            <NavLink key={item.href} item={item} onNavigate={onMobileClose} />
+          ))}
+        </div>
 
         <SectionLabel>Management</SectionLabel>
-        {adminManagementLinks.map((item) => (
-          <NavLink key={item.href} item={item} onNavigate={onMobileClose} />
-        ))}
+        <div className="space-y-1.5">
+          {adminManagementLinks.map((item) => (
+            <NavLink key={item.href} item={item} onNavigate={onMobileClose} />
+          ))}
+        </div>
 
         <SectionLabel>System</SectionLabel>
-        {adminSystemLinks.map((item) => (
-          <NavLink key={item.href} item={item} onNavigate={onMobileClose} />
-        ))}
+        <div className="space-y-1.5">
+          {adminSystemLinks.map((item) => (
+            <NavLink key={item.href} item={item} onNavigate={onMobileClose} />
+          ))}
+        </div>
       </nav>
 
       {/* User row */}

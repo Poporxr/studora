@@ -5,6 +5,7 @@ import {
   FileText,
   FolderOpen,
   LayoutDashboard,
+  ListChecks,
   Settings,
   Users,
   Wrench,
@@ -23,6 +24,7 @@ export const adminMainLinks: AdminNavItem[] = [
   { href: "/admin/resources", label: "Resources", icon: FolderOpen },
   { href: "/admin/submissions", label: "Submissions", icon: FileText },
   { href: "/admin/users", label: "Users", icon: Users },
+  { href: "/admin/waitlist", label: "Waitlist", icon: ListChecks },
   { href: "/admin/blog", label: "Blog", icon: BookText },
   { href: "/admin/updates", label: "Updates", icon: Bell },
 ];

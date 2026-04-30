@@ -130,7 +130,7 @@ export default function AdminDashboard() {
             Welcome back, Admin! 👋
           </h1>
           <p className="mt-1 text-[13px] text-slate-500">
-            Here's what's happening with your campus platform today.
+            Here&apos;s what&apos;s happening with your campus platform today.
           </p>
         </div>
         <p className="font-mono text-[12px] text-slate-500">
@@ -190,7 +190,7 @@ export default function AdminDashboard() {
       </div>
 
       {/* ── Row 1: chart + right col ── */}
-      <div className="grid gap-4 xl:grid-cols-[1.65fr_1.1fr]">
+      <div className="grid gap-4 2xl:grid-cols-[minmax(0,1.55fr)_minmax(360px,0.9fr)]">
 
         {/* Activity chart */}
         <section className="rounded-[16px] border border-[#1c2740] bg-[#0d1326]">
@@ -239,7 +239,7 @@ export default function AdminDashboard() {
         </section>
 
         {/* Right col */}
-          <div className="grid grid-cols-2 items-stretch gap-4">
+          <div className="grid items-stretch gap-4 md:grid-cols-2 2xl:grid-cols-1">
 
           {/* Quick actions — 3-col compact grid */}
             <section className="flex h-full flex-col rounded-[16px] border border-[#1c2740] bg-[#0d1326]">
@@ -249,17 +249,17 @@ export default function AdminDashboard() {
                 <p className="mt-0.5 text-[11px] text-slate-500">Frequently used tasks</p>
               </div>
             </div>
-              <div className="grid flex-1 grid-cols-3 gap-2 p-3">
+              <div className="grid flex-1 grid-cols-2 gap-2.5 p-3 sm:grid-cols-3 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-2">
                 {quickActions.map((a) => (
                   <Link
                   key={a.label}
                   href={a.href}
-                  className="flex flex-col items-center gap-2 rounded-[12px] border border-[#1f2942] bg-[#111935] px-2 py-3 text-center transition hover:border-[#384979] hover:bg-[#131d3d]"
+                  className="flex min-h-[96px] flex-col items-center justify-center gap-2 rounded-[12px] border border-[#1f2942] bg-[#111935] px-2.5 py-3 text-center transition hover:border-[#384979] hover:bg-[#131d3d]"
                 >
                   <div className={`flex h-8 w-8 items-center justify-center rounded-[9px] border ${a.iconBg}`}>
                     <a.icon size={14} strokeWidth={2} />
                   </div>
-                  <span className="text-[10px] font-medium leading-[1.3] text-slate-400">{a.label}</span>
+                  <span className="max-w-[9rem] text-[10.5px] font-medium leading-[1.35] text-slate-400">{a.label}</span>
                 </Link>
               ))}
             </div>
@@ -276,20 +276,19 @@ export default function AdminDashboard() {
                 <TrendingUp size={9} /> +6.1%
               </span>
             </div>
-                <div className="flex-1 p-2.5">
-                  <div className="flex h-full flex-col rounded-[12px] border border-[#1f2942] bg-[#111935] p-3">
-                  <div className="mb-3 flex items-end justify-between gap-3">
+                <div className="flex-1 p-3">
+                  <div className="grid h-full gap-3 rounded-[12px] border border-[#1f2942] bg-[#111935] p-3 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1fr)] 2xl:grid-cols-1">
+                  <div className="flex items-end justify-between gap-3 rounded-[10px] border border-[#1c2740] bg-[#0d1326] p-3 lg:flex-col lg:items-start lg:justify-center 2xl:flex-row 2xl:items-end 2xl:justify-between">
                     <div>
                       <div className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#2d4060]">Active premium</div>
                       <div className="mt-1 text-[22px] font-bold leading-none tracking-[-0.04em] text-slate-50">3,721</div>
-  
                     </div>
                     <div className="text-right">
                       <div className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#2d4060]">Conversion</div>
                       <div className="mt-1 text-[18px] font-bold text-slate-100">8.4%</div>
                     </div>
                   </div>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-1 2xl:grid-cols-3">
                     {proBreakdown.map((b) => (
                       <div key={b.label} className="rounded-[10px] border border-[#1c2740] bg-[#0d1326] p-2">
                         <div className="mb-1.5 flex items-center justify-between">
@@ -310,7 +309,7 @@ export default function AdminDashboard() {
       </div>
 
       {/* ── Row 2: submissions + system status ── */}
-      <div className="grid gap-4 xl:grid-cols-[1.65fr_0.8fr]">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(320px,0.85fr)]">
 
         {/* Submissions table */}
         <section className="rounded-[16px] border border-[#1c2740] bg-[#0d1326]">
@@ -328,7 +327,7 @@ export default function AdminDashboard() {
               <table className="w-full min-w-[700px] border-collapse">
                 <thead>
                   <tr>
-                    {["Title", "Uploaded By", "Type", "Submitted", "Status", ""].map((h) => (
+                    {["Title", "Type", "Submitted", "Status", ""].map((h) => (
                       <th key={h} className="border-b border-[#1a2238] px-3.5 py-2.5 text-left font-mono text-[10px] uppercase tracking-[0.08em] text-[#2d4060]">
                         {h}
                       </th>
@@ -347,20 +346,16 @@ export default function AdminDashboard() {
                         </div>
                       </td>
                       <td className="px-3.5 py-3">
-                        <div className="flex items-center gap-2">
-                          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-400 to-violet-500 text-[9px] font-bold text-white">
-                            {r.user.split(" ").map((p) => p[0]).join("").slice(0, 2)}
-                          </div>
-                          <div>
-                            <div className="text-[12px] font-medium text-slate-100 leading-tight">{r.user}</div>
-                            <div className="text-[10px] text-slate-500">{r.role}</div>
-                          </div>
-                        </div>
+                        <span className={`inline-flex rounded-full border px-2 py-0.5 text-[9px] font-medium ${r.typeBg}`}>{r.type}</span>
                       </td>
-                      <td className="px-3.5 py-3">
-                        <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10px] font-medium ${r.typeBg}`}>{r.type}</span>
+                      <td className="px-3.5 py-3 font-mono text-[11px] text-slate-500">
+                        {r.time
+                          .replace(" hours ago", "h ago")
+                          .replace(" hour ago", "h ago")
+                          .replace(" days ago", "d ago")
+                          .replace(" day ago", "d ago")
+                          .replace("Yesterday", "Yday")}
                       </td>
-                      <td className="px-3.5 py-3 font-mono text-[11px] text-slate-500">{r.time}</td>
                       <td className="px-3.5 py-3">
                         <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${r.statusBg}`}>{r.status}</span>
                       </td>
@@ -379,24 +374,24 @@ export default function AdminDashboard() {
 
         {/* System status */}
         <section className="rounded-[16px] border border-[#1c2740] bg-[#0d1326]">
-          <div className="flex items-center justify-between border-b border-[#1a2238] px-4 py-3.5">
+          <div className="flex flex-col gap-2 border-b border-[#1a2238] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
             <h2 className="text-[14px] font-bold text-slate-50">System Status</h2>
             <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-400">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
               All Operational
             </span>
           </div>
-          <div className="space-y-2 p-3.5">
+          <div className="grid gap-2 p-3.5 sm:grid-cols-2 xl:grid-cols-1">
             {systemStatus.map((s) => (
-              <div key={s.name} className="flex items-center gap-3 rounded-[12px] border border-[#1f2942] bg-[#111935] px-3.5 py-3">
+              <div key={s.name} className="flex min-w-0 items-center gap-3 rounded-[12px] border border-[#1f2942] bg-[#111935] px-3.5 py-3">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-violet-500/16 bg-violet-500/10 text-violet-300">
                   <s.icon size={15} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="text-[13px] font-medium text-slate-100">{s.name}</div>
-                  <div className="text-[11px] text-slate-500">{s.sub}</div>
+                  <div className="truncate text-[13px] font-medium text-slate-100">{s.name}</div>
+                  <div className="truncate text-[11px] text-slate-500">{s.sub}</div>
                 </div>
-                <span className="shrink-0 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-300">
+                <span className="hidden shrink-0 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-300 sm:inline-flex xl:hidden 2xl:inline-flex">
                   Healthy
                 </span>
               </div>

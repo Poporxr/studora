@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { ArrowRight, Mail, Clock, MessageSquare } from "lucide-react";
 
 import Footer from "@/components/Footer";
@@ -31,8 +30,8 @@ export default function ContactPage() {
 
             {/* Heading */}
             <h1 className="text-[2.4rem] font-bold leading-[1.05] tracking-[-0.04em] text-slate-950 sm:text-[3rem] lg:text-[3.4rem]">
-              Let's talk.{" "}
-              <span className="text-indigo-600">We're here.</span>
+              Let&apos;s talk.{" "}
+              <span className="text-indigo-600">We&apos;re here.</span>
             </h1>
 
             <p className="mt-4 text-[15px] leading-7 text-slate-500 max-w-[360px]">
@@ -84,7 +83,7 @@ export default function ContactPage() {
                 Send a message
               </h2>
               <p className="mt-1.5 text-[14px] text-slate-500">
-                Fill in the details and we'll get right back to you.
+                Fill in the details and we&apos;ll get right back to you.
               </p>
             </div>
 
@@ -153,7 +152,7 @@ export default function ContactPage() {
               {/* Footer */}
               <div className="flex flex-col gap-4 border-t border-slate-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-[12px] leading-5 text-slate-400 max-w-[260px]">
-                  We'll reply to the email address you provide above.
+                  We&apos;ll reply to the email address you provide above.
                 </p>
                 <button
                   type="submit"
