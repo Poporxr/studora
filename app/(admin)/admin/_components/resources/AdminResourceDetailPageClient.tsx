@@ -1,26 +1,28 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
+  Archive,
   BookOpen,
   CalendarDays,
-  CheckCircle2,
   Clock3,
   Copy,
   Download,
+  Edit3,
   Eye,
   FileText,
   FolderOpen,
   GraduationCap,
   Layers3,
   MoreVertical,
+  Share2,
   Sparkles,
   Tag,
+  Trash2,
   Users,
-  XCircle,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { AdminConfirmModal } from "../AdminConfirmModal";
@@ -50,6 +52,8 @@ const resource = {
   semester: "Second Semester",
   filename: "DS_Lecture_Notes_Final.pdf",
   path: "resources/2024/csc203/john-doe/data-structures-notes.pdf",
+  fileUrl: "/submissions/data-structures-lecture-notes.pdf",
+  downloadUrl: "/submissions/data-structures-lecture-notes.pdf",
 };
 
 const detailItems: Array<{
@@ -201,6 +205,20 @@ function MetricCard({
 
 export function AdminResourceDetailPageClient() {
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const actionsRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    function handlePointerDown(event: MouseEvent) {
+      if (!actionsRef.current) return;
+      if (!actionsRef.current.contains(event.target as Node)) {
+        setActionsOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handlePointerDown);
+    return () => document.removeEventListener("mousedown", handlePointerDown);
+  }, []);
 
   return (
     <div className="mx-auto w-full max-w-[1280px] space-y-4">
@@ -217,44 +235,101 @@ export function AdminResourceDetailPageClient() {
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-[#25314d] bg-[#0b1120] px-3 text-[12px] font-medium text-slate-100 transition hover:border-violet-500/25 hover:bg-[#10172a]">
-            <MoreVertical size={14} />
-            More Actions
-          </button>
-
-          <button
-            type="button"
-            onClick={() =>
-              setConfirmAction({
-                title: "Reject this resource?",
-                description:
-                  "This resource will be moved out of the pending queue and the uploader can be notified with review notes.",
-                confirmLabel: "Reject resource",
-                tone: "danger",
-              })
-            }
-            className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-rose-500/20 bg-rose-500/8 px-3 text-[12px] font-medium text-rose-200 transition hover:border-rose-400/30"
-          >
-            <XCircle size={14} />
-            Reject
-          </button>
-
-          <button
-            type="button"
-            onClick={() =>
-              setConfirmAction({
-                title: "Approve this resource?",
-                description:
-                  "This resource will become available to students in the course resource library.",
-                confirmLabel: "Approve resource",
-                tone: "success",
-              })
-            }
+          <a
+            href={resource.fileUrl}
+            target="_blank"
+            rel="noreferrer"
             className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-indigo-500/20 bg-gradient-to-br from-indigo-500 to-indigo-700 px-3.5 text-[12px] font-semibold text-white shadow-[0_10px_22px_rgba(79,70,229,0.18)] transition hover:from-indigo-400 hover:to-indigo-600"
           >
-            <CheckCircle2 size={14} />
-            Approve
-          </button>
+            <Eye size={14} />
+            Preview
+          </a>
+
+          <div className="relative" ref={actionsRef}>
+            <button
+              type="button"
+              onClick={() => setActionsOpen((current) => !current)}
+              className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-[#25314d] bg-[#0b1120] px-3 text-[12px] font-medium text-slate-100 transition hover:border-violet-500/25 hover:bg-[#10172a]"
+              aria-expanded={actionsOpen}
+              aria-haspopup="menu"
+            >
+              <MoreVertical size={14} />
+              More Actions
+            </button>
+
+            {actionsOpen ? (
+              <div
+                role="menu"
+                className="absolute right-0 top-11 z-50 w-52 rounded-[14px] border border-[#25314d] bg-[#0b1120] p-1.5 shadow-[0_18px_44px_rgba(0,0,0,0.34)]"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => setActionsOpen(false)}
+                  className="flex w-full items-center gap-2 rounded-[10px] px-2.5 py-2 text-left text-[12px] text-slate-200 transition hover:bg-white/[0.04]"
+                >
+                  <Edit3 className="h-3.5 w-3.5 text-slate-500" />
+                  Edit metadata
+                </button>
+                <a
+                  role="menuitem"
+                  href={resource.downloadUrl}
+                  download={resource.filename}
+                  onClick={() => setActionsOpen(false)}
+                  className="flex w-full items-center gap-2 rounded-[10px] px-2.5 py-2 text-left text-[12px] text-slate-200 transition hover:bg-white/[0.04]"
+                >
+                  <Download className="h-3.5 w-3.5 text-slate-500" />
+                  Download file
+                </a>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => setActionsOpen(false)}
+                  className="flex w-full items-center gap-2 rounded-[10px] px-2.5 py-2 text-left text-[12px] text-slate-200 transition hover:bg-white/[0.04]"
+                >
+                  <Share2 className="h-3.5 w-3.5 text-slate-500" />
+                  Copy share link
+                </button>
+                <div className="my-1 h-px bg-[#1a2238]" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setActionsOpen(false);
+                    setConfirmAction({
+                      title: "Archive this resource?",
+                      description:
+                        "This resource will be hidden from active listings but can still be restored later.",
+                      confirmLabel: "Archive resource",
+                      tone: "default",
+                    });
+                  }}
+                  className="flex w-full items-center gap-2 rounded-[10px] px-2.5 py-2 text-left text-[12px] text-amber-300 transition hover:bg-amber-500/10"
+                >
+                  <Archive className="h-3.5 w-3.5" />
+                  Archive resource
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setActionsOpen(false);
+                    setConfirmAction({
+                      title: "Delete this resource?",
+                      description:
+                        "This action will permanently remove the resource record and its file reference.",
+                      confirmLabel: "Delete resource",
+                      tone: "danger",
+                    });
+                  }}
+                  className="flex w-full items-center gap-2 rounded-[10px] px-2.5 py-2 text-left text-[12px] text-rose-300 transition hover:bg-rose-500/10"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Delete resource
+                </button>
+              </div>
+            ) : null}
+          </div>
         </div>
       </div>
 
