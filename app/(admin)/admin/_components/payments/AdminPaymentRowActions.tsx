@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { MoreVertical } from "lucide-react";
 
 function paymentHref(id: string) {
@@ -10,7 +10,33 @@ function paymentHref(id: string) {
 
 export function AdminPaymentRowActions({ paymentId }: { paymentId: string }) {
   const [open, setOpen] = useState(false);
+  const [menuStyle, setMenuStyle] = useState<CSSProperties | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!open || !buttonRef.current) return;
+
+    function updatePosition() {
+      if (!buttonRef.current) return;
+
+      const rect = buttonRef.current.getBoundingClientRect();
+      setMenuStyle({
+        position: "fixed",
+        right: window.innerWidth - rect.right,
+        top: rect.bottom + 6,
+      });
+    }
+
+    updatePosition();
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+
+    return () => {
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
+    };
+  }, [open]);
 
   useEffect(() => {
     function handlePointerDown(event: MouseEvent) {
@@ -28,6 +54,7 @@ export function AdminPaymentRowActions({ paymentId }: { paymentId: string }) {
     <div className="flex justify-end">
       <div className="relative" ref={menuRef}>
         <button
+          ref={buttonRef}
           type="button"
           onClick={() => setOpen((current) => !current)}
           className="flex h-7 w-7 items-center justify-center rounded-[8px] border border-[#25314d] bg-[#0b1120] text-slate-400 transition hover:border-indigo-500/25 hover:text-indigo-300"
@@ -38,7 +65,10 @@ export function AdminPaymentRowActions({ paymentId }: { paymentId: string }) {
         </button>
 
         {open ? (
-          <div className="absolute right-0 top-9 z-50 w-48 rounded-[12px] border border-[#25314d] bg-[#0b1120] p-1.5 shadow-[0_12px_30px_rgba(0,0,0,0.28)]">
+          <div
+            className="z-50 w-48 rounded-[12px] border border-[#25314d] bg-[#0b1120] p-1.5 shadow-[0_12px_30px_rgba(0,0,0,0.28)]"
+            style={menuStyle ?? undefined}
+          >
             <Link
               href={paymentHref(paymentId)}
               className="flex w-full items-center rounded-[8px] px-2.5 py-2 text-left text-[12px] text-slate-200 transition hover:bg-white/[0.04]"

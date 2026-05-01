@@ -255,7 +255,7 @@ export default function AdminCoursesPage() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="no-scrollbar overflow-x-auto">
           <table className="w-full min-w-[900px] border-collapse">
             <thead>
               <tr className="bg-[#0f1629]">

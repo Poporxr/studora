@@ -656,7 +656,7 @@ export default async function AdminDepartmentDetailPage({
         </div>
 
         <div className="p-3.5">
-          <div className="overflow-x-auto rounded-[12px] border border-[#1a2238] bg-[#111935]">
+          <div className="no-scrollbar overflow-x-auto rounded-[12px] border border-[#1a2238] bg-[#111935]">
             <table className="w-full min-w-[760px] border-collapse">
               <thead>
                 <tr>

@@ -1,6 +1,8 @@
 import {
   ArrowDownToLine,
   Building2,
+  ChevronLeft,
+  ChevronRight,
   Clock3,
   ListChecks,
   Mail,
@@ -8,10 +10,13 @@ import {
   TrendingUp,
   UserPlus,
 } from "lucide-react";
+import Link from "next/link";
 
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
+
+const waitlistPageSize = 10;
 
 type WaitlistSignup = {
   id: string | number | null;
@@ -23,18 +28,24 @@ type WaitlistSignup = {
   created_at: string | null;
 };
 
-async function getWaitlistSignups() {
+async function getWaitlistSignups(page: number) {
+  const from = (page - 1) * waitlistPageSize;
+  const to = from + waitlistPageSize - 1;
+
   try {
     const supabase = getSupabaseAdmin();
-    const { data, error } = await supabase
+    const { data, error, count } = await supabase
       .from("waitlist_signups")
-      .select("id,email,matric_no,department,source,newsletter_opt_in,created_at")
+      .select("id,email,matric_no,department,source,newsletter_opt_in,created_at", {
+        count: "exact",
+      })
       .order("created_at", { ascending: false })
-      .limit(50);
+      .range(from, to);
 
     if (error) {
       return {
         signups: [],
+        totalCount: 0,
         error:
           error.code === "42P01"
             ? "The waitlist_signups table has not been created yet."
@@ -44,11 +55,13 @@ async function getWaitlistSignups() {
 
     return {
       signups: (data ?? []) as WaitlistSignup[],
+      totalCount: count ?? 0,
       error: null,
     };
   } catch {
     return {
       signups: [],
+      totalCount: 0,
       error: "Waitlist storage is not configured yet.",
     };
   }
@@ -88,8 +101,25 @@ function uniqueCount(signups: WaitlistSignup[], key: keyof WaitlistSignup) {
   return new Set(signups.map((signup) => signup[key]).filter(Boolean)).size;
 }
 
-export default async function AdminWaitlistPage() {
-  const { signups, error } = await getWaitlistSignups();
+function pageHref(page: number) {
+  return `/admin/waitlist?page=${page}`;
+}
+
+export default async function AdminWaitlistPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ page?: string | string[] }>;
+}) {
+  const resolvedSearchParams = await searchParams;
+  const pageParam = Array.isArray(resolvedSearchParams?.page)
+    ? resolvedSearchParams?.page[0]
+    : resolvedSearchParams?.page;
+  const currentPage = Math.max(Number(pageParam) || 1, 1);
+  const { signups, totalCount, error } = await getWaitlistSignups(currentPage);
+  const totalPages = Math.max(Math.ceil(totalCount / waitlistPageSize), 1);
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+  const firstItem = totalCount === 0 ? 0 : (safeCurrentPage - 1) * waitlistPageSize + 1;
+  const lastItem = Math.min(safeCurrentPage * waitlistPageSize, totalCount);
   const latestSignup = signups[0]?.created_at ?? null;
   const newsletterCount = signups.filter(
     (signup) => signup.newsletter_opt_in,
@@ -98,8 +128,8 @@ export default async function AdminWaitlistPage() {
   const stats = [
     {
       label: "Total Waitlist",
-      value: signups.length.toLocaleString(),
-      sub: "latest 50 entries",
+      value: totalCount.toLocaleString(),
+      sub: "all entries",
       icon: ListChecks,
       iconBg: "bg-violet-500/10 border-violet-500/20 text-violet-300",
     },
@@ -215,7 +245,7 @@ export default async function AdminWaitlistPage() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="no-scrollbar overflow-x-auto">
           <table className="w-full min-w-[860px] border-collapse">
             <thead>
               <tr className="bg-[#0f1629]">
@@ -292,6 +322,48 @@ export default async function AdminWaitlistPage() {
           </table>
         </div>
       </section>
+
+      <div className="flex flex-col gap-3 rounded-[18px] border border-[#1c2740] bg-[#0d1326] px-4 py-3 shadow-[0_12px_30px_rgba(0,0,0,0.16)] sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-[12px] text-slate-500">
+          Showing {firstItem} to {lastItem} of {totalCount.toLocaleString()} entries
+        </p>
+
+        <div className="flex items-center gap-1">
+          <Link
+            href={pageHref(Math.max(safeCurrentPage - 1, 1))}
+            aria-disabled={safeCurrentPage === 1}
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#25314d] bg-[#0b1120] text-slate-400 transition hover:border-indigo-500/25 hover:text-indigo-300 ${
+              safeCurrentPage === 1 ? "pointer-events-none opacity-45" : ""
+            }`}
+          >
+            <ChevronLeft size={14} />
+          </Link>
+
+          {Array.from({ length: totalPages }, (_, index) => index + 1).map((page) => (
+            <Link
+              key={page}
+              href={pageHref(page)}
+              className={`inline-flex h-8 w-8 items-center justify-center rounded-[10px] border text-[12px] font-medium transition ${
+                page === safeCurrentPage
+                  ? "border-indigo-500/20 bg-gradient-to-br from-indigo-500 to-indigo-700 text-white shadow-[0_12px_24px_rgba(79,70,229,0.16)]"
+                  : "border-[#25314d] bg-[#0b1120] text-slate-400 hover:border-indigo-500/25 hover:text-indigo-300"
+              }`}
+            >
+              {page}
+            </Link>
+          ))}
+
+          <Link
+            href={pageHref(Math.min(safeCurrentPage + 1, totalPages))}
+            aria-disabled={safeCurrentPage === totalPages}
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#25314d] bg-[#0b1120] text-slate-400 transition hover:border-indigo-500/25 hover:text-indigo-300 ${
+              safeCurrentPage === totalPages ? "pointer-events-none opacity-45" : ""
+            }`}
+          >
+            <ChevronRight size={14} />
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }
