@@ -7,13 +7,13 @@ import {
   FileText,
   GraduationCap,
   LibraryBig,
-  Plus,
   Search,
   TrendingDown,
   TrendingUp,
   Users,
 } from "lucide-react";
 import { AdminRowActions } from "../_components/AdminRowActions";
+import { AddCourseModal } from "../_components/courses/AddCourseModal";
 
 const stats = [
   {
@@ -188,10 +188,7 @@ export default function AdminCoursesPage() {
             <Download size={14} />
             Export Courses
           </button>
-          <button className="inline-flex h-10 items-center gap-2 rounded-[11px] border border-indigo-500/20 bg-gradient-to-br from-indigo-500 to-indigo-700 px-4 text-[13px] font-medium text-white shadow-[0_12px_24px_rgba(79,70,229,0.16)] transition hover:from-indigo-400 hover:to-indigo-600">
-            <Plus size={14} />
-            Add Course
-          </button>
+          <AddCourseModal />
         </div>
       </div>
 

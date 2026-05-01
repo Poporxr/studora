@@ -354,9 +354,6 @@ export default function AdminUsersPage() {
                           <div className="truncate text-[12.5px] font-medium text-slate-100">
                             {user.name}
                           </div>
-                          <span className="inline-flex rounded-full bg-violet-500/10 px-1.5 py-0.5 text-[9px] font-semibold text-violet-200">
-                            {user.id}
-                          </span>
                         </div>
                         <div className="mt-0.5 truncate text-[10.5px] text-slate-500">
                           {user.email}
