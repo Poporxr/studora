@@ -1,44 +1,322 @@
-import { Plus, Bell, Eye, Pencil, Trash2, TrendingUp, Zap, Bug, Shield, Star } from "lucide-react";
+import {
+  BellRing,
+  Bug,
+  CalendarDays,
+  CheckCircle2,
+  ChevronDown,
+  FileText,
+  Megaphone,
+  Plus,
+  Search,
+  Send,
+  ShieldAlert,
+  Sparkles,
+  TrendingUp,
+  Users,
+} from "lucide-react";
+import { AdminRowActions } from "../_components/AdminRowActions";
+
+type UpdateAction = {
+  label: string;
+  href?: string;
+  tone?: "default" | "danger";
+};
 
 const stats = [
-  { label: "Total Updates", value: "86", delta: "all time" },
-  { label: "This Month", value: "4", delta: "+1 vs last" },
-  { label: "Avg Read Rate", value: "71.4%", delta: "+3.2%" },
-  { label: "Subscribers", value: "18.3K", delta: "+6.1%" },
+  {
+    label: "Published",
+    value: "86",
+    delta: "12.4%",
+    sub: "all updates",
+    icon: CheckCircle2,
+    tone: "bg-emerald-500/10 border-emerald-500/20 text-emerald-300",
+  },
+  {
+    label: "Scheduled",
+    value: "7",
+    delta: "3 this week",
+    sub: "queued posts",
+    icon: CalendarDays,
+    tone: "bg-blue-500/10 border-blue-500/20 text-blue-300",
+  },
+  {
+    label: "Unread Alerts",
+    value: "142",
+    delta: "18.2%",
+    sub: "student inbox",
+    icon: BellRing,
+    tone: "bg-amber-500/10 border-amber-500/20 text-amber-300",
+  },
+  {
+    label: "Avg Read Rate",
+    value: "71.4%",
+    delta: "3.2%",
+    sub: "last 30 days",
+    icon: TrendingUp,
+    tone: "bg-violet-500/10 border-violet-500/20 text-violet-300",
+  },
+  {
+    label: "Subscribers",
+    value: "18.3K",
+    delta: "6.1%",
+    sub: "reachable users",
+    icon: Users,
+    tone: "bg-sky-500/10 border-sky-500/20 text-sky-300",
+  },
 ] as const;
 
 const updates = [
-  { version: "v2.4.0", title: "AI Writing Assistant & Batch Approvals", type: "feature", date: "Apr 22, 2024", author: "Admin", readRate: "74%", status: "published", highlights: ["New AI writing assistant for students", "Admins can now bulk-approve submissions", "Improved search with semantic matching"] },
-  { version: "v2.3.2", title: "Performance Improvements & Bug Fixes", type: "patch", date: "Apr 10, 2024", author: "Admin", readRate: "68%", status: "published", highlights: ["40% faster resource loading", "Fixed PDF preview crash on mobile", "Resolved duplicate notification issue"] },
-  { version: "v2.3.0", title: "New Resource Categories & Tagging System", type: "feature", date: "Mar 28, 2024", author: "Admin", readRate: "79%", status: "published", highlights: ["6 new resource categories added", "Tag-based filtering on resource browser", "Lecturers can now create course collections"] },
-  { version: "v2.2.5", title: "Security Patch — Authentication Hardening", type: "security", date: "Mar 15, 2024", author: "Admin", readRate: "61%", status: "published", highlights: ["Enforced 2FA for admin accounts", "Session token rotation on login", "Improved rate limiting on API endpoints"] },
-  { version: "v2.5.0", title: "Mobile App & Offline Downloads", type: "feature", date: "—", author: "Admin", readRate: "—", status: "draft", highlights: ["Native iOS and Android app", "Offline resource access", "Push notifications for new resources"] },
+  {
+    id: "UPD-240",
+    title: "AI Writing Assistant & Batch Approvals",
+    audience: "All Students",
+    channel: "In-app + Email",
+    type: "Feature",
+    status: "Published",
+    author: "Admin User",
+    scheduledFor: "Apr 22, 2026 - 09:00 AM",
+    icon: Sparkles,
+    typeTone: "border-violet-500/18 bg-violet-500/14 text-violet-200",
+    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
+  },
+  {
+    id: "UPD-239",
+    title: "PDF Preview Reliability Improvements",
+    audience: "Admins",
+    channel: "In-app",
+    type: "Patch",
+    status: "Published",
+    author: "System",
+    scheduledFor: "Apr 19, 2026 - 02:30 PM",
+    icon: Bug,
+    typeTone: "border-sky-500/18 bg-sky-500/14 text-sky-200",
+    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
+  },
+  {
+    id: "UPD-238",
+    title: "Mandatory Password Reset Reminder",
+    audience: "Lecturers",
+    channel: "Email + Push",
+    type: "Security",
+    status: "Scheduled",
+    author: "Admin User",
+    scheduledFor: "May 2, 2026 - 08:00 AM",
+    icon: ShieldAlert,
+    typeTone: "border-rose-500/18 bg-rose-500/14 text-rose-200",
+    statusTone: "border-blue-500/18 bg-blue-500/14 text-blue-200",
+  },
+  {
+    id: "UPD-237",
+    title: "New Resource Categories & Tagging",
+    audience: "All Users",
+    channel: "In-app + Email",
+    type: "Feature",
+    status: "Draft",
+    author: "Admin User",
+    scheduledFor: "Not scheduled",
+    icon: FileText,
+    typeTone: "border-violet-500/18 bg-violet-500/14 text-violet-200",
+    statusTone: "border-slate-500/18 bg-slate-500/10 text-slate-300",
+  },
+  {
+    id: "UPD-236",
+    title: "Submission Review Policy Update",
+    audience: "Admins",
+    channel: "In-app",
+    type: "Notice",
+    status: "Needs Review",
+    author: "Moderator",
+    scheduledFor: "Not scheduled",
+    icon: Megaphone,
+    typeTone: "border-amber-500/18 bg-amber-500/14 text-amber-200",
+    statusTone: "border-amber-500/18 bg-amber-500/14 text-amber-200",
+  },
 ] as const;
 
-const typeIcon: Record<string, React.ElementType> = { feature: Star, patch: Bug, security: Shield };
+function SelectFilter({ label }: { label: string }) {
+  return (
+    <button className="inline-flex h-9 items-center justify-between gap-3 rounded-[10px] border border-[#25314d] bg-[#0b1120] px-3 text-[12px] font-medium text-slate-200 transition hover:border-indigo-500/25">
+      {label}
+      <ChevronDown size={13} className="text-slate-500" />
+    </button>
+  );
+}
+
+function updateActions(update: (typeof updates)[number]) {
+  const updateHref = `/admin/updates/${update.id.toLowerCase()}`;
+  const actions: UpdateAction[] = [
+    { label: "View update", href: updateHref },
+    { label: "Edit update", href: `${updateHref}/edit` },
+    { label: "Duplicate update" },
+  ];
+
+  if (update.status === "Scheduled") {
+    actions.push({ label: "Unschedule update" });
+  } else if (update.status === "Draft" || update.status === "Needs Review") {
+    actions.push({ label: "Publish update" });
+  } else {
+    actions.push({ label: "Archive update" });
+  }
+
+  actions.push({ label: "Delete update", tone: "danger" });
+
+  return actions;
+}
 
 export default function AdminUpdatesPage() {
   return (
-    <div className="mx-auto w-full max-w-[1180px]">
-      <div className="mb-7 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+    <div className="mx-auto w-full max-w-[1240px] space-y-4">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-slate-100">Updates</h1>
-          <p className="mt-1 text-[13px] text-slate-400">Publish and manage platform version updates and changelogs.</p>
+          <h1 className="text-[24px] font-semibold tracking-[-0.03em] text-slate-50">
+            Updates & Notifications
+          </h1>
+          <p className="mt-1.5 text-[13px] text-slate-400">
+            Create announcements, schedule platform updates, and monitor delivery.
+          </p>
         </div>
+
         <div className="flex flex-wrap items-center gap-2.5">
-          <button className="inline-flex items-center gap-2 rounded-[10px] border border-[#233247] bg-[#111827] px-4 py-2 text-[13px] font-medium text-slate-100 transition hover:border-indigo-500/24 hover:bg-[rgba(99,102,241,0.14)]"><Bell size={14} /> Notify Subscribers</button>
-          <button type="button" className="inline-flex items-center gap-2 rounded-[10px] border border-indigo-500/20 bg-gradient-to-br from-indigo-500 to-indigo-700 px-4 py-2 text-[13px] font-medium text-white shadow-[0_12px_24px_rgba(79,70,229,0.16)] transition hover:from-indigo-400 hover:to-indigo-600"><Plus size={14} /> New Update</button>
+          <button className="inline-flex h-10 items-center gap-2 rounded-[11px] border border-[#25314d] bg-[#0b1120] px-4 text-[13px] font-medium text-slate-100 transition hover:border-indigo-500/25 hover:bg-[#10172a]">
+            <Send size={14} />
+            Broadcast Now
+          </button>
+          <button className="inline-flex h-10 items-center gap-2 rounded-[11px] border border-indigo-500/20 bg-gradient-to-br from-indigo-500 to-indigo-700 px-4 text-[13px] font-medium text-white shadow-[0_12px_24px_rgba(79,70,229,0.16)] transition hover:from-indigo-400 hover:to-indigo-600">
+            <Plus size={14} />
+            New Update
+          </button>
         </div>
       </div>
-      <div className="mb-7 grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">{stats.map((s)=><div key={s.label} className="rounded-[14px] border border-[#233247] bg-[#111827] p-[18px_20px] shadow-[0_12px_30px_rgba(0,0,0,0.22)] transition hover:-translate-y-px hover:border-indigo-500/24 hover:shadow-[0_18px_42px_rgba(0,0,0,0.28)]"><div className="font-mono text-[11px] uppercase tracking-[0.04em] text-slate-400">{s.label}</div><div className="mt-1 text-[26px] font-semibold leading-none tracking-[-0.02em] text-slate-100">{s.value}</div><div className="mt-2 flex items-center gap-1 font-mono text-[11px] text-slate-500"><TrendingUp size={10} className="text-indigo-400" /><span className="text-indigo-400">{s.delta}</span></div></div>)}</div>
-      <div className="flex flex-col gap-3.5">
-        {updates.map((u) => {
-          const Icon = typeIcon[u.type] ?? Zap;
-          const typeTone = u.type === "security" ? "border-indigo-500/24 bg-[rgba(99,102,241,0.14)] text-indigo-300" : u.type === "feature" ? "border-indigo-500/24 bg-[rgba(99,102,241,0.14)] text-indigo-200" : "border-white/10 bg-[#1e293b] text-slate-300";
-          const statusTone = u.status === "published" ? "border-indigo-500/24 bg-[rgba(99,102,241,0.14)] text-indigo-200" : "border-[#233247] bg-transparent text-slate-600";
-          return <div key={u.version} className="flex overflow-hidden rounded-[14px] border border-[#233247] bg-[#111827] shadow-[0_12px_30px_rgba(0,0,0,0.22)] backdrop-blur-xl"><div className={`w-1 shrink-0 ${u.status === "published" ? "bg-slate-600" : "bg-slate-800"}`} /><div className="flex flex-1 flex-col gap-5 p-5 lg:flex-row"><div className="w-[76px] shrink-0"><div className="mb-1.5 font-mono text-[13px] font-semibold tracking-[0.03em] text-slate-100">{u.version}</div><div className="font-mono text-[10px] tracking-[0.04em] text-slate-500">{u.date}</div></div><div className="flex-1"><div className="mb-2 flex flex-wrap items-center gap-2.5"><span className={`inline-flex items-center gap-1 rounded-full border px-[9px] py-[3px] font-mono text-[11px] font-medium tracking-[0.03em] ${typeTone}`}><Icon size={9} />{u.type.charAt(0).toUpperCase()+u.type.slice(1)}</span><span className={`inline-flex items-center rounded-full border px-[9px] py-[3px] font-mono text-[11px] font-medium tracking-[0.03em] ${statusTone}`}>{u.status.charAt(0).toUpperCase()+u.status.slice(1)}</span></div><div className="mb-2.5 text-[14px] font-semibold text-slate-100">{u.title}</div><ul className="flex flex-col gap-1">{u.highlights.map((h)=><li key={h} className="flex items-center gap-2 text-[12px] text-slate-400"><span className="h-1 w-1 shrink-0 rounded-full bg-slate-600" />{h}</li>)}</ul></div><div className="flex shrink-0 flex-col justify-between gap-4 text-left lg:text-right"><div><div className="mb-1 text-[10px] font-mono text-slate-500">Read Rate</div><div className="text-[18px] font-semibold text-slate-100">{u.readRate}</div><div className="mt-0.5 text-[11px] text-slate-500">by {u.author}</div></div><div className="flex items-center gap-1.5 lg:justify-end"><button className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] border border-[#233247] text-slate-500 transition hover:border-indigo-500/24 hover:bg-[rgba(99,102,241,0.14)] hover:text-indigo-300" title="View"><Eye size={12} /></button><button className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] border border-[#233247] text-slate-500 transition hover:border-indigo-500/24 hover:bg-[rgba(99,102,241,0.14)] hover:text-indigo-300" title="Edit"><Pencil size={12} /></button><button className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] border border-[#233247] text-slate-500 transition hover:border-indigo-500/24 hover:bg-[rgba(99,102,241,0.14)] hover:text-indigo-300" title="Delete"><Trash2 size={12} /></button></div></div></div></div>;
-        })}
-      </div>
+
+      <section className="rounded-[18px] border border-[#1c2740] bg-[#0d1326] p-3 shadow-[0_12px_30px_rgba(0,0,0,0.16)]">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-[repeat(5,minmax(0,1fr))]">
+          {stats.map((stat) => (
+            <article
+              key={stat.label}
+              className="group relative overflow-hidden rounded-[14px] border border-white/[0.06] bg-[linear-gradient(180deg,#10172b_0%,#0b1120_100%)] px-3.5 py-3 transition hover:border-violet-400/20"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <p className="truncate text-[10px] font-medium uppercase tracking-[0.08em] text-slate-500">
+                  {stat.label}
+                </p>
+                <div
+                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] border ${stat.tone}`}
+                >
+                  <stat.icon className="h-3 w-3" strokeWidth={2} />
+                </div>
+              </div>
+              <div className="mt-2 flex items-end justify-between gap-2">
+                <h3 className="text-[20px] font-semibold leading-none tracking-[-0.04em] text-slate-50">
+                  {stat.value}
+                </h3>
+                <span className="inline-flex rounded-full bg-violet-500/10 px-1.5 py-0.5 text-[9.5px] font-semibold text-violet-300">
+                  {stat.delta}
+                </span>
+              </div>
+              <p className="mt-1 text-[10.5px] text-slate-500">{stat.sub}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="relative overflow-hidden rounded-[18px] border border-[#1c2740] bg-[#0d1326] shadow-[0_12px_30px_rgba(0,0,0,0.16)]">
+        <div className="border-b border-[#1a2238] bg-[#10172b]/65 px-4 py-3">
+          <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+            <div className="flex h-9 min-w-0 items-center gap-2 rounded-[10px] border border-[#25314d] bg-[#0b1120] px-3 sm:w-[320px] lg:w-[420px]">
+              <Search size={15} className="shrink-0 text-slate-500" />
+              <input
+                placeholder="Search updates, audiences..."
+                className="w-full border-none bg-transparent text-[12px] text-slate-100 outline-none placeholder:text-slate-500"
+              />
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <SelectFilter label="All Status" />
+              <SelectFilter label="All Channels" />
+              <SelectFilter label="All Audiences" />
+            </div>
+          </div>
+        </div>
+
+        <div className="overflow-hidden">
+          <table className="w-full table-fixed border-collapse">
+            <thead>
+              <tr className="bg-[#0f1629]">
+                <th className="w-[38%] border-b border-[#1a2238] px-4 py-3 text-left font-mono text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
+                  Update
+                </th>
+                <th className="w-[14%] border-b border-[#1a2238] px-3 py-3 text-left font-mono text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
+                  Audience
+                </th>
+                <th className="w-[14%] border-b border-[#1a2238] px-3 py-3 text-left font-mono text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
+                  Channel
+                </th>
+                <th className="w-[18%] border-b border-[#1a2238] px-3 py-3 text-left font-mono text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
+                  Schedule
+                </th>
+                <th className="w-[10%] border-b border-[#1a2238] px-3 py-3 text-left font-mono text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
+                  Status
+                </th>
+                <th className="w-[6%] border-b border-[#1a2238] py-3 pl-2 pr-4 text-right font-mono text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
+                  Actions
+                </th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {updates.map((update) => (
+                <tr
+                  key={update.id}
+                  className="border-b border-[#1a2238] transition hover:bg-white/[0.015] last:border-b-0"
+                >
+                  <td className="px-4 py-3.5">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border ${update.typeTone}`}
+                      >
+                        <update.icon className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate text-[12.5px] font-medium text-slate-100">
+                          {update.title}
+                        </p>
+                        <p className="mt-0.5 text-[10.5px] text-slate-500">
+                          {update.type} by {update.author}
+                        </p>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-3 py-3.5">
+                    <span className="inline-flex rounded-full border border-sky-500/18 bg-sky-500/14 px-2.5 py-0.5 text-[10.5px] text-sky-200">
+                      {update.audience}
+                    </span>
+                  </td>
+                  <td className="truncate px-3 py-3.5 text-[12px] text-slate-400">
+                    {update.channel}
+                  </td>
+                  <td className="px-3 py-3.5 text-[12px] leading-5 text-slate-400">
+                    {update.scheduledFor}
+                  </td>
+                  <td className="px-3 py-3.5">
+                    <span
+                      className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10.5px] ${update.statusTone}`}
+                    >
+                      {update.status}
+                    </span>
+                  </td>
+                  <td className="py-3.5 pl-2 pr-4">
+                    <AdminRowActions
+                      ariaLabel={`Open actions for ${update.title}`}
+                      actions={updateActions(update)}
+                      menuWidth="w-48"
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 }

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
-  ArrowUpRight,
   Archive,
   BookOpen,
   CalendarDays,
@@ -395,41 +394,67 @@ export function AdminResourceDetailPageClient() {
         </div>
       </Panel>
 
-      <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="space-y-4">
-          {/* Resource Details */}
-          <Panel className="p-5">
+      <section className="space-y-4">
+        <Panel className="rounded-[14px] p-5">
             <SectionHeader
               icon={Sparkles}
               title="Resource Details"
               description="File metadata, academic context, and source references."
             />
 
-            <div className="mt-5 rounded-[15px] border border-[#1a2238] bg-[#0b1120]/75 p-4">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-slate-500">
-                    Description
-                  </p>
-                  <p className="mt-2 max-w-[850px] text-[13.5px] leading-7 text-slate-300">
-                    {resource.description}
-                  </p>
+            <div className="mt-5 grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+              <div className="rounded-[12px] border border-[#1a2238] bg-[#0b1120]/75 p-4">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-slate-500">
+                      Description
+                    </p>
+                    <p className="mt-2 text-[13.5px] leading-7 text-slate-300">
+                      {resource.description}
+                    </p>
+                  </div>
+
+                  <div className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border border-[#26314f] bg-[#0d1326] text-violet-300 sm:flex">
+                    <BookOpen className="h-4 w-4" />
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-[12px] border border-[#1a2238] bg-[#0b1120]/75 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-slate-500">
+                      Tags
+                    </p>
+                    <p className="mt-1 text-[12px] text-slate-500">
+                      Discoverability and moderation labels.
+                    </p>
+                  </div>
+
+                  <Tag className="h-4 w-4 text-slate-500" />
                 </div>
 
-                <div className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border border-[#26314f] bg-[#0d1326] text-violet-300 sm:flex">
-                  <BookOpen className="h-4 w-4" />
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {tags.map((tag) => (
+                    <span
+                      key={tag.label}
+                      className={`inline-flex rounded-full border px-2.5 py-1 text-[11px] font-medium ${tag.className}`}
+                    >
+                      {tag.label}
+                    </span>
+                  ))}
                 </div>
               </div>
             </div>
 
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
               {detailItems.map((item) => (
                 <CompactInfoCard key={item.label} {...item} />
               ))}
             </div>
 
-            <div className="mt-4 grid gap-3 xl:grid-cols-[0.85fr_1.15fr]">
-              <div className="rounded-[15px] border border-[#1a2238] bg-[#0b1120]/75 p-4">
+            <div className="mt-4 grid gap-3 xl:grid-cols-[0.8fr_1.2fr]">
+              <div className="rounded-[12px] border border-[#1a2238] bg-[#0b1120]/75 p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-slate-500">
@@ -444,7 +469,7 @@ export function AdminResourceDetailPageClient() {
                 </div>
               </div>
 
-              <div className="rounded-[15px] border border-[#1a2238] bg-[#0b1120]/75 p-4">
+              <div className="rounded-[12px] border border-[#1a2238] bg-[#0b1120]/75 p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-slate-500">
@@ -461,140 +486,51 @@ export function AdminResourceDetailPageClient() {
                 </div>
               </div>
             </div>
-
-            <div className="mt-4 rounded-[15px] border border-[#1a2238] bg-[#0b1120]/75 p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-slate-500">
-                    Tags
-                  </p>
-                  <p className="mt-1 text-[12px] text-slate-500">
-                    Discoverability and moderation labels.
-                  </p>
-                </div>
-
-                <Tag className="h-4 w-4 text-slate-500" />
-              </div>
-
-              <div className="mt-3 flex flex-wrap gap-2">
-                {tags.map((tag) => (
-                  <span
-                    key={tag.label}
-                    className={`inline-flex rounded-full border px-2.5 py-1 text-[11px] font-medium ${tag.className}`}
-                  >
-                    {tag.label}
-                  </span>
-                ))}
-              </div>
-            </div>
           </Panel>
 
-          {/* Uploader */}
-          <Panel className="p-5">
-            <SectionHeader
-              icon={Users}
-              title="Uploader Information"
-              description="Profile summary and publishing performance."
-              action={
-                <button className="inline-flex items-center gap-1 text-[12px] font-medium text-violet-300 hover:text-violet-200">
-                  View Profile
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </button>
-              }
-            />
-
-            <div className="mt-5 rounded-[16px] border border-[#1a2238] bg-[#0b1120]/75 p-4">
-              <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
-                <div className="flex items-center gap-4">
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#f8fafc,#c084fc)] text-[16px] font-semibold text-slate-950">
-                    JD
-                  </div>
-
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="truncate text-[16px] font-semibold text-slate-50">
-                        John Doe
-                      </p>
-                      <span className="rounded-full border border-violet-500/20 bg-violet-500/10 px-2.5 py-0.5 text-[10px] font-medium text-violet-200">
-                        Student
-                      </span>
-                    </div>
-                    <p className="mt-1.5 truncate text-[13px] text-slate-400">
-                      john.doe@student.edu
-                    </p>
-                    <p className="mt-1 text-[12px] text-slate-500">
-                      Computer Science • 200 Level
-                    </p>
-                  </div>
-                </div>
-
-                <div className="grid gap-2.5 sm:grid-cols-3 xl:min-w-[390px]">
-                  {[
-                    ["12", "Resources", "Uploaded"],
-                    ["98%", "Approval", "Rate"],
-                    ["245", "Total", "Downloads"],
-                  ].map(([value, top, bottom]) => (
-                    <div
-                      key={`${top}-${bottom}`}
-                      className="rounded-[14px] border border-[#1a2238] bg-[linear-gradient(180deg,#10172b_0%,#0b1120_100%)] px-3.5 py-3"
-                    >
-                      <p className="text-[22px] font-semibold leading-none tracking-[-0.04em] text-slate-50">
-                        {value}
-                      </p>
-                      <p className="mt-2 text-[10.5px] font-medium uppercase tracking-[0.06em] text-slate-500">
-                        {top}
-                      </p>
-                      <p className="mt-0.5 text-[12px] text-slate-400">{bottom}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </Panel>
-        </div>
-
-        {/* Sidebar */}
-        <aside className="space-y-4">
-          <Panel className="p-5">
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+          <Panel className="rounded-[14px] p-5">
             <SectionHeader icon={Clock3} title="Status & Moderation" />
 
-            <div className="mt-5 rounded-[15px] border border-amber-500/18 bg-amber-500/8 p-4">
-              <div className="flex gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-500/10 text-amber-300">
-                  <Clock3 className="h-4.5 w-4.5" strokeWidth={2.2} />
-                </div>
+            <div className="mt-5 grid gap-4 lg:grid-cols-[300px_1fr] xl:grid-cols-1 2xl:grid-cols-[300px_1fr]">
+              <div className="rounded-[12px] border border-amber-500/18 bg-amber-500/8 p-4">
+                <div className="flex gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-500/10 text-amber-300">
+                    <Clock3 className="h-4.5 w-4.5" strokeWidth={2.2} />
+                  </div>
 
-                <div>
-                  <p className="text-[11px] text-slate-500">Current Status</p>
-                  <p className="mt-1 text-[14px] font-semibold text-amber-200">
-                    Pending Review
-                  </p>
-                  <p className="mt-1 text-[12px] leading-5 text-slate-500">
-                    Submitted on {resource.submittedAt}
-                  </p>
+                  <div>
+                    <p className="text-[11px] text-slate-500">Current Status</p>
+                    <p className="mt-1 text-[14px] font-semibold text-amber-200">
+                      Pending Review
+                    </p>
+                    <p className="mt-1 text-[12px] leading-5 text-slate-500">
+                      Submitted on {resource.submittedAt}
+                    </p>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div className="mt-5">
-              <p className="text-[12px] font-medium text-slate-400">Review Notes</p>
+              <div>
+                <p className="text-[12px] font-medium text-slate-400">Review Notes</p>
 
-              <div className="mt-3 rounded-[13px] border border-[#25314d] bg-[#0b1120] p-3">
-                <textarea
-                  placeholder="Add review notes..."
-                  className="min-h-[76px] w-full resize-none bg-transparent text-[13px] text-slate-100 outline-none placeholder:text-slate-500"
-                />
+                <div className="mt-3 rounded-[12px] border border-[#25314d] bg-[#0b1120] p-3">
+                  <textarea
+                    placeholder="Add review notes..."
+                    className="min-h-[82px] w-full resize-none bg-transparent text-[13px] text-slate-100 outline-none placeholder:text-slate-500"
+                  />
 
-                <div className="mt-2 flex justify-end">
-                  <button className="rounded-[10px] bg-gradient-to-br from-indigo-500 to-indigo-700 px-3.5 py-2 text-[12px] font-semibold text-white">
-                    Save Notes
-                  </button>
+                  <div className="mt-2 flex justify-end">
+                    <button className="rounded-[10px] bg-gradient-to-br from-indigo-500 to-indigo-700 px-3.5 py-2 text-[12px] font-semibold text-white">
+                      Save Notes
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
           </Panel>
 
-          <Panel className="p-5">
+          <Panel className="rounded-[14px] p-5">
             <SectionHeader
               icon={Eye}
               title="Resource Analytics"
@@ -627,7 +563,7 @@ export function AdminResourceDetailPageClient() {
               />
             </div>
 
-            <div className="mt-4 rounded-[16px] border border-[#1a2238] bg-[#0b1120]/75 p-4">
+            <div className="mt-4 rounded-[12px] border border-[#1a2238] bg-[#0b1120]/75 p-4">
               <div className="flex h-[132px] items-end gap-1.5">
                 {chartBars.map((height, index) => (
                   <div
@@ -647,7 +583,8 @@ export function AdminResourceDetailPageClient() {
               </div>
             </div>
           </Panel>
-        </aside>
+        </div>
+
       </section>
 
       <AdminConfirmModal
