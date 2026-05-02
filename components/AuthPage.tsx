@@ -83,7 +83,7 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.07em] text-slate-400">
+      <span className="mb-1 block text-[9.5px] font-bold uppercase tracking-[0.06em] text-slate-400 sm:mb-1.5 sm:text-[11px] sm:tracking-[0.07em]">
         {label}
       </span>
       <span className="flex h-[44px] items-center gap-2.5 rounded-[12px] border border-[#e2e8f0] bg-slate-50 px-3.5 text-slate-400 transition focus-within:border-indigo-300 focus-within:bg-white focus-within:shadow-[0_0_0_3px_rgba(165,180,252,0.2)]">
@@ -231,7 +231,7 @@ function AuthForm({ mode }: { mode: AuthMode }) {
         </p>
       </div>
 
-      <form className="space-y-3.5" action="#">
+      <form className="space-y-3 sm:space-y-3.5" action="#">
         {isSignup && (
           <div className="grid grid-cols-2 gap-3">
             <Field label="First name"  placeholder="First name"  icon={User} />
@@ -251,7 +251,7 @@ function AuthForm({ mode }: { mode: AuthMode }) {
         )}
 
         {isSignup ? (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Password"         placeholder="Create password"  icon={Lock} type="password"
               trailing={<EyeOff className="h-[14px] w-[14px] shrink-0 text-slate-400" strokeWidth={2} />} />
             <Field label="Confirm password" placeholder="Confirm password" icon={Lock} type="password"
@@ -266,7 +266,7 @@ function AuthForm({ mode }: { mode: AuthMode }) {
           <label className="flex items-start gap-2.5 text-[12px] font-medium leading-5 text-slate-500">
             <input type="checkbox" className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-indigo-600" />
             <span>
-              I agree to Studora's{" "}
+              I agree to Studora&apos;s{" "}
               <Link href="/terms" className="font-bold text-indigo-600">Terms of Service</Link>{" "}
               and{" "}
               <Link href="/privacy" className="font-bold text-indigo-600">Privacy Policy</Link>.
@@ -308,16 +308,29 @@ export function AuthPage({ mode }: AuthPageProps) {
   const c = copy[mode];
 
   return (
-    <main className="public-light min-h-dvh bg-[radial-gradient(circle_at_15%_10%,rgba(99,102,241,0.08),transparent_26%),linear-gradient(180deg,#ffffff_0%,#f7f7ff_100%)] px-4 py-5 text-slate-950 sm:px-6 lg:px-8">
-      <div className="mx-auto flex min-h-[calc(100dvh-2.5rem)] w-full max-w-[1360px] flex-col">
+    <main className="public-light min-h-dvh bg-[radial-gradient(circle_at_15%_10%,rgba(99,102,241,0.08),transparent_26%),linear-gradient(180deg,#ffffff_0%,#f7f7ff_100%)] px-4 pb-4 pt-3 text-slate-950 sm:px-6 sm:py-5 lg:px-8">
+      <div className="mx-auto flex min-h-[calc(100dvh-1.75rem)] w-full max-w-[1360px] flex-col sm:min-h-[calc(100dvh-2.5rem)]">
+
+        <header className="flex h-10 shrink-0 items-center justify-between lg:hidden">
+          <Link href="/" aria-label="Studora home" className="inline-flex">
+            <StudoraLogo compact className="h-8 w-auto text-slate-950" />
+          </Link>
+          <Link
+            href={c.switchHref}
+            className="inline-flex items-center gap-1.5 text-[12px] font-bold text-indigo-600"
+          >
+            {c.switchLabel}
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </header>
 
 
         {/* Auth card — no extra outer wrapper, form sits inside the split grid */}
-        <section className="mt-4 grid flex-1 overflow-hidden rounded-[20px] border border-[#e2e8f0] bg-white shadow-[0_20px_60px_rgba(15,23,42,0.09)] lg:grid-cols-[0.52fr_0.48fr] xl:grid-cols-[0.5fr_0.5fr]">
+        <section className="mt-2 grid flex-1 overflow-visible lg:mt-4 lg:overflow-hidden lg:rounded-[20px] lg:border lg:border-[#e2e8f0] lg:bg-white lg:shadow-[0_20px_60px_rgba(15,23,42,0.09)] lg:grid-cols-[0.52fr_0.48fr] xl:grid-cols-[0.5fr_0.5fr]">
           <SidePanel mode={mode} />
 
           {/* Form column — no inner card wrapper */}
-          <div className="flex min-w-0 items-center justify-center bg-white px-6 py-8 sm:px-8 lg:px-10 xl:px-12">
+          <div className="flex min-w-0 items-start justify-center bg-transparent px-0 pb-2 pt-3 sm:px-8 sm:py-8 lg:items-center lg:bg-white lg:px-10 xl:px-12">
             <div className="w-full max-w-[440px]">
               <AuthForm mode={mode} />
             </div>
