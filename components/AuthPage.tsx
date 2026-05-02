@@ -1,10 +1,14 @@
+"use client";
+
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   Bell,
   BookOpen,
   Brain,
   CalendarDays,
+  Eye,
   EyeOff,
   FileText,
   IdCard,
@@ -15,71 +19,111 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
+import { useAuth, useSignIn, useSignUp } from "@clerk/nextjs";
+import type { ChangeEvent, FormEvent, ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { StudoraLogo } from "@/app/(student)/student/_components/studora-logo";
 
 type AuthMode = "login" | "signup";
 type AuthPageProps = { mode: AuthMode };
+type AuthValues = {
+  firstName: string;
+  lastName: string;
+  email: string;
+  matricNumber: string;
+  password: string;
+  agreed: boolean;
+};
 
 const featureItems = {
   login: [
-    { icon: FileText, title: "Access resources",  text: "Notes, past questions, and saved materials."           },
-    { icon: Users,    title: "Stay updated",       text: "Campus updates and course activity in one place."      },
-    { icon: BookOpen, title: "Save and organize",  text: "Bookmark what matters for later study."                },
+    { icon: FileText, title: "Access resources", text: "Notes, past questions, and saved materials." },
+    { icon: Users, title: "Stay updated", text: "Campus updates and course activity in one place." },
+    { icon: BookOpen, title: "Save and organize", text: "Bookmark what matters for later study." },
   ],
   signup: [
-    { icon: BookOpen,     title: "Courses",  text: "Resources"  },
-    { icon: Brain,        title: "AI study", text: "Tools"      },
-    { icon: CalendarDays, title: "Smart",    text: "Schedules"  },
-    { icon: Bell,         title: "Campus",   text: "Updates"    },
+    { icon: BookOpen, title: "Courses", text: "Resources" },
+    { icon: Brain, title: "AI study", text: "Tools" },
+    { icon: CalendarDays, title: "Smart", text: "Schedules" },
+    { icon: Bell, title: "Campus", text: "Updates" },
   ],
 } as const;
 
 const copy = {
   login: {
-    eyebrow:      "Your smarter student workspace",
-    heroTitle:    "Welcome back to Studora",
-    heroText:     "Log in to continue your journey and access your resources, updates, and tools.",
-    cardTitle:    "Welcome back",
-    cardText:     "Log in to your account and continue where you left off.",
-    switchText:   "Don't have an account?",
-    switchHref:   "/signup",
-    switchLabel:  "Sign up",
-    submitLabel:  "Sign in",
-    testimonial:  "Studora has made it easier to find the right resources when I need them.",
-    name:         "Daniel O.",
-    meta:         "Computer Science, 300 Level",
+    eyebrow: "Your smarter student workspace",
+    heroTitle: "Welcome back to Studora",
+    heroText: "Log in to continue your journey and access your resources, updates, and tools.",
+    cardTitle: "Welcome back",
+    cardText: "Log in to your account and continue where you left off.",
+    switchText: "Don't have an account?",
+    switchHref: "/signup",
+    switchLabel: "Sign up",
+    submitLabel: "Sign in",
+    testimonial: "Studora has made it easier to find the right resources when I need them.",
+    name: "Daniel O.",
+    meta: "Computer Science, 300 Level",
     avatarInitials: "DO",
   },
   signup: {
-    eyebrow:      "Your smarter student workspace",
-    heroTitle:    "Join Studora and study smarter.",
-    heroText:     "Access courses, resources, AI study tools, schedules, and campus updates in one focused workspace.",
-    cardTitle:    "Create account",
-    cardText:     "Join Studora and take control of your academic journey.",
-    switchText:   "Already have an account?",
-    switchHref:   "/login",
-    switchLabel:  "Sign in",
-    submitLabel:  "Create account",
-    testimonial:  "Studora keeps me organized and focused. Everything I need for school, in one place.",
-    name:         "Alex O.",
-    meta:         "300 Level, Computer Science",
+    eyebrow: "Your smarter student workspace",
+    heroTitle: "Join Studora and study smarter.",
+    heroText: "Access courses, resources, AI study tools, schedules, and campus updates in one focused workspace.",
+    cardTitle: "Create account",
+    cardText: "Join Studora and take control of your academic journey.",
+    switchText: "Already have an account?",
+    switchHref: "/login",
+    switchLabel: "Sign in",
+    submitLabel: "Create account",
+    testimonial: "Studora keeps me organized and focused. Everything I need for school, in one place.",
+    name: "Alex O.",
+    meta: "300 Level, Computer Science",
     avatarInitials: "AO",
   },
 } satisfies Record<AuthMode, Record<string, string>>;
 
-/* ── Field ── */
+function getClerkErrorMessage(error: unknown) {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "errors" in error &&
+    Array.isArray((error as { errors?: Array<{ longMessage?: string; message?: string }> }).errors)
+  ) {
+    const firstError = (error as { errors: Array<{ longMessage?: string; message?: string }> }).errors[0];
+    return firstError?.longMessage ?? firstError?.message ?? "Something went wrong.";
+  }
+
+  if (error instanceof Error) {
+    return error.message;
+  }
+
+  return "Something went wrong.";
+}
+
 function Field({
   label,
+  name,
   placeholder,
   icon: Icon,
   type = "text",
+  value,
+  onChange,
   trailing,
+  autoComplete,
+  disabled,
+  required,
 }: {
   label: string;
+  name: keyof AuthValues | "code";
   placeholder: string;
   icon: typeof Mail;
   type?: string;
-  trailing?: React.ReactNode;
+  value: string;
+  onChange: (event: ChangeEvent<HTMLInputElement>) => void;
+  trailing?: ReactNode;
+  autoComplete?: string;
+  disabled?: boolean;
+  required?: boolean;
 }) {
   return (
     <label className="block">
@@ -89,9 +133,15 @@ function Field({
       <span className="flex h-[44px] items-center gap-2.5 rounded-[12px] border border-[#e2e8f0] bg-slate-50 px-3.5 text-slate-400 transition focus-within:border-indigo-300 focus-within:bg-white focus-within:shadow-[0_0_0_3px_rgba(165,180,252,0.2)]">
         <Icon className="h-[15px] w-[15px] shrink-0" strokeWidth={2} />
         <input
+          name={name}
           type={type}
+          value={value}
+          onChange={onChange}
           placeholder={placeholder}
-          className="min-w-0 flex-1 bg-transparent text-[13px] font-medium text-slate-900 outline-none placeholder:text-slate-400"
+          autoComplete={autoComplete}
+          disabled={disabled}
+          required={required}
+          className="min-w-0 flex-1 bg-transparent text-[13px] font-medium text-slate-900 outline-none placeholder:text-slate-400 disabled:cursor-not-allowed disabled:opacity-60"
         />
         {trailing}
       </span>
@@ -99,48 +149,19 @@ function Field({
   );
 }
 
-/* ── Google button ── */
-function GoogleButton() {
-  return (
-    <button
-      type="button"
-      className="flex h-[44px] w-full items-center justify-center gap-2.5 rounded-[12px] border border-[#e2e8f0] bg-white text-[13px] font-bold text-slate-900 transition hover:border-indigo-200 hover:bg-indigo-50/30"
-    >
-      <span className="text-[18px] font-black leading-none">
-        <span className="text-[#4285f4]">G</span>
-      </span>
-      Continue with Google
-    </button>
-  );
-}
-
-function Divider() {
-  return (
-    <div className="flex items-center gap-3 text-[11px] font-semibold text-slate-400">
-      <span className="h-px flex-1 bg-slate-200" />
-      or continue with
-      <span className="h-px flex-1 bg-slate-200" />
-    </div>
-  );
-}
-
-/* ── Side panel ── */
 function SidePanel({ mode }: { mode: AuthMode }) {
   const c = copy[mode];
   const isSignup = mode === "signup";
 
   return (
     <aside className="relative hidden overflow-hidden bg-[radial-gradient(circle_at_82%_17%,rgba(168,85,247,0.36),transparent_26%),linear-gradient(135deg,#11175a_0%,#3020d8_48%,#6b38f5_100%)] px-7 py-8 text-white lg:flex lg:flex-col lg:justify-between xl:px-10">
-      {/* Decorative rings */}
       <div className="pointer-events-none absolute right-[-60px] top-[-60px] h-[220px] w-[220px] rounded-full border border-white/10" />
       <div className="pointer-events-none absolute right-[-100px] top-[-100px] h-[320px] w-[320px] rounded-full border border-white/[0.07]" />
       <div className="pointer-events-none absolute bottom-[-20px] right-[-20px] h-20 w-20 rounded-full bg-violet-500/20" />
 
       <div className="relative">
-        {/* Logo */}
         <StudoraLogo compact className="mb-9 h-8 w-auto text-white" />
 
-        {/* Eyebrow — signup only */}
         {isSignup && (
           <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-[11px] font-semibold text-white">
             <Bell className="h-3.5 w-3.5" />
@@ -148,20 +169,26 @@ function SidePanel({ mode }: { mode: AuthMode }) {
           </span>
         )}
 
-        {/* Heading */}
         <h1 className="text-[28px] font-extrabold leading-[1.1] tracking-[-0.04em] xl:text-[32px]">
           {mode === "login" ? (
-            <>Welcome back<br />to <span className="text-violet-300">Studora</span></>
+            <>
+              Welcome back
+              <br />
+              to <span className="text-violet-300">Studora</span>
+            </>
           ) : (
-            <>Join Studora and<br /><span className="text-violet-300">study smarter.</span></>
+            <>
+              Join Studora and
+              <br />
+              <span className="text-violet-300">study smarter.</span>
+            </>
           )}
         </h1>
-        <div className="mt-3 mb-4 h-[3px] w-10 rounded-full bg-violet-300/80" />
+        <div className="mb-4 mt-3 h-[3px] w-10 rounded-full bg-violet-300/80" />
         <p className="mb-6 max-w-[380px] text-[13px] leading-[1.7] text-white/80">
           {c.heroText}
         </p>
 
-        {/* Features */}
         {isSignup ? (
           <div className="grid grid-cols-4 gap-3">
             {featureItems.signup.map((item) => (
@@ -191,7 +218,6 @@ function SidePanel({ mode }: { mode: AuthMode }) {
         )}
       </div>
 
-      {/* Testimonial */}
       <div className="relative mt-6 rounded-[16px] border border-white/12 bg-white/10 p-5 backdrop-blur-sm">
         <div className="mb-2.5 text-[12px] tracking-[0.1em] text-amber-300">★★★★★</div>
         <p className="mb-4 text-[13px] leading-[1.7] text-white">
@@ -211,14 +237,249 @@ function SidePanel({ mode }: { mode: AuthMode }) {
   );
 }
 
-/* ── Auth form ── */
 function AuthForm({ mode }: { mode: AuthMode }) {
   const c = copy[mode];
+  const router = useRouter();
   const isSignup = mode === "signup";
+  const { isLoaded: authLoaded, isSignedIn } = useAuth();
+  const { signIn } = useSignIn();
+  const { signUp } = useSignUp();
+  const [values, setValues] = useState<AuthValues>({
+    firstName: "",
+    lastName: "",
+    email: "",
+    matricNumber: "",
+    password: "",
+    agreed: false,
+  });
+  const [verificationCode, setVerificationCode] = useState("");
+  const [needsEmailCode, setNeedsEmailCode] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [notice, setNotice] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [passwordVisible, setPasswordVisible] = useState(false);
+
+  const isLoaded = authLoaded && Boolean(isSignup ? signUp : signIn);
+  const dashboardUrl = "/student/dashboard";
+  const onboardingUrl = "/student/onboarding";
+  const redirectTarget = isSignup ? onboardingUrl : dashboardUrl;
+
+  const fieldDisabled = isSubmitting || needsEmailCode;
+  const hasLoginDetails = values.email.trim().length > 0 && values.password.trim().length > 0;
+  const hasSignupDetails =
+    values.firstName.trim().length > 0 &&
+    values.lastName.trim().length > 0 &&
+    values.email.trim().length > 0 &&
+    values.matricNumber.trim().length > 0 &&
+    values.password.trim().length > 0 &&
+    values.agreed;
+  const hasVerificationCode = verificationCode.trim().length > 0;
+  const canSubmit =
+    isLoaded &&
+    !isSubmitting &&
+    (needsEmailCode ? hasVerificationCode : isSignup ? hasSignupDetails : hasLoginDetails);
+
+  const codePlaceholder = useMemo(
+    () => (isSignup ? "Enter verification code" : "Enter security code"),
+    [isSignup],
+  );
+
+  useEffect(() => {
+    if (isLoaded && isSignedIn) {
+      router.replace(redirectTarget);
+    }
+  }, [isLoaded, isSignedIn, redirectTarget, router]);
+
+  function handleChange(event: ChangeEvent<HTMLInputElement>) {
+    const { name, type, value, checked } = event.target;
+    setValues((current) => ({
+      ...current,
+      [name]: type === "checkbox" ? checked : value,
+    }));
+  }
+
+  function handleCodeChange(event: ChangeEvent<HTMLInputElement>) {
+    setVerificationCode(event.target.value);
+  }
+
+  async function syncStudentMetadata(matno: string) {
+    const response = await fetch("/api/auth/student-metadata", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ matno }),
+    });
+    const payload = (await response.json().catch(() => null)) as { error?: string } | null;
+
+    if (!response.ok) {
+      throw new Error(payload?.error ?? "Could not update student profile metadata.");
+    }
+  }
+
+  async function finalizeAuth(target: string, matno?: string) {
+    const resource = isSignup ? signUp : signIn;
+
+    if (!resource) {
+      return;
+    }
+
+    const { error } = await resource.finalize();
+
+    if (error) {
+      throw new Error(error.longMessage ?? error.message);
+    }
+
+    if (isSignup && matno) {
+      await syncStudentMetadata(matno);
+    }
+
+    router.replace(target);
+  }
+
+  async function handleSignup() {
+    if (!signUp) {
+      return;
+    }
+    const firstName = values.firstName.trim();
+    const lastName = values.lastName.trim();
+    const emailAddress = values.email.trim().toLowerCase();
+    const matno = values.matricNumber.trim();
+
+    if (!values.agreed) {
+      setErrorMessage("Please agree to the terms and privacy policy to continue.");
+      return;
+    }
+
+    const { error } = await signUp.password({
+      firstName,
+      lastName,
+      emailAddress,
+      password: values.password,
+      legalAccepted: true,
+      unsafeMetadata: {
+        matno,
+        matricNumber: matno,
+        onboardingComplete: false,
+      },
+    });
+
+    if (error) {
+      throw new Error(error.longMessage ?? error.message);
+    }
+
+    if (signUp.status === "complete") {
+      await finalizeAuth(onboardingUrl, matno);
+      return;
+    }
+
+    if (signUp.unverifiedFields.includes("email_address")) {
+      const { error: emailError } = await signUp.verifications.sendEmailCode();
+
+      if (emailError) {
+        throw new Error(emailError.longMessage ?? emailError.message);
+      }
+
+      setNeedsEmailCode(true);
+      setNotice("Check your email for the verification code.");
+      return;
+    }
+
+    setErrorMessage("Additional verification is required for this account.");
+  }
+
+  async function handleSignIn() {
+    if (!signIn) {
+      return;
+    }
+
+    const { error } = await signIn.password({
+      emailAddress: values.email,
+      password: values.password,
+    });
+
+    if (error) {
+      throw new Error(error.longMessage ?? error.message);
+    }
+
+    if (signIn.status === "complete") {
+      await finalizeAuth(dashboardUrl);
+      return;
+    }
+
+    const emailFactor = signIn.supportedSecondFactors.find(
+      (factor) => factor.strategy === "email_code",
+    );
+
+    if (emailFactor) {
+      const { error: emailError } = await signIn.mfa.sendEmailCode();
+
+      if (emailError) {
+        throw new Error(emailError.longMessage ?? emailError.message);
+      }
+
+      setNeedsEmailCode(true);
+      setNotice("Enter the security code Clerk sent to your email.");
+      return;
+    }
+
+    setErrorMessage("Additional verification is required for this account.");
+  }
+
+  async function handleVerifyCode() {
+    const resource = isSignup ? signUp : signIn;
+
+    if (!resource) {
+      return;
+    }
+
+    if (isSignup) {
+      const { error } = await signUp.verifications.verifyEmailCode({
+        code: verificationCode,
+      });
+
+      if (error) {
+        throw new Error(error.longMessage ?? error.message);
+      }
+
+      await finalizeAuth(onboardingUrl, values.matricNumber.trim());
+      return;
+    }
+
+    const { error } = await signIn.mfa.verifyEmailCode({
+      code: verificationCode,
+    });
+
+    if (error) {
+      throw new Error(error.longMessage ?? error.message);
+    }
+
+    await finalizeAuth(dashboardUrl);
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErrorMessage("");
+    setNotice("");
+    setIsSubmitting(true);
+
+    try {
+      if (needsEmailCode) {
+        await handleVerifyCode();
+      } else if (isSignup) {
+        await handleSignup();
+      } else {
+        await handleSignIn();
+      }
+    } catch (error) {
+      setErrorMessage(getClerkErrorMessage(error));
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
 
   return (
     <div className="w-full">
-      {/* Header */}
       <div className="mb-6 text-center">
         <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-[14px] bg-indigo-50 text-indigo-600 lg:hidden">
           {isSignup ? <UserPlus className="h-5 w-5" strokeWidth={2} /> : <Lock className="h-5 w-5" strokeWidth={2} />}
@@ -231,40 +492,114 @@ function AuthForm({ mode }: { mode: AuthMode }) {
         </p>
       </div>
 
-      <form className="space-y-3 sm:space-y-3.5" action="#">
+      <form className="space-y-3 sm:space-y-3.5" onSubmit={handleSubmit}>
         {isSignup && (
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="First name"  placeholder="First name"  icon={User} />
-            <Field label="Last name"   placeholder="Last name"   icon={User} />
+          <div className="grid grid-cols-1 gap-3">
+            <Field
+              label="First name"
+              name="firstName"
+              placeholder="First name"
+              icon={User}
+              value={values.firstName}
+              onChange={handleChange}
+              autoComplete="given-name"
+              disabled={fieldDisabled}
+              required
+            />
+            <Field
+              label="Last name"
+              name="lastName"
+              placeholder="Last name"
+              icon={User}
+              value={values.lastName}
+              onChange={handleChange}
+              autoComplete="family-name"
+              disabled={fieldDisabled}
+              required
+            />
           </div>
         )}
 
         <Field
           label="Email address"
+          name="email"
           placeholder={isSignup ? "Enter your email address" : "Enter your email"}
           icon={Mail}
           type="email"
+          value={values.email}
+          onChange={handleChange}
+          autoComplete="email"
+          disabled={fieldDisabled}
+          required
         />
 
         {isSignup && (
-          <Field label="Matric number" placeholder="Enter your matric number" icon={IdCard} />
+          <Field
+            label="Matric number"
+            name="matricNumber"
+            placeholder="Enter your matric number"
+            icon={IdCard}
+            value={values.matricNumber}
+            onChange={handleChange}
+            disabled={fieldDisabled}
+            required
+          />
+        )}
+
+        <Field
+          label="Password"
+          name="password"
+          placeholder={isSignup ? "Create password" : "Enter your password"}
+          icon={Lock}
+          type={passwordVisible ? "text" : "password"}
+          value={values.password}
+          onChange={handleChange}
+          autoComplete={isSignup ? "new-password" : "current-password"}
+          disabled={fieldDisabled}
+          required
+          trailing={
+            <button
+              type="button"
+              onClick={() => setPasswordVisible((current) => !current)}
+              disabled={fieldDisabled}
+              aria-label={passwordVisible ? "Hide password" : "Show password"}
+              aria-pressed={passwordVisible}
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-200/70 hover:text-indigo-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {passwordVisible ? (
+                <EyeOff className="h-[14px] w-[14px]" strokeWidth={2} />
+              ) : (
+                <Eye className="h-[14px] w-[14px]" strokeWidth={2} />
+              )}
+            </button>
+          }
+        />
+
+        {needsEmailCode && (
+          <Field
+            label="Verification code"
+            name="code"
+            placeholder={codePlaceholder}
+            icon={ShieldCheck}
+            value={verificationCode}
+            onChange={handleCodeChange}
+            autoComplete="one-time-code"
+            disabled={isSubmitting}
+            required
+          />
         )}
 
         {isSignup ? (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label="Password"         placeholder="Create password"  icon={Lock} type="password"
-              trailing={<EyeOff className="h-[14px] w-[14px] shrink-0 text-slate-400" strokeWidth={2} />} />
-            <Field label="Confirm password" placeholder="Confirm password" icon={Lock} type="password"
-              trailing={<EyeOff className="h-[14px] w-[14px] shrink-0 text-slate-400" strokeWidth={2} />} />
-          </div>
-        ) : (
-          <Field label="Password" placeholder="Enter your password" icon={Lock} type="password"
-            trailing={<EyeOff className="h-[14px] w-[14px] shrink-0 text-slate-400" strokeWidth={2} />} />
-        )}
-
-        {isSignup ? (
-          <label className="flex items-start gap-2.5 text-[12px] font-medium leading-5 text-slate-500">
-            <input type="checkbox" className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-indigo-600" />
+          <label className="flex items-start gap-3 py-2 text-[12px] font-medium leading-5 text-slate-500">
+            <input
+              type="checkbox"
+              name="agreed"
+              checked={values.agreed}
+              onChange={handleChange}
+              disabled={fieldDisabled}
+              required
+              className="mt-1 h-4 w-4 rounded border-slate-300 accent-indigo-600 disabled:cursor-not-allowed disabled:opacity-60"
+            />
             <span>
               I agree to Studora&apos;s{" "}
               <Link href="/terms" className="font-bold text-indigo-600">Terms of Service</Link>{" "}
@@ -282,17 +617,28 @@ function AuthForm({ mode }: { mode: AuthMode }) {
           </div>
         )}
 
-        {/* Submit */}
+        {isSignup && <div id="clerk-captcha" />}
+
+        {notice && (
+          <p className="rounded-[12px] bg-indigo-50 px-3.5 py-2 text-[12px] font-semibold leading-5 text-indigo-700">
+            {notice}
+          </p>
+        )}
+
+        {errorMessage && (
+          <p className="rounded-[12px] bg-rose-50 px-3.5 py-2 text-[12px] font-semibold leading-5 text-rose-700">
+            {errorMessage}
+          </p>
+        )}
+
         <button
           type="submit"
-          className="flex h-[46px] w-full items-center justify-center gap-2.5 rounded-[12px] bg-gradient-to-r from-indigo-600 to-violet-600 text-[14px] font-extrabold text-white shadow-[0_10px_28px_rgba(79,70,229,0.22)] transition hover:from-indigo-500 hover:to-violet-700"
+          disabled={!canSubmit}
+          className="flex h-[46px] w-full items-center justify-center gap-2.5 rounded-[12px] bg-gradient-to-r from-indigo-600 to-violet-600 text-[14px] font-extrabold text-white shadow-[0_10px_28px_rgba(79,70,229,0.22)] transition hover:from-indigo-500 hover:to-violet-700 disabled:cursor-not-allowed disabled:opacity-70"
         >
-          {c.submitLabel}
+          {needsEmailCode ? "Verify code" : isSubmitting ? "Please wait..." : c.submitLabel}
           <ArrowRight className="h-4 w-4" strokeWidth={2.6} />
         </button>
-
-        <Divider />
-        <GoogleButton />
       </form>
 
       <p className="mt-4 text-center text-[12px] font-medium text-slate-500">
@@ -303,14 +649,12 @@ function AuthForm({ mode }: { mode: AuthMode }) {
   );
 }
 
-/* ── Page ── */
 export function AuthPage({ mode }: AuthPageProps) {
   const c = copy[mode];
 
   return (
     <main className="public-light min-h-dvh bg-[radial-gradient(circle_at_15%_10%,rgba(99,102,241,0.08),transparent_26%),linear-gradient(180deg,#ffffff_0%,#f7f7ff_100%)] px-4 pb-4 pt-3 text-slate-950 sm:px-6 sm:py-5 lg:px-8">
       <div className="mx-auto flex min-h-[calc(100dvh-1.75rem)] w-full max-w-[1360px] flex-col sm:min-h-[calc(100dvh-2.5rem)]">
-
         <header className="flex h-10 shrink-0 items-center justify-between lg:hidden">
           <Link href="/" aria-label="Studora home" className="inline-flex">
             <StudoraLogo compact className="h-8 w-auto text-slate-950" />
@@ -324,12 +668,9 @@ export function AuthPage({ mode }: AuthPageProps) {
           </Link>
         </header>
 
-
-        {/* Auth card — no extra outer wrapper, form sits inside the split grid */}
         <section className="mt-2 grid flex-1 overflow-visible lg:mt-4 lg:overflow-hidden lg:rounded-[20px] lg:border lg:border-[#e2e8f0] lg:bg-white lg:shadow-[0_20px_60px_rgba(15,23,42,0.09)] lg:grid-cols-[0.52fr_0.48fr] xl:grid-cols-[0.5fr_0.5fr]">
           <SidePanel mode={mode} />
 
-          {/* Form column — no inner card wrapper */}
           <div className="flex min-w-0 items-start justify-center bg-transparent px-0 pb-2 pt-3 sm:px-8 sm:py-8 lg:items-center lg:bg-white lg:px-10 xl:px-12">
             <div className="w-full max-w-[440px]">
               <AuthForm mode={mode} />
@@ -337,7 +678,6 @@ export function AuthPage({ mode }: AuthPageProps) {
           </div>
         </section>
 
-        {/* Footer note */}
         <div className="flex shrink-0 items-center justify-center gap-2 py-3.5 text-[11px] font-semibold text-slate-400">
           <ShieldCheck className="h-3.5 w-3.5 text-indigo-500" strokeWidth={2} />
           Your data is safe with us. We never share your information.

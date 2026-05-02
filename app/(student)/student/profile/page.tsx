@@ -1,11 +1,11 @@
 import Link from "next/link";
 import {
   ChevronRight,
-  LogOut,
   UserRound,
 } from "lucide-react";
 
 import { DefaultImage } from "../_components/default-image";
+import { StudentLogoutRow } from "../_components/student-logout-row";
 import {
   accountItems,
   statItems,
@@ -202,13 +202,7 @@ export default function ProfilePage() {
       <ProfileSection title="Study" items={studyItems} />
 
       <section className="overflow-hidden rounded-[24px] border border-[var(--student-border)] bg-[var(--student-surface)] shadow-[var(--student-shadow)]">
-        <ProfileRow
-          href="/logout"
-          title="Log Out"
-          description="Sign out from your account"
-          icon={LogOut}
-          danger
-        />
+        <StudentLogoutRow />
       </section>
     </div>
   );

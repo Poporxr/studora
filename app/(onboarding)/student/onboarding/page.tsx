@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowRight, Check, Search } from "lucide-react";
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
@@ -245,6 +246,7 @@ function SecondaryButton({
 }
 
 export default function StudentOnboardingPage() {
+  const router = useRouter();
   const [step, setStep] = useState<Step>(1);
   const [selectedFaculty, setSelectedFaculty] = useState("");
   const [selectedDepartment, setSelectedDepartment] = useState("");
@@ -252,6 +254,8 @@ export default function StudentOnboardingPage() {
   const [selectedSemester, setSelectedSemester] = useState("");
   const [facultySearch, setFacultySearch] = useState("");
   const [departmentSearch, setDepartmentSearch] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   const filteredFaculties = useMemo(
     () => faculties.filter((faculty) => matchesSearch(faculty.name, facultySearch)),
@@ -274,7 +278,7 @@ export default function StudentOnboardingPage() {
     setDepartmentSearch("");
   }
 
-  function finishSetup() {
+  async function finishSetup() {
     const values = {
       faculty: selectedFaculty,
       department: selectedDepartment,
@@ -282,8 +286,33 @@ export default function StudentOnboardingPage() {
       semester: selectedSemester,
     };
 
-    console.log("Student onboarding selections", values);
-    setStep("complete");
+    setIsSaving(true);
+    setSaveError("");
+
+    try {
+      const response = await fetch("/api/auth/complete-onboarding", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(values),
+      });
+      const payload = (await response.json().catch(() => null)) as {
+        error?: string;
+        redirectTo?: string;
+      } | null;
+
+      if (!response.ok) {
+        throw new Error(payload?.error ?? "We couldn't save your onboarding details. Please try again.");
+      }
+
+      setStep("complete");
+      router.replace(payload?.redirectTo ?? "/student/dashboard");
+    } catch {
+      setSaveError("We couldn't save your onboarding details. Please try again.");
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   if (step === "complete") {
@@ -543,13 +572,19 @@ export default function StudentOnboardingPage() {
               </section>
             </div>
 
+            {saveError ? (
+              <p className="mt-6 rounded-2xl bg-rose-50 px-4 py-3 text-[13px] font-semibold leading-5 text-rose-700">
+                {saveError}
+              </p>
+            ) : null}
+
             <div className="mt-auto flex gap-3 pt-8">
               <SecondaryButton onClick={() => setStep(2)}>Back</SecondaryButton>
               <PrimaryButton
-                disabled={!selectedLevel || !selectedSemester}
+                disabled={!selectedLevel || !selectedSemester || isSaving}
                 onClick={finishSetup}
               >
-                Finish setup
+                {isSaving ? "Saving..." : "Finish setup"}
               </PrimaryButton>
             </div>
           </>
@@ -636,6 +671,12 @@ export default function StudentOnboardingPage() {
                     ))}
                   </div>
 
+                  {saveError ? (
+                    <p className="mt-6 rounded-2xl bg-rose-50 px-4 py-3 text-[13px] font-semibold leading-5 text-rose-700">
+                      {saveError}
+                    </p>
+                  ) : null}
+
                   <div className="mt-8 flex items-center justify-between">
                     <button
                       type="button"
@@ -702,11 +743,11 @@ export default function StudentOnboardingPage() {
                     </button>
                     <button
                       type="button"
-                      disabled={!selectedLevel || !selectedSemester}
+                      disabled={!selectedLevel || !selectedSemester || isSaving}
                       onClick={finishSetup}
                       className="inline-flex h-12 min-w-[150px] items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 px-6 text-[14px] font-semibold text-white shadow-[0_16px_30px_rgba(79,70,229,0.2)] transition hover:from-indigo-500 hover:to-indigo-700 disabled:cursor-not-allowed disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-400 disabled:shadow-none"
                     >
-                      Finish setup
+                      {isSaving ? "Saving..." : "Finish setup"}
                     </button>
                   </div>
                 </div>

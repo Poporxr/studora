@@ -30,7 +30,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <ClerkProvider>
+    <ClerkProvider
+      signInUrl="/login"
+      signUpUrl="/signup"
+      signInFallbackRedirectUrl="/student/dashboard"
+      signUpFallbackRedirectUrl="/student/onboarding"
+      afterSignOutUrl="/"
+      taskUrls={{
+        "choose-organization": "/student/onboarding",
+        "reset-password": "/student/onboarding",
+        "setup-mfa": "/student/onboarding",
+      }}
+    >
       <html
         lang="en"
         suppressHydrationWarning
