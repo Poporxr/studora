@@ -21,6 +21,8 @@ import {
   Archive,
   Cpu,
 } from "lucide-react";
+import { AdminDashboardClock } from "../_components/dashboard/AdminDashboardClock";
+import { AdminPlatformActivityChart } from "../_components/dashboard/AdminPlatformActivityChart";
 
 const stats = [
   {
@@ -94,32 +96,17 @@ const systemStatus = [
   { name: "Payment Gateway", sub: "Last transaction: 2 min ago", icon: CreditCard },
 ] as const;
 
-const proBreakdown = [
-  { label: "Monthly", value: 48, bar: "bg-violet-400" },
-  { label: "Annual", value: 32, bar: "bg-blue-400" },
-  { label: "Campus", value: 20, bar: "bg-emerald-400" },
+const activityData = [
+  { label: "Apr 24", newUsers: 2100, toolUsage: 1240 },
+  { label: "Apr 25", newUsers: 3250, toolUsage: 1820 },
+  { label: "Apr 26", newUsers: 2480, toolUsage: 1460 },
+  { label: "Apr 27", newUsers: 2160, toolUsage: 1180 },
+  { label: "Apr 28", newUsers: 2610, toolUsage: 1540 },
+  { label: "Apr 29", newUsers: 2320, toolUsage: 1320 },
+  { label: "Apr 30", newUsers: 3280, toolUsage: 1810 },
 ] as const;
 
-const seriesA = [2100, 3250, 2480, 2160, 2610, 2320, 3280];
-const seriesB = [1240, 1820, 1460, 1180, 1540, 1320, 1810];
-const labels = ["Apr 24", "Apr 25", "Apr 26", "Apr 27", "Apr 28", "Apr 29", "Apr 30"];
-const MAX_Y = 4000;
-
-function linePath(values: number[]) {
-  return values
-    .map((v, i) => {
-      const x = (i / (values.length - 1)) * 100;
-      const y = 100 - (v / MAX_Y) * 100;
-      return `${i === 0 ? "M" : "L"} ${x} ${y}`;
-    })
-    .join(" ");
-}
-
 export default function AdminDashboardPage() {
-  const now = new Date();
-  const dateStr = now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
-  const timeStr = now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-
   return (
     <div className="mx-auto w-full max-w-[1180px] space-y-5">
 
@@ -133,9 +120,7 @@ export default function AdminDashboardPage() {
             Here&apos;s what&apos;s happening with your campus platform today.
           </p>
         </div>
-        <p className="font-mono text-[12px] text-slate-500">
-          {dateStr} <span className="mx-1.5 text-[#1a2640]">•</span> {timeStr}
-        </p>
+        <AdminDashboardClock />
       </div>
 
       {/* ── KPI strip — 5 cols, one line ── */}
@@ -192,52 +177,7 @@ export default function AdminDashboardPage() {
       {/* ── Row 1: chart + right col ── */}
       <div className="grid gap-4 2xl:grid-cols-[minmax(0,1.55fr)_minmax(360px,0.9fr)]">
 
-        {/* Activity chart */}
-        <section className="rounded-[16px] border border-[#1c2740] bg-[#0d1326]">
-          <div className="flex items-center justify-between border-b border-[#1a2238] px-5 py-3.5">
-            <div>
-              <h2 className="text-[14px] font-bold text-slate-50">Platform Activity</h2>
-              <p className="mt-0.5 text-[12px] text-slate-500">Registrations and tool usage — last 7 days</p>
-            </div>
-            <select className="rounded-[8px] border border-[#25314d] bg-[#111935] px-2.5 py-1.5 text-[11px] text-slate-200 outline-none">
-              <option>Last 7 Days</option>
-              <option>Last 30 Days</option>
-              <option>Last 90 Days</option>
-            </select>
-          </div>
-          <div className="p-4">
-            <div className="grid grid-cols-[36px_1fr] gap-2">
-              <div className="flex h-[200px] flex-col justify-between pb-5 text-right text-[10px] text-[#2d4060] font-mono">
-                {[4, 3, 2, 1, 0].map((v) => <span key={v}>{v === 0 ? "0" : `${v}K`}</span>)}
-              </div>
-              <div>
-                <div className="relative h-[200px]">
-                  {[0, 1, 2, 3, 4].map((r) => (
-                    <div key={r} className="absolute left-0 right-0 border-t border-[#131c30]" style={{ top: `${r * 25}%` }} />
-                  ))}
-                  <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
-                    <path d={linePath(seriesA)} fill="none" stroke="#9333ea" strokeWidth="1.8" vectorEffect="non-scaling-stroke" />
-                    {seriesA.map((v, i) => (
-                      <circle key={i} cx={(i / (seriesA.length - 1)) * 100} cy={100 - (v / MAX_Y) * 100} r="1.3" fill="#9333ea" />
-                    ))}
-                    <path d={linePath(seriesB)} fill="none" stroke="#2563eb" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
-                    {seriesB.map((v, i) => (
-                      <circle key={i} cx={(i / (seriesB.length - 1)) * 100} cy={100 - (v / MAX_Y) * 100} r="1.1" fill="#2563eb" />
-                    ))}
-                  </svg>
-                </div>
-                <div className="mt-2 grid grid-cols-7 text-center text-[10px] text-[#2d4060] font-mono">
-                  {labels.map((l) => <span key={l}>{l}</span>)}
-                </div>
-                <div className="mt-3 flex justify-center gap-5 text-[11px] text-slate-400">
-                  <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#9333ea]" />New Users</span>
-                  <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#2563eb]" />Tool Usage</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
+        <AdminPlatformActivityChart data={activityData} />
         {/* Right col */}
           <div className="grid items-stretch gap-4 md:grid-cols-2 2xl:grid-cols-1">
 
@@ -265,51 +205,40 @@ export default function AdminDashboardPage() {
             </div>
           </section>
 
-          {/* Pro Users analytics */}
-            <section className="flex h-full flex-col rounded-[16px] border border-[#1c2740] bg-[#0d1326]">
-            <div className="flex items-center justify-between border-b border-[#1a2238] px-4 py-3">
+          {/* System status */}
+          <section className="flex h-full flex-col rounded-[16px] border border-[#1c2740] bg-[#0d1326]">
+            <div className="flex flex-col gap-2 border-b border-[#1a2238] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="text-[13px] font-bold text-slate-50">Pro Users</h2>
-                <p className="mt-0.5 text-[11px] text-slate-500">Premium mix and conversion</p>
+                <h2 className="text-[13px] font-bold text-slate-50">System Status</h2>
+                <p className="mt-0.5 text-[11px] text-slate-500">Core services and infrastructure</p>
               </div>
-              <span className="inline-flex items-center gap-1 rounded-full bg-violet-500/10 px-2 py-0.5 text-[10px] font-semibold text-violet-300">
-                <TrendingUp size={9} /> +6.1%
+              <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-400">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                All Operational
               </span>
             </div>
-                <div className="flex-1 p-3">
-                  <div className="grid h-full gap-3 rounded-[12px] border border-[#1f2942] bg-[#111935] p-3 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1fr)] 2xl:grid-cols-1">
-                  <div className="flex items-end justify-between gap-3 rounded-[10px] border border-[#1c2740] bg-[#0d1326] p-3 lg:flex-col lg:items-start lg:justify-center 2xl:flex-row 2xl:items-end 2xl:justify-between">
-                    <div>
-                      <div className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#2d4060]">Active premium</div>
-                      <div className="mt-1 text-[22px] font-bold leading-none tracking-[-0.04em] text-slate-50">3,721</div>
-                    </div>
-                    <div className="text-right">
-                      <div className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#2d4060]">Conversion</div>
-                      <div className="mt-1 text-[18px] font-bold text-slate-100">8.4%</div>
-                    </div>
+            <div className="grid flex-1 gap-2 p-3 sm:grid-cols-2 2xl:grid-cols-1">
+              {systemStatus.map((s) => (
+                <div key={s.name} className="flex min-w-0 items-center gap-3 rounded-[12px] border border-[#1f2942] bg-[#111935] px-3.5 py-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-violet-500/16 bg-violet-500/10 text-violet-300">
+                    <s.icon size={15} />
                   </div>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-1 2xl:grid-cols-3">
-                    {proBreakdown.map((b) => (
-                      <div key={b.label} className="rounded-[10px] border border-[#1c2740] bg-[#0d1326] p-2">
-                        <div className="mb-1.5 flex items-center justify-between">
-                          <span className="text-[10px] text-slate-400">{b.label}</span>
-                          <span className={`h-2 w-2 rounded-full ${b.bar}`} />
-                        </div>
-                        <div className="mb-1 h-1 overflow-hidden rounded-full bg-[#1a2238]">
-                          <div className={`h-full rounded-full ${b.bar}`} style={{ width: `${b.value}%` }} />
-                        </div>
-                        <div className="text-[11px] font-bold text-slate-100">{b.value}%</div>
-                      </div>
-                    ))}
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[13px] font-medium text-slate-100">{s.name}</div>
+                    <div className="truncate text-[11px] text-slate-500">{s.sub}</div>
                   </div>
+                  <span className="hidden shrink-0 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-300 sm:inline-flex 2xl:hidden">
+                    Healthy
+                  </span>
                 </div>
+              ))}
             </div>
           </section>
         </div>
       </div>
 
       {/* ── Row 2: submissions + system status ── */}
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(320px,0.85fr)]">
+      <div className="grid gap-4">
 
         {/* Submissions table */}
         <section className="rounded-[16px] border border-[#1c2740] bg-[#0d1326]">
@@ -323,7 +252,7 @@ export default function AdminDashboardPage() {
             </Link>
           </div>
           <div className="p-3.5">
-            <div className="overflow-x-auto rounded-[12px] border border-[#1a2238] bg-[#111935]">
+            <div className="no-scrollbar overflow-x-auto rounded-[12px] border border-[#1a2238] bg-[#111935]">
               <table className="w-full min-w-[700px] border-collapse">
                 <thead>
                   <tr>
@@ -369,33 +298,6 @@ export default function AdminDashboardPage() {
                 </tbody>
               </table>
             </div>
-          </div>
-        </section>
-
-        {/* System status */}
-        <section className="rounded-[16px] border border-[#1c2740] bg-[#0d1326]">
-          <div className="flex flex-col gap-2 border-b border-[#1a2238] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-            <h2 className="text-[14px] font-bold text-slate-50">System Status</h2>
-            <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-400">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              All Operational
-            </span>
-          </div>
-          <div className="grid gap-2 p-3.5 sm:grid-cols-2 xl:grid-cols-1">
-            {systemStatus.map((s) => (
-              <div key={s.name} className="flex min-w-0 items-center gap-3 rounded-[12px] border border-[#1f2942] bg-[#111935] px-3.5 py-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-violet-500/16 bg-violet-500/10 text-violet-300">
-                  <s.icon size={15} />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-[13px] font-medium text-slate-100">{s.name}</div>
-                  <div className="truncate text-[11px] text-slate-500">{s.sub}</div>
-                </div>
-                <span className="hidden shrink-0 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-300 sm:inline-flex xl:hidden 2xl:inline-flex">
-                  Healthy
-                </span>
-              </div>
-            ))}
           </div>
         </section>
 

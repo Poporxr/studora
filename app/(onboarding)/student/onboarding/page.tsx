@@ -77,7 +77,7 @@ function OnboardingLogo() {
     <Link href="/student" aria-label="Studora home" className="inline-flex w-fit">
       <StudoraLogo
         compact
-        className="h-8 w-auto text-[var(--student-text)] sm:h-9"
+        className="h-9 w-auto text-[var(--student-text)] sm:h-10"
       />
     </Link>
   );
@@ -88,7 +88,7 @@ function DesktopBrand() {
     <Link href="/student" aria-label="Studora home" className="inline-flex w-fit">
       <StudoraLogo
         compact
-        className="h-8 w-auto text-[var(--student-text)] sm:h-9"
+        className="h-9 w-auto text-[var(--student-text)] sm:h-10"
       />
     </Link>
   );
