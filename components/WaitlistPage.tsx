@@ -108,10 +108,11 @@ export default function WaitlistPage() {
           result.warning ??
           "Your details were saved, but the confirmation email was not sent.";
         setSubmissionWarning(message);
+        setSubmitted(true);
         showToast({
-          title: "Signup saved, email not sent",
+          title: "You joined the waitlist",
           description: message,
-          variant: "error",
+          variant: "success",
         });
         return;
       }

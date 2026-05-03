@@ -17,6 +17,7 @@ const ALLOWED_PUBLIC_PATHS = new Set([
   "/terms",
   "/tools",
   "/waitlist",
+  "/api/waitlist",
   "/api/auth/complete-onboarding",
   "/api/auth/student-metadata",
 ]);
