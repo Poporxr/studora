@@ -1,5 +1,12 @@
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
+import {
+  AuthSyncConflictError,
+  syncClerkUser,
+  syncStudentProfile,
+} from "@/lib/auth/sync-clerk-user";
+
+export const runtime = "nodejs";
 
 type CompleteOnboardingPayload = {
   faculty?: string;
@@ -53,7 +60,7 @@ export async function POST(request: Request) {
     const client = await clerkClient();
     const user = await client.users.getUser(userId);
 
-    await client.users.updateUserMetadata(userId, {
+    const updatedUser = await client.users.updateUserMetadata(userId, {
       publicMetadata: {
         ...user.publicMetadata,
         onboardingComplete: true,
@@ -65,12 +72,34 @@ export async function POST(request: Request) {
         academicProfile,
       },
     });
+    const dbUser = await syncClerkUser(updatedUser);
+    const matricNumber = normalize(
+      updatedUser.unsafeMetadata.matricNumber ?? updatedUser.unsafeMetadata.matno,
+    );
+
+    if (matricNumber) {
+      await syncStudentProfile({
+        userId: dbUser.id,
+        matricNumber,
+        faculty: academicProfile.faculty,
+        department: academicProfile.department,
+        level: academicProfile.level,
+        semester: academicProfile.semester,
+      });
+    }
 
     return NextResponse.json({
       success: true,
       redirectTo: resolveRoleRedirect(user.publicMetadata.role),
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof AuthSyncConflictError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status },
+      );
+    }
+
     return NextResponse.json(
       { error: "Could not save your onboarding details." },
       { status: 500 },

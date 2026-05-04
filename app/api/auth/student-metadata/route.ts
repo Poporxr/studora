@@ -1,5 +1,12 @@
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
+import {
+  AuthSyncConflictError,
+  syncClerkUser,
+  syncStudentProfile,
+} from "@/lib/auth/sync-clerk-user";
+
+export const runtime = "nodejs";
 
 type StudentMetadataPayload = {
   matno?: string;
@@ -40,7 +47,7 @@ export async function POST(request: Request) {
     const client = await clerkClient();
     const user = await client.users.getUser(userId);
 
-    await client.users.updateUserMetadata(userId, {
+    const updatedUser = await client.users.updateUserMetadata(userId, {
       publicMetadata: {
         ...user.publicMetadata,
         role: "student",
@@ -52,9 +59,18 @@ export async function POST(request: Request) {
         onboardingComplete: false,
       },
     });
+    const dbUser = await syncClerkUser(updatedUser);
+    await syncStudentProfile({ userId: dbUser.id, matricNumber: matno });
 
     return NextResponse.json({ success: true });
-  } catch {
+  } catch (error) {
+    if (error instanceof AuthSyncConflictError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status },
+      );
+    }
+
     return NextResponse.json(
       { error: "Could not update student profile metadata." },
       { status: 500 },
