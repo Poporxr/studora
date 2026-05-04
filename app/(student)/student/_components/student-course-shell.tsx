@@ -5,18 +5,20 @@ import type { ReactNode } from "react";
 
 import type { StudentCourseDetail } from "./student-course-data";
 import { StudentCourseStatChip } from "./student-course-stat-chip";
-import { StudentCourseTab } from "./student-course-tab";
+import { StudentCourseTabButton } from "./student-course-tab";
 
 export function StudentCourseShell({
   course,
   courseCode,
   activeTab,
+  onTabChange,
   showResourceCta = true,
   children,
 }: {
   course: StudentCourseDetail;
   courseCode: string;
   activeTab: "resources" | "bookmarks";
+  onTabChange: (tab: "resources" | "bookmarks") => void;
   showResourceCta?: boolean;
   children: ReactNode;
 }) {
@@ -105,17 +107,17 @@ export function StudentCourseShell({
 
         <div className="flex gap-0 border-b border-[var(--student-border)]">
           <div className="px-4 first:pl-0">
-            <StudentCourseTab
-              href={`/student/courses/${courseCode}`}
+            <StudentCourseTabButton
               label="Top Resources"
               active={activeTab === "resources"}
+              onClick={() => onTabChange("resources")}
             />
           </div>
           <div className="px-4 first:pl-0">
-            <StudentCourseTab
-              href={`/student/courses/${courseCode}/bookmarks`}
+            <StudentCourseTabButton
               label="Bookmarks"
               active={activeTab === "bookmarks"}
+              onClick={() => onTabChange("bookmarks")}
               icon={<Bookmark className="h-3.5 w-3.5" strokeWidth={2} />}
             />
           </div>

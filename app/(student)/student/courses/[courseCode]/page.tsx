@@ -9,7 +9,9 @@ export default async function CourseDetailsPage({
   params: Promise<{ courseCode: string }>;
 }) {
   const { courseCode } = await params;
-  const course = await getStudentCourseDetail(courseCode);
+  const course = await getStudentCourseDetail(courseCode, {
+    bookmarkTake: 50,
+  });
 
   if (!course) {
     notFound();
