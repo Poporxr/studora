@@ -21,8 +21,10 @@ function normalizeLevel(level: string) {
 
 export function StudentCoursesClient({
   courses,
+  studentInitials,
 }: {
   courses: StudentCourseSummary[];
+  studentInitials: string;
 }) {
   const [search, setSearch] = useState("");
   const [showSearch, setShowSearch] = useState(false);
@@ -69,7 +71,6 @@ export function StudentCoursesClient({
   }, [filteredCourses]);
 
   const {
-    currentPage,
     paginatedItems: paginatedCourses,
     resetPage,
     safePage,
@@ -110,7 +111,7 @@ export function StudentCoursesClient({
         <DefaultImage
           alt="Student profile image"
           variant="avatar"
-          initials="D"
+          initials={studentInitials}
           tone="violet"
           className="h-10 w-10 shrink-0 rounded-full border border-[var(--student-border)] sm:hidden"
         />
@@ -243,7 +244,9 @@ export function StudentCoursesClient({
                 No matching courses
               </h3>
               <p className="mt-1 text-[12px] leading-6 text-[var(--student-text-muted)]">
-                Try another keyword or switch to a different level filter.
+                {courses.length === 0
+                  ? "Your enrolled courses will appear here once onboarding or enrollment data is available."
+                  : "Try another keyword or switch to a different level filter."}
               </p>
             </div>
           )}

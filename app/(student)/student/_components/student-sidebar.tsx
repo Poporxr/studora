@@ -1,18 +1,44 @@
 "use client";
 
+import { useClerk } from "@clerk/nextjs";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogOut, Newspaper } from "lucide-react";
+import { useState } from "react";
 
+import { useToast } from "@/components/providers/toast-provider";
+import { Spinner } from "@/components/ui/spinner";
 import {
   isStudentNavItemActive,
   studentNavItems,
 } from "./student-nav-config";
 
 export function StudentSidebar() {
+  const { signOut } = useClerk();
+  const { showToast } = useToast();
   const pathname = usePathname();
+  const [isSigningOut, setIsSigningOut] = useState(false);
   const blogActive =
     pathname === "/student/blog" || pathname.startsWith("/student/blog/");
+
+  const handleSignOut = async () => {
+    if (isSigningOut) {
+      return;
+    }
+
+    setIsSigningOut(true);
+
+    try {
+      await signOut({ redirectUrl: "/" });
+    } catch {
+      setIsSigningOut(false);
+      showToast({
+        title: "Could not sign out",
+        description: "Please check your connection and try again.",
+        variant: "error",
+      });
+    }
+  };
 
   return (
     <aside className="hidden h-full w-[280px] shrink-0 border-r border-[var(--student-border)] bg-[var(--student-surface)] lg:flex lg:flex-col">
@@ -91,12 +117,21 @@ export function StudentSidebar() {
         <div className="mt-4 border-t border-[var(--student-border)] pt-2">
           <button
             type="button"
-            className="group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[var(--student-text-muted)] transition hover:bg-red-500/10 hover:text-red-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-200 dark:hover:bg-red-500/12 dark:hover:text-red-400"
+            onClick={handleSignOut}
+            disabled={isSigningOut}
+            aria-busy={isSigningOut}
+            className="group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[var(--student-text-muted)] transition hover:bg-red-500/10 hover:text-red-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-200 disabled:cursor-not-allowed disabled:opacity-75 dark:hover:bg-red-500/12 dark:hover:text-red-400"
           >
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--student-surface-alt)] text-[var(--student-text-muted)] transition group-hover:bg-red-500/12 group-hover:text-red-500 dark:group-hover:bg-red-500/14 dark:group-hover:text-red-400">
-              <LogOut className="h-4.5 w-4.5" strokeWidth={2} />
+              {isSigningOut ? (
+                <Spinner className="h-4.5 w-4.5 text-red-500" />
+              ) : (
+                <LogOut className="h-4.5 w-4.5" strokeWidth={2} />
+              )}
             </span>
-            <span className="text-sm font-medium">Log out</span>
+            <span className="text-sm font-medium">
+              {isSigningOut ? "Signing out..." : "Log out"}
+            </span>
           </button>
         </div>
       </div>

@@ -1,7 +1,12 @@
 "use client";
 
+import { useClerk } from "@clerk/nextjs";
 import Link from "next/link";
 import { LogOut, Settings, ShieldCheck, UserRound } from "lucide-react";
+import { useState } from "react";
+
+import { useToast } from "@/components/providers/toast-provider";
+import { Spinner } from "@/components/ui/spinner";
 
 export type AdminSession = {
   name: string;
@@ -32,6 +37,29 @@ export function AdminAvatar({ user }: { user: AdminSession }) {
 }
 
 export function AdminProfileCard({ user, onClose }: AdminProfileCardProps) {
+  const { signOut } = useClerk();
+  const { showToast } = useToast();
+  const [isSigningOut, setIsSigningOut] = useState(false);
+
+  const handleSignOut = async () => {
+    if (isSigningOut) {
+      return;
+    }
+
+    setIsSigningOut(true);
+
+    try {
+      await signOut({ redirectUrl: "/" });
+    } catch {
+      setIsSigningOut(false);
+      showToast({
+        title: "Could not sign out",
+        description: "Please check your connection and try again.",
+        variant: "error",
+      });
+    }
+  };
+
   return (
     <div className="w-[280px] rounded-[16px] border border-[#25314d] bg-[#0b1120] p-3 shadow-[0_24px_60px_rgba(0,0,0,0.36)]">
       <div className="rounded-[13px] border border-[#1a2640] bg-[#10172a] p-3">
@@ -70,11 +98,17 @@ export function AdminProfileCard({ user, onClose }: AdminProfileCardProps) {
         </Link>
         <button
           type="button"
-          onClick={onClose}
-          className="flex w-full items-center gap-2 rounded-[10px] px-3 py-2 text-left text-[12px] text-rose-300 transition hover:bg-rose-500/10"
+          onClick={handleSignOut}
+          disabled={isSigningOut}
+          aria-busy={isSigningOut}
+          className="flex w-full items-center gap-2 rounded-[10px] px-3 py-2 text-left text-[12px] text-rose-300 transition hover:bg-rose-500/10 disabled:cursor-not-allowed disabled:opacity-75"
         >
-          <LogOut className="h-4 w-4" strokeWidth={2} />
-          Sign out
+          {isSigningOut ? (
+            <Spinner className="h-4 w-4 text-rose-300" />
+          ) : (
+            <LogOut className="h-4 w-4" strokeWidth={2} />
+          )}
+          {isSigningOut ? "Signing out..." : "Sign out"}
         </button>
       </div>
     </div>

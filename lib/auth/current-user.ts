@@ -1,0 +1,80 @@
+import { auth, currentUser } from "@clerk/nextjs/server";
+import { redirect } from "next/navigation";
+import { UserRole } from "@/app/generated/prisma/client";
+import prisma from "@/lib/prisma";
+import { syncClerkUser } from "@/lib/auth/sync-clerk-user";
+
+const loginRedirect = "/login?reason=unauthorized";
+
+async function findDbUser(clerkId: string) {
+  return prisma.user.findUnique({
+    where: { clerkId },
+    include: {
+      studentProfile: true,
+    },
+  });
+}
+
+export async function getCurrentDbUser() {
+  const { userId } = await auth();
+
+  if (!userId) {
+    return null;
+  }
+
+  const existingUser = await findDbUser(userId);
+
+  if (existingUser?.deletedAt) {
+    return null;
+  }
+
+  if (existingUser) {
+    return existingUser;
+  }
+
+  const clerkUser = await currentUser();
+
+  if (!clerkUser) {
+    return null;
+  }
+
+  await syncClerkUser(clerkUser);
+
+  return findDbUser(userId);
+}
+
+export async function requireCurrentUser() {
+  const user = await getCurrentDbUser();
+
+  if (!user) {
+    redirect(loginRedirect);
+  }
+
+  return user;
+}
+
+export async function requireAdminUser() {
+  const user = await requireCurrentUser();
+
+  if (user.role !== UserRole.ADMIN) {
+    redirect(loginRedirect);
+  }
+
+  return user;
+}
+
+export async function requireStudentUser() {
+  const user = await requireCurrentUser();
+
+  if (user.role !== UserRole.STUDENT) {
+    redirect("/admin/dashboard");
+  }
+
+  return user;
+}
+
+export function isStudentOnboardingComplete(
+  user: Awaited<ReturnType<typeof requireStudentUser>>,
+) {
+  return user.onboardingDone && Boolean(user.studentProfile);
+}

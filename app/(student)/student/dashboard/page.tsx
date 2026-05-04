@@ -3,22 +3,422 @@ import Link from "next/link";
 import { ChevronRight, Search, SlidersHorizontal } from "lucide-react";
 
 import {
+  ContentStatus,
+  EnrollmentStatus,
+  ResourceStatus,
+  ResourceVisibility,
+  UserRole,
+} from "@/app/generated/prisma/client";
+import { requireStudentUser } from "@/lib/auth/current-user";
+import prisma from "@/lib/prisma";
+import {
   DefaultImage,
   defaultImageIcons,
 } from "../_components/default-image";
-import {
-  articles,
-  quickActions,
-  recentResources,
-  todaySchedule,
-  updates,
-} from "../_components/student-dashboard-data";
+import { quickActions as baseQuickActions } from "../_components/student-dashboard-data";
 import {
   StudentDashboardTimetableDesktop,
   StudentDashboardTimetableMobile,
+  type StudentDashboardSchedule,
 } from "../_components/student-dashboard-timetable";
 import { StudentNotificationsTrigger } from "../_components/student-notifications";
 
+const TONE_BY_INDEX = ["violet", "blue", "teal", "amber", "rose"] as const;
+
+function getSafeImageSrc(src: string | null | undefined) {
+  if (!src) {
+    return null;
+  }
+
+  if (src.startsWith("/")) {
+    return src;
+  }
+
+  try {
+    const url = new URL(src);
+
+    if (url.hostname === "res.cloudinary.com") {
+      return src;
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
+function getDisplayName(user: Awaited<ReturnType<typeof requireStudentUser>>) {
+  return [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email;
+}
+
+function getInitials(name: string) {
+  return name
+    .split(" ")
+    .map((part) => part[0] ?? "")
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+}
+
+function getGreeting() {
+  const hour = Number(
+    new Intl.DateTimeFormat("en-US", {
+      hour: "numeric",
+      hour12: false,
+      timeZone: "Africa/Lagos",
+    }).format(new Date()),
+  );
+
+  if (hour < 12) {
+    return "Good morning,";
+  }
+
+  if (hour < 17) {
+    return "Good afternoon,";
+  }
+
+  return "Good evening,";
+}
+
+function formatResourceType(type: string) {
+  return type
+    .toLowerCase()
+    .split("_")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+function formatRelativeTime(date: Date | null) {
+  if (!date) {
+    return "Recently";
+  }
+
+  const diffMs = Date.now() - date.getTime();
+  const minutes = Math.max(1, Math.floor(diffMs / 60_000));
+
+  if (minutes < 60) {
+    return `${minutes} min${minutes === 1 ? "" : "s"} ago`;
+  }
+
+  const hours = Math.floor(minutes / 60);
+
+  if (hours < 24) {
+    return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+  }
+
+  const days = Math.floor(hours / 24);
+
+  if (days < 7) {
+    return days === 1 ? "Yesterday" : `${days} days ago`;
+  }
+
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: date.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
+  });
+}
+
+function readingMinutes(content: string) {
+  const words = content.trim().split(/\s+/).filter(Boolean).length;
+  return `${Math.max(1, Math.ceil(words / 220))} min read`;
+}
+
+function timeToMinutes(value: string) {
+  const [hour = "0", minute = "0"] = value.split(":");
+  return Number(hour) * 60 + Number(minute);
+}
+
+function formatTime(value: string) {
+  const [hourValue = "0", minuteValue = "0"] = value.split(":");
+  const date = new Date();
+  date.setHours(Number(hourValue), Number(minuteValue), 0, 0);
+
+  return date.toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+function formatTimeRange(startsAt: string, endsAt: string) {
+  return `${formatTime(startsAt)} - ${formatTime(endsAt)}`;
+}
+
+function formatNextStatus(startsAt: string, endsAt: string) {
+  const now = new Date();
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+  const startMinutes = timeToMinutes(startsAt);
+  const endMinutes = timeToMinutes(endsAt);
+
+  if (currentMinutes >= startMinutes && currentMinutes <= endMinutes) {
+    return "In progress";
+  }
+
+  if (currentMinutes < startMinutes) {
+    const diff = startMinutes - currentMinutes;
+    const hours = Math.floor(diff / 60);
+    const minutes = diff % 60;
+
+    if (hours === 0) {
+      return `Starts in ${minutes} min${minutes === 1 ? "" : "s"}`;
+    }
+
+    return `Starts in ${hours}h${minutes ? ` ${minutes}m` : ""}`;
+  }
+
+  return "Completed";
+}
+
+function getTodayDayOfWeek() {
+  const jsDay = new Date().getDay();
+  return jsDay === 0 ? 7 : jsDay;
+}
+
+function buildSchedule(
+  entries: Array<{
+    title: string;
+    location: string | null;
+    startsAt: string;
+    endsAt: string;
+    course: { code: string } | null;
+  }>,
+): StudentDashboardSchedule {
+  const today = new Date();
+  const dayLabel = `Today, ${today.toLocaleDateString("en-US", {
+    weekday: "long",
+  })}`;
+
+  if (entries.length === 0) {
+    return {
+      dayLabel,
+      summary: "No timetable items are scheduled for today.",
+      next: {
+        title: "No timetable item today",
+        courseCode: "FREE",
+        time: "No scheduled time",
+        status: "Free day",
+        venue: "No venue",
+      },
+      remainingCount: 0,
+      items: [],
+    };
+  }
+
+  const sortedEntries = [...entries].sort(
+    (first, second) => timeToMinutes(first.startsAt) - timeToMinutes(second.startsAt),
+  );
+  const currentMinutes = today.getHours() * 60 + today.getMinutes();
+  const nextIndex = Math.max(
+    sortedEntries.findIndex((entry) => timeToMinutes(entry.endsAt) >= currentMinutes),
+    0,
+  );
+  const next = sortedEntries[nextIndex] ?? sortedEntries[0];
+  const laterEntries = sortedEntries.filter((_, index) => index !== nextIndex);
+
+  return {
+    dayLabel,
+    summary: `You have ${entries.length} timetable item${
+      entries.length === 1 ? "" : "s"
+    } lined up today.`,
+    next: {
+      title: next.title,
+      courseCode: next.course?.code ?? "STUDY",
+      time: formatTimeRange(next.startsAt, next.endsAt),
+      status: formatNextStatus(next.startsAt, next.endsAt),
+      venue: next.location ?? "No venue added",
+    },
+    remainingCount: laterEntries.length,
+    items: laterEntries.map((entry) => ({
+      title: entry.title,
+      time: formatTimeRange(entry.startsAt, entry.endsAt),
+      meta: entry.location ?? entry.course?.code ?? "Personal schedule",
+    })),
+  };
+}
+
+async function getDashboardData(user: Awaited<ReturnType<typeof requireStudentUser>>) {
+  const courseEnrollments = user.studentProfile
+    ? await prisma.courseEnrollment.findMany({
+        where: {
+          studentProfileId: user.studentProfile.id,
+          status: EnrollmentStatus.ACTIVE,
+        },
+        include: {
+          course: {
+            select: {
+              id: true,
+              code: true,
+              title: true,
+            },
+          },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 8,
+      })
+    : [];
+  const courseIds = courseEnrollments.map((enrollment) => enrollment.courseId);
+  const primaryCourseCode = courseEnrollments[0]?.course.code;
+  const now = new Date();
+
+  const [resources, updates, articles, timetable] = await Promise.all([
+    prisma.resource.findMany({
+      where: {
+        deletedAt: null,
+        status: ResourceStatus.APPROVED,
+        publishedAt: { lte: now },
+        OR: [
+          { visibility: ResourceVisibility.PUBLIC },
+          { visibility: ResourceVisibility.STUDENTS_ONLY },
+          ...(courseIds.length
+            ? [
+                {
+                  visibility: ResourceVisibility.COURSE_ONLY,
+                  courseId: { in: courseIds },
+                },
+              ]
+            : []),
+        ],
+      },
+      include: {
+        author: {
+          select: {
+            firstName: true,
+            lastName: true,
+            email: true,
+            imageUrl: true,
+          },
+        },
+        course: {
+          select: {
+            code: true,
+          },
+        },
+        _count: {
+          select: {
+            files: true,
+          },
+        },
+      },
+      orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+      take: 2,
+    }),
+    prisma.update.findMany({
+      where: {
+        deletedAt: null,
+        status: ContentStatus.PUBLISHED,
+        publishedAt: { lte: now },
+        AND: [
+          { OR: [{ targetRole: null }, { targetRole: UserRole.STUDENT }] },
+          { OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
+        ],
+      },
+      orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+      take: 2,
+    }),
+    prisma.blogPost.findMany({
+      where: {
+        deletedAt: null,
+        status: ContentStatus.PUBLISHED,
+        publishedAt: { lte: now },
+      },
+      include: {
+        author: {
+          select: {
+            firstName: true,
+            lastName: true,
+            email: true,
+          },
+        },
+        category: {
+          select: {
+            name: true,
+          },
+        },
+      },
+      orderBy: [{ featured: "desc" }, { publishedAt: "desc" }],
+      take: 3,
+    }),
+    prisma.timetable.findFirst({
+      where: {
+        userId: user.id,
+        deletedAt: null,
+        isDefault: true,
+      },
+      include: {
+        entries: {
+          where: { dayOfWeek: getTodayDayOfWeek() },
+          include: {
+            course: {
+              select: {
+                code: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: { updatedAt: "desc" },
+    }),
+  ]);
+
+  return {
+    quickActions: baseQuickActions.map((action) =>
+      action.key === "upload" && primaryCourseCode
+        ? {
+            ...action,
+            href: `/student/courses/${primaryCourseCode}/resources`,
+          }
+        : action,
+    ),
+    recentResources: resources.map((resource) => {
+      const authorName =
+        [resource.author?.firstName, resource.author?.lastName]
+          .filter(Boolean)
+          .join(" ") ||
+        resource.author?.email ||
+        resource.sourceName ||
+        "Studora Library";
+
+      return {
+        href: resource.course?.code
+          ? `/student/courses/${resource.course.code}/resources`
+          : "/student/courses",
+        code: resource.course?.code ?? formatResourceType(resource.type),
+        title: resource.title,
+        author: authorName,
+        badge:
+          resource._count.files > 0
+            ? `${resource._count.files} file${resource._count.files === 1 ? "" : "s"}`
+            : formatResourceType(resource.type),
+        authorImageSrc: getSafeImageSrc(resource.author?.imageUrl),
+      };
+    }),
+    updates: updates.map((update) => ({
+      href: "/student/updates",
+      tag: update.type,
+      time: formatRelativeTime(update.publishedAt ?? update.createdAt),
+      title: update.title,
+      body: update.body,
+    })),
+    articles: articles.map((article, index) => {
+      const authorName =
+        [article.author?.firstName, article.author?.lastName]
+          .filter(Boolean)
+          .join(" ") ||
+        article.author?.email ||
+        "Studora Editorial";
+
+      return {
+        href: `/student/blog/${article.slug}`,
+        tag: article.category?.name ?? "Campus",
+        title: article.title,
+        meta: `${authorName} - ${readingMinutes(article.content)}`,
+        imageSrc: getSafeImageSrc(article.coverImageUrl),
+        imageTone: TONE_BY_INDEX[index % TONE_BY_INDEX.length],
+      };
+    }),
+    todaySchedule: buildSchedule(timetable?.entries ?? []),
+  };
+}
 
 function SectionHeading({
   title,
@@ -45,7 +445,26 @@ function SectionHeading({
   );
 }
 
-export default function DashboardPage() {
+function EmptyDashboardCard({ message }: { message: string }) {
+  return (
+    <div className="rounded-[20px] border border-dashed border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-6 text-center text-[13px] text-[var(--student-text-muted)]">
+      {message}
+    </div>
+  );
+}
+
+export default async function DashboardPage() {
+  const user = await requireStudentUser();
+  const studentName = getDisplayName(user);
+  const firstName = user.firstName || studentName.split(" ")[0] || "there";
+  const {
+    articles,
+    quickActions,
+    recentResources,
+    todaySchedule,
+    updates,
+  } = await getDashboardData(user);
+
   return (
     <div className="space-y-7 pb-3 sm:space-y-8">
       <section className="space-y-4 pt-1 md:hidden">
@@ -53,7 +472,7 @@ export default function DashboardPage() {
           <DefaultImage
             alt="Student profile image"
             variant="avatar"
-            initials="D"
+            initials={getInitials(studentName)}
             tone="violet"
             className="h-11 w-11 shrink-0 rounded-full"
           />
@@ -67,9 +486,11 @@ export default function DashboardPage() {
         </div>
 
         <div className="min-w-0 space-y-0.5">
-          <p className="text-[13px] leading-none text-[var(--student-text-muted)]">Good evening,</p>
+          <p className="text-[13px] leading-none text-[var(--student-text-muted)]">
+            {getGreeting()}
+          </p>
           <h1 className="truncate pt-1 text-[2rem] font-semibold leading-none tracking-tight text-[var(--student-text)]">
-            Dominic
+            {firstName}
           </h1>
           <p className="max-w-[16rem] pt-1.5 text-[13px] leading-5 text-[var(--student-text-muted)]">
             Ready to learn something new today?
@@ -146,8 +567,9 @@ export default function DashboardPage() {
           action="View All"
         />
 
-        <div className="grid gap-3 md:grid-cols-2">
-          {recentResources.map((resource) => (
+        {recentResources.length > 0 ? (
+          <div className="grid gap-3 md:grid-cols-2">
+            {recentResources.map((resource) => (
             <Link
               key={resource.href}
               href={resource.href}
@@ -196,15 +618,19 @@ export default function DashboardPage() {
                 </div>
               </div>
             </Link>
-          ))}
-        </div>
+            ))}
+          </div>
+        ) : (
+          <EmptyDashboardCard message="No approved resources are available yet." />
+        )}
       </section>
 
       <section>
         <SectionHeading title="Latest Updates" href="/student/updates" action="View All" />
 
-        <div className="grid gap-3 md:grid-cols-2">
-          {updates.map((item) => (
+        {updates.length > 0 ? (
+          <div className="grid gap-3 md:grid-cols-2">
+            {updates.map((item) => (
             <Link
               key={`${item.tag}-${item.title}`}
               href={item.href}
@@ -236,15 +662,19 @@ export default function DashboardPage() {
                 </div>
               </div>
             </Link>
-          ))}
-        </div>
+            ))}
+          </div>
+        ) : (
+          <EmptyDashboardCard message="No published updates are available yet." />
+        )}
       </section>
 
       <section>
         <SectionHeading title="Latest Articles" href="/student/blog" action="View Blog" />
 
-        <div className="flex gap-3 overflow-x-auto pb-1 no-scrollbar">
-          {articles.map((article) => (
+        {articles.length > 0 ? (
+          <div className="flex gap-3 overflow-x-auto pb-1 no-scrollbar">
+            {articles.map((article) => (
             <Link
               key={article.href}
               href={article.href}
@@ -300,8 +730,11 @@ export default function DashboardPage() {
                 </div>
               </div>
             </Link>
-          ))}
-        </div>
+            ))}
+          </div>
+        ) : (
+          <EmptyDashboardCard message="No published articles are available yet." />
+        )}
       </section>
     </div>
   );

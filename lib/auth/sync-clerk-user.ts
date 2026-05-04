@@ -75,6 +75,7 @@ export async function syncClerkUser(user: ClerkUserLike) {
     role: resolveRole(user.publicMetadata.role),
     emailVerified: primaryEmail.verification?.status === "verified",
     lastSignInAt: user.lastSignInAt ? new Date(user.lastSignInAt) : null,
+    deletedAt: null,
     onboardingDone:
       user.publicMetadata.onboardingComplete === true ||
       user.unsafeMetadata.onboardingComplete === true,

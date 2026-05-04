@@ -1,4 +1,4 @@
-import { clerkClient, clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 
 const isProtectedRoute = createRouteMatcher(["/student(.*)", "/admin(.*)"]);
@@ -26,10 +26,6 @@ const WAITLIST_BLOCKED_AUTH_PATHS = new Set(["/login", "/signup"]);
 
 function isStaticAsset(pathname: string) {
   return /\.[a-zA-Z0-9]+$/.test(pathname);
-}
-
-function resolveRoleRedirect(role: unknown) {
-  return role === "admin" ? "/admin/dashboard" : "/student/dashboard";
 }
 
 export default clerkMiddleware(async (auth, request) => {
@@ -65,19 +61,6 @@ export default clerkMiddleware(async (auth, request) => {
 
     if (!userId) {
       return redirectToSignIn();
-    }
-
-    const client = await clerkClient();
-    const user = await client.users.getUser(userId);
-    const onboardingComplete = user.publicMetadata.onboardingComplete === true;
-    const role = user.publicMetadata.role;
-
-    if (!onboardingComplete && !isOnboardingRoute(request)) {
-      return NextResponse.redirect(new URL("/student/onboarding", request.url));
-    }
-
-    if (onboardingComplete && isOnboardingRoute(request)) {
-      return NextResponse.redirect(new URL(resolveRoleRedirect(role), request.url));
     }
   }
 });
