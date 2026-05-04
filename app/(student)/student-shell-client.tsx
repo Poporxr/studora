@@ -13,7 +13,19 @@ import {
 import { StudentSidebar } from "./student/_components/student-sidebar";
 import { StudentTopbar } from "./student/_components/student-topbar";
 
-export function StudentShellClient({ children }: { children: ReactNode }) {
+export type StudentSession = {
+  name: string;
+  email: string;
+  role: string;
+};
+
+export function StudentShellClient({
+  children,
+  user,
+}: {
+  children: ReactNode;
+  user: StudentSession;
+}) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const pathname = usePathname();
   const mainRef = useRef<HTMLElement>(null);
@@ -36,13 +48,13 @@ export function StudentShellClient({ children }: { children: ReactNode }) {
         <StudentNotificationsPanel />
 
         <div className="relative flex h-full w-full">
-          <div className="relative flex h-full w-full flex-1 flex-col overflow-hidden border border-[var(--student-border)] bg-[var(--student-shell)] shadow-[0_0_0_1px_rgba(255,255,255,0.9),0_24px_64px_rgba(15,23,42,0.08)] backdrop-blur-2xl transition-colors duration-300 dark:shadow-[0_0_0_1px_rgba(255,255,255,0.03),0_28px_72px_rgba(0,0,0,0.28)]">
+          <div className="relative flex h-full w-full flex-1 overflow-hidden border border-[var(--student-border)] bg-[var(--student-shell)] shadow-[0_0_0_1px_rgba(255,255,255,0.9),0_24px_64px_rgba(15,23,42,0.08)] backdrop-blur-2xl transition-colors duration-300 dark:shadow-[0_0_0_1px_rgba(255,255,255,0.03),0_28px_72px_rgba(0,0,0,0.28)]">
             <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[var(--student-border-strong)] to-transparent" />
 
-            <StudentTopbar onMenuOpen={() => setDrawerOpen(true)} />
+            <StudentSidebar user={user} />
 
-            <div className="relative flex min-h-0 flex-1 overflow-hidden">
-              <StudentSidebar />
+            <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
+              <StudentTopbar user={user} onMenuOpen={() => setDrawerOpen(true)} />
 
               <main
                 ref={mainRef}

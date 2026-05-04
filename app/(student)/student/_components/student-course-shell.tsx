@@ -70,7 +70,10 @@ export function StudentCourseShell({
                 value={String(course.bookmarks.length)}
                 label="bookmarks"
               />
-              <StudentCourseStatChip value="2nd" label="semester" />
+              <StudentCourseStatChip
+                value={course.semester ?? "N/A"}
+                label="semester"
+              />
             </div>
           </div>
 

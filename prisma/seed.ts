@@ -27,7 +27,6 @@ import {
   PlanTier,
   PrismaClient,
   QuizQuestionType,
-  Resource,
   ResourceStatus,
   ResourceType,
   ResourceVisibility,
@@ -41,7 +40,6 @@ import {
   ToolTier,
   Update,
   UpdateType,
-  UploadedDocument,
   UploadedDocumentPurpose,
   User,
   UserRole,
@@ -61,6 +59,31 @@ const prisma = new PrismaClient({
 
 const institution = "University of Lagos";
 const baseDate = new Date("2026-01-12T09:00:00.000Z");
+const minimumSeedRows = 20;
+const courseLevelsToSeed = ["100", "200", "300", "400"] as const;
+const coursesPerLevelPerDepartment = 12;
+const resourcesPerCourse = 35;
+
+type FacultySeed = {
+  code: string;
+  name: string;
+  description: string;
+};
+
+type DepartmentSeed = {
+  facultyCode: string;
+  code: string;
+  name: string;
+};
+
+type CourseSeed = {
+  code: string;
+  title: string;
+  departmentCode: string;
+  levelCode: string;
+  creditUnits: number;
+  semester: number;
+};
 
 function daysFromBase(days: number) {
   const date = new Date(baseDate);
@@ -84,15 +107,47 @@ function publicFileUrl(section: string, fileName: string) {
   return `https://cdn.studora.com.ng/${docKey(section, fileName)}`;
 }
 
+function sleep(ms: number) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+function isDatabaseReachabilityError(error: unknown) {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === "P1001"
+  );
+}
+
 function pick<T>(items: readonly T[], index: number) {
   return items[index % items.length];
+}
+
+function chunks<T>(items: T[], size: number) {
+  const result: T[][] = [];
+
+  for (let index = 0; index < items.length; index += size) {
+    result.push(items.slice(index, index + size));
+  }
+
+  return result;
+}
+
+function seedUuid(namespace: number, index: number) {
+  const group = namespace.toString(16).padStart(8, "0").slice(-8);
+  const tail = index.toString(16).padStart(12, "0").slice(-12);
+
+  return `${group}-${group.slice(0, 4)}-4000-8000-${tail}`;
 }
 
 function matric(index: number, departmentCode: string) {
   return `UNILAG/${String(2021 + (index % 4)).slice(2)}/${departmentCode}/${String(index + 1).padStart(4, "0")}`;
 }
 
-const facultySeeds = [
+const facultySeeds: FacultySeed[] = [
   {
     code: "SCI",
     name: "Faculty of Science",
@@ -118,54 +173,171 @@ const facultySeeds = [
     name: "Faculty of Education",
     description: "Teacher education, curriculum studies, and educational leadership.",
   },
-] as const;
+  {
+    code: "LAW",
+    name: "Faculty of Law",
+    description: "Legal studies, governance, and public policy programmes.",
+  },
+  {
+    code: "SOC",
+    name: "Faculty of Social Sciences",
+    description: "Social research, economics, psychology, and civic systems.",
+  },
+  {
+    code: "ENV",
+    name: "Faculty of Environmental Sciences",
+    description: "Built environment, planning, surveying, and design programmes.",
+  },
+  {
+    code: "PHA",
+    name: "Faculty of Pharmacy",
+    description: "Pharmaceutical science, clinical pharmacy, and drug systems.",
+  },
+  {
+    code: "MED",
+    name: "Faculty of Basic Medical Sciences",
+    description: "Foundational medical sciences and health research programmes.",
+  },
+  {
+    code: "CMS",
+    name: "Faculty of Clinical Sciences",
+    description: "Clinical training, diagnostics, and medical practice programmes.",
+  },
+  {
+    code: "DEN",
+    name: "Faculty of Dental Sciences",
+    description: "Oral health, dental surgery, and preventive dentistry.",
+  },
+  {
+    code: "AGR",
+    name: "Faculty of Agriculture",
+    description: "Food systems, agribusiness, soil science, and crop production.",
+  },
+  {
+    code: "COM",
+    name: "Faculty of Communication and Media Studies",
+    description: "Journalism, communication strategy, and digital media studies.",
+  },
+  {
+    code: "ARC",
+    name: "Faculty of Architecture",
+    description: "Architecture, urban design, and spatial systems.",
+  },
+  {
+    code: "TRN",
+    name: "Faculty of Transport and Logistics",
+    description: "Transport systems, mobility planning, and logistics management.",
+  },
+  {
+    code: "OCE",
+    name: "Faculty of Oceanography",
+    description: "Marine science, coastal systems, and ocean resource management.",
+  },
+  {
+    code: "ICT",
+    name: "Faculty of Computing and Information Technology",
+    description: "Software systems, data, security, and digital infrastructure.",
+  },
+  {
+    code: "PUB",
+    name: "Faculty of Public Health",
+    description: "Population health, epidemiology, and community health systems.",
+  },
+] satisfies FacultySeed[];
 
-const departmentSeeds = [
+const departmentSeeds: DepartmentSeed[] = [
   { facultyCode: "SCI", code: "CSC", name: "Computer Science" },
   { facultyCode: "SCI", code: "MTH", name: "Mathematics" },
   { facultyCode: "SCI", code: "PHY", name: "Physics" },
+  { facultyCode: "SCI", code: "CHM", name: "Chemistry" },
+  { facultyCode: "SCI", code: "BIO", name: "Biological Sciences" },
   { facultyCode: "ENG", code: "EEE", name: "Electrical and Electronics Engineering" },
   { facultyCode: "ENG", code: "CVE", name: "Civil and Environmental Engineering" },
+  { facultyCode: "ENG", code: "MEE", name: "Mechanical Engineering" },
+  { facultyCode: "ENG", code: "PET", name: "Petroleum and Gas Engineering" },
   { facultyCode: "MGT", code: "ACC", name: "Accounting" },
   { facultyCode: "MGT", code: "BUS", name: "Business Administration" },
+  { facultyCode: "MGT", code: "FIN", name: "Finance" },
+  { facultyCode: "MGT", code: "MKT", name: "Marketing" },
   { facultyCode: "ART", code: "ENG-LIT", name: "English and Literary Studies" },
   { facultyCode: "ART", code: "HIS", name: "History and Strategic Studies" },
+  { facultyCode: "ART", code: "PHI", name: "Philosophy" },
+  { facultyCode: "ART", code: "CRS", name: "Creative Arts" },
   { facultyCode: "EDU", code: "EDM", name: "Educational Management" },
+  { facultyCode: "EDU", code: "CUR", name: "Curriculum Studies" },
+  { facultyCode: "EDU", code: "GCE", name: "Guidance and Counselling" },
+] satisfies DepartmentSeed[];
+
+const levelSeeds = Array.from({ length: minimumSeedRows }, (_, index) => {
+  const level = (index + 1) * 100;
+
+  return { code: String(level), name: `${level} Level`, rank: index + 1 };
+});
+
+const termSeeds = Array.from({ length: minimumSeedRows }, (_, index) => {
+  const sessionStartYear = 2021 + Math.floor(index / 2);
+  const semester = index % 2 === 0 ? 1 : 2;
+  const startsAt =
+    semester === 1
+      ? `${sessionStartYear + 1}-01-12`
+      : `${sessionStartYear + 1}-06-01`;
+  const endsAt =
+    semester === 1
+      ? `${sessionStartYear + 1}-05-08`
+      : `${sessionStartYear + 1}-09-25`;
+
+  return {
+    name: `${sessionStartYear}/${sessionStartYear + 1} ${
+      semester === 1 ? "First" : "Second"
+    } Semester`,
+    session: `${sessionStartYear}/${sessionStartYear + 1}`,
+    semester,
+    startsAt,
+    endsAt,
+    isCurrent: sessionStartYear === 2025 && semester === 1,
+  };
+});
+
+const courseTopicSeeds = [
+  "Foundations",
+  "Principles",
+  "Laboratory Practice",
+  "Quantitative Methods",
+  "Professional Ethics",
+  "Research Methods",
+  "Applied Systems",
+  "Field Practice",
+  "Seminar",
+  "Project Studio",
+  "Contemporary Issues",
+  "Advanced Applications",
 ] as const;
 
-const levelSeeds = [
-  { code: "100", name: "100 Level", rank: 1 },
-  { code: "200", name: "200 Level", rank: 2 },
-  { code: "300", name: "300 Level", rank: 3 },
-  { code: "400", name: "400 Level", rank: 4 },
-  { code: "500", name: "500 Level", rank: 5 },
-] as const;
+function coursePrefix(departmentCode: string) {
+  return departmentCode.replace(/[^A-Z0-9]/g, "").slice(0, 3).padEnd(3, "X");
+}
 
-const termSeeds = [
-  { name: "2024/2025 First Semester", session: "2024/2025", semester: 1, startsAt: "2025-01-13", endsAt: "2025-05-09", isCurrent: false },
-  { name: "2024/2025 Second Semester", session: "2024/2025", semester: 2, startsAt: "2025-06-02", endsAt: "2025-09-26", isCurrent: false },
-  { name: "2025/2026 First Semester", session: "2025/2026", semester: 1, startsAt: "2026-01-12", endsAt: "2026-05-08", isCurrent: true },
-  { name: "2025/2026 Second Semester", session: "2025/2026", semester: 2, startsAt: "2026-06-01", endsAt: "2026-09-25", isCurrent: false },
-  { name: "2026/2027 First Semester", session: "2026/2027", semester: 1, startsAt: "2027-01-11", endsAt: "2027-05-07", isCurrent: false },
-] as const;
+function buildCourseSeeds(): CourseSeed[] {
+  return departmentSeeds.flatMap((department) =>
+    courseLevelsToSeed.flatMap((levelCode) =>
+      Array.from({ length: coursesPerLevelPerDepartment }, (_, index) => {
+        const courseNumber = Number(levelCode) + index + 1;
+        const title = `${department.name} ${pick(courseTopicSeeds, index)}`;
 
-const courseSeeds = [
-  ["CSC101", "Introduction to Computer Science", "CSC", "100", 3, 1],
-  ["CSC201", "Data Structures and Algorithms", "CSC", "200", 3, 1],
-  ["CSC305", "Database Management Systems", "CSC", "300", 3, 1],
-  ["CSC407", "Software Engineering", "CSC", "400", 3, 2],
-  ["MTH101", "Elementary Mathematics I", "MTH", "100", 3, 1],
-  ["MTH202", "Linear Algebra", "MTH", "200", 3, 2],
-  ["PHY101", "General Physics I", "PHY", "100", 3, 1],
-  ["EEE201", "Circuit Theory", "EEE", "200", 3, 1],
-  ["EEE302", "Signals and Systems", "EEE", "300", 3, 2],
-  ["CVE301", "Structural Analysis", "CVE", "300", 3, 1],
-  ["ACC201", "Financial Accounting", "ACC", "200", 3, 1],
-  ["BUS301", "Operations Management", "BUS", "300", 3, 2],
-  ["ENG205", "African Literature", "ENG-LIT", "200", 2, 1],
-  ["HIS304", "Nigeria Since Independence", "HIS", "300", 2, 2],
-  ["EDM401", "School Administration", "EDM", "400", 3, 1],
-] as const;
+        return {
+          code: `${coursePrefix(department.code)}${courseNumber}`,
+          title,
+          departmentCode: department.code,
+          levelCode,
+          creditUnits: index % 5 === 0 ? 2 : 3,
+          semester: index % 2 === 0 ? 1 : 2,
+        };
+      }),
+    ),
+  );
+}
+
+const courseSeeds = buildCourseSeeds();
 
 const adminSeeds = [
   ["seed_admin_001", "admin@studora.com.ng", "Adaeze", "Okonkwo", "adaeze.admin"],
@@ -210,90 +382,56 @@ const toolsSeed = [
   [ToolKey.PAST_QUESTIONS_SOLVER, "Past Questions Solver", ToolTier.PRO],
 ] as const;
 
-async function clearSeededChildData() {
-  const seedUsers = await prisma.user.findMany({
-    where: { clerkId: { startsWith: "seed_" } },
-    select: { id: true },
-  });
-  const userIds = seedUsers.map((user) => user.id);
-  const seedResources = await prisma.resource.findMany({
-    where: { slug: { startsWith: "seed-" } },
-    select: { id: true },
-  });
-  const resourceIds = seedResources.map((resource) => resource.id);
-  const seedSubmissions = await prisma.resourceSubmission.findMany({
-    where: { title: { startsWith: "[Seed]" } },
-    select: { id: true },
-  });
-  const submissionIds = seedSubmissions.map((submission) => submission.id);
-  const seedPosts = await prisma.blogPost.findMany({
-    where: { slug: { startsWith: "seed-" } },
-    select: { id: true },
-  });
-  const postIds = seedPosts.map((post) => post.id);
-  const seedUpdates = await prisma.update.findMany({
-    where: { title: { startsWith: "[Seed]" } },
-    select: { id: true },
-  });
-  const updateIds = seedUpdates.map((update) => update.id);
-  const seedToolSessions = await prisma.toolSession.findMany({
-    where: { title: { startsWith: "[Seed]" } },
-    select: { id: true },
-  });
-  const toolSessionIds = seedToolSessions.map((session) => session.id);
-  const seedGpaSessions = await prisma.gpaSession.findMany({
-    where: { title: { startsWith: "[Seed]" } },
-    select: { id: true },
-  });
-  const gpaSessionIds = seedGpaSessions.map((session) => session.id);
-  const seedTimetables = await prisma.timetable.findMany({
-    where: { title: { startsWith: "[Seed]" } },
-    select: { id: true },
-  });
-  const timetableIds = seedTimetables.map((timetable) => timetable.id);
-  const seedPayments = await prisma.payment.findMany({
-    where: { reference: { startsWith: "SEED-PAYSTACK-" } },
-    select: { id: true },
-  });
-  const paymentIds = seedPayments.map((payment) => payment.id);
-
-  await prisma.pastQuestionAnswer.deleteMany({ where: { solverSession: { toolSessionId: { in: toolSessionIds } } } });
-  await prisma.pastQuestionSolverSession.deleteMany({ where: { toolSessionId: { in: toolSessionIds } } });
-  await prisma.assignmentAnalysis.deleteMany({ where: { toolSessionId: { in: toolSessionIds } } });
-  await prisma.flashcard.deleteMany({ where: { deck: { toolSessionId: { in: toolSessionIds } } } });
-  await prisma.flashcardDeck.deleteMany({ where: { toolSessionId: { in: toolSessionIds } } });
-  await prisma.quizQuestion.deleteMany({ where: { quizSession: { toolSessionId: { in: toolSessionIds } } } });
-  await prisma.quizSession.deleteMany({ where: { toolSessionId: { in: toolSessionIds } } });
-  await prisma.pdfChatMessage.deleteMany({ where: { pdfChatSession: { toolSessionId: { in: toolSessionIds } } } });
-  await prisma.pdfChatSession.deleteMany({ where: { toolSessionId: { in: toolSessionIds } } });
-  await prisma.aiSummary.deleteMany({ where: { toolSessionId: { in: toolSessionIds } } });
-  await prisma.toolSession.deleteMany({ where: { id: { in: toolSessionIds } } });
-  await prisma.timetableEntry.deleteMany({ where: { timetableId: { in: timetableIds } } });
-  await prisma.timetable.deleteMany({ where: { id: { in: timetableIds } } });
-  await prisma.gpaCourse.deleteMany({ where: { gpaSessionId: { in: gpaSessionIds } } });
-  await prisma.gpaSession.deleteMany({ where: { id: { in: gpaSessionIds } } });
-  await prisma.refund.deleteMany({ where: { paymentId: { in: paymentIds } } });
-  await prisma.invoice.deleteMany({ where: { paymentId: { in: paymentIds } } });
-  await prisma.payment.deleteMany({ where: { id: { in: paymentIds } } });
-  await prisma.subscription.deleteMany({ where: { providerSubscriptionId: { startsWith: "seed_sub_" } } });
-  await prisma.notification.deleteMany({ where: { userId: { in: userIds }, metadata: { path: ["seed"], equals: true } } });
-  await prisma.updateRead.deleteMany({ where: { updateId: { in: updateIds } } });
-  await prisma.update.deleteMany({ where: { id: { in: updateIds } } });
-  await prisma.blogPostTag.deleteMany({ where: { postId: { in: postIds } } });
-  await prisma.blogPost.deleteMany({ where: { id: { in: postIds } } });
-  await prisma.resourceModerationEvent.deleteMany({ where: { resourceId: { in: resourceIds } } });
-  await prisma.resourceBookmark.deleteMany({ where: { resourceId: { in: resourceIds } } });
-  await prisma.resourceDownload.deleteMany({ where: { resourceId: { in: resourceIds } } });
-  await prisma.resourceView.deleteMany({ where: { resourceId: { in: resourceIds } } });
-  await prisma.pastQuestionMeta.deleteMany({ where: { resourceId: { in: resourceIds } } });
-  await prisma.resourceFile.deleteMany({ where: { resourceId: { in: resourceIds } } });
-  await prisma.resource.deleteMany({ where: { id: { in: resourceIds } } });
-  await prisma.resourceSubmissionFile.deleteMany({ where: { submissionId: { in: submissionIds } } });
-  await prisma.resourceSubmission.deleteMany({ where: { id: { in: submissionIds } } });
-  await prisma.courseEnrollment.deleteMany({ where: { studentProfile: { userId: { in: userIds } } } });
-  await prisma.uploadedDocument.deleteMany({ where: { fileKey: { startsWith: "seed/" } } });
-  await prisma.auditLog.deleteMany({ where: { entityId: { startsWith: "seed:" } } });
-  await prisma.webhookEvent.deleteMany({ where: { provider: "paystack", externalId: { startsWith: "seed_" } } });
+async function clearAllData() {
+  await prisma.pastQuestionAnswer.deleteMany();
+  await prisma.pastQuestionSolverSession.deleteMany();
+  await prisma.assignmentAnalysis.deleteMany();
+  await prisma.flashcard.deleteMany();
+  await prisma.flashcardDeck.deleteMany();
+  await prisma.quizQuestion.deleteMany();
+  await prisma.quizSession.deleteMany();
+  await prisma.pdfChatMessage.deleteMany();
+  await prisma.pdfChatSession.deleteMany();
+  await prisma.aiSummary.deleteMany();
+  await prisma.toolSession.deleteMany();
+  await prisma.timetableEntry.deleteMany();
+  await prisma.timetable.deleteMany();
+  await prisma.gpaCourse.deleteMany();
+  await prisma.gpaSession.deleteMany();
+  await prisma.refund.deleteMany();
+  await prisma.invoice.deleteMany();
+  await prisma.payment.deleteMany();
+  await prisma.subscription.deleteMany();
+  await prisma.notification.deleteMany();
+  await prisma.updateRead.deleteMany();
+  await prisma.update.deleteMany();
+  await prisma.blogPostTag.deleteMany();
+  await prisma.blogPost.deleteMany();
+  await prisma.blogTag.deleteMany();
+  await prisma.blogCategory.deleteMany();
+  await prisma.resourceModerationEvent.deleteMany();
+  await prisma.resourceBookmark.deleteMany();
+  await prisma.resourceDownload.deleteMany();
+  await prisma.resourceView.deleteMany();
+  await prisma.pastQuestionMeta.deleteMany();
+  await prisma.resourceFile.deleteMany();
+  await prisma.resource.deleteMany();
+  await prisma.resourceSubmissionFile.deleteMany();
+  await prisma.resourceSubmission.deleteMany();
+  await prisma.uploadedDocument.deleteMany();
+  await prisma.courseEnrollment.deleteMany();
+  await prisma.studentProfile.deleteMany();
+  await prisma.auditLog.deleteMany();
+  await prisma.webhookEvent.deleteMany();
+  await prisma.systemSetting.deleteMany();
+  await prisma.plan.deleteMany();
+  await prisma.tool.deleteMany();
+  await prisma.course.deleteMany();
+  await prisma.academicTerm.deleteMany();
+  await prisma.academicLevel.deleteMany();
+  await prisma.department.deleteMany();
+  await prisma.faculty.deleteMany();
+  await prisma.user.deleteMany();
 }
 
 async function seedAcademicStructure() {
@@ -370,7 +508,8 @@ async function seedAcademicStructure() {
     );
   }
 
-  for (const [code, title, departmentCode, levelCode, creditUnits, semester] of courseSeeds) {
+  for (const courseSeed of courseSeeds) {
+    const { code, title, departmentCode, levelCode, creditUnits, semester } = courseSeed;
     const department = departments.get(departmentCode);
     const level = levels.get(levelCode);
     if (!department || !level) throw new Error(`Missing relation for course ${code}`);
@@ -450,7 +589,7 @@ async function seedUsers(context: Awaited<ReturnType<typeof seedAcademicStructur
     if (!department || !faculty || !level || !currentTerm) throw new Error(`Missing student relation for ${email}`);
 
     const clerkId = `seed_student_${String(index + 1).padStart(3, "0")}`;
-    const username = `${slugify(firstName)}.${slugify(lastName)}${index + 1}`;
+    const username = `seed.${slugify(firstName)}.${slugify(lastName)}.${index + 1}`;
     const user = await prisma.user.upsert({
       where: { clerkId },
       create: {
@@ -522,7 +661,9 @@ async function seedEnrollments(context: Awaited<ReturnType<typeof seedAcademicSt
   const profileList = Array.from(userContext.profiles.values());
 
   for (const [index, profile] of profileList.entries()) {
-    const matchedCourses = courses.filter((course) => course.departmentId === profile.departmentId || index % 5 === 0).slice(0, 5);
+    const matchedCourses = courses
+      .filter((course) => course.departmentId === profile.departmentId)
+      .slice(0, 12);
     for (const [courseIndex, course] of matchedCourses.entries()) {
       await prisma.courseEnrollment.upsert({
         where: { studentProfileId_courseId_termId: { studentProfileId: profile.id, courseId: course.id, termId: currentTerm.id } },
@@ -530,11 +671,11 @@ async function seedEnrollments(context: Awaited<ReturnType<typeof seedAcademicSt
           studentProfileId: profile.id,
           courseId: course.id,
           termId: currentTerm.id,
-          status: courseIndex === 4 ? EnrollmentStatus.COMPLETED : EnrollmentStatus.ACTIVE,
+          status: courseIndex === 11 ? EnrollmentStatus.COMPLETED : EnrollmentStatus.ACTIVE,
           progressPercent: 35 + ((index + courseIndex) % 60),
         },
         update: {
-          status: courseIndex === 4 ? EnrollmentStatus.COMPLETED : EnrollmentStatus.ACTIVE,
+          status: courseIndex === 11 ? EnrollmentStatus.COMPLETED : EnrollmentStatus.ACTIVE,
           progressPercent: 35 + ((index + courseIndex) % 60),
         },
       });
@@ -547,188 +688,220 @@ async function seedDocumentsResources(context: Awaited<ReturnType<typeof seedAca
   const courses = Array.from(context.courses.values());
   const students = userContext.students;
   const admins = userContext.admins;
-  const documents: UploadedDocument[] = [];
-  const resources: Resource[] = [];
+  const resourceTypes = [
+    ResourceType.LECTURE_NOTE,
+    ResourceType.PAST_QUESTION,
+    ResourceType.HANDOUT,
+    ResourceType.SLIDE,
+    ResourceType.TEXTBOOK,
+    ResourceType.LAB_MANUAL,
+    ResourceType.ASSIGNMENT,
+    ResourceType.PAST_QUESTION_SOLUTION,
+    ResourceType.STUDENT_NOTE,
+    ResourceType.CHEAT_SHEET,
+  ] as const;
+  const documents = [];
+  const resources = [];
+  const resourceFiles = [];
+  const pastQuestionMetas = [];
+  const moderationEvents = [];
+  let resourceIndex = 0;
 
-  for (let index = 0; index < 12; index += 1) {
-    const course = pick(courses, index);
-    const fileName = `${course.code.toLowerCase()}-${pick(["lecture-note", "past-question", "tutorial-solution", "lab-manual"], index)}-${2023 + (index % 3)}.pdf`;
-    documents.push(
-      await prisma.uploadedDocument.create({
-        data: {
-          ownerId: pick(students, index).id,
-          purpose: UploadedDocumentPurpose.RESOURCE_FILE,
-          fileName,
-          fileKey: docKey("resources", fileName),
-          url: publicFileUrl("resources", fileName),
-          mimeType: "application/pdf",
-          sizeBytes: 420000 + index * 53210,
-          checksum: `sha256-seed-resource-${String(index + 1).padStart(2, "0")}`,
-          metadata: { seed: true, courseCode: course.code, storage: "s3-compatible", scanned: index % 2 === 0 },
-        },
-      }),
-    );
-  }
+  for (const course of courses) {
+    for (let courseResourceIndex = 0; courseResourceIndex < resourcesPerCourse; courseResourceIndex += 1) {
+      resourceIndex += 1;
+      const type = pick(resourceTypes, courseResourceIndex);
+      const suffix = pick(
+        [
+          "Lecture Pack",
+          "Past Question Set",
+          "Revision Guide",
+          "Tutorial Slides",
+          "Lab Manual",
+          "Exam Solution",
+          "Summary Notes",
+        ],
+        courseResourceIndex,
+      );
+      const title = `${course.code} ${suffix} ${String(courseResourceIndex + 1).padStart(2, "0")}`;
+      const fileName = `${course.code.toLowerCase()}-${slugify(suffix)}-${String(courseResourceIndex + 1).padStart(2, "0")}.pdf`;
+      const documentId = seedUuid(0x1001, resourceIndex);
+      const resourceId = seedUuid(0x2001, resourceIndex);
 
-  for (let index = 0; index < 10; index += 1) {
-    const course = pick(courses, index);
-    const type = pick(
-      [
-        ResourceType.LECTURE_NOTE,
-        ResourceType.PAST_QUESTION,
-        ResourceType.HANDOUT,
-        ResourceType.PAST_QUESTION,
-        ResourceType.SLIDE,
-        ResourceType.PAST_QUESTION,
-        ResourceType.LAB_MANUAL,
-        ResourceType.PAST_QUESTION,
-        ResourceType.STUDENT_NOTE,
-        ResourceType.PAST_QUESTION,
-      ],
-      index,
-    );
-    const title = `${course.code} ${pick(["Lecture Notes", "Past Questions", "Revision Handout", "Tutorial Slides", "Lab Manual"], index)} ${2024 + (index % 2)}`;
-    const resource = await prisma.resource.upsert({
-      where: { slug: `seed-${slugify(title)}` },
-      create: {
+      documents.push({
+        id: documentId,
+        ownerId: pick(students, resourceIndex).id,
+        purpose: UploadedDocumentPurpose.RESOURCE_FILE,
+        fileName,
+        fileKey: docKey("resources", fileName),
+        url: publicFileUrl("resources", fileName),
+        mimeType: "application/pdf",
+        sizeBytes: 320000 + (courseResourceIndex + 1) * 41230,
+        checksum: `sha256-seed-resource-${course.code}-${courseResourceIndex + 1}`,
+        metadata: { seed: true, courseCode: course.code, storage: "s3-compatible", scanned: courseResourceIndex % 2 === 0 },
+      });
+
+      resources.push({
+        id: resourceId,
         courseId: course.id,
         termId: currentTerm?.id,
-        authorId: pick(students, index).id,
-        verifiedById: pick(admins, index).id,
+        authorId: pick(students, resourceIndex).id,
+        verifiedById: pick(admins, resourceIndex).id,
         title,
         slug: `seed-${slugify(title)}`,
         description: `Curated ${title.toLowerCase()} for ${institution} students.`,
         type,
         status: ResourceStatus.APPROVED,
-        visibility: ResourceVisibility.STUDENTS_ONLY,
-        tags: [course.code.toLowerCase(), "unilag", pick(["exam-prep", "lecture", "tutorial", "akoka"], index)],
+        visibility: pick(
+          [
+            ResourceVisibility.PUBLIC,
+            ResourceVisibility.STUDENTS_ONLY,
+            ResourceVisibility.COURSE_ONLY,
+          ],
+          courseResourceIndex,
+        ),
+        tags: [course.code.toLowerCase(), "unilag", pick(["exam-prep", "lecture", "tutorial", "akoka"], courseResourceIndex)],
         sourceName: `${institution} ${course.code} class archive`,
-        publishedAt: daysFromBase(-20 + index),
-        verifiedAt: daysFromBase(-18 + index),
-        viewCount: 120 + index * 17,
-        downloadCount: 24 + index * 5,
-        bookmarkCount: 8 + index,
-        metadata: { seed: true, campus: "Akoka", qualityScore: 82 + index, language: "en-NG" },
-      },
-      update: {
-        courseId: course.id,
-        termId: currentTerm?.id,
-        verifiedById: pick(admins, index).id,
-        status: ResourceStatus.APPROVED,
-        deletedAt: null,
-        tags: [course.code.toLowerCase(), "unilag", pick(["exam-prep", "lecture", "tutorial", "akoka"], index)],
-      },
-    });
-    resources.push(resource);
-
-    const doc = pick(documents, index);
-    await prisma.resourceFile.create({
-      data: {
-        resourceId: resource.id,
-        uploadedDocumentId: doc.id,
-        label: "Primary PDF",
-        fileName: doc.fileName,
-        fileKey: doc.fileKey,
-        url: doc.url,
-        mimeType: doc.mimeType,
-        sizeBytes: doc.sizeBytes,
-        pageCount: 18 + index * 3,
-        sortOrder: 1,
-      },
-    });
-
-    if (type === ResourceType.PAST_QUESTION) {
-      await prisma.pastQuestionMeta.upsert({
-        where: { resourceId: resource.id },
-        create: {
-          resourceId: resource.id,
-          examType: pick([ExamType.EXAM, ExamType.TEST, ExamType.MIDTERM], index),
-          examYear: 2021 + index,
-          institution,
-          department: course.departmentId ? pick(departmentSeeds, index).name : null,
-          level: `${pick(levelSeeds, index).code} Level`,
-          semester: course.semester,
-          hasSolutions: index % 2 === 0,
-          questionMode: pick(["objective", "theory", "mixed"], index),
-        },
-        update: { hasSolutions: index % 2 === 0, questionMode: pick(["objective", "theory", "mixed"], index) },
+        publishedAt: daysFromBase(-60 + (resourceIndex % 45)),
+        verifiedAt: daysFromBase(-58 + (resourceIndex % 45)),
+        viewCount: 120 + resourceIndex * 3,
+        downloadCount: 24 + resourceIndex,
+        bookmarkCount: 8 + (resourceIndex % 40),
+        metadata: { seed: true, campus: "Akoka", qualityScore: 72 + (resourceIndex % 25), language: "en-NG" },
       });
-    }
 
-    await prisma.resourceModerationEvent.createMany({
-      data: [
+      resourceFiles.push({
+        id: seedUuid(0x3001, resourceIndex),
+        resourceId,
+        uploadedDocumentId: documentId,
+        label: "Primary PDF",
+        fileName,
+        fileKey: docKey("resources", fileName),
+        url: publicFileUrl("resources", fileName),
+        mimeType: "application/pdf",
+        sizeBytes: 320000 + (courseResourceIndex + 1) * 41230,
+        pageCount: 12 + (courseResourceIndex % 35),
+        sortOrder: 1,
+      });
+
+      if (type === ResourceType.PAST_QUESTION || type === ResourceType.PAST_QUESTION_SOLUTION) {
+        pastQuestionMetas.push({
+          id: seedUuid(0x4001, resourceIndex),
+          resourceId,
+          examType: pick([ExamType.EXAM, ExamType.TEST, ExamType.MIDTERM], courseResourceIndex),
+          examYear: 2018 + (courseResourceIndex % 8),
+          institution,
+          department: course.departmentId ? "Course department archive" : null,
+          level: course.levelId ? "Department level" : null,
+          semester: course.semester,
+          hasSolutions: type === ResourceType.PAST_QUESTION_SOLUTION,
+          questionMode: pick(["objective", "theory", "mixed"], courseResourceIndex),
+        });
+      }
+
+      moderationEvents.push(
         {
-          resourceId: resource.id,
-          actorId: pick(students, index).id,
+          id: seedUuid(0x5001, resourceIndex * 2),
+          resourceId,
+          actorId: pick(students, resourceIndex).id,
           action: ModerationAction.SUBMITTED,
           note: "Student submitted resource for review.",
           metadata: { seed: true, source: "class-representative" },
-          createdAt: daysFromBase(-24 + index),
+          createdAt: daysFromBase(-70 + (resourceIndex % 45)),
         },
         {
-          resourceId: resource.id,
-          actorId: pick(admins, index).id,
+          id: seedUuid(0x5001, resourceIndex * 2 + 1),
+          resourceId,
+          actorId: pick(admins, resourceIndex).id,
           action: ModerationAction.APPROVED,
           note: "Checked course match and file readability.",
           metadata: { seed: true, checklist: ["course-code", "readability", "no-sensitive-data"] },
-          createdAt: daysFromBase(-18 + index),
+          createdAt: daysFromBase(-68 + (resourceIndex % 45)),
         },
-      ],
-    });
+      );
+    }
   }
 
-  for (let index = 0; index < 8; index += 1) {
-    const course = pick(courses, index + 2);
+  for (const batch of chunks(documents, 500)) {
+    await prisma.uploadedDocument.createMany({ data: batch, skipDuplicates: true });
+  }
+  for (const batch of chunks(resources, 500)) {
+    await prisma.resource.createMany({ data: batch, skipDuplicates: true });
+  }
+  for (const batch of chunks(resourceFiles, 500)) {
+    await prisma.resourceFile.createMany({ data: batch, skipDuplicates: true });
+  }
+  for (const batch of chunks(pastQuestionMetas, 500)) {
+    await prisma.pastQuestionMeta.createMany({ data: batch, skipDuplicates: true });
+  }
+  for (const batch of chunks(moderationEvents, 500)) {
+    await prisma.resourceModerationEvent.createMany({ data: batch, skipDuplicates: true });
+  }
+
+  const submissionDocuments = [];
+  const submissions = [];
+  const submissionFiles = [];
+  const submissionCount = Math.max(240, minimumSeedRows);
+
+  for (let index = 0; index < submissionCount; index += 1) {
+    const course = pick(courses, index);
     const submitter = pick(students, index + 4);
     const fileName = `${course.code.toLowerCase()}-student-submission-${index + 1}.pdf`;
-    const doc = await prisma.uploadedDocument.create({
-      data: {
-        ownerId: submitter.id,
-        purpose: UploadedDocumentPurpose.RESOURCE_FILE,
-        fileName,
-        fileKey: docKey("submissions", fileName),
-        url: publicFileUrl("submissions", fileName),
-        mimeType: "application/pdf",
-        sizeBytes: 260000 + index * 21000,
-        checksum: `sha256-seed-submission-${index + 1}`,
-        metadata: { seed: true, courseCode: course.code, submittedFrom: "student-dashboard" },
-      },
+    const documentId = seedUuid(0x6001, index + 1);
+    const submissionId = seedUuid(0x7001, index + 1);
+
+    submissionDocuments.push({
+      id: documentId,
+      ownerId: submitter.id,
+      purpose: UploadedDocumentPurpose.RESOURCE_FILE,
+      fileName,
+      fileKey: docKey("submissions", fileName),
+      url: publicFileUrl("submissions", fileName),
+      mimeType: "application/pdf",
+      sizeBytes: 260000 + index * 21000,
+      checksum: `sha256-seed-submission-${index + 1}`,
+      metadata: { seed: true, courseCode: course.code, submittedFrom: "student-dashboard" },
     });
-    const submission = await prisma.resourceSubmission.create({
-      data: {
-        submitterId: submitter.id,
-        reviewedById: index % 2 === 0 ? pick(admins, index).id : null,
-        courseId: course.id,
-        termId: currentTerm?.id,
-        title: `[Seed] ${course.code} Class Note Submission ${index + 1}`,
-        description: `Student-contributed ${course.title} material pending content curation.`,
-        type: pick([ResourceType.STUDENT_NOTE, ResourceType.ASSIGNMENT_SOLUTION, ResourceType.PAST_QUESTION_SOLUTION], index),
-        status: pick([SubmissionStatus.SUBMITTED, SubmissionStatus.UNDER_REVIEW, SubmissionStatus.APPROVED, SubmissionStatus.CHANGES_REQUESTED], index),
-        tags: [course.code.toLowerCase(), "student-submission", "unilag"],
-        reviewerNote: index % 2 === 0 ? "Good quality. Confirmed course code and semester." : null,
-        reviewedAt: index % 2 === 0 ? daysFromBase(-4 + index) : null,
-      },
+    submissions.push({
+      id: submissionId,
+      submitterId: submitter.id,
+      reviewedById: index % 2 === 0 ? pick(admins, index).id : null,
+      courseId: course.id,
+      termId: currentTerm?.id,
+      title: `[Seed] ${course.code} Class Note Submission ${index + 1}`,
+      description: `Student-contributed ${course.title} material pending content curation.`,
+      type: pick([ResourceType.STUDENT_NOTE, ResourceType.ASSIGNMENT_SOLUTION, ResourceType.PAST_QUESTION_SOLUTION], index),
+      status: pick([SubmissionStatus.SUBMITTED, SubmissionStatus.UNDER_REVIEW, SubmissionStatus.APPROVED, SubmissionStatus.CHANGES_REQUESTED], index),
+      tags: [course.code.toLowerCase(), "student-submission", "unilag"],
+      reviewerNote: index % 2 === 0 ? "Good quality. Confirmed course code and semester." : null,
+      reviewedAt: index % 2 === 0 ? daysFromBase(-20 + (index % 30)) : null,
     });
-    await prisma.resourceSubmissionFile.create({
-      data: {
-        submissionId: submission.id,
-        uploadedDocumentId: doc.id,
-        fileName,
-        fileKey: doc.fileKey,
-        url: doc.url,
-        mimeType: doc.mimeType,
-        sizeBytes: doc.sizeBytes,
-        sortOrder: 1,
-      },
+    submissionFiles.push({
+      id: seedUuid(0x8001, index + 1),
+      submissionId,
+      uploadedDocumentId: documentId,
+      fileName,
+      fileKey: docKey("submissions", fileName),
+      url: publicFileUrl("submissions", fileName),
+      mimeType: "application/pdf",
+      sizeBytes: 260000 + index * 21000,
+      sortOrder: 1,
     });
   }
 
-  for (let index = 0; index < 18; index += 1) {
+  await prisma.uploadedDocument.createMany({ data: submissionDocuments, skipDuplicates: true });
+  await prisma.resourceSubmission.createMany({ data: submissions, skipDuplicates: true });
+  await prisma.resourceSubmissionFile.createMany({ data: submissionFiles, skipDuplicates: true });
+
+  const resourceRefs = resources.map((resource) => ({ id: resource.id }));
+  const engagementCount = Math.max(240, minimumSeedRows);
+
+  for (let index = 0; index < engagementCount; index += 1) {
     await prisma.resourceBookmark.upsert({
-      where: { userId_resourceId: { userId: pick(students, index).id, resourceId: pick(resources, index).id } },
+      where: { userId_resourceId: { userId: pick(students, index).id, resourceId: pick(resourceRefs, index).id } },
       create: {
         userId: pick(students, index).id,
-        resourceId: pick(resources, index).id,
+        resourceId: pick(resourceRefs, index).id,
         note: pick(["Revise before test", "Useful for tutorial", "Share with study group"], index),
         createdAt: daysFromBase(-10 + index),
       },
@@ -737,7 +910,7 @@ async function seedDocumentsResources(context: Awaited<ReturnType<typeof seedAca
     await prisma.resourceDownload.create({
       data: {
         userId: pick(students, index + 3).id,
-        resourceId: pick(resources, index).id,
+        resourceId: pick(resourceRefs, index).id,
         ipAddress: `102.89.32.${20 + index}`,
         userAgent: "Mozilla/5.0 StudoraSeed/1.0",
         createdAt: daysFromBase(-9 + index),
@@ -746,7 +919,7 @@ async function seedDocumentsResources(context: Awaited<ReturnType<typeof seedAca
     await prisma.resourceView.create({
       data: {
         userId: pick(students, index + 6).id,
-        resourceId: pick(resources, index).id,
+        resourceId: pick(resourceRefs, index).id,
         ipAddress: `197.210.54.${30 + index}`,
         userAgent: "Mozilla/5.0 StudoraSeed/1.0",
         createdAt: daysFromBase(-8 + index),
@@ -754,7 +927,7 @@ async function seedDocumentsResources(context: Awaited<ReturnType<typeof seedAca
     });
   }
 
-  return { documents, resources };
+  return { documents: [], resources: [] };
 }
 
 async function seedBlogAndUpdates(context: Awaited<ReturnType<typeof seedAcademicStructure>>, userContext: Awaited<ReturnType<typeof seedUsers>>) {
@@ -766,7 +939,52 @@ async function seedBlogAndUpdates(context: Awaited<ReturnType<typeof seedAcademi
   const posts: BlogPost[] = [];
   const updates: Update[] = [];
 
-  for (const name of ["Study Skills", "Campus News", "Academic Resources", "Career Prep", "Student Finance"]) {
+  const categoryNames = [
+    "Study Skills",
+    "Campus News",
+    "Academic Resources",
+    "Career Prep",
+    "Student Finance",
+    "Exam Strategy",
+    "Faculty Guides",
+    "Campus Technology",
+    "Student Wellness",
+    "Research Skills",
+    "Scholarships",
+    "Internships",
+    "Final Year Projects",
+    "Library Tips",
+    "Course Registration",
+    "Department News",
+    "Product Updates",
+    "Learning Tools",
+    "Payments",
+    "Student Stories",
+  ];
+  const tagNames = [
+    "unilag",
+    "exam prep",
+    "cgpa",
+    "paystack",
+    "course registration",
+    "past questions",
+    "campus life",
+    "lecture notes",
+    "assignments",
+    "tutorials",
+    "freshers",
+    "final year",
+    "library",
+    "hostel",
+    "study groups",
+    "department",
+    "resources",
+    "payments",
+    "ai tools",
+    "timetable",
+  ];
+
+  for (const name of categoryNames) {
     categories.push(
       await prisma.blogCategory.upsert({
         where: { slug: slugify(name) },
@@ -776,7 +994,7 @@ async function seedBlogAndUpdates(context: Awaited<ReturnType<typeof seedAcademi
     );
   }
 
-  for (const name of ["unilag", "exam prep", "cgpa", "paystack", "course registration", "past questions", "campus life"]) {
+  for (const name of tagNames) {
     tags.push(
       await prisma.blogTag.upsert({
         where: { slug: slugify(name) },
@@ -786,16 +1004,31 @@ async function seedBlogAndUpdates(context: Awaited<ReturnType<typeof seedAcademi
     );
   }
 
-  for (let index = 0; index < 7; index += 1) {
-    const title = pick([
-      "How to Organize Lecture Notes Before Mid-Semester Tests",
-      "Using Past Questions Without Memorizing Answers Blindly",
-      "A Practical Guide to GPA Planning in Nigerian Universities",
-      "What Freshers Should Know About Course Registration",
-      "Building a Weekly Reading Routine Around Lagos Traffic",
-      "How Class Representatives Can Share Resources Responsibly",
-      "Preparing for Practical Exams With Lab Manuals",
-    ], index);
+  const postTitles = [
+    "How to Organize Lecture Notes Before Mid-Semester Tests",
+    "Using Past Questions Without Memorizing Answers Blindly",
+    "A Practical Guide to GPA Planning in Nigerian Universities",
+    "What Freshers Should Know About Course Registration",
+    "Building a Weekly Reading Routine Around Lagos Traffic",
+    "How Class Representatives Can Share Resources Responsibly",
+    "Preparing for Practical Exams With Lab Manuals",
+    "How to Use Department Resource Hubs",
+    "Making the Most of Tutorial Classes",
+    "How to Turn Lecture Slides Into Flashcards",
+    "A Student Guide to Payment Receipts",
+    "Planning Study Blocks Around Timetables",
+    "How to Prepare for Open Book Assessments",
+    "Building a Course Revision Checklist",
+    "Using AI Tools Without Losing Your Voice",
+    "How to Review Marking Schemes",
+    "Managing Group Assignments With Shared Notes",
+    "What to Do When Course Materials Are Missing",
+    "How to Track Progress Across 12 Courses",
+    "Preparing for Final Year Project Supervision",
+  ];
+
+  for (let index = 0; index < postTitles.length; index += 1) {
+    const title = postTitles[index];
     const post = await prisma.blogPost.upsert({
       where: { slug: `seed-${slugify(title)}` },
       create: {
@@ -830,12 +1063,35 @@ async function seedBlogAndUpdates(context: Awaited<ReturnType<typeof seedAcademi
     }
   }
 
-  for (let index = 0; index < 6; index += 1) {
+  const updateTitles = [
+    "New resource review queue",
+    "Payment receipt improvements",
+    "Exam preparation week",
+    "Campus rollout notice",
+    "Tool maintenance window",
+    "Library upload drive",
+    "Department course pages refreshed",
+    "Student timetable reminders",
+    "Past question moderation update",
+    "New submission review workflow",
+    "Freshers onboarding checklist",
+    "Course registration support window",
+    "AI summarizer quota update",
+    "Resource download analytics",
+    "Bookmark sync improvements",
+    "Faculty resource hubs expanded",
+    "Billing reconciliation notice",
+    "Study group feature preview",
+    "Mobile navigation polish",
+    "Semester archive published",
+  ];
+
+  for (let index = 0; index < updateTitles.length; index += 1) {
     updates.push(
       await prisma.update.create({
         data: {
           authorId: pick(admins, index).id,
-          title: `[Seed] ${pick(["New resource review queue", "Payment receipt improvements", "Exam preparation week", "Campus rollout notice", "Tool maintenance window", "Library upload drive"], index)}`,
+          title: `[Seed] ${updateTitles[index]}`,
           body: `Update for Studora users at ${institution}.`,
           type: pick([UpdateType.RESOURCE, UpdateType.PAYMENT, UpdateType.ACADEMIC, UpdateType.EVENT, UpdateType.SYSTEM], index),
           status: ContentStatus.PUBLISHED,
@@ -848,7 +1104,7 @@ async function seedBlogAndUpdates(context: Awaited<ReturnType<typeof seedAcademi
     );
   }
 
-  for (let index = 0; index < 20; index += 1) {
+  for (let index = 0; index < 80; index += 1) {
     await prisma.updateRead.upsert({
       where: { updateId_userId: { updateId: pick(updates, index).id, userId: pick(students, index).id } },
       create: { updateId: pick(updates, index).id, userId: pick(students, index).id, readAt: daysFromBase(-5 + index) },
@@ -899,64 +1155,71 @@ async function seedTools(userContext: Awaited<ReturnType<typeof seedUsers>>) {
     );
   }
 
-  const sessionInputs = [
-    ...[
-      "CSC201 linked list lecture summary",
-      "HIS304 independence era reading",
-      "ACC201 financial statements note",
-      "EDM401 school leadership chapter",
-      "PHY101 mechanics revision note",
-    ].map((title) => [ToolKey.AI_NOTE_SUMMARIZER, title] as const),
-    ...[
-      "Chat with PHY101 practical manual",
-      "CVE301 structural analysis PDF",
-      "CSC305 database normalization note",
-      "ENG205 African prose reader",
-      "MTH202 vector space handout",
-    ].map((title) => [ToolKey.PDF_CHAT, title] as const),
-    ...[
-      "MTH202 eigenvalues quiz",
-      "CSC101 computer basics quiz",
-      "EEE201 circuit laws quiz",
-      "BUS301 operations planning quiz",
-      "ACC201 ledger entries quiz",
-    ].map((title) => [ToolKey.QUIZ_GENERATOR, title] as const),
-    ...[
-      "ACC201 accounting concepts deck",
-      "CSC201 algorithms flashcards",
-      "PHY101 motion equations deck",
-      "HIS304 policy timeline deck",
-      "EEE302 signal terms deck",
-    ].map((title) => [ToolKey.FLASHCARD_GENERATOR, title] as const),
-    ...[
-      "BUS301 operations case analysis",
-      "EDM401 school policy review",
-      "ENG205 poetry essay feedback",
-      "CVE301 bridge load assignment",
-      "ACC201 audit memo analysis",
-    ].map((title) => [ToolKey.ASSIGNMENT_ANALYZER, title] as const),
-    ...[
-      "EEE201 circuit theory past question",
-      "CSC305 database exam solution",
-      "MTH101 calculus past question",
-      "PHY101 electricity test solution",
-      "BUS301 operations exam solution",
-    ].map((title) => [ToolKey.PAST_QUESTIONS_SOLVER, title] as const),
-    ...[
-      "First semester GPA projection",
-      "Carry-over recovery GPA plan",
-      "Final year CGPA target check",
-      "Scholarship benchmark GPA estimate",
-      "Termly course unit calculator",
-    ].map((title) => [ToolKey.GPA_CALCULATOR, title] as const),
-    ...[
-      "CSC department weekly timetable",
-      "Engineering lab and lecture planner",
-      "Management sciences reading schedule",
-      "Exam revision timetable",
-      "Lecture-free Friday study plan",
-    ].map((title) => [ToolKey.TIMETABLE_PLANNER, title] as const),
-  ] as const;
+  const toolTitleTemplates: Record<ToolKey, readonly string[]> = {
+    [ToolKey.AI_NOTE_SUMMARIZER]: [
+      "linked list lecture summary",
+      "independence era reading",
+      "financial statements note",
+      "school leadership chapter",
+      "mechanics revision note",
+    ],
+    [ToolKey.PDF_CHAT]: [
+      "practical manual chat",
+      "structural analysis PDF",
+      "database normalization note",
+      "African prose reader",
+      "vector space handout",
+    ],
+    [ToolKey.QUIZ_GENERATOR]: [
+      "eigenvalues quiz",
+      "computer basics quiz",
+      "circuit laws quiz",
+      "operations planning quiz",
+      "ledger entries quiz",
+    ],
+    [ToolKey.FLASHCARD_GENERATOR]: [
+      "accounting concepts deck",
+      "algorithms flashcards",
+      "motion equations deck",
+      "policy timeline deck",
+      "signal terms deck",
+    ],
+    [ToolKey.ASSIGNMENT_ANALYZER]: [
+      "operations case analysis",
+      "school policy review",
+      "poetry essay feedback",
+      "bridge load assignment",
+      "audit memo analysis",
+    ],
+    [ToolKey.PAST_QUESTIONS_SOLVER]: [
+      "circuit theory past question",
+      "database exam solution",
+      "calculus past question",
+      "electricity test solution",
+      "operations exam solution",
+    ],
+    [ToolKey.GPA_CALCULATOR]: [
+      "first semester GPA projection",
+      "carry-over recovery GPA plan",
+      "final year CGPA target check",
+      "scholarship benchmark GPA estimate",
+      "termly course unit calculator",
+    ],
+    [ToolKey.TIMETABLE_PLANNER]: [
+      "department weekly timetable",
+      "engineering lab and lecture planner",
+      "management sciences reading schedule",
+      "exam revision timetable",
+      "lecture-free Friday study plan",
+    ],
+  };
+  const sessionInputs = (Object.keys(toolTitleTemplates) as ToolKey[]).flatMap((toolKey) =>
+    Array.from({ length: minimumSeedRows }, (_, index) => {
+      const course = pick(["CSC101", "MTH202", "EEE201", "BUS301", "ACC201"], index);
+
+      return [toolKey, `${course} ${pick(toolTitleTemplates[toolKey], index)} ${index + 1}`] as const;
+    }),
+  );
 
   for (const [index, [toolKey, title]] of sessionInputs.entries()) {
     const upload = await prisma.uploadedDocument.create({
@@ -1086,7 +1349,7 @@ async function seedTools(userContext: Awaited<ReturnType<typeof seedUsers>>) {
 }
 
 async function seedStudentUtilities(context: Awaited<ReturnType<typeof seedAcademicStructure>>, userContext: Awaited<ReturnType<typeof seedUsers>>) {
-  const students = userContext.students.slice(0, 8);
+  const students = userContext.students.slice(0, minimumSeedRows);
   const courses = Array.from(context.courses.values());
   const currentTerm = context.terms.get("2025/2026-1");
 
@@ -1146,17 +1409,30 @@ async function seedStudentUtilities(context: Awaited<ReturnType<typeof seedAcade
 }
 
 async function seedBilling(userContext: Awaited<ReturnType<typeof seedUsers>>) {
-  const planSeeds = [
-    ["free", "Studora Free", PlanTier.FREE, BillingInterval.MONTHLY, 0],
-    ["student-pro-monthly", "Student Pro Monthly", PlanTier.PRO, BillingInterval.MONTHLY, 250000],
-    ["student-pro-termly", "Student Pro Termly", PlanTier.PRO, BillingInterval.TERMLY, 650000],
-    ["premium-yearly", "Premium Yearly", PlanTier.PREMIUM, BillingInterval.YEARLY, 2400000],
-    ["department-pack", "Department Pack", PlanTier.PREMIUM, BillingInterval.ONE_TIME, 5000000],
-  ] as const;
+  const planSeeds = Array.from({ length: minimumSeedRows }, (_, index) => {
+    const tier = pick([PlanTier.FREE, PlanTier.PRO, PlanTier.PREMIUM], index);
+    const interval = pick(
+      [
+        BillingInterval.MONTHLY,
+        BillingInterval.TERMLY,
+        BillingInterval.YEARLY,
+        BillingInterval.ONE_TIME,
+      ],
+      index,
+    );
+
+    return [
+      `seed-plan-${String(index + 1).padStart(2, "0")}`,
+      `Studora ${tier.toLowerCase()} ${index + 1}`,
+      tier,
+      interval,
+      tier === PlanTier.FREE ? 0 : 150000 + index * 75000,
+    ] as const;
+  });
   const plans: Plan[] = [];
   const students = userContext.students;
-  const paymentReferences = Array.from({ length: 8 }, (_, index) => `SEED-PAYSTACK-${String(index + 1).padStart(4, "0")}`);
-  const subscriptionRefs = Array.from({ length: 8 }, (_, index) => `seed_sub_${String(index + 1).padStart(3, "0")}`);
+  const paymentReferences = Array.from({ length: minimumSeedRows }, (_, index) => `SEED-PAYSTACK-${String(index + 1).padStart(4, "0")}`);
+  const subscriptionRefs = Array.from({ length: minimumSeedRows }, (_, index) => `seed_sub_${String(index + 1).padStart(3, "0")}`);
 
   for (const [slug, name, tier, interval, priceCents] of planSeeds) {
     plans.push(
@@ -1196,7 +1472,7 @@ async function seedBilling(userContext: Awaited<ReturnType<typeof seedUsers>>) {
   await prisma.payment.deleteMany({ where: { id: { in: existingPaymentIds } } });
   await prisma.subscription.deleteMany({ where: { providerSubscriptionId: { in: subscriptionRefs } } });
 
-  for (let index = 0; index < 8; index += 1) {
+  for (let index = 0; index < minimumSeedRows; index += 1) {
     const user = pick(students, index);
     const plan = pick(plans.slice(1), index);
     const subscription = await prisma.subscription.create({
@@ -1239,32 +1515,30 @@ async function seedBilling(userContext: Awaited<ReturnType<typeof seedUsers>>) {
         metadata: { seed: true, currency: "NGN", provider: "paystack" },
       },
     });
-    if (index < 5) {
-      await prisma.refund.create({
-        data: {
-          paymentId: payment.id,
-          status: PaymentStatus.REFUNDED,
-          amountCents: Math.max(50000, Math.floor(plan.priceCents / 2)),
-          reason: pick(
-            [
-              "Duplicate student payment reversed after support review.",
-              "Student downgraded before term access started.",
-              "Bank transfer was reconciled twice by provider.",
-              "Manual support refund for failed access activation.",
-              "Partial refund after department pack adjustment.",
-            ],
-            index,
-          ),
-          providerRef: `paystack-refund-seed-${index + 1}`,
-        },
-      });
-    }
+    await prisma.refund.create({
+      data: {
+        paymentId: payment.id,
+        status: PaymentStatus.REFUNDED,
+        amountCents: Math.max(50000, Math.floor(Math.max(plan.priceCents, 100000) / 2)),
+        reason: pick(
+          [
+            "Duplicate student payment reversed after support review.",
+            "Student downgraded before term access started.",
+            "Bank transfer was reconciled twice by provider.",
+            "Manual support refund for failed access activation.",
+            "Partial refund after department pack adjustment.",
+          ],
+          index,
+        ),
+        providerRef: `paystack-refund-seed-${index + 1}`,
+      },
+    });
   }
 }
 
 async function seedOperations(userContext: Awaited<ReturnType<typeof seedUsers>>) {
   const actors = [...userContext.admins, ...userContext.students.slice(0, 4)];
-  for (let index = 0; index < 10; index += 1) {
+  for (let index = 0; index < minimumSeedRows; index += 1) {
     await prisma.auditLog.create({
       data: {
         actorId: pick(actors, index).id,
@@ -1286,6 +1560,21 @@ async function seedOperations(userContext: Awaited<ReturnType<typeof seedUsers>>
     ["billing.default_currency", "NGN", "Default billing currency for Nigerian campus payments."],
     ["tools.daily_free_summary_limit", 5, "Daily AI note summaries for free students."],
     ["notifications.digest_hour", 18, "Local hour for daily student notification digests."],
+    ["resources.minimum_reviewers", 1, "Number of reviewers needed before publishing a resource."],
+    ["resources.max_upload_mb", 50, "Maximum resource upload size for student submissions."],
+    ["tools.quiz_free_limit", 10, "Daily quiz generator sessions for free students."],
+    ["tools.pdf_chat_free_limit", 3, "Daily PDF chat sessions for free students."],
+    ["billing.invoice_prefix", "STD", "Invoice prefix for student billing records."],
+    ["billing.allow_bank_transfer", true, "Allows bank transfer checkout option."],
+    ["notifications.enable_push", true, "Controls push notification eligibility."],
+    ["notifications.enable_email_digest", true, "Controls email digest delivery."],
+    ["profile.public_profiles_enabled", true, "Allows students to expose public profiles."],
+    ["courses.default_page_size", 12, "Default page size for course lists."],
+    ["courses.default_resource_sort", "latest", "Default sort for course resource pages."],
+    ["blog.featured_limit", 3, "Number of featured blog articles to show."],
+    ["waitlist.admin_notification", true, "Sends admin notifications for waitlist joins."],
+    ["security.session_timeout_minutes", 30, "Default session timeout hint for admins."],
+    ["security.require_admin_2fa", false, "Controls admin two-factor requirement."],
   ] as const;
   for (const [key, value, description] of settings) {
     await prisma.systemSetting.upsert({
@@ -1296,7 +1585,7 @@ async function seedOperations(userContext: Awaited<ReturnType<typeof seedUsers>>
   }
 
   const events: WebhookEvent[] = [];
-  for (let index = 0; index < 6; index += 1) {
+  for (let index = 0; index < minimumSeedRows; index += 1) {
     events.push(
       await prisma.webhookEvent.upsert({
         where: { provider_externalId: { provider: "paystack", externalId: `seed_event_${String(index + 1).padStart(3, "0")}` } },
@@ -1319,9 +1608,10 @@ async function seedOperations(userContext: Awaited<ReturnType<typeof seedUsers>>
   return events;
 }
 
-async function main() {
+async function seedData() {
   console.log("Seeding Studora demo data...");
-  await clearSeededChildData();
+  await prisma.$connect();
+  await clearAllData();
   const academic = await seedAcademicStructure();
   const users = await seedUsers(academic);
   await seedEnrollments(academic, users);
@@ -1332,6 +1622,27 @@ async function main() {
   await seedBilling(users);
   await seedOperations(users);
   console.log(`Seed complete: ${users.students.length} students, ${users.admins.length} admins, ${courseSeeds.length} courses.`);
+}
+
+async function main() {
+  const maxAttempts = 4;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      await seedData();
+      return;
+    } catch (error) {
+      if (!isDatabaseReachabilityError(error) || attempt === maxAttempts) {
+        throw error;
+      }
+
+      const delayMs = attempt * 5_000;
+      console.warn(
+        `Database was unreachable. Retrying seed in ${delayMs / 1000}s (${attempt}/${maxAttempts})...`,
+      );
+      await sleep(delayMs);
+    }
+  }
 }
 
 main()

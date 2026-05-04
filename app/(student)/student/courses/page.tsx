@@ -23,34 +23,41 @@ function getStudentInitials(user: Awaited<ReturnType<typeof requireStudentUser>>
 async function getStudentCourses(
   user: Awaited<ReturnType<typeof requireStudentUser>>,
 ): Promise<StudentCourseSummary[]> {
-  if (!user.studentProfile) {
+  if (!user.studentProfile?.departmentId) {
     return [];
   }
 
-  const enrollments = await prisma.courseEnrollment.findMany({
+  const courses = await prisma.course.findMany({
     where: {
-      studentProfileId: user.studentProfile.id,
-      status: EnrollmentStatus.ACTIVE,
+      departmentId: user.studentProfile.departmentId,
+      isActive: true,
+      deletedAt: null,
     },
     include: {
-      course: {
-        include: {
-          level: {
-            select: {
-              name: true,
-              rank: true,
-            },
-          },
+      level: {
+        select: {
+          name: true,
+          rank: true,
         },
+      },
+      enrollments: {
+        where: {
+          studentProfileId: user.studentProfile.id,
+          status: EnrollmentStatus.ACTIVE,
+        },
+        select: {
+          progressPercent: true,
+        },
+        take: 1,
       },
     },
     orderBy: [
-      { course: { level: { rank: "asc" } } },
-      { course: { code: "asc" } },
+      { level: { rank: "asc" } },
+      { code: "asc" },
     ],
   });
 
-  const courseIds = enrollments.map((enrollment) => enrollment.courseId);
+  const courseIds = courses.map((course) => course.id);
   const resourceCounts =
     courseIds.length > 0
       ? await prisma.resource.groupBy({
@@ -77,23 +84,39 @@ async function getStudentCourses(
     ]),
   );
 
-  return enrollments.map((enrollment) => ({
-    href: `/student/courses/${enrollment.course.code}`,
-    level: (enrollment.course.level?.name ?? "Unassigned Level").toUpperCase(),
-    code: enrollment.course.code,
-    title: enrollment.course.title,
-    progress: enrollment.progressPercent,
-    resources: resourceCountByCourseId.get(enrollment.courseId) ?? 0,
+  return courses.map((course) => ({
+    href: `/student/courses/${course.code}`,
+    level: (course.level?.name ?? "Unassigned Level").toUpperCase(),
+    code: course.code,
+    title: course.title,
+    progress: course.enrollments[0]?.progressPercent ?? 0,
+    resources: resourceCountByCourseId.get(course.id) ?? 0,
   }));
 }
 
 export default async function CoursesPage() {
   const user = await requireStudentUser();
-  const courses = await getStudentCourses(user);
+  const [courses, profileLevel] = await Promise.all([
+    getStudentCourses(user),
+    user.studentProfile
+      ? prisma.studentProfile.findUnique({
+          where: { id: user.studentProfile.id },
+          select: {
+            level: {
+              select: {
+                name: true,
+              },
+            },
+          },
+        })
+      : null,
+  ]);
+  const defaultLevel = profileLevel?.level?.name.toUpperCase() ?? "All levels";
 
   return (
     <StudentCoursesClient
       courses={courses}
+      defaultLevel={defaultLevel}
       studentInitials={getStudentInitials(user)}
     />
   );

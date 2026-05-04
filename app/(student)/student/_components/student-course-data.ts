@@ -40,6 +40,7 @@ export type StudentCourseDetail = {
   title: string;
   lecturer: string;
   students: string;
+  semester?: string;
   filters: string[];
   notesFound: string;
   resources: StudentCourseResource[];

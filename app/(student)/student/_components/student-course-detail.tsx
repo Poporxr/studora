@@ -56,9 +56,20 @@ export function StudentCourseDetailPage({
         </div>
 
         <div className="space-y-2.5 lg:grid lg:grid-cols-2 lg:items-stretch lg:gap-4 lg:space-y-0">
-          {course.resources.map((resource) => (
-            <StudentCourseResourceCard key={resource.id} resource={resource} />
-          ))}
+          {course.resources.length > 0 ? (
+            course.resources.map((resource) => (
+              <StudentCourseResourceCard key={resource.id} resource={resource} />
+            ))
+          ) : (
+            <div className="rounded-[var(--radius-lg)] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-10 text-center lg:col-span-2">
+              <h3 className="text-[15px] font-medium text-[var(--student-text)]">
+                No resources yet
+              </h3>
+              <p className="mt-1 text-[12px] leading-6 text-[var(--student-text-muted)]">
+                Approved materials for this course will appear here.
+              </p>
+            </div>
+          )}
         </div>
 
         <div className="flex items-center justify-between gap-4 rounded-[var(--radius-lg)] border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] p-5">

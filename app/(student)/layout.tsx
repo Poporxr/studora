@@ -17,5 +17,11 @@ export default async function StudentLayout({
     redirect("/student/onboarding");
   }
 
-  return <StudentShellClient>{children}</StudentShellClient>;
+  const session = {
+    name: [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email,
+    email: user.email,
+    role: "Student",
+  };
+
+  return <StudentShellClient user={session}>{children}</StudentShellClient>;
 }

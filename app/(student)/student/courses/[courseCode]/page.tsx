@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 
-import { getCourseDetailByCode } from "../../_components/student-course-data";
+import { getStudentCourseDetail } from "../../_components/student-course-detail-data";
 import { StudentCourseDetailPage } from "../../_components/student-course-detail";
 
 export default async function CourseDetailsPage({
@@ -9,7 +9,7 @@ export default async function CourseDetailsPage({
   params: Promise<{ courseCode: string }>;
 }) {
   const { courseCode } = await params;
-  const course = getCourseDetailByCode(courseCode);
+  const course = await getStudentCourseDetail(courseCode);
 
   if (!course) {
     notFound();

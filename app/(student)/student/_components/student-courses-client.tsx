@@ -12,7 +12,7 @@ import { StudentNotificationsTrigger } from "./student-notifications";
 import type { StudentCourseSummary } from "./student-course-data";
 import { usePaginatedItems } from "./use-paginated-items";
 
-const COURSES_PAGE_SIZE = 3;
+const COURSES_PAGE_SIZE = 4;
 const ALL_LEVELS = "All levels";
 
 function normalizeLevel(level: string) {
@@ -21,14 +21,23 @@ function normalizeLevel(level: string) {
 
 export function StudentCoursesClient({
   courses,
+  defaultLevel,
   studentInitials,
 }: {
   courses: StudentCourseSummary[];
+  defaultLevel: string;
   studentInitials: string;
 }) {
   const [search, setSearch] = useState("");
   const [showSearch, setShowSearch] = useState(false);
-  const [activeLevel, setActiveLevel] = useState(ALL_LEVELS);
+  const [activeLevel, setActiveLevel] = useState(() => {
+    const normalizedDefaultLevel = normalizeLevel(defaultLevel);
+    const hasDefaultLevel = courses.some(
+      (course) => normalizeLevel(course.level) === normalizedDefaultLevel,
+    );
+
+    return hasDefaultLevel ? normalizedDefaultLevel : ALL_LEVELS;
+  });
 
   const levels = useMemo(() => {
     return [
@@ -106,8 +115,8 @@ export function StudentCoursesClient({
   }
 
   return (
-    <div className="space-y-5 pb-6 pt-1">
-      <div className="flex items-center justify-between gap-3">
+    <div className="space-y-5 pb-6 pt-0 md:-mt-2 lg:-mt-3">
+      <div className="flex items-center justify-between gap-3 md:hidden">
         <DefaultImage
           alt="Student profile image"
           variant="avatar"
@@ -127,7 +136,7 @@ export function StudentCoursesClient({
           </button>
 
           <StudentNotificationsTrigger
-            className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:border-indigo-200 hover:text-[var(--student-accent)]"
+            className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:border-indigo-200 hover:text-[var(--student-accent)] md:hidden"
             iconClassName="h-[18px] w-[18px]"
             dotClassName="absolute right-[7px] top-[7px] h-2 w-2 rounded-full bg-indigo-500"
             srLabel="Open notifications"
@@ -136,16 +145,25 @@ export function StudentCoursesClient({
       </div>
 
       <section className="space-y-4">
-        <div className="space-y-2">
-          <span className="inline-flex items-center rounded-[6px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--student-text-muted)]">
-            Course Library
-          </span>
-          <h1 className="text-[30px] font-medium leading-none tracking-tight text-[var(--student-text)] sm:text-[34px]">
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="min-w-0 text-[32px] font-semibold leading-none tracking-tight text-[var(--student-text)] sm:text-[36px]">
             Courses
           </h1>
+
+          <button
+            type="button"
+            aria-label="Toggle course search"
+            onClick={() => setShowSearch((value) => !value)}
+            className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:border-indigo-200 hover:text-[var(--student-accent)] md:inline-flex"
+          >
+            <Search className="h-[18px] w-[18px]" strokeWidth={2} />
+          </button>
+        </div>
+
+        <div className="min-w-0">
           <p className="max-w-[38rem] text-[14px] leading-6 text-[var(--student-text-muted)]">
-            Track your enrolled courses, open course resources, and continue
-            from the subjects that matter this semester.
+            Track department courses, open course resources, and continue from
+            the subjects that matter this semester.
           </p>
         </div>
 
@@ -163,7 +181,7 @@ export function StudentCoursesClient({
       </section>
 
       {showSearch ? (
-        <label className="flex items-center gap-3 rounded-[var(--radius-lg)] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-3 shadow-[var(--student-shadow)] focus-within:border-[var(--student-accent-border)]">
+        <label className="flex items-center gap-3 rounded-[var(--radius-lg)] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-3 shadow-[var(--student-shadow)] transition focus-within:border-[var(--student-accent-border)]">
           <Search
             className="h-4 w-4 text-[var(--student-text-muted)]"
             strokeWidth={2}

@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { StudentCourseBookmarkCard } from "../../../_components/student-course-bookmark-card";
-import { getCourseDetailByCode } from "../../../_components/student-course-data";
+import { getStudentCourseDetail } from "../../../_components/student-course-detail-data";
 import { StudentCourseShell } from "../../../_components/student-course-shell";
 
 export default async function CourseBookmarksPage({
@@ -10,7 +10,10 @@ export default async function CourseBookmarksPage({
   params: Promise<{ courseCode: string }>;
 }) {
   const { courseCode } = await params;
-  const course = getCourseDetailByCode(courseCode);
+  const course = await getStudentCourseDetail(courseCode, {
+    bookmarkTake: 50,
+    resourceTake: 6,
+  });
 
   if (!course) {
     notFound();
@@ -32,11 +35,22 @@ export default async function CourseBookmarksPage({
           </p>
         </div>
 
-        <div className="space-y-3">
-          {course.bookmarks.map((bookmark) => (
-            <StudentCourseBookmarkCard key={bookmark.id} bookmark={bookmark} />
-          ))}
-        </div>
+        {course.bookmarks.length > 0 ? (
+          <div className="space-y-3">
+            {course.bookmarks.map((bookmark) => (
+              <StudentCourseBookmarkCard key={bookmark.id} bookmark={bookmark} />
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-[var(--radius-lg)] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-10 text-center shadow-[var(--student-shadow)]">
+            <h3 className="text-[15px] font-medium text-[var(--student-text)]">
+              No bookmarks yet
+            </h3>
+            <p className="mt-1 text-[12px] leading-6 text-[var(--student-text-muted)]">
+              Save useful {course.code} resources and they will appear here.
+            </p>
+          </div>
+        )}
       </section>
     </StudentCourseShell>
   );

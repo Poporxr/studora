@@ -1,0 +1,263 @@
+import {
+  EnrollmentStatus,
+  ResourceStatus,
+  ResourceVisibility,
+} from "@/app/generated/prisma/client";
+import { requireStudentUser } from "@/lib/auth/current-user";
+import prisma from "@/lib/prisma";
+import {
+  normalizeCourseCode,
+  type StudentCourseDetail,
+} from "./student-course-data";
+
+function formatResourceType(type: string) {
+  return type
+    .toLowerCase()
+    .split("_")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+function formatRelativeTime(date: Date) {
+  const diffMs = Date.now() - date.getTime();
+  const minutes = Math.max(1, Math.floor(diffMs / 60_000));
+
+  if (minutes < 60) {
+    return `${minutes} min${minutes === 1 ? "" : "s"} ago`;
+  }
+
+  const hours = Math.floor(minutes / 60);
+
+  if (hours < 24) {
+    return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+  }
+
+  const days = Math.floor(hours / 24);
+
+  if (days < 7) {
+    return days === 1 ? "Yesterday" : `${days} days ago`;
+  }
+
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+  });
+}
+
+function formatFileSize(sizeBytes: number | null | undefined) {
+  if (!sizeBytes) {
+    return "File size N/A";
+  }
+
+  const units = ["B", "KB", "MB", "GB"];
+  let size = sizeBytes;
+  let unitIndex = 0;
+
+  while (size >= 1024 && unitIndex < units.length - 1) {
+    size /= 1024;
+    unitIndex += 1;
+  }
+
+  return `${size.toFixed(unitIndex === 0 ? 0 : 1)} ${units[unitIndex]}`;
+}
+
+function formatCount(value: number, singular: string, plural = `${singular}s`) {
+  return `${value.toLocaleString()} ${value === 1 ? singular : plural}`;
+}
+
+function getSemesterLabel(semester: number | null) {
+  if (semester === 1) {
+    return "1st";
+  }
+
+  if (semester === 2) {
+    return "2nd";
+  }
+
+  return "N/A";
+}
+
+type GetStudentCourseDetailOptions = {
+  bookmarkTake?: number;
+  resourceTake?: number;
+};
+
+export async function getStudentCourseDetail(
+  courseCode: string,
+  { bookmarkTake = 4, resourceTake = 6 }: GetStudentCourseDetailOptions = {},
+): Promise<StudentCourseDetail | null> {
+  const user = await requireStudentUser();
+
+  if (!user.studentProfile) {
+    return null;
+  }
+
+  const normalizedCourseCode = normalizeCourseCode(courseCode);
+  const enrollment = await prisma.courseEnrollment.findFirst({
+    where: {
+      studentProfileId: user.studentProfile.id,
+      status: EnrollmentStatus.ACTIVE,
+      course: {
+        code: {
+          equals: normalizedCourseCode,
+          mode: "insensitive",
+        },
+        deletedAt: null,
+      },
+    },
+    include: {
+      course: {
+        include: {
+          department: {
+            select: {
+              name: true,
+            },
+          },
+          faculty: {
+            select: {
+              name: true,
+            },
+          },
+          level: {
+            select: {
+              name: true,
+            },
+          },
+          resources: {
+            where: {
+              deletedAt: null,
+              status: ResourceStatus.APPROVED,
+              visibility: {
+                in: [
+                  ResourceVisibility.PUBLIC,
+                  ResourceVisibility.STUDENTS_ONLY,
+                  ResourceVisibility.COURSE_ONLY,
+                ],
+              },
+            },
+            include: {
+              author: {
+                select: {
+                  firstName: true,
+                  lastName: true,
+                  email: true,
+                },
+              },
+              files: {
+                orderBy: { sortOrder: "asc" },
+                take: 1,
+              },
+              _count: {
+                select: {
+                  downloads: true,
+                },
+              },
+            },
+            orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+            take: resourceTake,
+          },
+          _count: {
+            select: {
+              enrollments: {
+                where: {
+                  status: EnrollmentStatus.ACTIVE,
+                },
+              },
+              resources: {
+                where: {
+                  deletedAt: null,
+                  status: ResourceStatus.APPROVED,
+                  visibility: {
+                    in: [
+                      ResourceVisibility.PUBLIC,
+                      ResourceVisibility.STUDENTS_ONLY,
+                      ResourceVisibility.COURSE_ONLY,
+                    ],
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!enrollment) {
+    return null;
+  }
+
+  const course = enrollment.course;
+  const bookmarks = await prisma.resourceBookmark.findMany({
+    where: {
+      userId: user.id,
+      resource: {
+        courseId: course.id,
+        deletedAt: null,
+        status: ResourceStatus.APPROVED,
+        visibility: {
+          in: [
+            ResourceVisibility.PUBLIC,
+            ResourceVisibility.STUDENTS_ONLY,
+            ResourceVisibility.COURSE_ONLY,
+          ],
+        },
+      },
+    },
+    include: {
+      resource: {
+        select: {
+          title: true,
+          description: true,
+          type: true,
+          sourceName: true,
+        },
+      },
+    },
+    orderBy: { createdAt: "desc" },
+    take: bookmarkTake,
+  });
+
+  const filters = Array.from(
+    new Set(course.resources.slice(0, 3).map((resource) => formatResourceType(resource.type))),
+  );
+
+  return {
+    code: course.code,
+    level: (course.level?.name ?? "Unassigned Level").toUpperCase(),
+    title: course.title,
+    lecturer: course.department?.name ?? course.faculty?.name ?? "Course Library",
+    students: formatCount(course._count.enrollments, "Student"),
+    semester: getSemesterLabel(course.semester),
+    filters: filters.length > 0 ? filters : ["Resources"],
+    notesFound: formatCount(course._count.resources, "Resource"),
+    resources: course.resources.map((resource) => {
+      const authorName =
+        [resource.author?.firstName, resource.author?.lastName]
+          .filter(Boolean)
+          .join(" ") ||
+        resource.author?.email ||
+        resource.sourceName ||
+        "Studora Library";
+      const primaryFile = resource.files[0];
+
+      return {
+        id: resource.id,
+        label: formatResourceType(resource.type),
+        title: primaryFile?.fileName ?? resource.title,
+        author: authorName,
+        addedAt: formatRelativeTime(resource.publishedAt ?? resource.createdAt),
+        downloads: formatCount(resource._count.downloads, "Download"),
+        size: formatFileSize(primaryFile?.sizeBytes),
+      };
+    }),
+    bookmarks: bookmarks.map((bookmark) => ({
+      id: bookmark.id,
+      label: formatResourceType(bookmark.resource.type),
+      title: bookmark.resource.title,
+      source: bookmark.resource.sourceName ?? "Course resource",
+      savedAt: `Saved ${formatRelativeTime(bookmark.createdAt)}`,
+      detail: bookmark.note ?? bookmark.resource.description ?? "Bookmarked for quick revision.",
+    })),
+  };
+}
