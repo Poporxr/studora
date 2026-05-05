@@ -16,7 +16,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
 
-const waitlistPageSize = 10;
+const waitlistPageSize = 12;
 
 type WaitlistSignup = {
   id: string | number | null;

@@ -12,140 +12,72 @@ import {
   TrendingUp,
   Users,
 } from "lucide-react";
+
+import prisma from "@/lib/prisma";
 import { AdminRowActions } from "../_components/AdminRowActions";
 import { AddDepartmentModal } from "../_components/departments/AddDepartmentModal";
 
-const stats = [
-  {
-    label: "Departments",
-    value: "18",
-    delta: "2 new",
-    up: true,
-    sub: "academic units",
-    icon: Building2,
-    iconBg: "bg-violet-500/10 border-violet-500/20 text-violet-300",
-  },
-  {
-    label: "Courses",
-    value: "48",
-    delta: "6.7%",
-    up: true,
-    sub: "mapped courses",
-    icon: BookOpen,
-    iconBg: "bg-blue-500/10 border-blue-500/20 text-blue-300",
-  },
-  {
-    label: "Students",
-    value: "18,420",
-    delta: "4.8%",
-    up: true,
-    sub: "department spread",
-    icon: Users,
-    iconBg: "bg-emerald-500/10 border-emerald-500/20 text-emerald-300",
-  },
-  {
-    label: "Resources",
-    value: "1,284",
-    delta: "12.1%",
-    up: true,
-    sub: "attached materials",
-    icon: FileText,
-    iconBg: "bg-amber-500/10 border-amber-500/20 text-amber-300",
-  },
-  {
-    label: "Needs Review",
-    value: "4",
-    delta: "1.6%",
-    up: false,
-    sub: "metadata gaps",
-    icon: GraduationCap,
-    iconBg: "bg-rose-500/10 border-rose-500/20 text-rose-300",
-  },
-] as const;
+export const revalidate = 120;
 
-const departments = [
-  {
-    code: "CSC",
-    name: "Computer Science",
-    faculty: "Faculty of Natural Sciences",
-    head: "Dr. Sarah Johnson",
-    courses: "12",
-    students: "4,218",
-    resources: "482",
-    updated: "Apr 29, 2026",
-    status: "Active",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-    avatarTone: "bg-[linear-gradient(135deg,#f8fafc,#c084fc)] text-slate-900",
-  },
-  {
-    code: "MAT",
-    name: "Mathematics",
-    faculty: "Faculty of Natural Sciences",
-    head: "Prof. Alex Thompson",
-    courses: "8",
-    students: "3,102",
-    resources: "216",
-    updated: "Apr 28, 2026",
-    status: "Active",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-    avatarTone: "bg-[linear-gradient(135deg,#fef3c7,#34d399)] text-slate-900",
-  },
-  {
-    code: "PHY",
-    name: "Physics",
-    faculty: "Faculty of Physical Sciences",
-    head: "Dr. Michael Chen",
-    courses: "6",
-    students: "2,781",
-    resources: "184",
-    updated: "Apr 26, 2026",
-    status: "Active",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-    avatarTone: "bg-[linear-gradient(135deg,#dbeafe,#f9a8d4)] text-slate-900",
-  },
-  {
-    code: "CHM",
-    name: "Chemistry",
-    faculty: "Faculty of Natural Sciences",
-    head: "Dr. Adaeze Nwosu",
-    courses: "5",
-    students: "1,902",
-    resources: "136",
-    updated: "Apr 24, 2026",
-    status: "Review",
-    statusTone: "border-amber-500/18 bg-amber-500/14 text-amber-200",
-    avatarTone: "bg-[linear-gradient(135deg,#f5d0fe,#93c5fd)] text-slate-900",
-  },
-  {
-    code: "BIO",
-    name: "Biology",
-    faculty: "Faculty of Life Sciences",
-    head: "Dr. Fatima Ali",
-    courses: "7",
-    students: "1,477",
-    resources: "124",
-    updated: "Apr 22, 2026",
-    status: "Active",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-    avatarTone: "bg-[linear-gradient(135deg,#fbcfe8,#93c5fd)] text-slate-900",
-  },
-  {
-    code: "CIV",
-    name: "Civil Engineering",
-    faculty: "Faculty of Engineering",
-    head: "Engr. James Wilson",
-    courses: "4",
-    students: "986",
-    resources: "64",
-    updated: "Apr 19, 2026",
-    status: "Draft",
-    statusTone: "border-slate-500/18 bg-slate-500/10 text-slate-300",
-    avatarTone: "bg-[linear-gradient(135deg,#e2e8f0,#f59e0b)] text-slate-900",
-  },
-] as const;
+const adminTablePageSize = 12;
+
+const dateFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
 
 function departmentHref(code: string) {
   return `/admin/departments/${code.toLowerCase()}`;
+}
+
+function formatNumber(value: number) {
+  return new Intl.NumberFormat("en-US").format(value);
+}
+
+function formatPercentDelta(current: number, previous: number) {
+  if (previous === 0) {
+    return current > 0 ? "100%" : "0%";
+  }
+
+  return `${Math.abs(((current - previous) / previous) * 100).toFixed(1)}%`;
+}
+
+function startOfDay(date: Date) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+function addDays(date: Date, days: number) {
+  const next = new Date(date);
+  next.setDate(next.getDate() + days);
+  return next;
+}
+
+function getSearchParamValue(value: string | string[] | undefined) {
+  return (Array.isArray(value) ? value[0] : value) ?? null;
+}
+
+function normalizeCode(value: string | null | undefined) {
+  return value?.replace(/[^a-zA-Z0-9]/g, "").toUpperCase() ?? null;
+}
+
+function getStatusTone(isActive: boolean) {
+  return isActive
+    ? "border-emerald-500/18 bg-emerald-500/14 text-emerald-200"
+    : "border-slate-500/18 bg-slate-500/10 text-slate-300";
+}
+
+function getAvatarTone(index: number) {
+  const tones = [
+    "bg-[linear-gradient(135deg,#f8fafc,#c084fc)] text-slate-900",
+    "bg-[linear-gradient(135deg,#fef3c7,#34d399)] text-slate-900",
+    "bg-[linear-gradient(135deg,#dbeafe,#f9a8d4)] text-slate-900",
+    "bg-[linear-gradient(135deg,#f5d0fe,#93c5fd)] text-slate-900",
+    "bg-[linear-gradient(135deg,#fbcfe8,#93c5fd)] text-slate-900",
+    "bg-[linear-gradient(135deg,#e2e8f0,#f59e0b)] text-slate-900",
+  ];
+
+  return tones[index % tones.length];
 }
 
 function SelectFilter({ label }: { label: string }) {
@@ -157,7 +89,209 @@ function SelectFilter({ label }: { label: string }) {
   );
 }
 
-export default function AdminDepartmentsPage() {
+async function getAdminDepartmentsPageData(facultyCode: string | null) {
+  const today = startOfDay(new Date());
+  const tomorrow = addDays(today, 1);
+  const thirtyDaysAgo = addDays(today, -29);
+  const previousThirtyDaysAgo = addDays(today, -59);
+  const normalizedFacultyCode = normalizeCode(facultyCode);
+  const departmentWhere = {
+    deletedAt: null,
+    ...(normalizedFacultyCode
+      ? { faculty: { code: normalizedFacultyCode } }
+      : {}),
+  };
+
+  const [
+    departments,
+    totalDepartments,
+    currentDepartments,
+    previousDepartments,
+    totalCourses,
+    currentCourses,
+    previousCourses,
+    totalStudents,
+    currentStudents,
+    previousStudents,
+    totalResources,
+    currentResources,
+    previousResources,
+    inactiveDepartments,
+  ] = await Promise.all([
+    prisma.department.findMany({
+      where: departmentWhere,
+      orderBy: [{ isActive: "desc" }, { name: "asc" }],
+      take: adminTablePageSize,
+      include: {
+        faculty: { select: { code: true, name: true } },
+        _count: {
+          select: {
+            courses: { where: { deletedAt: null } },
+            studentProfiles: true,
+          },
+        },
+        courses: {
+          where: { deletedAt: null },
+          select: { id: true },
+        },
+      },
+    }),
+    prisma.department.count({ where: { deletedAt: null } }),
+    prisma.department.count({
+      where: { deletedAt: null, createdAt: { gte: thirtyDaysAgo, lt: tomorrow } },
+    }),
+    prisma.department.count({
+      where: { deletedAt: null, createdAt: { gte: previousThirtyDaysAgo, lt: thirtyDaysAgo } },
+    }),
+    prisma.course.count({ where: { deletedAt: null } }),
+    prisma.course.count({
+      where: { deletedAt: null, createdAt: { gte: thirtyDaysAgo, lt: tomorrow } },
+    }),
+    prisma.course.count({
+      where: { deletedAt: null, createdAt: { gte: previousThirtyDaysAgo, lt: thirtyDaysAgo } },
+    }),
+    prisma.studentProfile.count({ where: { departmentId: { not: null } } }),
+    prisma.studentProfile.count({
+      where: {
+        departmentId: { not: null },
+        createdAt: { gte: thirtyDaysAgo, lt: tomorrow },
+      },
+    }),
+    prisma.studentProfile.count({
+      where: {
+        departmentId: { not: null },
+        createdAt: { gte: previousThirtyDaysAgo, lt: thirtyDaysAgo },
+      },
+    }),
+    prisma.resource.count({ where: { deletedAt: null, course: { departmentId: { not: null } } } }),
+    prisma.resource.count({
+      where: {
+        deletedAt: null,
+        createdAt: { gte: thirtyDaysAgo, lt: tomorrow },
+        course: { departmentId: { not: null } },
+      },
+    }),
+    prisma.resource.count({
+      where: {
+        deletedAt: null,
+        createdAt: { gte: previousThirtyDaysAgo, lt: thirtyDaysAgo },
+        course: { departmentId: { not: null } },
+      },
+    }),
+    prisma.department.count({ where: { deletedAt: null, isActive: false } }),
+  ]);
+
+  const courseIdToDepartmentId = new Map<string, string>();
+  for (const department of departments) {
+    for (const course of department.courses) {
+      courseIdToDepartmentId.set(course.id, department.id);
+    }
+  }
+
+  const resourceCountsByCourse =
+    courseIdToDepartmentId.size > 0
+      ? await prisma.resource.groupBy({
+          by: ["courseId"],
+          where: {
+            deletedAt: null,
+            courseId: { in: Array.from(courseIdToDepartmentId.keys()) },
+          },
+          _count: { _all: true },
+        })
+      : [];
+
+  const resourceCountsByDepartment = new Map<string, number>();
+  for (const resourceCount of resourceCountsByCourse) {
+    if (!resourceCount.courseId) {
+      continue;
+    }
+
+    const departmentId = courseIdToDepartmentId.get(resourceCount.courseId);
+    if (!departmentId) {
+      continue;
+    }
+
+    resourceCountsByDepartment.set(
+      departmentId,
+      (resourceCountsByDepartment.get(departmentId) ?? 0) +
+        resourceCount._count._all,
+    );
+  }
+
+  return {
+    selectedFacultyCode: normalizedFacultyCode,
+    stats: [
+      {
+        label: "Departments",
+        value: formatNumber(totalDepartments),
+        delta: `${formatNumber(currentDepartments)} new`,
+        up: currentDepartments >= previousDepartments,
+        sub: "academic units",
+        icon: Building2,
+        iconBg: "bg-violet-500/10 border-violet-500/20 text-violet-300",
+      },
+      {
+        label: "Courses",
+        value: formatNumber(totalCourses),
+        delta: formatPercentDelta(currentCourses, previousCourses),
+        up: currentCourses >= previousCourses,
+        sub: "mapped courses",
+        icon: BookOpen,
+        iconBg: "bg-blue-500/10 border-blue-500/20 text-blue-300",
+      },
+      {
+        label: "Students",
+        value: formatNumber(totalStudents),
+        delta: formatPercentDelta(currentStudents, previousStudents),
+        up: currentStudents >= previousStudents,
+        sub: "department spread",
+        icon: Users,
+        iconBg: "bg-emerald-500/10 border-emerald-500/20 text-emerald-300",
+      },
+      {
+        label: "Resources",
+        value: formatNumber(totalResources),
+        delta: formatPercentDelta(currentResources, previousResources),
+        up: currentResources >= previousResources,
+        sub: "attached materials",
+        icon: FileText,
+        iconBg: "bg-amber-500/10 border-amber-500/20 text-amber-300",
+      },
+      {
+        label: "Needs Review",
+        value: formatNumber(inactiveDepartments),
+        delta: `${formatNumber(inactiveDepartments)} inactive`,
+        up: inactiveDepartments === 0,
+        sub: "metadata gaps",
+        icon: GraduationCap,
+        iconBg: "bg-rose-500/10 border-rose-500/20 text-rose-300",
+      },
+    ],
+    departments: departments.map((department, index) => ({
+      code: department.code,
+      name: department.name,
+      faculty: department.faculty.name,
+      head: "Not assigned",
+      courses: formatNumber(department._count.courses),
+      students: formatNumber(department._count.studentProfiles),
+      resources: formatNumber(resourceCountsByDepartment.get(department.id) ?? 0),
+      updated: dateFormatter.format(department.updatedAt),
+      status: department.isActive ? "Active" : "Inactive",
+      statusTone: getStatusTone(department.isActive),
+      avatarTone: getAvatarTone(index),
+    })),
+  };
+}
+
+export default async function AdminDepartmentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ faculty?: string | string[] }>;
+}) {
+  const query = await searchParams;
+  const { stats, departments, selectedFacultyCode } =
+    await getAdminDepartmentsPageData(getSearchParamValue(query.faculty));
+
   return (
     <div className="mx-auto w-full max-w-[1240px] space-y-4">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -166,7 +300,9 @@ export default function AdminDepartmentsPage() {
             Departments
           </h1>
           <p className="mt-1.5 text-[13px] text-slate-400">
-            Manage academic departments, course ownership, and faculty mapping.
+            {selectedFacultyCode
+              ? `Showing departments mapped to faculty ${selectedFacultyCode}.`
+              : "Manage academic departments, course ownership, and faculty mapping."}
           </p>
         </div>
 
@@ -264,80 +400,88 @@ export default function AdminDepartmentsPage() {
                 <th className="w-[11%] border-b border-[#1a2238] px-3 py-3 text-left font-mono text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
                   Status
                 </th>
-                <th className="w-[10%] border-b border-[#1a2238] pl-6 pr-5 py-3 text-right font-mono text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
+                <th className="w-[10%] border-b border-[#1a2238] py-3 pl-6 pr-5 text-right font-mono text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
                   Actions
                 </th>
               </tr>
             </thead>
 
             <tbody>
-              {departments.map((department) => (
-                <tr
-                  key={department.code}
-                  className="border-b border-[#1a2238] transition hover:bg-white/[0.015] last:border-b-0"
-                >
-                  <td className="px-4 py-3.5">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${department.avatarTone}`}
-                      >
+              {departments.length > 0 ? (
+                departments.map((department) => (
+                  <tr
+                    key={department.code}
+                    className="border-b border-[#1a2238] transition hover:bg-white/[0.015] last:border-b-0"
+                  >
+                    <td className="px-4 py-3.5">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${department.avatarTone}`}
+                        >
+                          {department.code}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="truncate text-[12.5px] font-medium text-slate-100">
+                            {department.name}
+                          </div>
+                          <div className="mt-0.5 truncate text-[10.5px] text-slate-500">
+                            Updated {department.updated}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+
+                    <td className="px-3 py-3.5">
+                      <span className="inline-flex rounded-full border border-violet-500/18 bg-violet-500/14 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-violet-200">
                         {department.code}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="truncate text-[12.5px] font-medium text-slate-100">
-                          {department.name}
-                        </div>
-                        <div className="mt-0.5 truncate text-[10.5px] text-slate-500">
-                          Updated {department.updated}
-                        </div>
-                      </div>
-                    </div>
-                  </td>
+                      </span>
+                    </td>
 
-                  <td className="px-3 py-3.5">
-                    <span className="inline-flex rounded-full border border-violet-500/18 bg-violet-500/14 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-violet-200">
-                      {department.code}
-                    </span>
-                  </td>
+                    <td className="px-3 py-3.5">
+                      <span className="inline-flex max-w-full items-center truncate rounded-full border border-sky-500/18 bg-sky-500/14 px-2.5 py-0.5 text-[10.5px] text-sky-200">
+                        {department.faculty}
+                      </span>
+                    </td>
 
-                  <td className="px-3 py-3.5">
-                    <span className="inline-flex max-w-full items-center truncate rounded-full border border-sky-500/18 bg-sky-500/14 px-2.5 py-0.5 text-[10.5px] text-sky-200">
-                      {department.faculty}
-                    </span>
-                  </td>
+                    <td className="px-3 py-3.5 text-[12px] text-slate-400">
+                      {department.courses}
+                    </td>
 
-                  <td className="px-3 py-3.5 text-[12px] text-slate-400">
-                    {department.courses}
-                  </td>
+                    <td className="px-3 py-3.5 text-[12px] text-slate-400">
+                      {department.resources}
+                    </td>
 
-                  <td className="px-3 py-3.5 text-[12px] text-slate-400">
-                    {department.resources}
-                  </td>
+                    <td className="px-3 py-3.5">
+                      <span
+                        className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10.5px] ${department.statusTone}`}
+                      >
+                        {department.status}
+                      </span>
+                    </td>
 
-                  <td className="px-3 py-3.5">
-                    <span
-                      className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10.5px] ${department.statusTone}`}
-                    >
-                      {department.status}
-                    </span>
-                  </td>
-
-                  <td className="pl-6 pr-5 py-3.5">
-                    <AdminRowActions
-                      ariaLabel={`Open actions for ${department.name}`}
-                      actions={[
-                        {
-                          label: "View department",
-                          href: departmentHref(department.code),
-                        },
-                        { label: "Edit department" },
-                        { label: "Manage courses" },
-                        { label: "Archive department", tone: "danger" },
-                      ]}
-                    />
+                    <td className="py-3.5 pl-6 pr-5">
+                      <AdminRowActions
+                        ariaLabel={`Open actions for ${department.name}`}
+                        actions={[
+                          {
+                            label: "View department",
+                            href: departmentHref(department.code),
+                          },
+                          { label: "Edit department" },
+                          { label: "Manage courses" },
+                          { label: "Archive department", tone: "danger" },
+                        ]}
+                      />
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={7} className="px-4 py-10 text-center text-[12px] text-slate-500">
+                    No departments have been created yet.
                   </td>
                 </tr>
-              ))}
+              )}
             </tbody>
           </table>
         </div>
@@ -350,9 +494,6 @@ export default function AdminDepartmentsPage() {
           </button>
           <button className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-indigo-500/20 bg-gradient-to-br from-indigo-500 to-indigo-700 text-[12px] font-medium text-white shadow-[0_12px_24px_rgba(79,70,229,0.16)]">
             1
-          </button>
-          <button className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#25314d] bg-[#0b1120] text-[12px] font-medium text-slate-400 transition hover:border-indigo-500/25 hover:text-indigo-300">
-            2
           </button>
           <button className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#25314d] bg-[#0b1120] text-slate-400 transition hover:border-indigo-500/25 hover:text-indigo-300">
             <ChevronRight size={14} />

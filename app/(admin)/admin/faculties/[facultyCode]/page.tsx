@@ -20,14 +20,25 @@ import {
   Upload,
 } from "lucide-react";
 
+import { ResourceStatus, SubmissionStatus } from "@/app/generated/prisma/client";
+import prisma from "@/lib/prisma";
+
+export const revalidate = 120;
+
+const adminTablePageSize = 12;
+
+type FacultyStatus = "Active" | "Inactive";
+
 type FacultyDetail = {
+  id: string;
   code: string;
   name: string;
   dean: string;
-  status: "Active" | "Review" | "Draft";
+  status: FacultyStatus;
   departments: string;
   activeDepartments: string;
   courses: string;
+  activeCourses: string;
   students: string;
   resources: string;
   downloads: string;
@@ -38,260 +49,21 @@ type FacultyDetail = {
 };
 
 type RecentDepartment = {
+  id: string;
   code: string;
   name: string;
   head: string;
   courses: string;
   resources: string;
-  status: FacultyDetail["status"];
+  status: FacultyStatus;
   updated: string;
 };
 
-const faculties: FacultyDetail[] = [
-  {
-    code: "FNS",
-    name: "Faculty of Natural Sciences",
-    dean: "Prof. Helen Martins",
-    status: "Active",
-    departments: "5",
-    activeDepartments: "4",
-    courses: "25",
-    students: "9,222",
-    resources: "834",
-    downloads: "42,680",
-    pendingReviews: "11",
-    completionRate: "82%",
-    lastUpdated: "Apr 29, 2026",
-    description:
-      "Groups natural science departments, courses, and learning materials across computing, mathematics, chemistry, and related academic units.",
-  },
-  {
-    code: "FPS",
-    name: "Faculty of Physical Sciences",
-    dean: "Dr. Michael Chen",
-    status: "Active",
-    departments: "3",
-    activeDepartments: "3",
-    courses: "11",
-    students: "2,781",
-    resources: "284",
-    downloads: "15,826",
-    pendingReviews: "4",
-    completionRate: "72%",
-    lastUpdated: "Apr 26, 2026",
-    description:
-      "Organizes physical science departments, laboratory-heavy courses, and resource coverage for physics and applied science programs.",
-  },
-  {
-    code: "FLS",
-    name: "Faculty of Life Sciences",
-    dean: "Dr. Fatima Ali",
-    status: "Active",
-    departments: "2",
-    activeDepartments: "2",
-    courses: "7",
-    students: "1,477",
-    resources: "124",
-    downloads: "8,980",
-    pendingReviews: "2",
-    completionRate: "76%",
-    lastUpdated: "Apr 22, 2026",
-    description:
-      "Covers biology and life science departments with resources for cell biology, genetics, ecology, and physiology.",
-  },
-  {
-    code: "ENG",
-    name: "Faculty of Engineering",
-    dean: "Engr. James Wilson",
-    status: "Draft",
-    departments: "4",
-    activeDepartments: "3",
-    courses: "4",
-    students: "986",
-    resources: "64",
-    downloads: "4,760",
-    pendingReviews: "7",
-    completionRate: "52%",
-    lastUpdated: "Apr 19, 2026",
-    description:
-      "Supports engineering departments and course materials for structural, construction, surveying, and design workflows.",
-  },
-  {
-    code: "MGT",
-    name: "Faculty of Management Sciences",
-    dean: "Dr. Adaeze Nwosu",
-    status: "Review",
-    departments: "2",
-    activeDepartments: "1",
-    courses: "6",
-    students: "1,214",
-    resources: "72",
-    downloads: "5,180",
-    pendingReviews: "5",
-    completionRate: "64%",
-    lastUpdated: "Apr 16, 2026",
-    description:
-      "Maintains management, accounting, finance, and business-related academic records as the platform expands.",
-  },
-  {
-    code: "ART",
-    name: "Faculty of Arts",
-    dean: "Prof. Alex Thompson",
-    status: "Active",
-    departments: "2",
-    activeDepartments: "2",
-    courses: "5",
-    students: "872",
-    resources: "52",
-    downloads: "3,940",
-    pendingReviews: "1",
-    completionRate: "74%",
-    lastUpdated: "Apr 12, 2026",
-    description:
-      "Groups arts and humanities departments, course catalogs, and student-facing study resources.",
-  },
-];
-
-const recentDepartmentsByFaculty: Record<string, RecentDepartment[]> = {
-  FNS: [
-    {
-      code: "CSC",
-      name: "Computer Science",
-      head: "Dr. Sarah Johnson",
-      courses: "12",
-      resources: "482",
-      status: "Active",
-      updated: "Apr 29, 2026",
-    },
-    {
-      code: "MAT",
-      name: "Mathematics",
-      head: "Prof. Alex Thompson",
-      courses: "8",
-      resources: "216",
-      status: "Active",
-      updated: "Apr 28, 2026",
-    },
-    {
-      code: "CHM",
-      name: "Chemistry",
-      head: "Dr. Adaeze Nwosu",
-      courses: "5",
-      resources: "136",
-      status: "Review",
-      updated: "Apr 24, 2026",
-    },
-  ],
-  FPS: [
-    {
-      code: "PHY",
-      name: "Physics",
-      head: "Dr. Michael Chen",
-      courses: "6",
-      resources: "184",
-      status: "Active",
-      updated: "Apr 26, 2026",
-    },
-    {
-      code: "AST",
-      name: "Astronomy",
-      head: "Dr. Naomi Peters",
-      courses: "3",
-      resources: "58",
-      status: "Review",
-      updated: "Apr 20, 2026",
-    },
-    {
-      code: "GEO",
-      name: "Geology",
-      head: "Dr. Samuel Okoye",
-      courses: "2",
-      resources: "42",
-      status: "Active",
-      updated: "Apr 18, 2026",
-    },
-  ],
-  FLS: [
-    {
-      code: "BIO",
-      name: "Biology",
-      head: "Dr. Fatima Ali",
-      courses: "7",
-      resources: "124",
-      status: "Active",
-      updated: "Apr 22, 2026",
-    },
-    {
-      code: "MCB",
-      name: "Microbiology",
-      head: "Dr. Grace Bello",
-      courses: "3",
-      resources: "38",
-      status: "Active",
-      updated: "Apr 14, 2026",
-    },
-  ],
-  ENG: [
-    {
-      code: "CIV",
-      name: "Civil Engineering",
-      head: "Engr. James Wilson",
-      courses: "4",
-      resources: "64",
-      status: "Draft",
-      updated: "Apr 19, 2026",
-    },
-    {
-      code: "MEE",
-      name: "Mechanical Engineering",
-      head: "Engr. Paul Adams",
-      courses: "3",
-      resources: "24",
-      status: "Review",
-      updated: "Apr 13, 2026",
-    },
-  ],
-  MGT: [
-    {
-      code: "ACC",
-      name: "Accounting",
-      head: "Dr. Ruth James",
-      courses: "3",
-      resources: "42",
-      status: "Active",
-      updated: "Apr 16, 2026",
-    },
-    {
-      code: "BUS",
-      name: "Business Administration",
-      head: "Dr. Adaeze Nwosu",
-      courses: "3",
-      resources: "30",
-      status: "Review",
-      updated: "Apr 12, 2026",
-    },
-  ],
-  ART: [
-    {
-      code: "ENG",
-      name: "English Studies",
-      head: "Prof. Alex Thompson",
-      courses: "3",
-      resources: "34",
-      status: "Active",
-      updated: "Apr 12, 2026",
-    },
-    {
-      code: "HIS",
-      name: "History",
-      head: "Dr. Mary Collins",
-      courses: "2",
-      resources: "18",
-      status: "Active",
-      updated: "Apr 8, 2026",
-    },
-  ],
-};
+const dateFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
 
 const facultyActions = [
   {
@@ -317,28 +89,54 @@ const facultyActions = [
 ] as const;
 
 function normalizeFacultyCode(value: string) {
-  return value.replace(/[\s-]/g, "").toLowerCase();
+  return value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
 }
 
 function normalizeDepartmentCode(value: string) {
   return value.replace(/[\s-]/g, "").toLowerCase();
 }
 
-function getFaculty(facultyCode: string) {
-  return (
-    faculties.find(
-      (faculty) => normalizeFacultyCode(faculty.code) === facultyCode,
-    ) ?? null
-  );
+function formatNumber(value: number) {
+  return new Intl.NumberFormat("en-US").format(value);
 }
 
-function StatusChip({ status }: { status: FacultyDetail["status"] }) {
+function formatDelta(current: number, previous: number) {
+  const difference = current - previous;
+
+  if (difference === 0) {
+    return "0";
+  }
+
+  return `${difference > 0 ? "+" : ""}${formatNumber(difference)}`;
+}
+
+function getCompletionRate({
+  activeDepartments,
+  totalDepartments,
+  approvedResources,
+  totalResources,
+}: {
+  activeDepartments: number;
+  totalDepartments: number;
+  approvedResources: number;
+  totalResources: number;
+}) {
+  if (totalDepartments === 0 && totalResources === 0) {
+    return 0;
+  }
+
+  const departmentHealth =
+    totalDepartments > 0 ? activeDepartments / totalDepartments : 1;
+  const resourceHealth = totalResources > 0 ? approvedResources / totalResources : 1;
+
+  return Math.round(((departmentHealth + resourceHealth) / 2) * 100);
+}
+
+function StatusChip({ status }: { status: FacultyStatus }) {
   const tone =
     status === "Active"
       ? "border-emerald-500/18 bg-emerald-500/14 text-emerald-200"
-      : status === "Review"
-        ? "border-amber-500/18 bg-amber-500/14 text-amber-200"
-        : "border-slate-500/18 bg-slate-500/10 text-slate-300";
+      : "border-slate-500/18 bg-slate-500/10 text-slate-300";
 
   return (
     <span
@@ -368,61 +166,315 @@ function InfoChip({
   );
 }
 
+async function getFacultyDetailPageData(facultyCode: string) {
+  const normalizedCode = normalizeFacultyCode(facultyCode);
+  const now = new Date();
+  const thirtyDaysAgo = new Date(now);
+  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 29);
+  const previousThirtyDaysAgo = new Date(now);
+  previousThirtyDaysAgo.setDate(previousThirtyDaysAgo.getDate() - 59);
+
+  const faculty = await prisma.faculty.findFirst({
+    where: {
+      code: normalizedCode,
+      deletedAt: null,
+    },
+    include: {
+      departments: {
+        where: { deletedAt: null },
+        orderBy: [{ updatedAt: "desc" }, { name: "asc" }],
+        take: adminTablePageSize,
+        include: {
+          _count: {
+            select: {
+              courses: { where: { deletedAt: null } },
+            },
+          },
+          courses: {
+            where: { deletedAt: null },
+            select: { id: true },
+          },
+        },
+      },
+    },
+  });
+
+  if (!faculty) {
+    return null;
+  }
+
+  const [
+    totalDepartments,
+    activeDepartments,
+    currentDepartments,
+    previousDepartments,
+    totalCourses,
+    activeCourses,
+    currentCourses,
+    previousCourses,
+    totalStudents,
+    totalResources,
+    approvedResources,
+    currentResources,
+    previousResources,
+    downloadAggregate,
+    pendingReviews,
+    currentPendingReviews,
+    previousPendingReviews,
+  ] = await Promise.all([
+    prisma.department.count({
+      where: { facultyId: faculty.id, deletedAt: null },
+    }),
+    prisma.department.count({
+      where: { facultyId: faculty.id, deletedAt: null, isActive: true },
+    }),
+    prisma.department.count({
+      where: {
+        facultyId: faculty.id,
+        deletedAt: null,
+        createdAt: { gte: thirtyDaysAgo },
+      },
+    }),
+    prisma.department.count({
+      where: {
+        facultyId: faculty.id,
+        deletedAt: null,
+        createdAt: { gte: previousThirtyDaysAgo, lt: thirtyDaysAgo },
+      },
+    }),
+    prisma.course.count({
+      where: { facultyId: faculty.id, deletedAt: null },
+    }),
+    prisma.course.count({
+      where: { facultyId: faculty.id, deletedAt: null, isActive: true },
+    }),
+    prisma.course.count({
+      where: {
+        facultyId: faculty.id,
+        deletedAt: null,
+        createdAt: { gte: thirtyDaysAgo },
+      },
+    }),
+    prisma.course.count({
+      where: {
+        facultyId: faculty.id,
+        deletedAt: null,
+        createdAt: { gte: previousThirtyDaysAgo, lt: thirtyDaysAgo },
+      },
+    }),
+    prisma.studentProfile.count({
+      where: { facultyId: faculty.id },
+    }),
+    prisma.resource.count({
+      where: { deletedAt: null, course: { facultyId: faculty.id } },
+    }),
+    prisma.resource.count({
+      where: {
+        deletedAt: null,
+        status: ResourceStatus.APPROVED,
+        course: { facultyId: faculty.id },
+      },
+    }),
+    prisma.resource.count({
+      where: {
+        deletedAt: null,
+        createdAt: { gte: thirtyDaysAgo },
+        course: { facultyId: faculty.id },
+      },
+    }),
+    prisma.resource.count({
+      where: {
+        deletedAt: null,
+        createdAt: { gte: previousThirtyDaysAgo, lt: thirtyDaysAgo },
+        course: { facultyId: faculty.id },
+      },
+    }),
+    prisma.resource.aggregate({
+      where: { deletedAt: null, course: { facultyId: faculty.id } },
+      _sum: { downloadCount: true },
+    }),
+    prisma.resourceSubmission.count({
+      where: {
+        deletedAt: null,
+        course: { facultyId: faculty.id },
+        status: {
+          in: [
+            SubmissionStatus.SUBMITTED,
+            SubmissionStatus.UNDER_REVIEW,
+            SubmissionStatus.CHANGES_REQUESTED,
+          ],
+        },
+      },
+    }),
+    prisma.resourceSubmission.count({
+      where: {
+        deletedAt: null,
+        createdAt: { gte: thirtyDaysAgo },
+        course: { facultyId: faculty.id },
+        status: {
+          in: [
+            SubmissionStatus.SUBMITTED,
+            SubmissionStatus.UNDER_REVIEW,
+            SubmissionStatus.CHANGES_REQUESTED,
+          ],
+        },
+      },
+    }),
+    prisma.resourceSubmission.count({
+      where: {
+        deletedAt: null,
+        createdAt: { gte: previousThirtyDaysAgo, lt: thirtyDaysAgo },
+        course: { facultyId: faculty.id },
+        status: {
+          in: [
+            SubmissionStatus.SUBMITTED,
+            SubmissionStatus.UNDER_REVIEW,
+            SubmissionStatus.CHANGES_REQUESTED,
+          ],
+        },
+      },
+    }),
+  ]);
+
+  const courseIdToDepartmentId = new Map<string, string>();
+  for (const department of faculty.departments) {
+    for (const course of department.courses) {
+      courseIdToDepartmentId.set(course.id, department.id);
+    }
+  }
+
+  const resourceCountsByCourse =
+    courseIdToDepartmentId.size > 0
+      ? await prisma.resource.groupBy({
+          by: ["courseId"],
+          where: {
+            deletedAt: null,
+            courseId: { in: Array.from(courseIdToDepartmentId.keys()) },
+          },
+          _count: { _all: true },
+        })
+      : [];
+
+  const resourceCountsByDepartment = new Map<string, number>();
+  for (const resourceCount of resourceCountsByCourse) {
+    if (!resourceCount.courseId) {
+      continue;
+    }
+
+    const departmentId = courseIdToDepartmentId.get(resourceCount.courseId);
+    if (!departmentId) {
+      continue;
+    }
+
+    resourceCountsByDepartment.set(
+      departmentId,
+      (resourceCountsByDepartment.get(departmentId) ?? 0) +
+        resourceCount._count._all,
+    );
+  }
+
+  const completionRate = getCompletionRate({
+    activeDepartments,
+    totalDepartments,
+    approvedResources,
+    totalResources,
+  });
+
+  const facultyDetail: FacultyDetail = {
+    id: faculty.id,
+    code: faculty.code,
+    name: faculty.name,
+    dean: "Not assigned",
+    status: faculty.isActive ? "Active" : "Inactive",
+    departments: formatNumber(totalDepartments),
+    activeDepartments: formatNumber(activeDepartments),
+    courses: formatNumber(totalCourses),
+    activeCourses: formatNumber(activeCourses),
+    students: formatNumber(totalStudents),
+    resources: formatNumber(totalResources),
+    downloads: formatNumber(downloadAggregate._sum.downloadCount ?? 0),
+    pendingReviews: formatNumber(pendingReviews),
+    completionRate: `${completionRate}%`,
+    lastUpdated: dateFormatter.format(faculty.updatedAt),
+    description:
+      faculty.description ??
+      "No faculty description has been added yet. Add one from faculty settings to give admins more context.",
+  };
+
+  const recentDepartments: RecentDepartment[] = faculty.departments.map(
+    (department) => ({
+      id: department.id,
+      code: department.code,
+      name: department.name,
+      head: "Not assigned",
+      courses: formatNumber(department._count.courses),
+      resources: formatNumber(resourceCountsByDepartment.get(department.id) ?? 0),
+      status: department.isActive ? "Active" : "Inactive",
+      updated: dateFormatter.format(department.updatedAt),
+    }),
+  );
+
+  return {
+    faculty: facultyDetail,
+    recentDepartments,
+    kpis: [
+      {
+        label: "Departments",
+        value: facultyDetail.departments,
+        delta: formatDelta(currentDepartments, previousDepartments),
+        sub: "academic units",
+        icon: GraduationCap,
+        iconBg: "bg-violet-500/10 border-violet-500/20 text-violet-300",
+      },
+      {
+        label: "Courses",
+        value: facultyDetail.courses,
+        delta: formatDelta(currentCourses, previousCourses),
+        sub: "mapped courses",
+        icon: BookOpen,
+        iconBg: "bg-emerald-500/10 border-emerald-500/20 text-emerald-300",
+      },
+      {
+        label: "Resources",
+        value: facultyDetail.resources,
+        delta: formatDelta(currentResources, previousResources),
+        sub: "attached materials",
+        icon: FileText,
+        iconBg: "bg-blue-500/10 border-blue-500/20 text-blue-300",
+      },
+      {
+        label: "Pending Review",
+        value: facultyDetail.pendingReviews,
+        delta: formatDelta(currentPendingReviews, previousPendingReviews),
+        sub: "needs action",
+        icon: Clock3,
+        iconBg: "bg-amber-500/10 border-amber-500/20 text-amber-300",
+      },
+      {
+        label: "Completion",
+        value: facultyDetail.completionRate,
+        delta: `${formatNumber(approvedResources)} approved`,
+        sub: "faculty health",
+        icon: CheckCircle2,
+        iconBg: "bg-sky-500/10 border-sky-500/20 text-sky-300",
+      },
+    ],
+  };
+}
+
 export default async function AdminFacultyDetailPage({
   params,
 }: {
   params: Promise<{ facultyCode: string }>;
 }) {
   const { facultyCode } = await params;
-  const faculty = getFaculty(facultyCode);
+  const pageData = await getFacultyDetailPageData(facultyCode);
 
-  if (!faculty) {
+  if (!pageData) {
     notFound();
   }
 
-  const recentDepartments = recentDepartmentsByFaculty[faculty.code] ?? [];
-  const kpis = [
-    {
-      label: "Departments",
-      value: faculty.departments,
-      delta: "+2",
-      sub: "academic units",
-      icon: GraduationCap,
-      iconBg: "bg-violet-500/10 border-violet-500/20 text-violet-300",
-    },
-    {
-      label: "Courses",
-      value: faculty.courses,
-      delta: "+7%",
-      sub: "mapped courses",
-      icon: BookOpen,
-      iconBg: "bg-emerald-500/10 border-emerald-500/20 text-emerald-300",
-    },
-    {
-      label: "Resources",
-      value: faculty.resources,
-      delta: "+12%",
-      sub: "attached materials",
-      icon: FileText,
-      iconBg: "bg-blue-500/10 border-blue-500/20 text-blue-300",
-    },
-    {
-      label: "Pending Review",
-      value: faculty.pendingReviews,
-      delta: "-10%",
-      sub: "needs action",
-      icon: Clock3,
-      iconBg: "bg-amber-500/10 border-amber-500/20 text-amber-300",
-    },
-    {
-      label: "Completion",
-      value: faculty.completionRate,
-      delta: "+4%",
-      sub: "faculty health",
-      icon: CheckCircle2,
-      iconBg: "bg-sky-500/10 border-sky-500/20 text-sky-300",
-    },
-  ] as const;
+  const { faculty, recentDepartments, kpis } = pageData;
 
   return (
     <div className="mx-auto w-full max-w-[1280px] space-y-4">
@@ -630,51 +682,59 @@ export default async function AdminFacultyDetailPage({
                 </tr>
               </thead>
               <tbody>
-                {recentDepartments.map((department) => (
-                  <tr
-                    key={department.code}
-                    className="border-b border-[#1a2238] transition hover:bg-white/[0.015] last:border-0"
-                  >
-                    <td className="px-3.5 py-3">
-                      <div className="flex items-center gap-2.5">
-                        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border border-violet-500/18 bg-violet-500/14 text-violet-300">
-                          <Building2 size={12} />
+                {recentDepartments.length > 0 ? (
+                  recentDepartments.map((department) => (
+                    <tr
+                      key={department.id}
+                      className="border-b border-[#1a2238] transition last:border-0 hover:bg-white/[0.015]"
+                    >
+                      <td className="px-3.5 py-3">
+                        <div className="flex items-center gap-2.5">
+                          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border border-violet-500/18 bg-violet-500/14 text-violet-300">
+                            <Building2 size={12} />
+                          </div>
+                          <span className="line-clamp-1 max-w-[260px] text-[12px] font-medium text-slate-100">
+                            {department.name}
+                          </span>
                         </div>
-                        <span className="line-clamp-1 max-w-[260px] text-[12px] font-medium text-slate-100">
-                          {department.name}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-3.5 py-3">
-                      <Link
-                        href={`/admin/departments/${normalizeDepartmentCode(department.code)}`}
-                        className="inline-flex rounded-full border border-violet-500/18 bg-violet-500/14 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-violet-200 transition hover:border-violet-400/35 hover:text-violet-100"
-                      >
-                        {department.code}
-                      </Link>
-                    </td>
-                    <td className="px-3.5 py-3 text-[12px] text-slate-400">
-                      {department.head}
-                    </td>
-                    <td className="px-3.5 py-3 text-[12px] text-slate-400">
-                      {department.courses}
-                    </td>
-                    <td className="px-3.5 py-3 font-mono text-[11px] text-slate-500">
-                      {department.resources}
-                    </td>
-                    <td className="px-3.5 py-3">
-                      <StatusChip status={department.status} />
-                    </td>
-                    <td className="px-3.5 py-3 font-mono text-[11px] text-slate-500">
-                      {department.updated}
-                    </td>
-                    <td className="px-3.5 py-3 text-right">
-                      <button className="text-[#526987] transition hover:text-slate-300">
-                        <MoreVertical size={14} />
-                      </button>
+                      </td>
+                      <td className="px-3.5 py-3">
+                        <Link
+                          href={`/admin/departments/${normalizeDepartmentCode(department.code)}`}
+                          className="inline-flex rounded-full border border-violet-500/18 bg-violet-500/14 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-violet-200 transition hover:border-violet-400/35 hover:text-violet-100"
+                        >
+                          {department.code}
+                        </Link>
+                      </td>
+                      <td className="px-3.5 py-3 text-[12px] text-slate-400">
+                        {department.head}
+                      </td>
+                      <td className="px-3.5 py-3 text-[12px] text-slate-400">
+                        {department.courses}
+                      </td>
+                      <td className="px-3.5 py-3 font-mono text-[11px] text-slate-500">
+                        {department.resources}
+                      </td>
+                      <td className="px-3.5 py-3">
+                        <StatusChip status={department.status} />
+                      </td>
+                      <td className="px-3.5 py-3 font-mono text-[11px] text-slate-500">
+                        {department.updated}
+                      </td>
+                      <td className="px-3.5 py-3 text-right">
+                        <button className="text-[#526987] transition hover:text-slate-300">
+                          <MoreVertical size={14} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={8} className="px-3.5 py-8 text-center text-[12px] text-slate-500">
+                      No departments have been mapped to this faculty yet.
                     </td>
                   </tr>
-                ))}
+                )}
               </tbody>
             </table>
           </div>

@@ -1,7 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { MoreVertical } from "lucide-react";
 
 function paymentHref(id: string) {
@@ -14,21 +20,46 @@ export function AdminPaymentRowActions({ paymentId }: { paymentId: string }) {
   const menuRef = useRef<HTMLDivElement | null>(null);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
 
-  useEffect(() => {
-    if (!open || !buttonRef.current) return;
-
-    function updatePosition() {
-      if (!buttonRef.current) return;
-
-      const rect = buttonRef.current.getBoundingClientRect();
-      setMenuStyle({
-        position: "fixed",
-        right: window.innerWidth - rect.right,
-        top: rect.bottom + 6,
-      });
+  const getMenuPosition = useCallback((): CSSProperties | null => {
+    if (!buttonRef.current) {
+      return null;
     }
 
-    updatePosition();
+    const rect = buttonRef.current.getBoundingClientRect();
+
+    return {
+      position: "fixed",
+      right: window.innerWidth - rect.right,
+      top: rect.bottom + 6,
+    };
+  }, []);
+
+  const updatePosition = useCallback(() => {
+    const nextStyle = getMenuPosition();
+
+    if (nextStyle) {
+      setMenuStyle(nextStyle);
+    }
+  }, [getMenuPosition]);
+
+  function handleToggle() {
+    if (open) {
+      setOpen(false);
+      return;
+    }
+
+    const nextStyle = getMenuPosition();
+
+    if (nextStyle) {
+      setMenuStyle(nextStyle);
+    }
+
+    setOpen(true);
+  }
+
+  useEffect(() => {
+    if (!open) return;
+
     window.addEventListener("resize", updatePosition);
     window.addEventListener("scroll", updatePosition, true);
 
@@ -36,7 +67,7 @@ export function AdminPaymentRowActions({ paymentId }: { paymentId: string }) {
       window.removeEventListener("resize", updatePosition);
       window.removeEventListener("scroll", updatePosition, true);
     };
-  }, [open]);
+  }, [open, updatePosition]);
 
   useEffect(() => {
     function handlePointerDown(event: MouseEvent) {
@@ -56,7 +87,7 @@ export function AdminPaymentRowActions({ paymentId }: { paymentId: string }) {
         <button
           ref={buttonRef}
           type="button"
-          onClick={() => setOpen((current) => !current)}
+          onClick={handleToggle}
           className="flex h-7 w-7 items-center justify-center rounded-[8px] border border-[#25314d] bg-[#0b1120] text-slate-400 transition hover:border-indigo-500/25 hover:text-indigo-300"
           aria-label={`Open actions for ${paymentId}`}
           aria-expanded={open}
@@ -64,10 +95,10 @@ export function AdminPaymentRowActions({ paymentId }: { paymentId: string }) {
           <MoreVertical size={12.5} />
         </button>
 
-        {open ? (
+        {open && menuStyle ? (
           <div
             className="z-50 w-48 rounded-[12px] border border-[#25314d] bg-[#0b1120] p-1.5 shadow-[0_12px_30px_rgba(0,0,0,0.28)]"
-            style={menuStyle ?? undefined}
+            style={menuStyle}
           >
             <Link
               href={paymentHref(paymentId)}

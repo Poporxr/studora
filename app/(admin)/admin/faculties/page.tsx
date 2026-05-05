@@ -12,134 +12,64 @@ import {
   TrendingUp,
   Users,
 } from "lucide-react";
+
+import prisma from "@/lib/prisma";
 import { AdminRowActions } from "../_components/AdminRowActions";
 import { AddFacultyModal } from "../_components/faculties/AddFacultyModal";
 
-const stats = [
-  {
-    label: "Faculties",
-    value: "6",
-    delta: "1 new",
-    up: true,
-    sub: "academic groups",
-    icon: Building2,
-    iconBg: "bg-violet-500/10 border-violet-500/20 text-violet-300",
-  },
-  {
-    label: "Departments",
-    value: "18",
-    delta: "2 new",
-    up: true,
-    sub: "under faculties",
-    icon: GraduationCap,
-    iconBg: "bg-blue-500/10 border-blue-500/20 text-blue-300",
-  },
-  {
-    label: "Courses",
-    value: "48",
-    delta: "6.7%",
-    up: true,
-    sub: "mapped courses",
-    icon: BookOpen,
-    iconBg: "bg-emerald-500/10 border-emerald-500/20 text-emerald-300",
-  },
-  {
-    label: "Resources",
-    value: "1,284",
-    delta: "12.1%",
-    up: true,
-    sub: "attached materials",
-    icon: FileText,
-    iconBg: "bg-amber-500/10 border-amber-500/20 text-amber-300",
-  },
-  {
-    label: "Needs Review",
-    value: "2",
-    delta: "1.1%",
-    up: false,
-    sub: "faculty records",
-    icon: Users,
-    iconBg: "bg-rose-500/10 border-rose-500/20 text-rose-300",
-  },
-] as const;
+export const revalidate = 120;
 
-const faculties = [
-  {
-    code: "FNS",
-    name: "Faculty of Natural Sciences",
-    dean: "Prof. Helen Martins",
-    departments: "5",
-    courses: "25",
-    resources: "834",
-    updated: "Apr 29, 2026",
-    status: "Active",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-    avatarTone: "bg-[linear-gradient(135deg,#f8fafc,#c084fc)] text-slate-900",
-  },
-  {
-    code: "FPS",
-    name: "Faculty of Physical Sciences",
-    dean: "Dr. Michael Chen",
-    departments: "3",
-    courses: "11",
-    resources: "284",
-    updated: "Apr 26, 2026",
-    status: "Active",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-    avatarTone: "bg-[linear-gradient(135deg,#dbeafe,#f9a8d4)] text-slate-900",
-  },
-  {
-    code: "FLS",
-    name: "Faculty of Life Sciences",
-    dean: "Dr. Fatima Ali",
-    departments: "2",
-    courses: "7",
-    resources: "124",
-    updated: "Apr 22, 2026",
-    status: "Active",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-    avatarTone: "bg-[linear-gradient(135deg,#fbcfe8,#93c5fd)] text-slate-900",
-  },
-  {
-    code: "ENG",
-    name: "Faculty of Engineering",
-    dean: "Engr. James Wilson",
-    departments: "4",
-    courses: "4",
-    resources: "64",
-    updated: "Apr 19, 2026",
-    status: "Draft",
-    statusTone: "border-slate-500/18 bg-slate-500/10 text-slate-300",
-    avatarTone: "bg-[linear-gradient(135deg,#e2e8f0,#f59e0b)] text-slate-900",
-  },
-  {
-    code: "MGT",
-    name: "Faculty of Management Sciences",
-    dean: "Dr. Adaeze Nwosu",
-    departments: "2",
-    courses: "6",
-    resources: "72",
-    updated: "Apr 16, 2026",
-    status: "Review",
-    statusTone: "border-amber-500/18 bg-amber-500/14 text-amber-200",
-    avatarTone: "bg-[linear-gradient(135deg,#f5d0fe,#93c5fd)] text-slate-900",
-  },
-  {
-    code: "ART",
-    name: "Faculty of Arts",
-    dean: "Prof. Alex Thompson",
-    departments: "2",
-    courses: "5",
-    resources: "52",
-    updated: "Apr 12, 2026",
-    status: "Active",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-    avatarTone: "bg-[linear-gradient(135deg,#fef3c7,#34d399)] text-slate-900",
-  },
-] as const;
+const adminTablePageSize = 12;
+
+const dateFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
 
 function facultyHref(code: string) {
   return `/admin/faculties/${code.toLowerCase()}`;
+}
+
+function formatNumber(value: number) {
+  return new Intl.NumberFormat("en-US").format(value);
+}
+
+function formatPercentDelta(current: number, previous: number) {
+  if (previous === 0) {
+    return current > 0 ? "100%" : "0%";
+  }
+
+  return `${Math.abs(((current - previous) / previous) * 100).toFixed(1)}%`;
+}
+
+function startOfDay(date: Date) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+function addDays(date: Date, days: number) {
+  const next = new Date(date);
+  next.setDate(next.getDate() + days);
+  return next;
+}
+
+function getStatusTone(isActive: boolean) {
+  return isActive
+    ? "border-emerald-500/18 bg-emerald-500/14 text-emerald-200"
+    : "border-slate-500/18 bg-slate-500/10 text-slate-300";
+}
+
+function getAvatarTone(index: number) {
+  const tones = [
+    "bg-[linear-gradient(135deg,#f8fafc,#c084fc)] text-slate-900",
+    "bg-[linear-gradient(135deg,#dbeafe,#f9a8d4)] text-slate-900",
+    "bg-[linear-gradient(135deg,#fbcfe8,#93c5fd)] text-slate-900",
+    "bg-[linear-gradient(135deg,#e2e8f0,#f59e0b)] text-slate-900",
+    "bg-[linear-gradient(135deg,#f5d0fe,#93c5fd)] text-slate-900",
+    "bg-[linear-gradient(135deg,#fef3c7,#34d399)] text-slate-900",
+  ];
+
+  return tones[index % tones.length];
 }
 
 function SelectFilter({ label }: { label: string }) {
@@ -151,7 +81,186 @@ function SelectFilter({ label }: { label: string }) {
   );
 }
 
-export default function AdminFacultiesPage() {
+async function getAdminFacultiesPageData() {
+  const today = startOfDay(new Date());
+  const tomorrow = addDays(today, 1);
+  const thirtyDaysAgo = addDays(today, -29);
+  const previousThirtyDaysAgo = addDays(today, -59);
+
+  const [
+    faculties,
+    totalFaculties,
+    currentFaculties,
+    previousFaculties,
+    totalDepartments,
+    currentDepartments,
+    previousDepartments,
+    totalCourses,
+    currentCourses,
+    previousCourses,
+    totalResources,
+    currentResources,
+    previousResources,
+    inactiveFaculties,
+  ] = await Promise.all([
+    prisma.faculty.findMany({
+      where: { deletedAt: null },
+      orderBy: [{ isActive: "desc" }, { name: "asc" }],
+      take: adminTablePageSize,
+      include: {
+        _count: {
+          select: {
+            departments: { where: { deletedAt: null } },
+            courses: { where: { deletedAt: null } },
+          },
+        },
+        courses: {
+          where: { deletedAt: null },
+          select: { id: true },
+        },
+      },
+    }),
+    prisma.faculty.count({ where: { deletedAt: null } }),
+    prisma.faculty.count({
+      where: { deletedAt: null, createdAt: { gte: thirtyDaysAgo, lt: tomorrow } },
+    }),
+    prisma.faculty.count({
+      where: { deletedAt: null, createdAt: { gte: previousThirtyDaysAgo, lt: thirtyDaysAgo } },
+    }),
+    prisma.department.count({ where: { deletedAt: null } }),
+    prisma.department.count({
+      where: { deletedAt: null, createdAt: { gte: thirtyDaysAgo, lt: tomorrow } },
+    }),
+    prisma.department.count({
+      where: { deletedAt: null, createdAt: { gte: previousThirtyDaysAgo, lt: thirtyDaysAgo } },
+    }),
+    prisma.course.count({ where: { deletedAt: null } }),
+    prisma.course.count({
+      where: { deletedAt: null, createdAt: { gte: thirtyDaysAgo, lt: tomorrow } },
+    }),
+    prisma.course.count({
+      where: { deletedAt: null, createdAt: { gte: previousThirtyDaysAgo, lt: thirtyDaysAgo } },
+    }),
+    prisma.resource.count({ where: { deletedAt: null, course: { facultyId: { not: null } } } }),
+    prisma.resource.count({
+      where: {
+        deletedAt: null,
+        createdAt: { gte: thirtyDaysAgo, lt: tomorrow },
+        course: { facultyId: { not: null } },
+      },
+    }),
+    prisma.resource.count({
+      where: {
+        deletedAt: null,
+        createdAt: { gte: previousThirtyDaysAgo, lt: thirtyDaysAgo },
+        course: { facultyId: { not: null } },
+      },
+    }),
+    prisma.faculty.count({ where: { deletedAt: null, isActive: false } }),
+  ]);
+
+  const courseIdToFacultyId = new Map<string, string>();
+  for (const faculty of faculties) {
+    for (const course of faculty.courses) {
+      courseIdToFacultyId.set(course.id, faculty.id);
+    }
+  }
+
+  const resourceCountsByCourse =
+    courseIdToFacultyId.size > 0
+      ? await prisma.resource.groupBy({
+          by: ["courseId"],
+          where: {
+            deletedAt: null,
+            courseId: { in: Array.from(courseIdToFacultyId.keys()) },
+          },
+          _count: { _all: true },
+        })
+      : [];
+
+  const resourceCountsByFaculty = new Map<string, number>();
+  for (const resourceCount of resourceCountsByCourse) {
+    if (!resourceCount.courseId) {
+      continue;
+    }
+
+    const facultyId = courseIdToFacultyId.get(resourceCount.courseId);
+    if (!facultyId) {
+      continue;
+    }
+
+    resourceCountsByFaculty.set(
+      facultyId,
+      (resourceCountsByFaculty.get(facultyId) ?? 0) + resourceCount._count._all,
+    );
+  }
+
+  return {
+    stats: [
+      {
+        label: "Faculties",
+        value: formatNumber(totalFaculties),
+        delta: `${formatNumber(currentFaculties)} new`,
+        up: currentFaculties >= previousFaculties,
+        sub: "academic groups",
+        icon: Building2,
+        iconBg: "bg-violet-500/10 border-violet-500/20 text-violet-300",
+      },
+      {
+        label: "Departments",
+        value: formatNumber(totalDepartments),
+        delta: `${formatNumber(currentDepartments)} new`,
+        up: currentDepartments >= previousDepartments,
+        sub: "under faculties",
+        icon: GraduationCap,
+        iconBg: "bg-blue-500/10 border-blue-500/20 text-blue-300",
+      },
+      {
+        label: "Courses",
+        value: formatNumber(totalCourses),
+        delta: formatPercentDelta(currentCourses, previousCourses),
+        up: currentCourses >= previousCourses,
+        sub: "mapped courses",
+        icon: BookOpen,
+        iconBg: "bg-emerald-500/10 border-emerald-500/20 text-emerald-300",
+      },
+      {
+        label: "Resources",
+        value: formatNumber(totalResources),
+        delta: formatPercentDelta(currentResources, previousResources),
+        up: currentResources >= previousResources,
+        sub: "attached materials",
+        icon: FileText,
+        iconBg: "bg-amber-500/10 border-amber-500/20 text-amber-300",
+      },
+      {
+        label: "Needs Review",
+        value: formatNumber(inactiveFaculties),
+        delta: `${formatNumber(inactiveFaculties)} inactive`,
+        up: inactiveFaculties === 0,
+        sub: "faculty records",
+        icon: Users,
+        iconBg: "bg-rose-500/10 border-rose-500/20 text-rose-300",
+      },
+    ],
+    faculties: faculties.map((faculty, index) => ({
+      code: faculty.code,
+      name: faculty.name,
+      dean: "Not assigned",
+      departments: formatNumber(faculty._count.departments),
+      courses: formatNumber(faculty._count.courses),
+      resources: formatNumber(resourceCountsByFaculty.get(faculty.id) ?? 0),
+      updated: dateFormatter.format(faculty.updatedAt),
+      status: faculty.isActive ? "Active" : "Inactive",
+      statusTone: getStatusTone(faculty.isActive),
+      avatarTone: getAvatarTone(index),
+    })),
+  };
+}
+
+export default async function AdminFacultiesPage() {
+  const { stats, faculties } = await getAdminFacultiesPageData();
+
   return (
     <div className="mx-auto w-full max-w-[1240px] space-y-4">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -265,69 +374,77 @@ export default function AdminFacultiesPage() {
             </thead>
 
             <tbody>
-              {faculties.map((faculty) => (
-                <tr
-                  key={faculty.code}
-                  className="border-b border-[#1a2238] transition hover:bg-white/[0.015] last:border-b-0"
-                >
-                  <td className="px-4 py-3.5">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${faculty.avatarTone}`}
-                      >
+              {faculties.length > 0 ? (
+                faculties.map((faculty) => (
+                  <tr
+                    key={faculty.code}
+                    className="border-b border-[#1a2238] transition hover:bg-white/[0.015] last:border-b-0"
+                  >
+                    <td className="px-4 py-3.5">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${faculty.avatarTone}`}
+                        >
+                          {faculty.code}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="truncate text-[12.5px] font-medium text-slate-100">
+                            {faculty.name}
+                          </div>
+                          <div className="mt-0.5 truncate text-[10.5px] text-slate-500">
+                            Dean: {faculty.dean}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+
+                    <td className="px-3 py-3.5">
+                      <span className="inline-flex rounded-full border border-violet-500/18 bg-violet-500/14 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-violet-200">
                         {faculty.code}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="truncate text-[12.5px] font-medium text-slate-100">
-                          {faculty.name}
-                        </div>
-                        <div className="mt-0.5 truncate text-[10.5px] text-slate-500">
-                          Dean: {faculty.dean}
-                        </div>
-                      </div>
-                    </div>
-                  </td>
+                      </span>
+                    </td>
 
-                  <td className="px-3 py-3.5">
-                    <span className="inline-flex rounded-full border border-violet-500/18 bg-violet-500/14 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-violet-200">
-                      {faculty.code}
-                    </span>
-                  </td>
+                    <td className="px-3 py-3.5 text-[12px] text-slate-400">
+                      {faculty.departments}
+                    </td>
 
-                  <td className="px-3 py-3.5 text-[12px] text-slate-400">
-                    {faculty.departments}
-                  </td>
+                    <td className="px-3 py-3.5 text-[12px] text-slate-400">
+                      {faculty.courses}
+                    </td>
 
-                  <td className="px-3 py-3.5 text-[12px] text-slate-400">
-                    {faculty.courses}
-                  </td>
+                    <td className="px-3 py-3.5 text-[12px] text-slate-400">
+                      {faculty.resources}
+                    </td>
 
-                  <td className="px-3 py-3.5 text-[12px] text-slate-400">
-                    {faculty.resources}
-                  </td>
+                    <td className="px-3 py-3.5">
+                      <span
+                        className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10.5px] ${faculty.statusTone}`}
+                      >
+                        {faculty.status}
+                      </span>
+                    </td>
 
-                  <td className="px-3 py-3.5">
-                    <span
-                      className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10.5px] ${faculty.statusTone}`}
-                    >
-                      {faculty.status}
-                    </span>
-                  </td>
-
-                  <td className="py-3.5 pl-6 pr-5">
-                    <AdminRowActions
-                      ariaLabel={`Open actions for ${faculty.name}`}
-                      menuWidth="w-48"
-                      actions={[
-                        { label: "View faculty", href: facultyHref(faculty.code) },
-                        { label: "Edit faculty" },
-                        { label: "Manage departments" },
-                        { label: "Archive faculty", tone: "danger" },
-                      ]}
-                    />
+                    <td className="py-3.5 pl-6 pr-5">
+                      <AdminRowActions
+                        ariaLabel={`Open actions for ${faculty.name}`}
+                        menuWidth="w-48"
+                        actions={[
+                          { label: "View faculty", href: facultyHref(faculty.code) },
+                          { label: "Edit faculty" },
+                          { label: "Manage departments" },
+                          { label: "Archive faculty", tone: "danger" },
+                        ]}
+                      />
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={7} className="px-4 py-10 text-center text-[12px] text-slate-500">
+                    No faculties have been created yet.
                   </td>
                 </tr>
-              ))}
+              )}
             </tbody>
           </table>
         </div>
@@ -340,9 +457,6 @@ export default function AdminFacultiesPage() {
           </button>
           <button className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-indigo-500/20 bg-gradient-to-br from-indigo-500 to-indigo-700 text-[12px] font-medium text-white shadow-[0_12px_24px_rgba(79,70,229,0.16)]">
             1
-          </button>
-          <button className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#25314d] bg-[#0b1120] text-[12px] font-medium text-slate-400 transition hover:border-indigo-500/25 hover:text-indigo-300">
-            2
           </button>
           <button className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#25314d] bg-[#0b1120] text-slate-400 transition hover:border-indigo-500/25 hover:text-indigo-300">
             <ChevronRight size={14} />
