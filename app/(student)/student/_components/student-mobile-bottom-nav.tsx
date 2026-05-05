@@ -52,11 +52,14 @@ export function StudentMobileBottomNav() {
               <span
                 className={`relative flex h-10 w-10 items-center justify-center rounded-[13px] transition-all duration-200 ${
                   active
-                    ? "bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]"
+                    ? "scale-110 text-[var(--student-accent)]"
                     : "text-[var(--student-text-muted)] group-hover:bg-[var(--student-surface-alt)] group-hover:text-[var(--student-text)]"
                 }`}
               >
-                <Icon className="h-[18px] w-[18px]" strokeWidth={2.7} />
+                <Icon
+                  className={active ? "h-[22px] w-[22px]" : "h-[18px] w-[18px]"}
+                  strokeWidth={active ? 3.4 : 2.7}
+                />
 
                 {item.showIndicator && !active ? (
                   <span className="absolute right-[7px] top-[7px] h-1.5 w-1.5 rounded-full bg-red-500" />
@@ -64,8 +67,8 @@ export function StudentMobileBottomNav() {
               </span>
 
               <span
-                className={`max-w-full truncate text-[10px] font-medium leading-none tracking-[-0.01em] transition ${
-                  active ? "text-[var(--student-accent)]" : "text-[var(--student-text-muted)] group-hover:text-[var(--student-text)]"
+                className={`max-w-full truncate leading-none transition ${
+                  active ? "text-[11.5px] font-extrabold text-[var(--student-accent)]" : "text-[10px] font-medium text-[var(--student-text-muted)] group-hover:text-[var(--student-text)]"
                 }`}
               >
                 {mobileLabel}
