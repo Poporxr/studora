@@ -11,16 +11,19 @@ import {
   BlogListingTopbar,
   BlogPagination,
 } from "./student-blog-listing";
-import {
-  blogCategories,
-  studentBlogArticles,
-} from "./student-blog-data";
+import type { StudentBlogArticle } from "./student-blog-data";
 
 const BLOG_PAGE_SIZE = 3;
 
-export function StudentBlogIndexClient() {
+export function StudentBlogIndexClient({
+  articles,
+  categories,
+}: {
+  articles: StudentBlogArticle[];
+  categories: string[];
+}) {
   const [currentPage, setCurrentPage] = useState(1);
-  const [featuredArticle, ...otherArticles] = studentBlogArticles;
+  const [featuredArticle, ...otherArticles] = articles;
 
   const totalPages = Math.max(1, Math.ceil(otherArticles.length / BLOG_PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
@@ -32,11 +35,11 @@ export function StudentBlogIndexClient() {
 
   const mobileTotalPages = Math.max(
     1,
-    Math.ceil(studentBlogArticles.length / BLOG_PAGE_SIZE),
+    Math.ceil(articles.length / BLOG_PAGE_SIZE),
   );
   const safeMobilePage = Math.min(currentPage, mobileTotalPages);
   const mobileStart = (safeMobilePage - 1) * BLOG_PAGE_SIZE;
-  const paginatedMobileArticles = studentBlogArticles.slice(
+  const paginatedMobileArticles = articles.slice(
     mobileStart,
     mobileStart + BLOG_PAGE_SIZE,
   );
@@ -52,7 +55,7 @@ export function StudentBlogIndexClient() {
 
       <section className="md:hidden">
         <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
-          {blogCategories.map((category, index) => (
+          {categories.map((category, index) => (
             <BlogListingCategoryPill
               key={category}
               label={category}
@@ -102,7 +105,7 @@ export function StudentBlogIndexClient() {
           </div>
 
           <div className="mt-5 flex flex-wrap gap-2.5">
-            {blogCategories.map((category, index) => (
+            {categories.map((category, index) => (
               <BlogListingCategoryPill
                 key={category}
                 label={category}

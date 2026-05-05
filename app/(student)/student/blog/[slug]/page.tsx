@@ -6,7 +6,7 @@ import {
   BlogContentSection,
   BlogTopicsCard,
 } from "../../_components/student-blog";
-import { getStudentBlogArticle } from "../../_components/student-blog-data";
+import { getStudentBlogArticle } from "../../_components/student-blog-db";
 
 export default async function BlogPostPage({
   params,
@@ -14,7 +14,7 @@ export default async function BlogPostPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const article = getStudentBlogArticle(slug);
+  const article = await getStudentBlogArticle(slug);
 
   if (!article) {
     notFound();

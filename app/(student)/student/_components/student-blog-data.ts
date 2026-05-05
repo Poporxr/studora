@@ -26,25 +26,6 @@ export type StudentBlogArticle = {
   }>;
 };
 
-function withCloudinaryAutoDelivery(url: string) {
-  return url.replace("/image/upload/", "/image/upload/f_auto,q_auto,dpr_auto/");
-}
-
-const articleCoverImages = [
-  withCloudinaryAutoDelivery(
-    "https://res.cloudinary.com/doc3mb9if/image/upload/v1776822486/ChatGPT_Image_Apr_22_2026_02_43_29_AM_lbzawq.png",
-  ),
-  withCloudinaryAutoDelivery(
-    "https://res.cloudinary.com/doc3mb9if/image/upload/v1776822489/ChatGPT_Image_Apr_22_2026_02_45_49_AM_m5bmif.png",
-  ),
-  withCloudinaryAutoDelivery(
-    "https://res.cloudinary.com/doc3mb9if/image/upload/v1776822489/ChatGPT_Image_Apr_22_2026_02_44_58_AM_js6cw3.png",
-  ),
-  withCloudinaryAutoDelivery(
-    "https://res.cloudinary.com/doc3mb9if/image/upload/v1776822490/ChatGPT_Image_Apr_22_2026_02_46_54_AM_delckc.png",
-  ),
-] as const;
-
 export const blogCategories = [
   "All",
   "Study Guides",
@@ -67,44 +48,24 @@ export const studentBlogArticles: StudentBlogArticle[] = [
     publishedAt: "May 18, 2026",
     readTime: "5 min read",
     author: {
-      name: "Jane Smith",
+      name: "Studora Team",
       role: "Academic Writer",
-      initials: "JS",
+      initials: "ST",
     },
-    imageSrc: articleCoverImages[0],
+    imageSrc: null,
     imageTone: "blue",
     learnings: [
       "How to split CMP 201 into manageable revision blocks",
       "The fastest way to use notes, past questions, and summaries together",
       "What to prioritize when exam week gets tight",
     ],
-    topics: [
-      "Revision planning",
-      "Algorithm practice",
-      "Resource selection",
-      "Exam prep routine",
-    ],
-    views: 1200,
+    topics: ["Revision planning", "Algorithm practice", "Resource selection"],
+    views: 0,
     sections: [
       {
         heading: "Start with the high-yield topics",
         paragraphs: [
-          "CMP 201 becomes easier when you stop treating the course like one giant subject. Split it into linked themes such as arrays, linked lists, stacks, queues, recursion, trees, and sorting.",
-          "Once those themes are clear, use your notes and materials to build a short checklist for each topic. The goal is not to read everything again. The goal is to identify what you can explain and what still feels weak.",
-        ],
-      },
-      {
-        heading: "Use resources in layers",
-        paragraphs: [
-          "Start with lecture notes for the base understanding, then move to revision summaries for speed, and finally use past questions to test whether you can apply what you read.",
-          "Students usually waste time by staying too long in one layer. Notes alone feel productive but do not always prove understanding. Practice reveals the real gaps faster.",
-        ],
-      },
-      {
-        heading: "Make your last week tactical",
-        paragraphs: [
-          "In the final week, focus on active recall, short practice drills, and timed question attempts. Reduce passive reading and increase repetition on the same important patterns.",
-          "A smaller list of well-practiced questions is often more useful than trying to touch every page in the resource library.",
+          "Split the course into linked themes and revise each one with notes, summaries, and practice questions.",
         ],
       },
     ],
@@ -121,90 +82,60 @@ export const studentBlogArticles: StudentBlogArticle[] = [
     publishedAt: "May 14, 2026",
     readTime: "4 min read",
     author: {
-      name: "Michael Chen",
+      name: "Studora Team",
       role: "Learning Tools Editor",
-      initials: "MC",
+      initials: "ST",
     },
-    views: 1200,
-    imageSrc: articleCoverImages[1],
+    views: 0,
+    imageSrc: null,
     imageTone: "violet",
     learnings: [
       "Where AI saves the most time during revision",
       "How to turn long notes into quick memory prompts",
       "Why self-testing beats simple summarization",
     ],
-    topics: [
-      "Prompting",
-      "Summaries",
-      "Flashcards",
-      "Self-testing",
-    ],
+    topics: ["Prompting", "Summaries", "Flashcards", "Self-testing"],
     sections: [
       {
         heading: "Ask for structure, not only answers",
         paragraphs: [
-          "The strongest use of AI is turning messy material into cleaner structure. Ask it to group topics, outline a concept, or convert your notes into short checkpoints.",
-          "That kind of output makes your next study session easier because you spend less time organizing and more time reviewing.",
-        ],
-      },
-      {
-        heading: "Turn explanations into practice",
-        paragraphs: [
-          "After getting a summary, ask for quiz questions, short-answer prompts, or explain-it-back exercises. This moves you from reading to recall.",
-          "If AI gives you a polished explanation, use that as the start of your own understanding, not the final version.",
+          "Use AI to organize messy material into outlines, checkpoints, and practice prompts you can review actively.",
         ],
       },
     ],
   },
   {
-    slug: "tech-week-events-you-shouldnt-miss",
-    category: "Campus News",
-    tag: "CAMPUS NEWS",
-    title: "Tech Week 2024: Events You Shouldn't Miss",
+    slug: "using-past-questions-well",
+    category: "Past Questions",
+    tag: "PAST QUESTIONS",
+    title: "Using Past Questions Without Memorizing Blindly",
     excerpt:
-      "A compact guide to the most useful sessions, networking opportunities, and workshops worth attending this week.",
+      "A focused way to learn patterns from old exams while still building real understanding.",
     description:
-      "Tech Week can feel noisy. This list keeps the focus on the sessions and events most likely to help students learn, connect, and build momentum.",
+      "Past questions are strongest when you use them to test reasoning, spot repeated themes, and plan revision.",
     publishedAt: "May 10, 2026",
     readTime: "3 min read",
     author: {
-      name: "Admin",
-      role: "Studora Team",
+      name: "Studora Team",
+      role: "Academic Writer",
       initials: "ST",
     },
-    imageSrc: articleCoverImages[2],
+    imageSrc: null,
     imageTone: "teal",
-    views: 1200,
+    views: 0,
     learnings: [
-      "Which sessions are most useful for students",
-      "How to pick events without wasting time",
-      "Where workshops can add real practical value",
+      "How to spot repeated question patterns",
+      "How to review answers without cramming",
+      "How to turn weak topics into revision tasks",
     ],
-    topics: [
-      "Events",
-      "Networking",
-      "Workshops",
-      "Career growth",
-    ],
+    topics: ["Exams", "Revision", "Practice"],
     sections: [
       {
-        heading: "Choose outcomes before events",
+        heading: "Look for patterns",
         paragraphs: [
-          "Pick events based on what you want out of the week: skills, exposure, or contacts. That makes your choices sharper and reduces event fatigue.",
-          "A packed schedule looks exciting, but a focused schedule usually leads to better results.",
-        ],
-      },
-      
-      {
-        heading: "Follow up quickly",
-        paragraphs: [
-          "The best event value often happens after the event itself. Save notes, connect with people you meet, and turn useful sessions into concrete next steps.",
+          "Group questions by topic and difficulty before trying to answer everything at once.",
         ],
       },
     ],
   },
 ];
-
-export function getStudentBlogArticle(slug: string) {
-  return studentBlogArticles.find((article) => article.slug === slug);
-}
