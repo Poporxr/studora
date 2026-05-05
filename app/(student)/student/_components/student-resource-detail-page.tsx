@@ -104,6 +104,56 @@ function PrimaryAction({
   );
 }
 
+function ResourceProfileSummary({
+  resource,
+}: {
+  resource: StudentResourceDetail;
+}) {
+  const initials = resource.author
+    .split(" ")
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+  return (
+    <div className="flex min-w-0 items-center justify-between gap-3 rounded-[18px] border border-[var(--student-border)] bg-[var(--student-surface)] p-2.5 shadow-[var(--student-shadow)] sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none">
+      <div className="flex min-w-0 items-center gap-2.5">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,var(--student-accent),#8b5cf6)] text-[13px] font-bold text-white shadow-[0_10px_24px_rgba(79,70,229,0.24)] ring-2 ring-[var(--student-surface)]">
+          {initials || "SL"}
+        </div>
+        <div className="min-w-0">
+          <p className="truncate text-[14px] font-semibold text-[var(--student-text)] sm:text-[13px]">
+            {resource.author}
+          </p>
+          <p className="mt-0.5 truncate text-[11px] text-[var(--student-text-muted)]">
+            <span className="sm:hidden">
+              Uploaded on {resource.uploadedDate}
+            </span>
+            <span className="hidden sm:inline">Uploaded {resource.uploadedAt}</span>
+          </p>
+        </div>
+      </div>
+
+      <div className="flex shrink-0 items-center gap-1.5">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-1.5 text-[12px] font-semibold text-[var(--student-text)] sm:rounded-[7px] sm:px-2 sm:py-1 sm:text-[11px] sm:font-normal sm:text-[var(--student-text-muted)]">
+          <Download
+            className="h-3.5 w-3.5 text-[var(--student-accent)] sm:hidden"
+            strokeWidth={2.2}
+          />
+          {resource.downloads}
+        </span>
+        <span className="hidden rounded-[7px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-2 py-1 text-[11px] text-[var(--student-text-muted)] sm:inline-flex">
+          {resource.views}
+        </span>
+        <span className="hidden rounded-[7px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-2 py-1 text-[11px] text-[var(--student-text-muted)] sm:inline-flex">
+          {resource.fileSize}
+        </span>
+      </div>
+    </div>
+  );
+}
+
 function PdfPreviewCard({ resource }: { resource: StudentResourceDetail }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [containerWidth, setContainerWidth] = useState(720);
@@ -225,9 +275,6 @@ function DetailRow({
 function DetailsCard({ resource }: { resource: StudentResourceDetail }) {
   return (
     <section className="rounded-[22px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-2 shadow-[var(--student-shadow)]">
-      <h2 className="pt-3 text-[15px] font-semibold text-[var(--student-text)]">
-        Details
-      </h2>
       <DetailRow icon={Folder} label="Course">
         {resource.courseHref ? (
           <Link
@@ -387,47 +434,14 @@ export function StudentResourceDetailPage({
             </div>
           </div>
 
-          <div className="mt-5 grid gap-3 sm:mt-4 sm:border-t sm:border-[var(--student-border)] sm:pt-4 sm:grid-cols-[1fr_1fr_auto] sm:items-center">
-            <div className="flex min-w-0 items-center gap-2">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent-soft)] text-[12px] font-bold text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
-                {resource.author
-                  .split(" ")
-                  .map((part) => part[0])
-                  .join("")
-                  .slice(0, 2)
-                  .toUpperCase()}
-              </div>
-              <div className="min-w-0">
-                <p className="truncate text-[13px] font-semibold text-[var(--student-text)]">
-                  {resource.author}
-                </p>
-                <p className="text-[11px] text-[var(--student-text-muted)]">
-                  <span className="sm:hidden">
-                    Uploaded on {resource.uploadedDate}
-                  </span>
-                  <span className="hidden sm:inline">
-                    Uploaded {resource.uploadedAt}
-                  </span>
-                </p>
-              </div>
-            </div>
+          <div className="mt-5 grid gap-3 sm:mt-4 sm:border-t sm:border-[var(--student-border)] sm:pt-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+            <ResourceProfileSummary resource={resource} />
 
-            <div className="flex flex-wrap gap-1.5 text-[11px] text-[var(--student-text-muted)] sm:justify-center">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-1.5 text-[12px] font-semibold text-[var(--student-text)] sm:rounded-[7px] sm:px-2 sm:py-1 sm:text-[11px] sm:font-normal sm:text-[var(--student-text-muted)]">
-                <Download className="h-3.5 w-3.5 text-[var(--student-accent)] sm:hidden" strokeWidth={2.2} />
-                {resource.downloads}
-              </span>
-              <span className="hidden rounded-[7px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-2 py-1 sm:inline-flex">
-                {resource.views}
-              </span>
-              <span className="hidden rounded-[7px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-2 py-1 sm:inline-flex">
-                {resource.fileSize}
-              </span>
+            <div className="hidden sm:block">
+              <IconButton label="Like resource">
+                <Heart className="h-4 w-4" strokeWidth={2.1} />
+              </IconButton>
             </div>
-
-            <IconButton label="Like resource">
-              <Heart className="h-4 w-4" strokeWidth={2.1} />
-            </IconButton>
           </div>
         </section>
 
@@ -451,7 +465,12 @@ export function StudentResourceDetailPage({
       </section>
 
       <section className="grid gap-4 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:items-start">
-        <div>
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-3 px-1">
+            <h2 className="text-[15px] font-semibold text-[var(--student-text)]">
+              Details
+            </h2>
+          </div>
           <DetailsCard resource={resource} />
         </div>
 

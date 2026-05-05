@@ -80,8 +80,33 @@ function formatFileSize(sizeBytes: number | null | undefined) {
   return `${size.toFixed(unitIndex === 0 ? 0 : 1)} ${units[unitIndex]}`;
 }
 
+function formatCompactNumber(value: number) {
+  if (value < 1000) {
+    return value.toLocaleString();
+  }
+
+  const units = [
+    { value: 1_000_000_000, suffix: "b" },
+    { value: 1_000_000, suffix: "m" },
+    { value: 1_000, suffix: "k" },
+  ];
+  const unit = units.find((item) => value >= item.value);
+
+  if (!unit) {
+    return value.toLocaleString();
+  }
+
+  const compactValue = value / unit.value;
+  const formatted =
+    compactValue >= 100 || Number.isInteger(compactValue)
+      ? compactValue.toFixed(0)
+      : compactValue.toFixed(1);
+
+  return `${formatted.replace(/\.0$/, "")}${unit.suffix}`;
+}
+
 function formatCount(value: number, singular: string, plural = `${singular}s`) {
-  return `${value.toLocaleString()} ${value === 1 ? singular : plural}`;
+  return `${formatCompactNumber(value)} ${value === 1 ? singular : plural}`;
 }
 
 function getFileType(fileName?: string | null, mimeType?: string | null) {

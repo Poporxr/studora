@@ -28,7 +28,11 @@ export const studentNavItems: StudentNavItem[] = [
     href: `${STUDENT_BASE_PATH}/courses`,
     label: "Resources",
     icon: Combine,
-    match: [`${STUDENT_BASE_PATH}/resources`, `${STUDENT_BASE_PATH}/courses`],
+    match: [
+      `${STUDENT_BASE_PATH}/resources`,
+      `${STUDENT_BASE_PATH}/resource`,
+      `${STUDENT_BASE_PATH}/courses`,
+    ],
   },
   {
     href: `${STUDENT_BASE_PATH}/tools`,
