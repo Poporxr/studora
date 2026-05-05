@@ -1,16 +1,15 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
-import { ArrowLeft, ArrowUpDown, Funnel, Search, X } from "lucide-react";
+import { ArrowUpDown, Funnel, Search, X } from "lucide-react";
 
 import {
   COURSE_RESOURCE_FILTERS,
-  COURSE_RESOURCES,
   COURSE_RESOURCES_PAGE_SIZE,
   type StudentCourseLibraryResource,
   type StudentCourseResourceType,
 } from "./student-course-resources-data";
+import { StudentBackButton } from "./student-back-button";
 import { StudentCourseResourcesCard } from "./student-course-resources-card";
 import { StudentCourseResourcesFilterChip } from "./student-course-resources-filter-chip";
 import { StudentCourseResourcesPagination } from "./student-course-resources-pagination";
@@ -19,9 +18,11 @@ import { usePaginatedItems } from "./use-paginated-items";
 export function StudentCourseResourcesClient({
   courseCode,
   courseTitle,
+  resources,
 }: {
   courseCode: string;
   courseTitle: string;
+  resources: StudentCourseLibraryResource[];
 }) {
   const [activeType, setActiveType] = useState<StudentCourseResourceType | "All">(
     "All",
@@ -34,15 +35,15 @@ export function StudentCourseResourcesClient({
       (accumulator, filter) => {
         accumulator[filter.value] =
           filter.value === "All"
-            ? COURSE_RESOURCES.length
-            : COURSE_RESOURCES.filter(
+            ? resources.length
+            : resources.filter(
                 (resource) => resource.type === filter.value,
               ).length;
         return accumulator;
       },
       {},
     );
-  }, []);
+  }, [resources]);
 
   const activeFilters = useMemo(() => {
     const values: string[] = [];
@@ -56,7 +57,7 @@ export function StudentCourseResourcesClient({
   }, [activeType, search]);
 
   const filteredResources = useMemo(() => {
-    return COURSE_RESOURCES.filter((resource) => {
+    return resources.filter((resource) => {
       const matchesType = activeType === "All" || resource.type === activeType;
       const query = search.trim().toLowerCase();
       const matchesSearch =
@@ -67,7 +68,7 @@ export function StudentCourseResourcesClient({
 
       return matchesType && matchesSearch;
     });
-  }, [activeType, search]);
+  }, [activeType, resources, search]);
 
   const {
     paginatedItems: paginatedResources,
@@ -96,13 +97,7 @@ export function StudentCourseResourcesClient({
   return (
     <div className="space-y-4 pb-6 pt-1">
       <div className="flex items-center justify-between gap-3">
-        <Link
-          href="/student/courses"
-          aria-label="Back"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text)] transition hover:bg-[var(--student-surface-alt)]"
-        >
-          <ArrowLeft className="h-[18px] w-[18px]" strokeWidth={2} />
-        </Link>
+        <StudentBackButton fallbackHref="/student/courses" label="Go back" />
 
         <button
           type="button"
@@ -227,7 +222,9 @@ export function StudentCourseResourcesClient({
                 No matching resources
               </h3>
               <p className="mt-1 text-[12px] leading-6 text-[var(--student-text-muted)]">
-                Try another keyword or remove some filters.
+                {resources.length === 0
+                  ? "Approved course materials will appear here once they are available."
+                  : "Try another keyword or remove some filters."}
               </p>
             </div>
           )}

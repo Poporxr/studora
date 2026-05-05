@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { getStudentCourseDetail } from "../../_components/student-course-detail-data";
 import { StudentCourseDetailPage } from "../../_components/student-course-detail";
 
+export const revalidate = 300;
+
 export default async function CourseDetailsPage({
   params,
 }: {

@@ -38,7 +38,7 @@ export const studentSavedItems: StudentSavedItem[] = [
     savedAt: "Yesterday, 7:42 PM",
     savedAtIso: "2026-04-21T19:42:00+01:00",
     note: "Saved for weekend timed practice.",
-    href: "/student/resources/cmp201-past-questions",
+    href: "/student/resource/cmp201-past-questions",
   },
   {
     id: "saved-3",

@@ -23,6 +23,8 @@ export type StudentCourseResource = {
   addedAt: string;
   downloads: string;
   size: string;
+  isBookmarked?: boolean;
+  fileUrl?: string;
 };
 
 export type StudentCourseBookmark = {

@@ -1,24 +1,23 @@
-import { BadgeCheck, Download, MoreVertical } from "lucide-react";
+import { BadgeCheck } from "lucide-react";
+import Link from "next/link";
 
 import type {
   StudentCourseLibraryResource,
   StudentCourseResourceType,
 } from "./student-course-resources-data";
+import { StudentResourceQuickActions } from "./student-resource-quick-actions";
 
 function ResourceTypeBadge({ type }: { type: StudentCourseResourceType }) {
   const styles: Record<StudentCourseResourceType, string> = {
     "Lecturer Notes":
       "bg-emerald-500/10 text-emerald-700 ring-emerald-500/15",
-    "Student Notes":
-      "bg-sky-500/10 text-sky-700 ring-sky-500/15",
+    "Student Notes": "bg-sky-500/10 text-sky-700 ring-sky-500/15",
     "Past Questions":
       "bg-violet-500/10 text-violet-700 ring-violet-500/15",
     PDFs: "bg-rose-500/10 text-rose-700 ring-rose-500/15",
     Slides: "bg-cyan-500/10 text-cyan-700 ring-cyan-500/15",
-    "Code Template":
-      "bg-amber-500/10 text-amber-700 ring-amber-500/15",
-    "Cheat Sheet":
-      "bg-orange-500/10 text-orange-700 ring-orange-500/15",
+    "Code Template": "bg-amber-500/10 text-amber-700 ring-amber-500/15",
+    "Cheat Sheet": "bg-orange-500/10 text-orange-700 ring-orange-500/15",
   };
 
   return (
@@ -106,51 +105,48 @@ export function StudentCourseResourcesCard({
   resource: StudentCourseLibraryResource;
 }) {
   return (
-    <article className="flex items-center gap-3 rounded-[var(--radius-lg)] border border-[var(--student-border)] bg-[var(--student-surface)] p-4 shadow-[var(--student-shadow)] transition hover:border-[var(--student-accent-border)]">
-      <ResourceThumb type={resource.type} />
+    <article className="relative rounded-[var(--radius-lg)] border border-[var(--student-border)] bg-[var(--student-surface)] p-4 pr-14 shadow-[var(--student-shadow)] transition hover:border-[var(--student-accent-border)]">
+      <div className="absolute right-3 top-3">
+        <StudentResourceQuickActions
+          resourceId={resource.id}
+          title={resource.title}
+          fileUrl={resource.fileUrl}
+          isBookmarked={resource.isBookmarked}
+          buttonClassName="inline-flex h-9 w-9 items-center justify-center rounded-[10px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface)]"
+        />
+      </div>
 
-      <div className="min-w-0 flex-1">
-        <div className="mb-1.5 flex flex-wrap items-center gap-2">
-          <ResourceTypeBadge type={resource.type} />
+      <Link
+        href={`/student/resource/${resource.id}`}
+        className="flex items-center gap-3"
+      >
+        <ResourceThumb type={resource.type} />
 
-          {resource.verified ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-500/15">
-              <BadgeCheck className="h-3 w-3" strokeWidth={2} />
-              Verified
-            </span>
-          ) : null}
+        <div className="min-w-0 flex-1">
+          <div className="mb-1.5 flex flex-wrap items-center gap-2">
+            <ResourceTypeBadge type={resource.type} />
+
+            {resource.verified ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-500/15">
+                <BadgeCheck className="h-3 w-3" strokeWidth={2} />
+                Verified
+              </span>
+            ) : null}
+          </div>
+
+          <h3 className="line-clamp-1 text-[14px] font-medium leading-snug text-[var(--student-text)]">
+            {resource.title}
+          </h3>
+
+          <p className="mt-1 text-[12px] text-[var(--student-text-muted)]">
+            {resource.author} | {resource.uploadedAt}
+          </p>
+
+          <p className="mt-0.5 text-[12px] text-[var(--student-text-muted)]">
+            {resource.downloads} | {resource.size}
+          </p>
         </div>
-
-        <h3 className="line-clamp-1 text-[14px] font-medium leading-snug text-[var(--student-text)]">
-          {resource.title}
-        </h3>
-
-        <p className="mt-1 text-[12px] text-[var(--student-text-muted)]">
-          {resource.author} · {resource.uploadedAt}
-        </p>
-
-        <p className="mt-0.5 text-[12px] text-[var(--student-text-muted)]">
-          {resource.downloads} · {resource.size}
-        </p>
-      </div>
-
-      <div className="flex shrink-0 flex-col items-center gap-2">
-        <button
-          type="button"
-          aria-label={`Download ${resource.title}`}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] text-[var(--student-accent)] transition hover:bg-[var(--student-accent-soft)]"
-        >
-          <Download className="h-4 w-4" strokeWidth={2.2} />
-        </button>
-
-        <button
-          type="button"
-          aria-label="More options"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface)]"
-        >
-          <MoreVertical className="h-4 w-4" strokeWidth={2} />
-        </button>
-      </div>
+      </Link>
     </article>
   );
 }

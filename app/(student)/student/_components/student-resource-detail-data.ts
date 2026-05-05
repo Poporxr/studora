@@ -1,0 +1,302 @@
+import {
+  ResourceStatus,
+  ResourceType,
+  ResourceVisibility,
+} from "@/app/generated/prisma/client";
+import { requireStudentUser } from "@/lib/auth/current-user";
+import prisma from "@/lib/prisma";
+import { unstable_cache } from "next/cache";
+
+import type { StudentCourseResourceType } from "./student-course-resources-data";
+
+function formatResourceType(type: ResourceType): StudentCourseResourceType {
+  const labels: Record<ResourceType, StudentCourseResourceType> = {
+    [ResourceType.LECTURE_NOTE]: "Lecturer Notes",
+    [ResourceType.STUDENT_NOTE]: "Student Notes",
+    [ResourceType.PAST_QUESTION]: "Past Questions",
+    [ResourceType.PAST_QUESTION_SOLUTION]: "Past Questions",
+    [ResourceType.SLIDE]: "Slides",
+    [ResourceType.CODE_TEMPLATE]: "Code Template",
+    [ResourceType.CHEAT_SHEET]: "Cheat Sheet",
+    [ResourceType.TEXTBOOK]: "PDFs",
+    [ResourceType.HANDOUT]: "PDFs",
+    [ResourceType.LAB_MANUAL]: "PDFs",
+    [ResourceType.ASSIGNMENT]: "PDFs",
+    [ResourceType.ASSIGNMENT_SOLUTION]: "PDFs",
+    [ResourceType.OTHER]: "PDFs",
+  };
+
+  return labels[type];
+}
+
+function formatRelativeTime(date: Date) {
+  const diffMs = Date.now() - date.getTime();
+  const minutes = Math.max(1, Math.floor(diffMs / 60_000));
+
+  if (minutes < 60) {
+    return `${minutes} min${minutes === 1 ? "" : "s"} ago`;
+  }
+
+  const hours = Math.floor(minutes / 60);
+
+  if (hours < 24) {
+    return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+  }
+
+  const days = Math.floor(hours / 24);
+
+  if (days < 7) {
+    return days === 1 ? "Yesterday" : `${days} days ago`;
+  }
+
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+  });
+}
+
+function formatDate(date: Date) {
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+function formatFileSize(sizeBytes: number | null | undefined) {
+  if (!sizeBytes) {
+    return "File size N/A";
+  }
+
+  const units = ["B", "KB", "MB", "GB"];
+  let size = sizeBytes;
+  let unitIndex = 0;
+
+  while (size >= 1024 && unitIndex < units.length - 1) {
+    size /= 1024;
+    unitIndex += 1;
+  }
+
+  return `${size.toFixed(unitIndex === 0 ? 0 : 1)} ${units[unitIndex]}`;
+}
+
+function formatCount(value: number, singular: string, plural = `${singular}s`) {
+  return `${value.toLocaleString()} ${value === 1 ? singular : plural}`;
+}
+
+function getFileType(fileName?: string | null, mimeType?: string | null) {
+  const extension = fileName?.split(".").pop()?.toUpperCase();
+
+  if (extension && extension.length <= 5) {
+    return extension;
+  }
+
+  if (mimeType?.includes("pdf")) {
+    return "PDF";
+  }
+
+  return "FILE";
+}
+
+function isUuid(value: string) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    value,
+  );
+}
+
+export type StudentResourceDetailRelated = {
+  id: string;
+  title: string;
+  author: string;
+  size: string;
+  category: StudentCourseResourceType;
+  fileUrl?: string;
+};
+
+export type StudentResourceDetail = {
+  id: string;
+  title: string;
+  description: string;
+  category: StudentCourseResourceType;
+  author: string;
+  uploadedAt: string;
+  uploadedDate: string;
+  downloads: string;
+  views: string;
+  fileType: string;
+  fileSize: string;
+  fileUrl?: string;
+  course: string;
+  courseCode?: string;
+  courseHref?: string;
+  tags: string[];
+  isBookmarked: boolean;
+  verified: boolean;
+  relatedResources: StudentResourceDetailRelated[];
+};
+
+const visibleResourceWhere = {
+  deletedAt: null,
+  status: ResourceStatus.APPROVED,
+  visibility: {
+    in: [
+      ResourceVisibility.PUBLIC,
+      ResourceVisibility.STUDENTS_ONLY,
+      ResourceVisibility.COURSE_ONLY,
+    ],
+  },
+};
+
+const getCachedStudentResourceDetail = unstable_cache(
+  async ({
+    departmentId,
+    resourceId,
+    userId,
+  }: {
+    departmentId: string;
+    resourceId: string;
+    userId: string;
+  }): Promise<StudentResourceDetail | null> => {
+    const resource = await prisma.resource.findFirst({
+      where: {
+        ...visibleResourceWhere,
+        OR: [
+          ...(isUuid(resourceId) ? [{ id: resourceId }] : []),
+          { slug: resourceId },
+        ],
+        course: {
+          departmentId,
+          isActive: true,
+          deletedAt: null,
+        },
+      },
+      include: {
+        author: {
+          select: {
+            firstName: true,
+            lastName: true,
+            email: true,
+          },
+        },
+        course: {
+          select: {
+            id: true,
+            code: true,
+            title: true,
+          },
+        },
+        files: {
+          orderBy: { sortOrder: "asc" },
+          take: 1,
+        },
+        bookmarks: {
+          where: { userId },
+          select: { id: true },
+          take: 1,
+        },
+      },
+    });
+
+    if (!resource) {
+      return null;
+    }
+
+    const primaryFile = resource.files[0];
+    const authorName =
+      [resource.author?.firstName, resource.author?.lastName]
+        .filter(Boolean)
+        .join(" ") ||
+      resource.author?.email ||
+      resource.sourceName ||
+      "Studora Library";
+
+    const relatedResources = resource.courseId
+      ? await prisma.resource.findMany({
+          where: {
+            ...visibleResourceWhere,
+            id: { not: resource.id },
+            courseId: resource.courseId,
+          },
+          include: {
+            author: {
+              select: {
+                firstName: true,
+                lastName: true,
+                email: true,
+              },
+            },
+            files: {
+              orderBy: { sortOrder: "asc" },
+              take: 1,
+            },
+          },
+          orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+          take: 3,
+        })
+      : [];
+
+    return {
+      id: resource.id,
+      title: primaryFile?.fileName ?? resource.title,
+      description:
+        resource.description ??
+        "A course resource from the Studora library, ready for preview, download, and later revision.",
+      category: formatResourceType(resource.type),
+      author: authorName,
+      uploadedAt: formatRelativeTime(resource.publishedAt ?? resource.createdAt),
+      uploadedDate: formatDate(resource.publishedAt ?? resource.createdAt),
+      downloads: formatCount(resource.downloadCount, "Download"),
+      views: formatCount(resource.viewCount, "View"),
+      fileType: getFileType(primaryFile?.fileName, primaryFile?.mimeType),
+      fileSize: formatFileSize(primaryFile?.sizeBytes),
+      fileUrl: primaryFile?.url ?? resource.sourceUrl ?? undefined,
+      course: resource.course
+        ? `${resource.course.code} - ${resource.course.title}`
+        : "Course Library",
+      courseCode: resource.course?.code,
+      courseHref: resource.course
+        ? `/student/courses/${resource.course.code.replace(/[^a-zA-Z0-9]/g, "")}`
+        : undefined,
+      tags: resource.tags.slice(0, 5),
+      isBookmarked: resource.bookmarks.length > 0,
+      verified: Boolean(resource.verifiedAt),
+      relatedResources: relatedResources.map((relatedResource) => {
+        const relatedFile = relatedResource.files[0];
+        const relatedAuthor =
+          [relatedResource.author?.firstName, relatedResource.author?.lastName]
+            .filter(Boolean)
+            .join(" ") ||
+          relatedResource.author?.email ||
+          relatedResource.sourceName ||
+          "Studora Library";
+
+        return {
+          id: relatedResource.id,
+          title: relatedFile?.fileName ?? relatedResource.title,
+          author: relatedAuthor,
+          size: formatFileSize(relatedFile?.sizeBytes),
+          category: formatResourceType(relatedResource.type),
+          fileUrl: relatedFile?.url ?? relatedResource.sourceUrl ?? undefined,
+        };
+      }),
+    };
+  },
+  ["student-resource-detail"],
+  { revalidate: 300, tags: ["student-resources"] },
+);
+
+export async function getStudentResourceDetail(
+  resourceId: string,
+): Promise<StudentResourceDetail | null> {
+  const user = await requireStudentUser();
+
+  if (!user.studentProfile?.departmentId) {
+    return null;
+  }
+
+  return getCachedStudentResourceDetail({
+    departmentId: user.studentProfile.departmentId,
+    resourceId,
+    userId: user.id,
+  });
+}

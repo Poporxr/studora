@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { ArrowUpDown, Search, SlidersHorizontal, X } from "lucide-react";
 
 import { DefaultImage } from "./default-image";
@@ -13,65 +14,48 @@ import type { StudentCourseSummary } from "./student-course-data";
 import { usePaginatedItems } from "./use-paginated-items";
 
 const COURSES_PAGE_SIZE = 4;
-const ALL_LEVELS = "All levels";
 
 function normalizeLevel(level: string) {
   return level.replace(/\s+/g, " ").trim();
 }
 
+type StudentCourseLevelFilter = {
+  code: string;
+  label: string;
+  count: number;
+};
+
 export function StudentCoursesClient({
   courses,
-  defaultLevel,
+  levels,
+  selectedLevelCode,
+  selectedLevelLabel,
   studentInitials,
 }: {
   courses: StudentCourseSummary[];
-  defaultLevel: string;
+  levels: StudentCourseLevelFilter[];
+  selectedLevelCode: string;
+  selectedLevelLabel: string;
   studentInitials: string;
 }) {
+  const pathname = usePathname();
+  const router = useRouter();
   const [search, setSearch] = useState("");
   const [showSearch, setShowSearch] = useState(false);
-  const [activeLevel, setActiveLevel] = useState(() => {
-    const normalizedDefaultLevel = normalizeLevel(defaultLevel);
-    const hasDefaultLevel = courses.some(
-      (course) => normalizeLevel(course.level) === normalizedDefaultLevel,
-    );
-
-    return hasDefaultLevel ? normalizedDefaultLevel : ALL_LEVELS;
-  });
-
-  const levels = useMemo(() => {
-    return [
-      ALL_LEVELS,
-      ...Array.from(new Set(courses.map((course) => normalizeLevel(course.level)))),
-    ];
-  }, [courses]);
-
-  const levelCounts = useMemo(() => {
-    return levels.reduce<Record<string, number>>((accumulator, level) => {
-      accumulator[level] =
-        level === ALL_LEVELS
-          ? courses.length
-          : courses.filter((course) => normalizeLevel(course.level) === level)
-              .length;
-      return accumulator;
-    }, {});
-  }, [courses, levels]);
 
   const filteredCourses = useMemo(() => {
     const query = search.trim().toLowerCase();
 
     return courses.filter((course) => {
-      const matchesLevel =
-        activeLevel === ALL_LEVELS || normalizeLevel(course.level) === activeLevel;
       const matchesSearch =
         !query ||
         course.code.toLowerCase().includes(query) ||
         course.title.toLowerCase().includes(query) ||
         course.level.toLowerCase().includes(query);
 
-      return matchesLevel && matchesSearch;
+      return matchesSearch;
     });
-  }, [activeLevel, courses, search]);
+  }, [courses, search]);
 
   const sortedCourses = useMemo(() => {
     return [...filteredCourses].sort((first, second) =>
@@ -109,9 +93,16 @@ export function StudentCoursesClient({
   }
 
   function clearFilters() {
-    setActiveLevel(ALL_LEVELS);
     setSearch("");
     resetPage();
+  }
+
+  function selectLevel(levelCode: string) {
+    const params = new URLSearchParams();
+    params.set("level", levelCode);
+    setSearch("");
+    resetPage();
+    router.push(`${pathname}?${params.toString()}`);
   }
 
   return (
@@ -217,19 +208,16 @@ export function StudentCoursesClient({
 
             {levels.map((level) => (
               <StudentCourseResourcesFilterChip
-                key={level}
-                label={level}
-                count={levelCounts[level]}
-                active={activeLevel === level}
-                onClick={() => {
-                  setActiveLevel(level);
-                  resetPage();
-                }}
+                key={level.code}
+                label={normalizeLevel(level.label)}
+                count={level.count}
+                active={selectedLevelCode === level.code}
+                onClick={() => selectLevel(level.code)}
               />
             ))}
           </div>
 
-          {(activeLevel !== ALL_LEVELS || search) ? (
+          {search ? (
             <button
               type="button"
               onClick={clearFilters}
@@ -263,7 +251,7 @@ export function StudentCoursesClient({
               </h3>
               <p className="mt-1 text-[12px] leading-6 text-[var(--student-text-muted)]">
                 {courses.length === 0
-                  ? "Your enrolled courses will appear here once onboarding or enrollment data is available."
+                  ? `No ${normalizeLevel(selectedLevelLabel)} courses are available yet.`
                   : "Try another keyword or switch to a different level filter."}
               </p>
             </div>

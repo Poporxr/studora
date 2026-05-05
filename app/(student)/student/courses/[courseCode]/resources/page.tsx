@@ -1,7 +1,9 @@
 import { notFound } from "next/navigation";
 
-import { getCourseDetailByCode } from "../../../_components/student-course-data";
 import { StudentCourseResourcesClient } from "../../../_components/student-course-resources-client";
+import { getStudentCourseResourcesPageData } from "../../../_components/student-course-resources-page-data";
+
+export const revalidate = 300;
 
 export default async function CourseResourcesPage({
   params,
@@ -9,7 +11,7 @@ export default async function CourseResourcesPage({
   params: Promise<{ courseCode: string }>;
 }) {
   const { courseCode } = await params;
-  const course = getCourseDetailByCode(courseCode);
+  const course = await getStudentCourseResourcesPageData(courseCode);
 
   if (!course) {
     notFound();
@@ -19,6 +21,7 @@ export default async function CourseResourcesPage({
     <StudentCourseResourcesClient
       courseCode={course.code}
       courseTitle={course.title}
+      resources={course.resources}
     />
   );
 }

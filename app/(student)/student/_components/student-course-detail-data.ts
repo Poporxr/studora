@@ -5,6 +5,7 @@ import {
 } from "@/app/generated/prisma/client";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
+import { unstable_cache } from "next/cache";
 import {
   normalizeCourseCode,
   type StudentCourseDetail,
@@ -82,45 +83,90 @@ type GetStudentCourseDetailOptions = {
   resourceTake?: number;
 };
 
-export async function getStudentCourseDetail(
-  courseCode: string,
-  { bookmarkTake = 4, resourceTake = 6 }: GetStudentCourseDetailOptions = {},
-): Promise<StudentCourseDetail | null> {
-  const user = await requireStudentUser();
-
-  if (!user.studentProfile) {
-    return null;
-  }
-
-  const normalizedCourseCode = normalizeCourseCode(courseCode);
-  const enrollment = await prisma.courseEnrollment.findFirst({
+const getCachedStudentCourseDetail = unstable_cache(
+  async ({
+    bookmarkTake,
+    courseCode,
+    departmentId,
+    resourceTake,
+    userId,
+  }: {
+    bookmarkTake: number;
+    courseCode: string;
+    departmentId: string;
+    resourceTake: number;
+    userId: string;
+  }): Promise<StudentCourseDetail | null> => {
+    const normalizedCourseCode = normalizeCourseCode(courseCode);
+    const course = await prisma.course.findFirst({
     where: {
-      studentProfileId: user.studentProfile.id,
-      status: EnrollmentStatus.ACTIVE,
-      course: {
-        code: {
-          equals: normalizedCourseCode,
-          mode: "insensitive",
-        },
-        deletedAt: null,
+      departmentId,
+      isActive: true,
+      deletedAt: null,
+      code: {
+        equals: normalizedCourseCode,
+        mode: "insensitive",
       },
     },
     include: {
-      course: {
+      department: {
+        select: {
+          name: true,
+        },
+      },
+      faculty: {
+        select: {
+          name: true,
+        },
+      },
+      level: {
+        select: {
+          name: true,
+        },
+      },
+      resources: {
+        where: {
+          deletedAt: null,
+          status: ResourceStatus.APPROVED,
+          visibility: {
+            in: [
+              ResourceVisibility.PUBLIC,
+              ResourceVisibility.STUDENTS_ONLY,
+              ResourceVisibility.COURSE_ONLY,
+            ],
+          },
+        },
         include: {
-          department: {
+          author: {
             select: {
-              name: true,
+              firstName: true,
+              lastName: true,
+              email: true,
             },
           },
-          faculty: {
+          files: {
+            orderBy: { sortOrder: "asc" },
+            take: 1,
+          },
+          bookmarks: {
+            where: { userId },
+            select: { id: true },
+            take: 1,
+          },
+          _count: {
             select: {
-              name: true,
+              downloads: true,
             },
           },
-          level: {
-            select: {
-              name: true,
+        },
+        orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+        take: resourceTake,
+      },
+      _count: {
+        select: {
+          enrollments: {
+            where: {
+              status: EnrollmentStatus.ACTIVE,
             },
           },
           resources: {
@@ -135,88 +181,45 @@ export async function getStudentCourseDetail(
                 ],
               },
             },
-            include: {
-              author: {
-                select: {
-                  firstName: true,
-                  lastName: true,
-                  email: true,
-                },
-              },
-              files: {
-                orderBy: { sortOrder: "asc" },
-                take: 1,
-              },
-              _count: {
-                select: {
-                  downloads: true,
-                },
-              },
-            },
-            orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
-            take: resourceTake,
-          },
-          _count: {
-            select: {
-              enrollments: {
-                where: {
-                  status: EnrollmentStatus.ACTIVE,
-                },
-              },
-              resources: {
-                where: {
-                  deletedAt: null,
-                  status: ResourceStatus.APPROVED,
-                  visibility: {
-                    in: [
-                      ResourceVisibility.PUBLIC,
-                      ResourceVisibility.STUDENTS_ONLY,
-                      ResourceVisibility.COURSE_ONLY,
-                    ],
-                  },
-                },
-              },
-            },
           },
         },
       },
     },
   });
 
-  if (!enrollment) {
-    return null;
-  }
+    if (!course) {
+      return null;
+    }
 
-  const course = enrollment.course;
-  const bookmarks = await prisma.resourceBookmark.findMany({
-    where: {
-      userId: user.id,
-      resource: {
-        courseId: course.id,
-        deletedAt: null,
-        status: ResourceStatus.APPROVED,
-        visibility: {
-          in: [
-            ResourceVisibility.PUBLIC,
-            ResourceVisibility.STUDENTS_ONLY,
-            ResourceVisibility.COURSE_ONLY,
-          ],
+    const bookmarks = await prisma.resourceBookmark.findMany({
+      where: {
+        userId,
+        resource: {
+          courseId: course.id,
+          deletedAt: null,
+          status: ResourceStatus.APPROVED,
+          visibility: {
+            in: [
+              ResourceVisibility.PUBLIC,
+              ResourceVisibility.STUDENTS_ONLY,
+              ResourceVisibility.COURSE_ONLY,
+            ],
+          },
         },
       },
-    },
-    include: {
-      resource: {
-        select: {
-          title: true,
-          description: true,
-          type: true,
-          sourceName: true,
+      include: {
+        resource: {
+          select: {
+            title: true,
+            description: true,
+            type: true,
+            sourceName: true,
+          },
         },
       },
-    },
-    orderBy: { createdAt: "desc" },
-    take: bookmarkTake,
-  });
+      orderBy: { createdAt: "desc" },
+      take: bookmarkTake,
+    });
 
   const filters = Array.from(
     new Set(course.resources.slice(0, 3).map((resource) => formatResourceType(resource.type))),
@@ -249,6 +252,8 @@ export async function getStudentCourseDetail(
         addedAt: formatRelativeTime(resource.publishedAt ?? resource.createdAt),
         downloads: formatCount(resource._count.downloads, "Download"),
         size: formatFileSize(primaryFile?.sizeBytes),
+        isBookmarked: resource.bookmarks.length > 0,
+        fileUrl: primaryFile?.url ?? resource.sourceUrl ?? undefined,
       };
     }),
     bookmarks: bookmarks.map((bookmark) => ({
@@ -260,4 +265,26 @@ export async function getStudentCourseDetail(
       detail: bookmark.note ?? bookmark.resource.description ?? "Bookmarked for quick revision.",
     })),
   };
+  },
+  ["student-course-detail"],
+  { revalidate: 300, tags: ["student-courses", "student-resources"] },
+);
+
+export async function getStudentCourseDetail(
+  courseCode: string,
+  { bookmarkTake = 4, resourceTake = 6 }: GetStudentCourseDetailOptions = {},
+): Promise<StudentCourseDetail | null> {
+  const user = await requireStudentUser();
+
+  if (!user.studentProfile?.departmentId) {
+    return null;
+  }
+
+  return getCachedStudentCourseDetail({
+    bookmarkTake,
+    courseCode,
+    departmentId: user.studentProfile.departmentId,
+    resourceTake,
+    userId: user.id,
+  });
 }

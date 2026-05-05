@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Bookmark, FolderOpen, Share2 } from "lucide-react";
+import { ArrowRight, Bookmark, FolderOpen, Share2 } from "lucide-react";
 
 import type { ReactNode } from "react";
 
 import type { StudentCourseDetail } from "./student-course-data";
+import { StudentBackButton } from "./student-back-button";
 import { StudentCourseStatChip } from "./student-course-stat-chip";
 import { StudentCourseTabButton } from "./student-course-tab";
 
@@ -26,13 +27,11 @@ export function StudentCourseShell({
     <div className="space-y-6 pb-8">
       <section className="space-y-6 pt-1">
         <div className="flex items-center justify-between">
-          <Link
-            href="/student/courses"
-            aria-label="Back to courses"
+          <StudentBackButton
+            label="Go back"
+            fallbackHref="/student/courses"
             className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
-          >
-            <ArrowLeft className="h-4 w-4" strokeWidth={2} />
-          </Link>
+          />
 
           <button
             type="button"
