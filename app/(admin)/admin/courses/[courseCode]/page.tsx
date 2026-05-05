@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { LucideIcon } from "lucide-react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -20,14 +21,29 @@ import {
   Users,
 } from "lucide-react";
 
+import {
+  EnrollmentStatus,
+  ResourceStatus,
+  ResourceType,
+  SubmissionStatus,
+} from "@/app/generated/prisma/client";
+import prisma from "@/lib/prisma";
+
+export const revalidate = 120;
+
+const recentResourceLimit = 4;
+
+type CourseStatus = "Active" | "Inactive";
+
 type CourseDetail = {
+  id: string;
   code: string;
   title: string;
   department: string;
   faculty: string;
   level: string;
   semester: string;
-  status: "Active" | "Review" | "Draft";
+  status: CourseStatus;
   lecturer: string;
   students: string;
   resources: string;
@@ -38,177 +54,23 @@ type CourseDetail = {
   description: string;
 };
 
-const courses: CourseDetail[] = [
-  {
-    code: "CSC 203",
-    title: "Data Structures",
-    department: "Computer Science",
-    faculty: "Faculty of Natural Sciences",
-    level: "200 Level",
-    semester: "2nd Semester",
-    status: "Active",
-    lecturer: "Dr. Sarah Johnson",
-    students: "4,218",
-    resources: "182",
-    downloads: "12,560",
-    pendingReviews: "6",
-    completionRate: "84%",
-    lastUpdated: "Apr 29, 2026",
-    description:
-      "Core data structures course covering arrays, linked lists, stacks, queues, trees, graphs, algorithmic thinking, and implementation patterns.",
-  },
-  {
-    code: "MAT 201",
-    title: "Linear Algebra",
-    department: "Mathematics",
-    faculty: "Faculty of Natural Sciences",
-    level: "200 Level",
-    semester: "2nd Semester",
-    status: "Active",
-    lecturer: "Prof. Alex Thompson",
-    students: "3,102",
-    resources: "96",
-    downloads: "8,940",
-    pendingReviews: "2",
-    completionRate: "78%",
-    lastUpdated: "Apr 28, 2026",
-    description:
-      "Matrix algebra, vector spaces, linear transformations, eigenvalues, and practical problem-solving for science and engineering students.",
-  },
-  {
-    code: "PHY 101",
-    title: "General Physics",
-    department: "Physics",
-    faculty: "Faculty of Physical Sciences",
-    level: "100 Level",
-    semester: "1st Semester",
-    status: "Active",
-    lecturer: "Dr. Michael Chen",
-    students: "2,781",
-    resources: "124",
-    downloads: "7,826",
-    pendingReviews: "4",
-    completionRate: "72%",
-    lastUpdated: "Apr 26, 2026",
-    description:
-      "Introductory mechanics, motion, energy, waves, and laboratory foundations for first-year science students.",
-  },
-  {
-    code: "CMP 201",
-    title: "Computer Programming II",
-    department: "Computer Science",
-    faculty: "Faculty of Natural Sciences",
-    level: "200 Level",
-    semester: "1st Semester",
-    status: "Active",
-    lecturer: "Dr. Fatima Ali",
-    students: "2,346",
-    resources: "151",
-    downloads: "9,320",
-    pendingReviews: "3",
-    completionRate: "81%",
-    lastUpdated: "Apr 25, 2026",
-    description:
-      "Intermediate programming course focused on structured problem-solving, data modeling, reusable functions, and implementation practice.",
-  },
-  {
-    code: "CHM 101",
-    title: "Introductory Chemistry",
-    department: "Chemistry",
-    faculty: "Faculty of Natural Sciences",
-    level: "100 Level",
-    semester: "1st Semester",
-    status: "Review",
-    lecturer: "Prof. Alex Thompson",
-    students: "1,902",
-    resources: "78",
-    downloads: "5,430",
-    pendingReviews: "5",
-    completionRate: "68%",
-    lastUpdated: "Apr 24, 2026",
-    description:
-      "Foundational chemistry course covering atomic structure, bonding, stoichiometry, reactions, and introductory laboratory concepts.",
-  },
-  {
-    code: "BIO 201",
-    title: "Cell Biology",
-    department: "Biology",
-    faculty: "Faculty of Life Sciences",
-    level: "200 Level",
-    semester: "2nd Semester",
-    status: "Active",
-    lecturer: "Dr. Fatima Ali",
-    students: "1,477",
-    resources: "63",
-    downloads: "4,980",
-    pendingReviews: "1",
-    completionRate: "76%",
-    lastUpdated: "Apr 22, 2026",
-    description:
-      "Study of cell structure, organelles, membrane transport, cell signaling, and core molecular processes in living systems.",
-  },
-  {
-    code: "CIV 301",
-    title: "Structural Analysis",
-    department: "Civil Engineering",
-    faculty: "Faculty of Engineering",
-    level: "300 Level",
-    semester: "1st Semester",
-    status: "Draft",
-    lecturer: "Engr. James Wilson",
-    students: "986",
-    resources: "44",
-    downloads: "2,760",
-    pendingReviews: "7",
-    completionRate: "52%",
-    lastUpdated: "Apr 19, 2026",
-    description:
-      "Engineering analysis course focused on loads, supports, internal forces, deflection, trusses, beams, and structural behavior.",
-  },
-];
+type RecentResource = {
+  id: string;
+  title: string;
+  type: string;
+  typeTone: string;
+  status: string;
+  statusTone: string;
+  uploadedBy: string;
+  date: string;
+  iconTone: string;
+};
 
-const latestResources = [
-  {
-    title: "Lecture Notes 1: Introduction",
-    type: "Lecture Notes",
-    typeTone: "border-violet-500/18 bg-violet-500/14 text-violet-200",
-    status: "Published",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-    uploadedBy: "Dr. Sarah Johnson",
-    date: "Apr 29, 2026",
-    iconTone: "border-rose-500/18 bg-rose-500/14 text-rose-300",
-  },
-  {
-    title: "Data Structures Overview Slides",
-    type: "Slides",
-    typeTone: "border-blue-500/18 bg-blue-500/14 text-blue-200",
-    status: "Published",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-    uploadedBy: "Dr. Michael Chen",
-    date: "Apr 27, 2026",
-    iconTone: "border-amber-500/18 bg-amber-500/14 text-amber-300",
-  },
-  {
-    title: "Past Questions 2019 - 2025",
-    type: "Past Questions",
-    typeTone: "border-orange-500/18 bg-orange-500/14 text-orange-200",
-    status: "Published",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-    uploadedBy: "Admin User",
-    date: "Apr 25, 2026",
-    iconTone: "border-rose-500/18 bg-rose-500/14 text-rose-300",
-  },
-  {
-    title: "Arrays and Linked Lists",
-    type: "Lecture Notes",
-    typeTone: "border-violet-500/18 bg-violet-500/14 text-violet-200",
-    status: "Under Review",
-    statusTone: "border-amber-500/18 bg-amber-500/14 text-amber-200",
-    uploadedBy: "Dr. Sarah Johnson",
-    date: "Apr 22, 2026",
-    iconTone: "border-rose-500/18 bg-rose-500/14 text-rose-300",
-  },
-] as const;
+const dateFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
 
 const courseActions = [
   {
@@ -233,27 +95,125 @@ const courseActions = [
   },
 ] as const;
 
+const pendingSubmissionStatuses = [
+  SubmissionStatus.SUBMITTED,
+  SubmissionStatus.UNDER_REVIEW,
+  SubmissionStatus.CHANGES_REQUESTED,
+];
+
 function normalizeCourseCode(value: string) {
-  return value.replace(/[\s-]/g, "").toLowerCase();
+  return value.replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
 }
 
-function getCourse(courseCode: string) {
-  return (
-    courses.find((course) => normalizeCourseCode(course.code) === courseCode) ??
-    null
-  );
+function formatNumber(value: number) {
+  return new Intl.NumberFormat("en-US").format(value);
 }
 
-function StatusChip({ status }: { status: CourseDetail["status"] }) {
+function formatDelta(current: number, previous: number) {
+  const difference = current - previous;
+
+  if (difference === 0) {
+    return "0";
+  }
+
+  return `${difference > 0 ? "+" : ""}${formatNumber(difference)}`;
+}
+
+function formatPercent(value: number | null | undefined) {
+  return `${Math.round(value ?? 0)}%`;
+}
+
+function formatSemester(value: number | null) {
+  if (!value) {
+    return "Unassigned";
+  }
+
+  if (value === 1) {
+    return "1st Semester";
+  }
+
+  if (value === 2) {
+    return "2nd Semester";
+  }
+
+  return `Semester ${value}`;
+}
+
+function formatEnumLabel(value: string) {
+  return value
+    .toLowerCase()
+    .split("_")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+function getResourceTypeTone(type: ResourceType) {
+  if (type === ResourceType.LECTURE_NOTE || type === ResourceType.HANDOUT) {
+    return "border-violet-500/18 bg-violet-500/14 text-violet-200";
+  }
+
+  if (type === ResourceType.SLIDE) {
+    return "border-blue-500/18 bg-blue-500/14 text-blue-200";
+  }
+
+  if (type === ResourceType.PAST_QUESTION) {
+    return "border-orange-500/18 bg-orange-500/14 text-orange-200";
+  }
+
+  return "border-slate-500/18 bg-slate-500/10 text-slate-300";
+}
+
+function getResourceStatusTone(status: ResourceStatus) {
+  if (status === ResourceStatus.APPROVED) {
+    return "border-emerald-500/18 bg-emerald-500/14 text-emerald-200";
+  }
+
+  if (status === ResourceStatus.PENDING_REVIEW) {
+    return "border-amber-500/18 bg-amber-500/14 text-amber-200";
+  }
+
+  if (status === ResourceStatus.REJECTED || status === ResourceStatus.ARCHIVED) {
+    return "border-rose-500/18 bg-rose-500/14 text-rose-200";
+  }
+
+  return "border-slate-500/18 bg-slate-500/10 text-slate-300";
+}
+
+function getResourceIconTone(index: number) {
+  const tones = [
+    "border-rose-500/18 bg-rose-500/14 text-rose-300",
+    "border-amber-500/18 bg-amber-500/14 text-amber-300",
+    "border-blue-500/18 bg-blue-500/14 text-blue-300",
+    "border-violet-500/18 bg-violet-500/14 text-violet-300",
+  ];
+
+  return tones[index % tones.length];
+}
+
+function formatUserName(user: {
+  firstName: string | null;
+  lastName: string | null;
+  email: string;
+} | null) {
+  if (!user) {
+    return "Admin User";
+  }
+
+  const name = [user.firstName, user.lastName].filter(Boolean).join(" ");
+
+  return name || user.email;
+}
+
+function StatusChip({ status }: { status: CourseStatus }) {
   const tone =
     status === "Active"
       ? "border-emerald-500/18 bg-emerald-500/14 text-emerald-200"
-      : status === "Review"
-        ? "border-amber-500/18 bg-amber-500/14 text-amber-200"
-        : "border-slate-500/18 bg-slate-500/10 text-slate-300";
+      : "border-slate-500/18 bg-slate-500/10 text-slate-300";
 
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-[10px] border px-3 py-1.5 text-[11px] font-medium ${tone}`}>
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-[10px] border px-3 py-1.5 text-[11px] font-medium ${tone}`}
+    >
       <span className="h-1.5 w-1.5 rounded-full bg-current" />
       {status}
     </span>
@@ -265,7 +225,7 @@ function InfoChip({
   label,
   value,
 }: {
-  icon: typeof Layers3;
+  icon: LucideIcon;
   label: string;
   value: string;
 }) {
@@ -278,60 +238,227 @@ function InfoChip({
   );
 }
 
+async function getCourseDetailPageData(courseCode: string) {
+  const normalizedCode = normalizeCourseCode(courseCode);
+  const now = new Date();
+  const thirtyDaysAgo = new Date(now);
+  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 29);
+  const previousThirtyDaysAgo = new Date(now);
+  previousThirtyDaysAgo.setDate(previousThirtyDaysAgo.getDate() - 59);
+
+  const candidateCourses = await prisma.course.findMany({
+    where: { deletedAt: null },
+    include: {
+      department: { select: { name: true } },
+      faculty: { select: { name: true } },
+      level: { select: { name: true } },
+    },
+  });
+  const course = candidateCourses.find(
+    (item) => normalizeCourseCode(item.code) === normalizedCode,
+  );
+
+  if (!course) {
+    return null;
+  }
+
+  const [
+    totalResources,
+    currentResources,
+    previousResources,
+    downloadAggregate,
+    currentDownloads,
+    previousDownloads,
+    pendingReviews,
+    currentPendingReviews,
+    previousPendingReviews,
+    activeStudents,
+    currentStudents,
+    previousStudents,
+    progressAggregate,
+    recentResources,
+  ] = await Promise.all([
+    prisma.resource.count({
+      where: { courseId: course.id, deletedAt: null },
+    }),
+    prisma.resource.count({
+      where: {
+        courseId: course.id,
+        deletedAt: null,
+        createdAt: { gte: thirtyDaysAgo },
+      },
+    }),
+    prisma.resource.count({
+      where: {
+        courseId: course.id,
+        deletedAt: null,
+        createdAt: { gte: previousThirtyDaysAgo, lt: thirtyDaysAgo },
+      },
+    }),
+    prisma.resource.aggregate({
+      where: { courseId: course.id, deletedAt: null },
+      _sum: { downloadCount: true },
+    }),
+    prisma.resourceDownload.count({
+      where: {
+        resource: { courseId: course.id, deletedAt: null },
+        createdAt: { gte: thirtyDaysAgo },
+      },
+    }),
+    prisma.resourceDownload.count({
+      where: {
+        resource: { courseId: course.id, deletedAt: null },
+        createdAt: { gte: previousThirtyDaysAgo, lt: thirtyDaysAgo },
+      },
+    }),
+    prisma.resourceSubmission.count({
+      where: {
+        courseId: course.id,
+        deletedAt: null,
+        status: { in: pendingSubmissionStatuses },
+      },
+    }),
+    prisma.resourceSubmission.count({
+      where: {
+        courseId: course.id,
+        deletedAt: null,
+        createdAt: { gte: thirtyDaysAgo },
+        status: { in: pendingSubmissionStatuses },
+      },
+    }),
+    prisma.resourceSubmission.count({
+      where: {
+        courseId: course.id,
+        deletedAt: null,
+        createdAt: { gte: previousThirtyDaysAgo, lt: thirtyDaysAgo },
+        status: { in: pendingSubmissionStatuses },
+      },
+    }),
+    prisma.courseEnrollment.count({
+      where: { courseId: course.id, status: EnrollmentStatus.ACTIVE },
+    }),
+    prisma.courseEnrollment.count({
+      where: {
+        courseId: course.id,
+        status: EnrollmentStatus.ACTIVE,
+        createdAt: { gte: thirtyDaysAgo },
+      },
+    }),
+    prisma.courseEnrollment.count({
+      where: {
+        courseId: course.id,
+        status: EnrollmentStatus.ACTIVE,
+        createdAt: { gte: previousThirtyDaysAgo, lt: thirtyDaysAgo },
+      },
+    }),
+    prisma.courseEnrollment.aggregate({
+      where: { courseId: course.id, status: EnrollmentStatus.ACTIVE },
+      _avg: { progressPercent: true },
+    }),
+    prisma.resource.findMany({
+      where: { courseId: course.id, deletedAt: null },
+      orderBy: [{ updatedAt: "desc" }, { title: "asc" }],
+      take: recentResourceLimit,
+      include: {
+        author: {
+          select: { firstName: true, lastName: true, email: true },
+        },
+      },
+    }),
+  ]);
+
+  const courseDetail: CourseDetail = {
+    id: course.id,
+    code: course.code,
+    title: course.title,
+    department: course.department?.name ?? "Unassigned Department",
+    faculty: course.faculty?.name ?? "Unassigned Faculty",
+    level: course.level?.name ?? "Unassigned Level",
+    semester: formatSemester(course.semester),
+    status: course.isActive ? "Active" : "Inactive",
+    lecturer: "Not assigned",
+    students: formatNumber(activeStudents),
+    resources: formatNumber(totalResources),
+    downloads: formatNumber(downloadAggregate._sum.downloadCount ?? 0),
+    pendingReviews: formatNumber(pendingReviews),
+    completionRate: formatPercent(progressAggregate._avg.progressPercent),
+    lastUpdated: dateFormatter.format(course.updatedAt),
+    description:
+      course.description ??
+      "No course description has been added yet. Add one from course settings to give admins more context.",
+  };
+
+  return {
+    course: courseDetail,
+    latestResources: recentResources.map((resource, index): RecentResource => ({
+      id: resource.id,
+      title: resource.title,
+      type: formatEnumLabel(resource.type),
+      typeTone: getResourceTypeTone(resource.type),
+      status: formatEnumLabel(resource.status),
+      statusTone: getResourceStatusTone(resource.status),
+      uploadedBy: formatUserName(resource.author),
+      date: dateFormatter.format(resource.updatedAt),
+      iconTone: getResourceIconTone(index),
+    })),
+    kpis: [
+      {
+        label: "Total Resources",
+        value: courseDetail.resources,
+        delta: formatDelta(currentResources, previousResources),
+        sub: "vs last month",
+        icon: FileText,
+        iconBg: "bg-violet-500/10 border-violet-500/20 text-violet-300",
+      },
+      {
+        label: "Downloads",
+        value: courseDetail.downloads,
+        delta: formatDelta(currentDownloads, previousDownloads),
+        sub: "resource pulls",
+        icon: Download,
+        iconBg: "bg-blue-500/10 border-blue-500/20 text-blue-300",
+      },
+      {
+        label: "Pending Review",
+        value: courseDetail.pendingReviews,
+        delta: formatDelta(currentPendingReviews, previousPendingReviews),
+        sub: "needs action",
+        icon: Clock3,
+        iconBg: "bg-amber-500/10 border-amber-500/20 text-amber-300",
+      },
+      {
+        label: "Students",
+        value: courseDetail.students,
+        delta: formatDelta(currentStudents, previousStudents),
+        sub: "enrolled",
+        icon: Users,
+        iconBg: "bg-emerald-500/10 border-emerald-500/20 text-emerald-300",
+      },
+      {
+        label: "Completion",
+        value: courseDetail.completionRate,
+        delta: "0",
+        sub: "course progress",
+        icon: CheckCircle2,
+        iconBg: "bg-sky-500/10 border-sky-500/20 text-sky-300",
+      },
+    ],
+  };
+}
+
 export default async function AdminCourseDetailPage({
   params,
 }: {
   params: Promise<{ courseCode: string }>;
 }) {
   const { courseCode } = await params;
-  const course = getCourse(courseCode);
+  const pageData = await getCourseDetailPageData(courseCode);
 
-  if (!course) {
+  if (!pageData) {
     notFound();
   }
 
-  const kpis = [
-    {
-      label: "Total Resources",
-      value: course.resources,
-      delta: "+12%",
-      sub: "vs last month",
-      icon: FileText,
-      iconBg: "bg-violet-500/10 border-violet-500/20 text-violet-300",
-    },
-    {
-      label: "Downloads",
-      value: course.downloads,
-      delta: "+15%",
-      sub: "resource pulls",
-      icon: Download,
-      iconBg: "bg-blue-500/10 border-blue-500/20 text-blue-300",
-    },
-    {
-      label: "Pending Review",
-      value: course.pendingReviews,
-      delta: "-14%",
-      sub: "needs action",
-      icon: Clock3,
-      iconBg: "bg-amber-500/10 border-amber-500/20 text-amber-300",
-    },
-    {
-      label: "Students",
-      value: course.students,
-      delta: "+8%",
-      sub: "enrolled",
-      icon: Users,
-      iconBg: "bg-emerald-500/10 border-emerald-500/20 text-emerald-300",
-    },
-    {
-      label: "Completion",
-      value: course.completionRate,
-      delta: "+4%",
-      sub: "course progress",
-      icon: CheckCircle2,
-      iconBg: "bg-sky-500/10 border-sky-500/20 text-sky-300",
-    },
-  ] as const;
+  const { course, latestResources, kpis } = pageData;
 
   return (
     <div className="mx-auto w-full max-w-[1280px] space-y-4">
@@ -375,11 +502,30 @@ export default async function AdminCourseDetailPage({
               <p className="mt-2 text-[17px] font-medium tracking-[-0.03em] text-slate-200 sm:text-[20px]">
                 {course.title}
               </p>
+              <p className="mt-2 max-w-3xl text-[12.5px] leading-6 text-slate-400">
+                {course.description}
+              </p>
               <div className="mt-4 flex flex-wrap gap-2">
-                <InfoChip icon={Layers3} label="Department" value={course.department} />
-                <InfoChip icon={GraduationCap} label="Level" value={course.level} />
-                <InfoChip icon={CalendarDays} label="Semester" value={course.semester} />
-                <InfoChip icon={ShieldCheck} label="Faculty" value={course.faculty} />
+                <InfoChip
+                  icon={Layers3}
+                  label="Department"
+                  value={course.department}
+                />
+                <InfoChip
+                  icon={GraduationCap}
+                  label="Level"
+                  value={course.level}
+                />
+                <InfoChip
+                  icon={CalendarDays}
+                  label="Updated"
+                  value={course.lastUpdated}
+                />
+                <InfoChip
+                  icon={ShieldCheck}
+                  label="Faculty"
+                  value={course.faculty}
+                />
               </div>
             </div>
           </div>
@@ -406,7 +552,13 @@ export default async function AdminCourseDetailPage({
               <h3 className="text-[24px] font-semibold leading-none tracking-[-0.05em] text-slate-50">
                 {stat.value}
               </h3>
-              <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${stat.delta.startsWith("-") ? "bg-rose-500/10 text-rose-300" : "bg-emerald-500/10 text-emerald-300"}`}>
+              <span
+                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                  stat.delta.startsWith("-")
+                    ? "bg-rose-500/10 text-rose-300"
+                    : "bg-emerald-500/10 text-emerald-300"
+                }`}
+              >
                 {stat.delta}
               </span>
             </div>
@@ -461,19 +613,19 @@ export default async function AdminCourseDetailPage({
               const Icon = action.icon;
 
               return (
-              <button
-                key={action.label}
-                className="flex min-h-[112px] w-full flex-col items-center justify-center gap-2 rounded-[12px] border border-[#1f2942] bg-[#111935] px-3 py-4 text-center transition hover:border-[#384979] hover:bg-[#131d3d]"
-              >
-                <span
-                  className={`flex h-9 w-9 items-center justify-center rounded-[10px] border ${action.iconBg}`}
+                <button
+                  key={action.label}
+                  className="flex min-h-[112px] w-full flex-col items-center justify-center gap-2 rounded-[12px] border border-[#1f2942] bg-[#111935] px-3 py-4 text-center transition hover:border-[#384979] hover:bg-[#131d3d]"
                 >
-                  <Icon size={15} strokeWidth={2} />
-                </span>
-                <span className="max-w-[10rem] text-[11px] font-medium leading-[1.35] text-slate-400">
-                  {action.label}
-                </span>
-              </button>
+                  <span
+                    className={`flex h-9 w-9 items-center justify-center rounded-[10px] border ${action.iconBg}`}
+                  >
+                    <Icon size={15} strokeWidth={2} />
+                  </span>
+                  <span className="max-w-[10rem] text-[11px] font-medium leading-[1.35] text-slate-400">
+                    {action.label}
+                  </span>
+                </button>
               );
             })}
           </div>
@@ -481,45 +633,46 @@ export default async function AdminCourseDetailPage({
       </div>
 
       <section className="rounded-[18px] border border-[#1c2740] bg-[#0d1326] shadow-[0_12px_30px_rgba(0,0,0,0.16)]">
-          <div className="flex flex-col gap-2 border-b border-[#1a2238] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="text-[14px] font-bold text-slate-50">
-                Recent Resource Uploads
-              </h2>
-              <p className="mt-0.5 text-[12px] text-slate-500">
-                Latest materials attached to this course.
-              </p>
-            </div>
-            <Link
-              href={`/admin/resources?course=${course.code}`}
-              className="inline-flex items-center gap-1 text-[12px] font-medium text-violet-300 transition hover:text-violet-200"
-            >
-              View all resources
-              <ArrowRight size={12} />
-            </Link>
+        <div className="flex flex-col gap-2 border-b border-[#1a2238] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-[14px] font-bold text-slate-50">
+              Recent Resource Uploads
+            </h2>
+            <p className="mt-0.5 text-[12px] text-slate-500">
+              Latest materials attached to this course.
+            </p>
           </div>
+          <Link
+            href={`/admin/resources?course=${course.code}`}
+            className="inline-flex items-center gap-1 text-[12px] font-medium text-violet-300 transition hover:text-violet-200"
+          >
+            View all resources
+            <ArrowRight size={12} />
+          </Link>
+        </div>
 
-          <div className="p-3.5">
-            <div className="no-scrollbar overflow-x-auto rounded-[12px] border border-[#1a2238] bg-[#111935]">
-              <table className="w-full min-w-[760px] border-collapse">
-                <thead>
-                  <tr>
-                    {["Title", "Type", "Status", "Uploaded By", "Date", ""].map(
-                      (heading) => (
-                        <th
-                          key={heading}
-                          className="border-b border-[#1a2238] px-3.5 py-2.5 text-left font-mono text-[10px] uppercase tracking-[0.08em] text-[#2d4060]"
-                        >
-                          {heading}
-                        </th>
-                      ),
-                    )}
-                  </tr>
-                </thead>
-                <tbody>
-                  {latestResources.map((resource) => (
+        <div className="p-3.5">
+          <div className="no-scrollbar overflow-x-auto rounded-[12px] border border-[#1a2238] bg-[#111935]">
+            <table className="w-full min-w-[760px] border-collapse">
+              <thead>
+                <tr>
+                  {["Title", "Type", "Status", "Uploaded By", "Date", ""].map(
+                    (heading) => (
+                      <th
+                        key={heading}
+                        className="border-b border-[#1a2238] px-3.5 py-2.5 text-left font-mono text-[10px] uppercase tracking-[0.08em] text-[#2d4060]"
+                      >
+                        {heading}
+                      </th>
+                    ),
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {latestResources.length > 0 ? (
+                  latestResources.map((resource) => (
                     <tr
-                      key={resource.title}
+                      key={resource.id}
                       className="border-b border-[#1a2238] transition hover:bg-white/[0.015] last:border-0"
                     >
                       <td className="px-3.5 py-3">
@@ -535,12 +688,16 @@ export default async function AdminCourseDetailPage({
                         </div>
                       </td>
                       <td className="px-3.5 py-3">
-                        <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10px] font-medium ${resource.typeTone}`}>
+                        <span
+                          className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10px] font-medium ${resource.typeTone}`}
+                        >
                           {resource.type}
                         </span>
                       </td>
                       <td className="px-3.5 py-3">
-                        <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${resource.statusTone}`}>
+                        <span
+                          className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${resource.statusTone}`}
+                        >
                           {resource.status}
                         </span>
                       </td>
@@ -556,11 +713,21 @@ export default async function AdminCourseDetailPage({
                         </button>
                       </td>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  ))
+                ) : (
+                  <tr>
+                    <td
+                      colSpan={6}
+                      className="px-3.5 py-8 text-center text-[12px] text-slate-500"
+                    >
+                      No resources have been attached to this course yet.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
           </div>
+        </div>
       </section>
     </div>
   );

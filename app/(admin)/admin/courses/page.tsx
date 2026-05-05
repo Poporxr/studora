@@ -12,157 +12,160 @@ import {
   TrendingUp,
   Users,
 } from "lucide-react";
+import Link from "next/link";
+
+import {
+  EnrollmentStatus,
+  ResourceStatus,
+  type Prisma,
+} from "@/app/generated/prisma/client";
+import prisma from "@/lib/prisma";
 import { AdminRowActions } from "../_components/AdminRowActions";
 import { AddCourseModal } from "../_components/courses/AddCourseModal";
 
-const stats = [
-  {
-    label: "Total Courses",
-    value: "48",
-    delta: "6.7%",
-    up: true,
-    sub: "active library",
-    icon: BookOpen,
-    iconBg: "bg-violet-500/10 border-violet-500/20 text-violet-300",
-  },
-  {
-    label: "Enrolled Students",
-    value: "18,420",
-    delta: "4.8%",
-    up: true,
-    sub: "across courses",
-    icon: Users,
-    iconBg: "bg-emerald-500/10 border-emerald-500/20 text-emerald-300",
-  },
-  {
-    label: "Resources",
-    value: "1,284",
-    delta: "12.1%",
-    up: true,
-    sub: "attached files",
-    icon: FileText,
-    iconBg: "bg-blue-500/10 border-blue-500/20 text-blue-300",
-  },
-  {
-    label: "Faculties",
-    value: "7",
-    delta: "0.0%",
-    up: true,
-    sub: "course groups",
-    icon: LibraryBig,
-    iconBg: "bg-amber-500/10 border-amber-500/20 text-amber-300",
-  },
-  {
-    label: "Needs Review",
-    value: "5",
-    delta: "2.4%",
-    up: false,
-    sub: "content gaps",
-    icon: GraduationCap,
-    iconBg: "bg-rose-500/10 border-rose-500/20 text-rose-300",
-  },
-] as const;
+export const revalidate = 120;
 
-const courses = [
-  {
-    code: "CSC 203",
-    title: "Data Structures",
-    faculty: "Computer Science",
-    level: "200 Level",
-    semester: "2nd Semester",
-    students: "4,218",
-    resources: "182",
-    updated: "Apr 29, 2026",
-    status: "Active",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-    avatarTone: "bg-[linear-gradient(135deg,#f8fafc,#c084fc)] text-slate-900",
-  },
-  {
-    code: "MAT 201",
-    title: "Linear Algebra",
-    faculty: "Mathematics",
-    level: "200 Level",
-    semester: "2nd Semester",
-    students: "3,102",
-    resources: "96",
-    updated: "Apr 28, 2026",
-    status: "Active",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-    avatarTone: "bg-[linear-gradient(135deg,#fef3c7,#34d399)] text-slate-900",
-  },
-  {
-    code: "PHY 101",
-    title: "General Physics",
-    faculty: "Physics",
-    level: "100 Level",
-    semester: "1st Semester",
-    students: "2,781",
-    resources: "124",
-    updated: "Apr 26, 2026",
-    status: "Active",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-    avatarTone: "bg-[linear-gradient(135deg,#dbeafe,#f9a8d4)] text-slate-900",
-  },
-  {
-    code: "CMP 201",
-    title: "Computer Programming II",
-    faculty: "Computer Science",
-    level: "200 Level",
-    semester: "1st Semester",
-    students: "2,346",
-    resources: "151",
-    updated: "Apr 25, 2026",
-    status: "Active",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-    avatarTone: "bg-[linear-gradient(135deg,#fde68a,#fb7185)] text-slate-900",
-  },
-  {
-    code: "CHM 101",
-    title: "Introductory Chemistry",
-    faculty: "Chemistry",
-    level: "100 Level",
-    semester: "1st Semester",
-    students: "1,902",
-    resources: "78",
-    updated: "Apr 24, 2026",
-    status: "Review",
-    statusTone: "border-amber-500/18 bg-amber-500/14 text-amber-200",
-    avatarTone: "bg-[linear-gradient(135deg,#f5d0fe,#93c5fd)] text-slate-900",
-  },
-  {
-    code: "BIO 201",
-    title: "Cell Biology",
-    faculty: "Biology",
-    level: "200 Level",
-    semester: "2nd Semester",
-    students: "1,477",
-    resources: "63",
-    updated: "Apr 22, 2026",
-    status: "Active",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-    avatarTone: "bg-[linear-gradient(135deg,#fbcfe8,#93c5fd)] text-slate-900",
-  },
-  {
-    code: "CIV 301",
-    title: "Structural Analysis",
-    faculty: "Civil Engineering",
-    level: "300 Level",
-    semester: "1st Semester",
-    students: "986",
-    resources: "44",
-    updated: "Apr 19, 2026",
-    status: "Draft",
-    statusTone: "border-slate-500/18 bg-slate-500/10 text-slate-300",
-    avatarTone: "bg-[linear-gradient(135deg,#e2e8f0,#f59e0b)] text-slate-900",
-  },
-] as const;
+const adminTablePageSize = 12;
 
-function SelectFilter({ label }: { label: string }) {
+type CourseFilterKey = "faculty" | "level" | "status";
+type CourseFilters = Record<CourseFilterKey, string | null> & {
+  page: number;
+  query: string | null;
+};
+type CourseFilterOption = {
+  label: string;
+  value: string | null;
+};
+
+const dateFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
+
+function courseFilterHref(
+  filters: CourseFilters,
+  key: CourseFilterKey,
+  value: string | null,
+) {
+  const params = new URLSearchParams();
+  const nextFilters = { ...filters, [key]: value };
+
+  if (nextFilters.faculty) {
+    params.set("faculty", nextFilters.faculty);
+  }
+
+  if (nextFilters.level) {
+    params.set("level", nextFilters.level);
+  }
+
+  if (nextFilters.status) {
+    params.set("status", nextFilters.status);
+  }
+
+  if (nextFilters.query) {
+    params.set("q", nextFilters.query);
+  }
+
+  const query = params.toString();
+
+  return query ? `/admin/courses?${query}` : "/admin/courses";
+}
+
+function coursePageHref(filters: CourseFilters, page: number) {
+  const params = new URLSearchParams();
+
+  if (filters.faculty) {
+    params.set("faculty", filters.faculty);
+  }
+
+  if (filters.level) {
+    params.set("level", filters.level);
+  }
+
+  if (filters.status) {
+    params.set("status", filters.status);
+  }
+
+  if (filters.query) {
+    params.set("q", filters.query);
+  }
+
+  if (page > 1) {
+    params.set("page", page.toString());
+  }
+
+  const query = params.toString();
+
+  return query ? `/admin/courses?${query}` : "/admin/courses";
+}
+
+function getPaginationItems(currentPage: number, totalPages: number) {
+  const pages = new Set([1, totalPages]);
+
+  for (let page = currentPage - 1; page <= currentPage + 1; page += 1) {
+    if (page >= 1 && page <= totalPages) {
+      pages.add(page);
+    }
+  }
+
+  const sortedPages = Array.from(pages).sort((a, b) => a - b);
+  const items: Array<number | "..."> = [];
+
+  sortedPages.forEach((page, index) => {
+    const previousPage = sortedPages[index - 1];
+
+    if (previousPage && page - previousPage > 1) {
+      items.push("...");
+    }
+
+    items.push(page);
+  });
+
+  return items;
+}
+
+function SelectFilter({
+  label,
+  filterKey,
+  filters,
+  options,
+}: {
+  label: string;
+  filterKey: CourseFilterKey;
+  filters: CourseFilters;
+  options: CourseFilterOption[];
+}) {
   return (
-    <button className="inline-flex h-9 items-center justify-between gap-3 rounded-[10px] border border-[#25314d] bg-[#0b1120] px-3 text-[12px] font-medium text-slate-200 transition hover:border-indigo-500/25">
-      {label}
-      <ChevronDown size={13} className="text-slate-500" />
-    </button>
+    <details className="group relative">
+      <summary className="inline-flex h-9 cursor-pointer list-none items-center justify-between gap-3 rounded-[10px] border border-[#25314d] bg-[#0b1120] px-3 text-[12px] font-medium text-slate-200 transition hover:border-indigo-500/25 [&::-webkit-details-marker]:hidden">
+        <span className="max-w-[150px] truncate">{label}</span>
+        <ChevronDown
+          size={13}
+          className="shrink-0 text-slate-500 transition group-open:rotate-180"
+        />
+      </summary>
+
+      <div className="absolute right-0 top-10 z-50 w-56 overflow-hidden rounded-[12px] border border-[#25314d] bg-[#0b1120] py-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.35)]">
+        {options.map((option) => {
+          const isSelected = filters[filterKey] === option.value;
+
+          return (
+            <Link
+              key={option.value ?? "all"}
+              href={courseFilterHref(filters, filterKey, option.value)}
+              className={`block px-3 py-2 text-[12px] transition ${
+                isSelected
+                  ? "bg-indigo-500/12 text-indigo-200"
+                  : "text-slate-300 hover:bg-white/[0.04] hover:text-slate-100"
+              }`}
+            >
+              {option.label}
+            </Link>
+          );
+        })}
+      </div>
+    </details>
   );
 }
 
@@ -170,7 +173,402 @@ function courseHref(code: string) {
   return `/admin/courses/${code.toLowerCase().replace(/\s+/g, "")}`;
 }
 
-export default function AdminCoursesPage() {
+function formatNumber(value: number) {
+  return new Intl.NumberFormat("en-US").format(value);
+}
+
+function formatPercentDelta(current: number, previous: number) {
+  if (previous === 0) {
+    return current > 0 ? "100%" : "0%";
+  }
+
+  return `${Math.abs(((current - previous) / previous) * 100).toFixed(1)}%`;
+}
+
+function startOfDay(date: Date) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+function addDays(date: Date, days: number) {
+  const next = new Date(date);
+  next.setDate(next.getDate() + days);
+  return next;
+}
+
+function getSearchParamValue(value: string | string[] | undefined) {
+  return (Array.isArray(value) ? value[0] : value) ?? null;
+}
+
+function getSearchParamNumber(value: string | string[] | undefined) {
+  const parsed = Number.parseInt(getSearchParamValue(value) ?? "", 10);
+
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
+}
+
+function normalizeCode(value: string | null | undefined) {
+  return value?.replace(/[^a-zA-Z0-9]/g, "").toUpperCase() ?? null;
+}
+
+function normalizeStatus(value: string | null | undefined) {
+  const normalized = value?.toLowerCase();
+
+  return normalized === "active" || normalized === "inactive"
+    ? normalized
+    : null;
+}
+
+function formatSemester(value: number | null) {
+  if (!value) {
+    return "Unassigned";
+  }
+
+  if (value === 1) {
+    return "1st Semester";
+  }
+
+  if (value === 2) {
+    return "2nd Semester";
+  }
+
+  return `Semester ${value}`;
+}
+
+function getStatusTone(isActive: boolean) {
+  return isActive
+    ? "border-emerald-500/18 bg-emerald-500/14 text-emerald-200"
+    : "border-slate-500/18 bg-slate-500/10 text-slate-300";
+}
+
+function getAvatarTone(index: number) {
+  const tones = [
+    "bg-[linear-gradient(135deg,#f8fafc,#c084fc)] text-slate-900",
+    "bg-[linear-gradient(135deg,#fef3c7,#34d399)] text-slate-900",
+    "bg-[linear-gradient(135deg,#dbeafe,#f9a8d4)] text-slate-900",
+    "bg-[linear-gradient(135deg,#fde68a,#fb7185)] text-slate-900",
+    "bg-[linear-gradient(135deg,#f5d0fe,#93c5fd)] text-slate-900",
+    "bg-[linear-gradient(135deg,#fbcfe8,#93c5fd)] text-slate-900",
+  ];
+
+  return tones[index % tones.length];
+}
+
+async function getAdminCoursesPageData({
+  facultyCode,
+  levelCode,
+  page,
+  searchQuery,
+  status,
+}: {
+  facultyCode: string | null;
+  levelCode: string | null;
+  page: number;
+  searchQuery: string | null;
+  status: string | null;
+}) {
+  const today = startOfDay(new Date());
+  const tomorrow = addDays(today, 1);
+  const thirtyDaysAgo = addDays(today, -29);
+  const previousThirtyDaysAgo = addDays(today, -59);
+  const normalizedFacultyCode = normalizeCode(facultyCode);
+  const normalizedLevelCode = normalizeCode(levelCode);
+  const normalizedStatus = normalizeStatus(status);
+  const normalizedQuery = searchQuery?.trim() || null;
+  const currentPage = Math.max(1, page);
+  const skip = (currentPage - 1) * adminTablePageSize;
+  const courseWhere: Prisma.CourseWhereInput = {
+    deletedAt: null,
+    ...(normalizedFacultyCode ? { faculty: { code: normalizedFacultyCode } } : {}),
+    ...(normalizedLevelCode ? { level: { code: normalizedLevelCode } } : {}),
+    ...(normalizedStatus ? { isActive: normalizedStatus === "active" } : {}),
+    ...(normalizedQuery
+      ? {
+          OR: [
+            { code: { contains: normalizedQuery.toUpperCase() } },
+            { title: { contains: normalizedQuery, mode: "insensitive" } },
+            { description: { contains: normalizedQuery, mode: "insensitive" } },
+          ],
+        }
+      : {}),
+  };
+
+  const [
+    courses,
+    filteredCourses,
+    facultyOptions,
+    levelOptions,
+    totalCourses,
+    currentCourses,
+    previousCourses,
+    totalEnrollments,
+    currentEnrollments,
+    previousEnrollments,
+    totalResources,
+    currentResources,
+    previousResources,
+    groupedFaculties,
+    needsReview,
+    currentNeedsReview,
+    previousNeedsReview,
+  ] = await Promise.all([
+    prisma.course.findMany({
+      where: courseWhere,
+      orderBy: [{ isActive: "desc" }, { updatedAt: "desc" }, { code: "asc" }],
+      skip,
+      take: adminTablePageSize,
+      include: {
+        faculty: { select: { code: true, name: true } },
+        department: { select: { code: true, name: true } },
+        level: { select: { name: true } },
+        _count: {
+          select: {
+            resources: { where: { deletedAt: null } },
+            enrollments: { where: { status: EnrollmentStatus.ACTIVE } },
+          },
+        },
+      },
+    }),
+    prisma.course.count({ where: courseWhere }),
+    prisma.faculty.findMany({
+      where: { deletedAt: null, courses: { some: { deletedAt: null } } },
+      select: { code: true, name: true },
+      orderBy: { name: "asc" },
+    }),
+    prisma.academicLevel.findMany({
+      where: { courses: { some: { deletedAt: null } } },
+      select: { code: true, name: true },
+      orderBy: { rank: "asc" },
+    }),
+    prisma.course.count({ where: { deletedAt: null } }),
+    prisma.course.count({
+      where: { deletedAt: null, createdAt: { gte: thirtyDaysAgo, lt: tomorrow } },
+    }),
+    prisma.course.count({
+      where: {
+        deletedAt: null,
+        createdAt: { gte: previousThirtyDaysAgo, lt: thirtyDaysAgo },
+      },
+    }),
+    prisma.courseEnrollment.count({
+      where: { status: EnrollmentStatus.ACTIVE },
+    }),
+    prisma.courseEnrollment.count({
+      where: {
+        status: EnrollmentStatus.ACTIVE,
+        createdAt: { gte: thirtyDaysAgo, lt: tomorrow },
+      },
+    }),
+    prisma.courseEnrollment.count({
+      where: {
+        status: EnrollmentStatus.ACTIVE,
+        createdAt: { gte: previousThirtyDaysAgo, lt: thirtyDaysAgo },
+      },
+    }),
+    prisma.resource.count({
+      where: { deletedAt: null, courseId: { not: null } },
+    }),
+    prisma.resource.count({
+      where: {
+        deletedAt: null,
+        courseId: { not: null },
+        createdAt: { gte: thirtyDaysAgo, lt: tomorrow },
+      },
+    }),
+    prisma.resource.count({
+      where: {
+        deletedAt: null,
+        courseId: { not: null },
+        createdAt: { gte: previousThirtyDaysAgo, lt: thirtyDaysAgo },
+      },
+    }),
+    prisma.course.groupBy({
+      by: ["facultyId"],
+      where: { deletedAt: null, facultyId: { not: null } },
+    }),
+    prisma.course.count({
+      where: {
+        deletedAt: null,
+        OR: [
+          { isActive: false },
+          {
+            resources: {
+              none: {
+                deletedAt: null,
+                status: ResourceStatus.APPROVED,
+              },
+            },
+          },
+        ],
+      },
+    }),
+    prisma.course.count({
+      where: {
+        deletedAt: null,
+        updatedAt: { gte: thirtyDaysAgo, lt: tomorrow },
+        OR: [
+          { isActive: false },
+          {
+            resources: {
+              none: {
+                deletedAt: null,
+                status: ResourceStatus.APPROVED,
+              },
+            },
+          },
+        ],
+      },
+    }),
+    prisma.course.count({
+      where: {
+        deletedAt: null,
+        updatedAt: { gte: previousThirtyDaysAgo, lt: thirtyDaysAgo },
+        OR: [
+          { isActive: false },
+          {
+            resources: {
+              none: {
+                deletedAt: null,
+                status: ResourceStatus.APPROVED,
+              },
+            },
+          },
+        ],
+      },
+    }),
+  ]);
+
+  return {
+    filters: {
+      faculty: normalizedFacultyCode,
+      level: normalizedLevelCode,
+      page: currentPage,
+      query: normalizedQuery,
+      status: normalizedStatus,
+    },
+    pagination: {
+      currentPage,
+      hasNextPage: currentPage * adminTablePageSize < filteredCourses,
+      hasPreviousPage: currentPage > 1,
+      totalCourses: filteredCourses,
+      totalPages: Math.max(1, Math.ceil(filteredCourses / adminTablePageSize)),
+    },
+    filterOptions: {
+      faculties: [
+        { label: "All Faculties", value: null },
+        ...facultyOptions.map((faculty) => ({
+          label: faculty.name,
+          value: faculty.code,
+        })),
+      ],
+      levels: [
+        { label: "All Levels", value: null },
+        ...levelOptions.map((level) => ({
+          label: level.name,
+          value: level.code,
+        })),
+      ],
+      statuses: [
+        { label: "All Status", value: null },
+        { label: "Active", value: "active" },
+        { label: "Inactive", value: "inactive" },
+      ],
+    },
+    stats: [
+      {
+        label: "Total Courses",
+        value: formatNumber(totalCourses),
+        delta: formatPercentDelta(currentCourses, previousCourses),
+        up: currentCourses >= previousCourses,
+        sub: "active library",
+        icon: BookOpen,
+        iconBg: "bg-violet-500/10 border-violet-500/20 text-violet-300",
+      },
+      {
+        label: "Enrolled Students",
+        value: formatNumber(totalEnrollments),
+        delta: formatPercentDelta(currentEnrollments, previousEnrollments),
+        up: currentEnrollments >= previousEnrollments,
+        sub: "across courses",
+        icon: Users,
+        iconBg: "bg-emerald-500/10 border-emerald-500/20 text-emerald-300",
+      },
+      {
+        label: "Resources",
+        value: formatNumber(totalResources),
+        delta: formatPercentDelta(currentResources, previousResources),
+        up: currentResources >= previousResources,
+        sub: "attached files",
+        icon: FileText,
+        iconBg: "bg-blue-500/10 border-blue-500/20 text-blue-300",
+      },
+      {
+        label: "Faculties",
+        value: formatNumber(groupedFaculties.length),
+        delta: "0%",
+        up: true,
+        sub: "course groups",
+        icon: LibraryBig,
+        iconBg: "bg-amber-500/10 border-amber-500/20 text-amber-300",
+      },
+      {
+        label: "Needs Review",
+        value: formatNumber(needsReview),
+        delta: formatPercentDelta(currentNeedsReview, previousNeedsReview),
+        up: currentNeedsReview <= previousNeedsReview,
+        sub: "content gaps",
+        icon: GraduationCap,
+        iconBg: "bg-rose-500/10 border-rose-500/20 text-rose-300",
+      },
+    ],
+    courses: courses.map((course, index) => ({
+      code: course.code,
+      title: course.title,
+      faculty: course.faculty?.name ?? course.department?.name ?? "Unassigned",
+      level: course.level?.name ?? "Unassigned Level",
+      semester: formatSemester(course.semester),
+      students: formatNumber(course._count.enrollments),
+      resources: formatNumber(course._count.resources),
+      updated: dateFormatter.format(course.updatedAt),
+      status: course.isActive ? "Active" : "Inactive",
+      statusTone: getStatusTone(course.isActive),
+      avatarTone: getAvatarTone(index),
+    })),
+  };
+}
+
+export default async function AdminCoursesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    faculty?: string | string[];
+    level?: string | string[];
+    q?: string | string[];
+    page?: string | string[];
+    status?: string | string[];
+  }>;
+}) {
+  const query = await searchParams;
+  const { stats, courses, filters, filterOptions, pagination } =
+    await getAdminCoursesPageData({
+      facultyCode: getSearchParamValue(query.faculty),
+      levelCode: getSearchParamValue(query.level),
+      page: getSearchParamNumber(query.page),
+      searchQuery: getSearchParamValue(query.q),
+      status: getSearchParamValue(query.status),
+    });
+  const selectedFacultyLabel =
+    filterOptions.faculties.find((option) => option.value === filters.faculty)
+      ?.label ?? "All Faculties";
+  const selectedLevelLabel =
+    filterOptions.levels.find((option) => option.value === filters.level)
+      ?.label ?? "All Levels";
+  const selectedStatusLabel =
+    filterOptions.statuses.find((option) => option.value === filters.status)
+      ?.label ?? "All Status";
+  const paginationItems = getPaginationItems(
+    pagination.currentPage,
+    pagination.totalPages,
+  );
+
   return (
     <div className="mx-auto w-full max-w-[1240px] space-y-4">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -179,7 +577,7 @@ export default function AdminCoursesPage() {
             Courses
           </h1>
           <p className="mt-1.5 text-[13px] text-slate-400">
-            Manage course records, resources, enrollment, and content status.
+            Manage all course records, resources, enrollment, and content status.
           </p>
         </div>
 
@@ -239,18 +637,53 @@ export default function AdminCoursesPage() {
       <section className="relative rounded-[18px] border border-[#1c2740] bg-[#0d1326] shadow-[0_12px_30px_rgba(0,0,0,0.16)]">
         <div className="border-b border-[#1a2238] bg-[#10172b]/65 px-4 py-3">
           <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-            <div className="flex h-9 min-w-0 items-center gap-2 rounded-[10px] border border-[#25314d] bg-[#0b1120] px-3 sm:w-[320px] lg:w-[420px]">
-              <Search size={15} className="shrink-0 text-slate-500" />
+            <form
+              action="/admin/courses"
+              className="flex h-9 min-w-0 items-center gap-2 rounded-[10px] border border-[#25314d] bg-[#0b1120] px-3 sm:w-[320px] lg:w-[420px]"
+            >
+              {filters.faculty ? (
+                <input type="hidden" name="faculty" value={filters.faculty} />
+              ) : null}
+              {filters.level ? (
+                <input type="hidden" name="level" value={filters.level} />
+              ) : null}
+              {filters.status ? (
+                <input type="hidden" name="status" value={filters.status} />
+              ) : null}
+              <button
+                type="submit"
+                className="shrink-0 text-slate-500 transition hover:text-slate-300"
+                aria-label="Search courses"
+              >
+                <Search size={15} />
+              </button>
               <input
+                name="q"
+                defaultValue={filters.query ?? ""}
                 placeholder="Search courses..."
                 className="w-full border-none bg-transparent text-[12px] text-slate-100 outline-none placeholder:text-slate-500"
               />
-            </div>
+            </form>
 
             <div className="flex flex-wrap gap-2">
-              <SelectFilter label="All Faculties" />
-              <SelectFilter label="All Levels" />
-              <SelectFilter label="All Status" />
+              <SelectFilter
+                label={selectedFacultyLabel}
+                filterKey="faculty"
+                filters={filters}
+                options={filterOptions.faculties}
+              />
+              <SelectFilter
+                label={selectedLevelLabel}
+                filterKey="level"
+                filters={filters}
+                options={filterOptions.levels}
+              />
+              <SelectFilter
+                label={selectedStatusLabel}
+                filterKey="status"
+                filters={filters}
+                options={filterOptions.statuses}
+              />
             </div>
           </div>
         </div>
@@ -277,99 +710,150 @@ export default function AdminCoursesPage() {
                 <th className="w-[12%] border-b border-[#1a2238] px-3 py-3 text-left font-mono text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
                   Status
                 </th>
-                <th className="w-[10%] border-b border-[#1a2238] pl-6 pr-5 py-3 text-right font-mono text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
+                <th className="w-[10%] border-b border-[#1a2238] py-3 pl-6 pr-5 text-right font-mono text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
                   Actions
                 </th>
               </tr>
             </thead>
 
             <tbody>
-              {courses.map((course) => (
-                <tr
-                  key={course.code}
-                  className="border-b border-[#1a2238] transition hover:bg-white/[0.015] last:border-b-0"
-                >
-                  <td className="px-4 py-3.5">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${course.avatarTone}`}
-                      >
-                        {course.code.replace(/\s/g, "").slice(0, 3)}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <div className="truncate text-[12.5px] font-medium text-slate-100">
-                            {course.title}
+              {courses.length > 0 ? (
+                courses.map((course) => (
+                  <tr
+                    key={course.code}
+                    className="border-b border-[#1a2238] transition hover:bg-white/[0.015] last:border-b-0"
+                  >
+                    <td className="px-4 py-3.5">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${course.avatarTone}`}
+                        >
+                          {course.code.replace(/\s/g, "").slice(0, 3)}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <div className="truncate text-[12.5px] font-medium text-slate-100">
+                              {course.title}
+                            </div>
+                          </div>
+                          <div className="mt-0.5 truncate text-[10.5px] text-slate-500">
+                            {course.semester} - Updated {course.updated}
                           </div>
                         </div>
-                        <div className="mt-0.5 truncate text-[10.5px] text-slate-500">
-                          {course.semester} · Updated {course.updated}
-                        </div>
                       </div>
-                    </div>
-                  </td>
+                    </td>
 
-                  <td className="px-3 py-3.5 text-[12px] text-slate-400">
-                    <span className="inline-flex rounded-full border border-violet-500/18 bg-violet-500/14 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-violet-200">
-                      {course.code}
-                    </span>
-                  </td>
+                    <td className="px-3 py-3.5 text-[12px] text-slate-400">
+                      <span className="inline-flex rounded-full border border-violet-500/18 bg-violet-500/14 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-violet-200">
+                        {course.code}
+                      </span>
+                    </td>
 
-                  <td className="px-3 py-3.5">
-                    <span className="inline-flex max-w-full items-center truncate rounded-full border border-sky-500/18 bg-sky-500/14 px-2.5 py-0.5 text-[10.5px] text-sky-200">
-                      {course.faculty}
-                    </span>
-                  </td>
+                    <td className="px-3 py-3.5">
+                      <span className="inline-flex max-w-full items-center truncate rounded-full border border-sky-500/18 bg-sky-500/14 px-2.5 py-0.5 text-[10.5px] text-sky-200">
+                        {course.faculty}
+                      </span>
+                    </td>
 
-                  <td className="px-3 py-3.5 text-[12.5px] font-medium text-slate-100">
-                    {course.level}
-                  </td>
+                    <td className="px-3 py-3.5 text-[12.5px] font-medium text-slate-100">
+                      {course.level}
+                    </td>
 
-                  <td className="px-3 py-3.5 text-[12px] text-slate-400">
-                    {course.resources}
-                  </td>
+                    <td className="px-3 py-3.5 text-[12px] text-slate-400">
+                      {course.resources}
+                    </td>
 
-                  <td className="px-3 py-3.5">
-                    <span
-                      className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10.5px] ${course.statusTone}`}
-                    >
-                      {course.status}
-                    </span>
-                  </td>
+                    <td className="px-3 py-3.5">
+                      <span
+                        className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10.5px] ${course.statusTone}`}
+                      >
+                        {course.status}
+                      </span>
+                    </td>
 
-                  <td className="pl-6 pr-5 py-3.5">
-                    <AdminRowActions
-                      ariaLabel={`Open actions for ${course.title}`}
-                      menuWidth="w-40"
-                      actions={[
-                        { label: "View course", href: courseHref(course.code) },
-                        { label: "Edit details" },
-                        { label: "Manage resources" },
-                        { label: "Archive course", tone: "danger" },
-                      ]}
-                    />
+                    <td className="py-3.5 pl-6 pr-5">
+                      <AdminRowActions
+                        ariaLabel={`Open actions for ${course.title}`}
+                        menuWidth="w-40"
+                        actions={[
+                          { label: "View course", href: courseHref(course.code) },
+                          { label: "Edit details" },
+                          { label: "Manage resources" },
+                          { label: "Archive course", tone: "danger" },
+                        ]}
+                      />
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={7} className="px-4 py-10 text-center text-[12px] text-slate-500">
+                    No courses have been created yet.
                   </td>
                 </tr>
-              ))}
+              )}
             </tbody>
           </table>
         </div>
       </section>
 
       <div className="flex justify-center rounded-[18px] border border-[#1c2740] bg-[#0d1326] px-4 py-3 shadow-[0_12px_30px_rgba(0,0,0,0.16)]">
-        <div className="flex items-center gap-1">
-          <button className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#25314d] bg-[#0b1120] text-slate-400 transition hover:border-indigo-500/25 hover:text-indigo-300">
+        <div className="flex items-center gap-2">
+          <Link
+            href={
+              pagination.hasPreviousPage
+                ? coursePageHref(filters, pagination.currentPage - 1)
+                : coursePageHref(filters, pagination.currentPage)
+            }
+            aria-disabled={!pagination.hasPreviousPage}
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#25314d] bg-[#0b1120] transition ${
+              pagination.hasPreviousPage
+                ? "text-slate-400 hover:border-indigo-500/25 hover:text-indigo-300"
+                : "pointer-events-none text-slate-700"
+            }`}
+          >
             <ChevronLeft size={14} />
-          </button>
-          <button className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-indigo-500/20 bg-gradient-to-br from-indigo-500 to-indigo-700 text-[12px] font-medium text-white shadow-[0_12px_24px_rgba(79,70,229,0.16)]">
-            1
-          </button>
-          <button className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#25314d] bg-[#0b1120] text-[12px] font-medium text-slate-400 transition hover:border-indigo-500/25 hover:text-indigo-300">
-            2
-          </button>
-          <button className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#25314d] bg-[#0b1120] text-slate-400 transition hover:border-indigo-500/25 hover:text-indigo-300">
+          </Link>
+          {paginationItems.map((item, index) =>
+            item === "..." ? (
+              <span
+                key={`gap-${index}`}
+                className="inline-flex h-8 w-8 items-center justify-center text-[12px] font-medium text-slate-600"
+              >
+                ...
+              </span>
+            ) : (
+              <Link
+                key={item}
+                href={coursePageHref(filters, item)}
+                aria-current={
+                  item === pagination.currentPage ? "page" : undefined
+                }
+                className={`inline-flex h-8 min-w-8 items-center justify-center rounded-[10px] border px-2 text-[12px] font-medium transition ${
+                  item === pagination.currentPage
+                    ? "border-indigo-500/20 bg-gradient-to-br from-indigo-500 to-indigo-700 text-white shadow-[0_12px_24px_rgba(79,70,229,0.16)]"
+                    : "border-[#25314d] bg-[#0b1120] text-slate-400 hover:border-indigo-500/25 hover:text-indigo-300"
+                }`}
+              >
+                {item}
+              </Link>
+            ),
+          )}
+          <Link
+            href={
+              pagination.hasNextPage
+                ? coursePageHref(filters, pagination.currentPage + 1)
+                : coursePageHref(filters, pagination.currentPage)
+            }
+            aria-disabled={!pagination.hasNextPage}
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#25314d] bg-[#0b1120] transition ${
+              pagination.hasNextPage
+                ? "text-slate-400 hover:border-indigo-500/25 hover:text-indigo-300"
+                : "pointer-events-none text-slate-700"
+            }`}
+          >
             <ChevronRight size={14} />
-          </button>
+          </Link>
         </div>
       </div>
     </div>

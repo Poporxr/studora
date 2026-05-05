@@ -451,7 +451,7 @@ export default async function AdminDepartmentDetailPage({
 
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
-            href={`/admin/courses?department=${department.code}`}
+            href="/admin/courses"
             className="inline-flex h-10 items-center gap-2 rounded-[11px] border border-[#25314d] bg-[#0b1120] px-4 text-[13px] font-medium text-slate-100 transition hover:border-indigo-500/25 hover:bg-[#10172a]"
           >
             <Eye size={14} />
@@ -615,7 +615,7 @@ export default async function AdminDepartmentDetailPage({
             </p>
           </div>
           <Link
-            href={`/admin/courses?department=${department.code}`}
+            href="/admin/courses"
             className="inline-flex items-center gap-1 text-[12px] font-medium text-violet-300 transition hover:text-violet-200"
           >
             View all courses

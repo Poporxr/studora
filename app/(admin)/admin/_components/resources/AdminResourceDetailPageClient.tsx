@@ -33,7 +33,46 @@ type ConfirmAction = {
   tone?: "danger" | "success" | "default";
 };
 
-const resource = {
+export type AdminResourceDetail = {
+  title: string;
+  status: string;
+  statusTone: string;
+  course: string;
+  department: string;
+  uploader: string;
+  email: string;
+  uploadedAt: string;
+  submittedAt: string;
+  description: string;
+  size: string;
+  pages: string;
+  type: string;
+  year: string;
+  semester: string;
+  filename: string;
+  path: string;
+  fileUrl: string;
+  downloadUrl: string;
+  ext: string;
+  extTone: string;
+  views: string;
+  downloads: string;
+  users: string;
+  reviewNote: string;
+};
+
+export type AdminResourceTag = {
+  label: string;
+  className: string;
+};
+
+export type AdminResourceDetailItem = {
+  label: string;
+  value: string;
+  icon: "calendar" | "course" | "file" | "folder" | "layers" | "semester";
+};
+
+const fallbackResource = {
   title: "Data Structures Lecture Notes.pdf",
   status: "Pending Review",
   course: "CSC 203",
@@ -55,20 +94,16 @@ const resource = {
   downloadUrl: "/submissions/data-structures-lecture-notes.pdf",
 };
 
-const detailItems: Array<{
-  label: string;
-  value: string;
-  icon: LucideIcon;
-}> = [
-  { label: "File Size", value: resource.size, icon: FileText },
-  { label: "Pages", value: resource.pages, icon: Layers3 },
-  { label: "File Type", value: resource.type, icon: FolderOpen },
-  { label: "Course Code", value: resource.course, icon: GraduationCap },
-  { label: "Academic Year", value: resource.year, icon: CalendarDays },
-  { label: "Semester", value: resource.semester, icon: BookOpen },
+const defaultDetailItems: AdminResourceDetailItem[] = [
+  { label: "File Size", value: fallbackResource.size, icon: "file" },
+  { label: "Pages", value: fallbackResource.pages, icon: "layers" },
+  { label: "File Type", value: fallbackResource.type, icon: "folder" },
+  { label: "Course Code", value: fallbackResource.course, icon: "course" },
+  { label: "Academic Year", value: fallbackResource.year, icon: "calendar" },
+  { label: "Semester", value: fallbackResource.semester, icon: "semester" },
 ];
 
-const tags = [
+const defaultTags = [
   {
     label: "Data Structures",
     className: "border-violet-500/20 bg-violet-500/10 text-violet-200",
@@ -87,7 +122,7 @@ const tags = [
   },
 ] as const;
 
-const chartBars = [35, 50, 38, 34, 54, 42, 60, 63, 76, 58, 45, 62, 49, 66, 70, 84, 72];
+const defaultChartBars = [35, 50, 38, 34, 54, 42, 60, 63, 76, 58, 45, 62, 49, 66, 70, 84, 72];
 
 function Panel({
   children,
@@ -202,7 +237,26 @@ function MetricCard({
   );
 }
 
-export function AdminResourceDetailPageClient() {
+const detailItemIcons: Record<AdminResourceDetailItem["icon"], LucideIcon> = {
+  calendar: CalendarDays,
+  course: GraduationCap,
+  file: FileText,
+  folder: FolderOpen,
+  layers: Layers3,
+  semester: BookOpen,
+};
+
+export function AdminResourceDetailPageClient({
+  chartBars = defaultChartBars,
+  detailItems = defaultDetailItems,
+  resource,
+  tags = defaultTags,
+}: {
+  chartBars?: number[];
+  detailItems?: AdminResourceDetailItem[];
+  resource: AdminResourceDetail;
+  tags?: AdminResourceTag[];
+}) {
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
   const [actionsOpen, setActionsOpen] = useState(false);
   const actionsRef = useRef<HTMLDivElement | null>(null);
@@ -336,17 +390,21 @@ export function AdminResourceDetailPageClient() {
       <Panel className="p-5">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 gap-4">
-            <div className="flex h-[82px] w-[68px] shrink-0 flex-col overflow-hidden rounded-[15px] bg-rose-400 text-rose-950 shadow-[0_14px_28px_rgba(244,63,94,0.14)]">
+            <div
+              className={`flex h-[82px] w-[68px] shrink-0 flex-col overflow-hidden rounded-[15px] shadow-[0_14px_28px_rgba(244,63,94,0.14)] ${resource.extTone}`}
+            >
               <div className="flex flex-1 items-center justify-center">
                 <FileText className="h-8 w-8" strokeWidth={2.2} />
               </div>
-              <div className="bg-rose-500 px-2 py-1 text-center text-[12px] font-bold text-white">
-                PDF
+              <div className="bg-black/15 px-2 py-1 text-center text-[12px] font-bold text-current">
+                {resource.ext}
               </div>
             </div>
 
             <div className="min-w-0">
-              <span className="inline-flex rounded-full border border-amber-500/20 bg-amber-500/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-amber-200">
+              <span
+                className={`inline-flex rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] ${resource.statusTone}`}
+              >
                 {resource.status}
               </span>
 
@@ -374,19 +432,19 @@ export function AdminResourceDetailPageClient() {
           <div className="grid gap-2.5 sm:grid-cols-3 lg:min-w-[430px]">
             <MetricCard
               icon={Eye}
-              value="1,247"
+              value={resource.views}
               label="Views"
               tone="border-violet-500/15 text-violet-300"
             />
             <MetricCard
               icon={Download}
-              value="342"
+              value={resource.downloads}
               label="Downloads"
               tone="border-sky-500/15 text-sky-300"
             />
             <MetricCard
               icon={Users}
-              value="89"
+              value={resource.users}
               label="Users"
               tone="border-emerald-500/15 text-emerald-300"
             />
@@ -449,7 +507,12 @@ export function AdminResourceDetailPageClient() {
 
             <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
               {detailItems.map((item) => (
-                <CompactInfoCard key={item.label} {...item} />
+                <CompactInfoCard
+                  key={item.label}
+                  label={item.label}
+                  value={item.value}
+                  icon={detailItemIcons[item.icon]}
+                />
               ))}
             </div>
 
@@ -501,8 +564,8 @@ export function AdminResourceDetailPageClient() {
 
                   <div>
                     <p className="text-[11px] text-slate-500">Current Status</p>
-                    <p className="mt-1 text-[14px] font-semibold text-amber-200">
-                      Pending Review
+                    <p className="mt-1 text-[14px] font-semibold text-slate-100">
+                      {resource.status}
                     </p>
                     <p className="mt-1 text-[12px] leading-5 text-slate-500">
                       Submitted on {resource.submittedAt}
@@ -517,6 +580,7 @@ export function AdminResourceDetailPageClient() {
                 <div className="mt-3 rounded-[12px] border border-[#25314d] bg-[#0b1120] p-3">
                   <textarea
                     placeholder="Add review notes..."
+                    defaultValue={resource.reviewNote}
                     className="min-h-[82px] w-full resize-none bg-transparent text-[13px] text-slate-100 outline-none placeholder:text-slate-500"
                   />
 
@@ -545,19 +609,19 @@ export function AdminResourceDetailPageClient() {
             <div className="mt-5 grid grid-cols-3 gap-2.5">
               <MetricCard
                 icon={Eye}
-                value="1.2k"
+                value={resource.views}
                 label="Views"
                 tone="border-violet-500/15 text-violet-300"
               />
               <MetricCard
                 icon={Download}
-                value="342"
+                value={resource.downloads}
                 label="Downloads"
                 tone="border-sky-500/15 text-sky-300"
               />
               <MetricCard
                 icon={Users}
-                value="89"
+                value={resource.users}
                 label="Users"
                 tone="border-emerald-500/15 text-emerald-300"
               />

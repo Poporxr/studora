@@ -22,6 +22,59 @@ import {
 import { AdminConfirmModal } from "../AdminConfirmModal";
 import { AdminUploadModal } from "../AdminUploadModal";
 
+export type AdminResourceStatIcon =
+  | "approved"
+  | "downloads"
+  | "folder"
+  | "pending"
+  | "rejected";
+
+export type AdminResourceStat = {
+  label: string;
+  value: string;
+  delta: string;
+  up: boolean;
+  sub: string;
+  icon: AdminResourceStatIcon;
+  iconBg: string;
+};
+
+export type AdminResourceRow = {
+  id: string;
+  name: string;
+  size: string;
+  ext: string;
+  extTone: string;
+  course: string;
+  courseTone: string;
+  uploader: string;
+  role: string;
+  downloads: string;
+  status: string;
+  statusTone: string;
+};
+
+export type AdminResourceFilters = {
+  course: string | null;
+  order: string;
+  page: number;
+  query: string | null;
+  status: string | null;
+  type: string | null;
+};
+
+export type AdminResourceFilterOption = {
+  label: string;
+  value: string | null;
+};
+
+export type AdminResourcePagination = {
+  currentPage: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+  totalPages: number;
+};
+
 type ConfirmAction = {
   title: string;
   description: string;
@@ -29,140 +82,13 @@ type ConfirmAction = {
   tone?: "danger" | "success" | "default";
 };
 
-const stats = [
-  {
-    label: "Total Resources",
-    value: "8,459",
-    delta: "2.8%",
-    up: true,
-    sub: "vs last month",
-    icon: Folder,
-    iconBg: "bg-violet-500/10 border-violet-500/20 text-violet-300",
-  },
-  {
-    label: "Approved",
-    value: "7,982",
-    delta: "94.4%",
-    up: true,
-    sub: "approval rate",
-    icon: CheckCircle2,
-    iconBg: "bg-blue-500/10 border-blue-500/20 text-blue-300",
-  },
-  {
-    label: "Pending Review",
-    value: "142",
-    delta: "1.7%",
-    up: false,
-    sub: "needs attention",
-    icon: Clock3,
-    iconBg: "bg-amber-500/10 border-amber-500/20 text-amber-300",
-  },
-  {
-    label: "Rejected",
-    value: "335",
-    delta: "3.9%",
-    up: false,
-    sub: "this month",
-    icon: XCircle,
-    iconBg: "bg-rose-500/10 border-rose-500/20 text-rose-300",
-  },
-  {
-    label: "Downloads",
-    value: "248,921",
-    delta: "11.2%",
-    up: true,
-    sub: "this month",
-    icon: DownloadIcon,
-    iconBg: "bg-emerald-500/10 border-emerald-500/20 text-emerald-300",
-  },
-] as const;
-
-const resources = [
-  {
-    id: "data-structures-lecture-notes",
-    name: "Data Structures Lecture Notes.pdf",
-    size: "2.4 MB",
-    ext: "PDF",
-    extTone: "bg-rose-400 text-rose-950",
-    course: "CSC 203",
-    courseTone: "border-violet-500/18 bg-violet-500/14 text-violet-200",
-    uploader: "John Doe",
-    role: "CS Student",
-    downloads: "1,247",
-    status: "Pending",
-    statusTone: "border-amber-500/18 bg-amber-500/14 text-amber-200",
-  },
-  {
-    id: "mat-201-past-questions-2019-2023",
-    name: "MAT 201 Past Questions 2019-2023.docx",
-    size: "5.1 MB",
-    ext: "DOCX",
-    extTone: "bg-sky-400 text-sky-950",
-    course: "MAT 201",
-    courseTone: "border-sky-500/18 bg-sky-500/14 text-sky-200",
-    uploader: "Sarah Johnson",
-    role: "Mathematics",
-    downloads: "3,892",
-    status: "Approved",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-  },
-  {
-    id: "physics-lab-manual",
-    name: "Physics Lab Manual.zip",
-    size: "12.8 MB",
-    ext: "ZIP",
-    extTone: "bg-emerald-400 text-emerald-950",
-    course: "PHY 101",
-    courseTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-    uploader: "Michael Chen",
-    role: "Physics",
-    downloads: "856",
-    status: "Approved",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-  },
-  {
-    id: "introduction-to-algorithms",
-    name: "Introduction to Algorithms.pptx",
-    size: "8.3 MB",
-    ext: "PPTX",
-    extTone: "bg-violet-400 text-violet-950",
-    course: "CSC 203",
-    courseTone: "border-violet-500/18 bg-violet-500/14 text-violet-200",
-    uploader: "Emily Davis",
-    role: "Computer Science",
-    downloads: "2,104",
-    status: "Rejected",
-    statusTone: "border-rose-500/18 bg-rose-500/14 text-rose-200",
-  },
-  {
-    id: "chemistry-formulas-sheet",
-    name: "Chemistry Formulas Sheet.pdf",
-    size: "1.2 MB",
-    ext: "PDF",
-    extTone: "bg-rose-400 text-rose-950",
-    course: "CHM 101",
-    courseTone: "border-amber-500/18 bg-amber-500/14 text-amber-200",
-    uploader: "Alex Thompson",
-    role: "Chemistry",
-    downloads: "1,563",
-    status: "Approved",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-  },
-  {
-    id: "csc-203-assignment-2-solution",
-    name: "CSC 203 Assignment 2 Solution.docx",
-    size: "3.7 MB",
-    ext: "DOCX",
-    extTone: "bg-sky-400 text-sky-950",
-    course: "CSC 203",
-    courseTone: "border-violet-500/18 bg-violet-500/14 text-violet-200",
-    uploader: "Lisa Wang",
-    role: "Teaching Assistant",
-    downloads: "4,221",
-    status: "Approved",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-  },
-] as const;
+const statIcons: Record<AdminResourceStatIcon, typeof Folder> = {
+  approved: CheckCircle2,
+  downloads: DownloadIcon,
+  folder: Folder,
+  pending: Clock3,
+  rejected: XCircle,
+};
 
 function initials(name: string) {
   return name
@@ -184,21 +110,153 @@ function formatCompactDownloads(value: string) {
   return value;
 }
 
-function SelectFilter({ label }: { label: string }) {
+function resourceHref(
+  filters: AdminResourceFilters,
+  next: Partial<AdminResourceFilters>,
+) {
+  const params = new URLSearchParams();
+  const merged = { ...filters, ...next };
+
+  if (merged.course) {
+    params.set("course", merged.course);
+  }
+
+  if (merged.type) {
+    params.set("type", merged.type);
+  }
+
+  if (merged.status) {
+    params.set("status", merged.status);
+  }
+
+  if (merged.order && merged.order !== "latest") {
+    params.set("order", merged.order);
+  }
+
+  if (merged.query) {
+    params.set("q", merged.query);
+  }
+
+  if (merged.page && merged.page > 1) {
+    params.set("page", merged.page.toString());
+  }
+
+  const query = params.toString();
+
+  return query ? `/admin/resources?${query}` : "/admin/resources";
+}
+
+function getPaginationItems(currentPage: number, totalPages: number) {
+  const pages = new Set([1, totalPages]);
+
+  for (let page = currentPage - 1; page <= currentPage + 1; page += 1) {
+    if (page >= 1 && page <= totalPages) {
+      pages.add(page);
+    }
+  }
+
+  const sortedPages = Array.from(pages).sort((a, b) => a - b);
+  const items: Array<number | "..."> = [];
+
+  sortedPages.forEach((page, index) => {
+    const previousPage = sortedPages[index - 1];
+
+    if (previousPage && page - previousPage > 1) {
+      items.push("...");
+    }
+
+    items.push(page);
+  });
+
+  return items;
+}
+
+function SelectFilter({
+  filterKey,
+  filters,
+  label,
+  options,
+}: {
+  filterKey: "course" | "order" | "status" | "type";
+  filters: AdminResourceFilters;
+  label: string;
+  options: AdminResourceFilterOption[];
+}) {
   return (
-    <button className="inline-flex h-9 items-center justify-between gap-3 rounded-[10px] border border-[#25314d] bg-[#0b1120] px-3 text-[12px] font-medium text-slate-200 transition hover:border-indigo-500/25">
-      {label}
-      <ChevronDown size={13} className="text-slate-500" />
-    </button>
+    <details className="group relative">
+      <summary className="inline-flex h-9 cursor-pointer list-none items-center justify-between gap-3 rounded-[10px] border border-[#25314d] bg-[#0b1120] px-3 text-[12px] font-medium text-slate-200 transition hover:border-indigo-500/25 [&::-webkit-details-marker]:hidden">
+        <span className="max-w-[150px] truncate">{label}</span>
+        <ChevronDown
+          size={13}
+          className="shrink-0 text-slate-500 transition group-open:rotate-180"
+        />
+      </summary>
+      <div className="absolute right-0 top-10 z-50 w-60 overflow-hidden rounded-[12px] border border-[#25314d] bg-[#0b1120] py-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.35)]">
+        {options.map((option) => {
+          const currentValue = filters[filterKey];
+          const isSelected = currentValue === option.value;
+
+          return (
+            <Link
+              key={option.value ?? "all"}
+              href={resourceHref(filters, {
+                [filterKey]: option.value,
+                page: 1,
+              })}
+              className={`block px-3 py-2 text-[12px] transition ${
+                isSelected
+                  ? "bg-indigo-500/12 text-indigo-200"
+                  : "text-slate-300 hover:bg-white/[0.04] hover:text-slate-100"
+              }`}
+            >
+              {option.label}
+            </Link>
+          );
+        })}
+      </div>
+    </details>
   );
 }
 
-export function AdminResourcesPageClient() {
+export function AdminResourcesPageClient({
+  filterOptions,
+  filters,
+  pagination,
+  resources,
+  stats,
+}: {
+  filterOptions: {
+    courses: AdminResourceFilterOption[];
+    orders: AdminResourceFilterOption[];
+    statuses: AdminResourceFilterOption[];
+    types: AdminResourceFilterOption[];
+  };
+  filters: AdminResourceFilters;
+  pagination: AdminResourcePagination;
+  resources: AdminResourceRow[];
+  stats: AdminResourceStat[];
+}) {
   const router = useRouter();
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const selectedCourseLabel =
+    filterOptions.courses.find((option) => option.value === filters.course)
+      ?.label ?? "All Courses";
+  const selectedOrderLabel =
+    filterOptions.orders.find((option) => option.value === filters.order)?.label ??
+    "Latest Uploaded";
+  const selectedStatusLabel =
+    filterOptions.statuses.find((option) => option.value === filters.status)
+      ?.label ?? "All Status";
+  const selectedTypeLabel =
+    filterOptions.types.find((option) => option.value === filters.type)?.label ??
+    "All Types";
+  const paginationItems = getPaginationItems(
+    pagination.currentPage,
+    pagination.totalPages,
+  );
 
   useEffect(() => {
     function handlePointerDown(event: MouseEvent) {
@@ -242,7 +300,10 @@ export function AdminResourcesPageClient() {
 
       <section className="rounded-[18px] border border-[#1c2740] bg-[#0d1326] p-3 shadow-[0_12px_30px_rgba(0,0,0,0.16)]">
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-[repeat(5,minmax(0,1fr))]">
-          {stats.map((stat) => (
+          {stats.map((stat) => {
+            const Icon = statIcons[stat.icon];
+
+            return (
             <article
               key={stat.label}
               className="group relative overflow-hidden rounded-[14px] border border-white/[0.06] bg-[linear-gradient(180deg,#10172b_0%,#0b1120_100%)] px-3.5 py-3 transition hover:border-violet-400/20"
@@ -254,7 +315,7 @@ export function AdminResourcesPageClient() {
                 <div
                   className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] border ${stat.iconBg}`}
                 >
-                  <stat.icon className="h-3 w-3" strokeWidth={2} />
+                  <Icon className="h-3 w-3" strokeWidth={2} />
                 </div>
               </div>
 
@@ -282,7 +343,8 @@ export function AdminResourcesPageClient() {
 
               <p className="mt-1 text-[10.5px] text-slate-500">{stat.sub}</p>
             </article>
-          ))}
+            );
+          })}
         </div>
       </section>
 
@@ -290,18 +352,62 @@ export function AdminResourcesPageClient() {
         <div className="border-b border-[#1a2238] bg-[#10172b]/65 px-4 py-3">
           <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center xl:flex-nowrap">
-              <div className="flex h-9 min-w-0 items-center gap-2 rounded-[10px] border border-[#25314d] bg-[#0b1120] px-3 sm:w-[320px] lg:w-[420px]">
-                <Search size={15} className="shrink-0 text-slate-500" />
+              <form
+                action="/admin/resources"
+                className="flex h-9 min-w-0 items-center gap-2 rounded-[10px] border border-[#25314d] bg-[#0b1120] px-3 sm:w-[320px] lg:w-[420px]"
+              >
+                {filters.course ? (
+                  <input type="hidden" name="course" value={filters.course} />
+                ) : null}
+                {filters.type ? (
+                  <input type="hidden" name="type" value={filters.type} />
+                ) : null}
+                {filters.status ? (
+                  <input type="hidden" name="status" value={filters.status} />
+                ) : null}
+                {filters.order !== "latest" ? (
+                  <input type="hidden" name="order" value={filters.order} />
+                ) : null}
+                <button
+                  type="submit"
+                  className="shrink-0 text-slate-500 transition hover:text-slate-300"
+                  aria-label="Search resources"
+                >
+                  <Search size={15} />
+                </button>
                 <input
-                  placeholder="Search resources..."
+                  name="q"
+                  defaultValue={filters.query ?? ""}
+                  placeholder="Search resources or courses..."
                   className="w-full border-none bg-transparent text-[12px] text-slate-100 outline-none placeholder:text-slate-500"
                 />
-              </div>
+              </form>
 
               <div className="flex flex-wrap gap-2">
-                <SelectFilter label="All Types" />
-                <SelectFilter label="All Status" />
-                <SelectFilter label="Latest Uploaded" />
+                <SelectFilter
+                  filterKey="course"
+                  filters={filters}
+                  label={selectedCourseLabel}
+                  options={filterOptions.courses}
+                />
+                <SelectFilter
+                  filterKey="type"
+                  filters={filters}
+                  label={selectedTypeLabel}
+                  options={filterOptions.types}
+                />
+                <SelectFilter
+                  filterKey="status"
+                  filters={filters}
+                  label={selectedStatusLabel}
+                  options={filterOptions.statuses}
+                />
+                <SelectFilter
+                  filterKey="order"
+                  filters={filters}
+                  label={selectedOrderLabel}
+                  options={filterOptions.orders}
+                />
               </div>
             </div>
           </div>
@@ -332,12 +438,13 @@ export function AdminResourcesPageClient() {
           </thead>
 
           <tbody>
-            {resources.map((resource) => (
-              <tr
-                key={resource.id}
-                onClick={() => router.push(`/admin/resources/${resource.id}`)}
-                className="cursor-pointer border-b border-[#1a2238] transition hover:bg-white/[0.015] last:border-b-0"
-              >
+            {resources.length > 0 ? (
+              resources.map((resource) => (
+                <tr
+                  key={resource.id}
+                  onClick={() => router.push(`/admin/resources/${resource.id}`)}
+                  className="cursor-pointer border-b border-[#1a2238] transition hover:bg-white/[0.015] last:border-b-0"
+                >
                 <td className="px-4 py-3.5">
                   <div className="flex min-w-0 items-center gap-3">
                     <div
@@ -450,35 +557,79 @@ export function AdminResourcesPageClient() {
                     </div>
                   </div>
                 </td>
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td
+                  colSpan={6}
+                  className="px-4 py-10 text-center text-[12px] text-slate-500"
+                >
+                  No resources match the current filters.
+                </td>
               </tr>
-            ))}
+            )}
           </tbody>
         </table>
       </section>
 
-      <section className="rounded-[18px] border border-[#1c2740] bg-[#0d1326] px-4 py-3 shadow-[0_12px_30px_rgba(0,0,0,0.16)]">
+      <section className="flex justify-center rounded-[18px] border border-[#1c2740] bg-[#0d1326] px-4 py-3 shadow-[0_12px_30px_rgba(0,0,0,0.16)]">
         <div className="flex items-center gap-1.5">
-          <button className="inline-flex h-8 w-8 items-center justify-center rounded-[9px] border border-[#25314d] bg-[#0b1120] text-slate-400 transition hover:border-indigo-500/25 hover:text-indigo-300">
+          <Link
+            href={
+              pagination.hasPreviousPage
+                ? resourceHref(filters, { page: pagination.currentPage - 1 })
+                : resourceHref(filters, { page: pagination.currentPage })
+            }
+            aria-disabled={!pagination.hasPreviousPage}
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-[9px] border border-[#25314d] bg-[#0b1120] transition ${
+              pagination.hasPreviousPage
+                ? "text-slate-400 hover:border-indigo-500/25 hover:text-indigo-300"
+                : "pointer-events-none text-slate-700"
+            }`}
+          >
             <ChevronLeft size={13} />
-          </button>
-          <button className="inline-flex h-8 w-8 items-center justify-center rounded-[9px] border border-indigo-500/20 bg-gradient-to-br from-indigo-500 to-indigo-700 text-[12px] font-medium text-white">
-            1
-          </button>
-          {[2, 3, 4, 5].map((page) => (
-            <button
-              key={page}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-[9px] border border-[#25314d] bg-[#0b1120] text-[12px] text-slate-300 transition hover:border-indigo-500/25 hover:text-indigo-200"
-            >
-              {page}
-            </button>
-          ))}
-          <span className="px-1 text-[12px] text-slate-500">...</span>
-          <button className="inline-flex h-8 items-center justify-center rounded-[9px] border border-[#25314d] bg-[#0b1120] px-2 text-[12px] text-slate-300 transition hover:border-indigo-500/25 hover:text-indigo-200">
-            846
-          </button>
-          <button className="inline-flex h-8 w-8 items-center justify-center rounded-[9px] border border-[#25314d] bg-[#0b1120] text-slate-400 transition hover:border-indigo-500/25 hover:text-indigo-300">
+          </Link>
+          {paginationItems.map((item, index) =>
+            item === "..." ? (
+              <span
+                key={`gap-${index}`}
+                className="inline-flex h-8 w-8 items-center justify-center text-[12px] font-medium text-slate-600"
+              >
+                ...
+              </span>
+            ) : (
+              <Link
+                key={item}
+                href={resourceHref(filters, { page: item })}
+                aria-current={
+                  item === pagination.currentPage ? "page" : undefined
+                }
+                className={`inline-flex h-8 min-w-8 items-center justify-center rounded-[9px] border px-2 text-[12px] font-medium transition ${
+                  item === pagination.currentPage
+                    ? "border-indigo-500/20 bg-gradient-to-br from-indigo-500 to-indigo-700 text-white"
+                    : "border-[#25314d] bg-[#0b1120] text-slate-300 hover:border-indigo-500/25 hover:text-indigo-200"
+                }`}
+              >
+                {item}
+              </Link>
+            ),
+          )}
+          <Link
+            href={
+              pagination.hasNextPage
+                ? resourceHref(filters, { page: pagination.currentPage + 1 })
+                : resourceHref(filters, { page: pagination.currentPage })
+            }
+            aria-disabled={!pagination.hasNextPage}
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-[9px] border border-[#25314d] bg-[#0b1120] transition ${
+              pagination.hasNextPage
+                ? "text-slate-400 hover:border-indigo-500/25 hover:text-indigo-300"
+                : "pointer-events-none text-slate-700"
+            }`}
+          >
             <ChevronRight size={13} />
-          </button>
+          </Link>
         </div>
       </section>
 
