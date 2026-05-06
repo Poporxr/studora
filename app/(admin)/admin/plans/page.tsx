@@ -6,7 +6,6 @@ import {
   CreditCard,
   Download,
   Layers3,
-  Plus,
   TrendingDown,
   TrendingUp,
   Users,
@@ -20,6 +19,7 @@ import {
 } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import { AdminRowActions } from "../_components/AdminRowActions";
+import { AddPlanModal } from "../_components/plans/AddPlanModal";
 
 export const revalidate = 120;
 
@@ -284,10 +284,7 @@ export default async function AdminPlansPage({
             <Download size={14} />
             Export Plans
           </button>
-          <button className="inline-flex h-10 items-center gap-2 rounded-[11px] border border-indigo-500/20 bg-gradient-to-br from-indigo-500 to-indigo-700 px-4 text-[13px] font-medium text-white shadow-[0_12px_24px_rgba(79,70,229,0.16)] transition hover:from-indigo-400 hover:to-indigo-600">
-            <Plus size={14} />
-            New Plan
-          </button>
+          <AddPlanModal />
         </div>
       </div>
 
@@ -379,9 +376,12 @@ export default async function AdminPlansPage({
                   className="border-b border-[#1a2238] transition hover:bg-white/[0.015] last:border-b-0"
                 >
                   <td className="px-4 py-3.5">
-                    <div className="text-[12.5px] font-medium text-slate-100">
+                    <Link
+                      href={`/admin/plans/${plan.slug}`}
+                      className="text-[12.5px] font-medium text-slate-100 transition hover:text-indigo-300"
+                    >
                       {plan.name}
-                    </div>
+                    </Link>
                     <div className="mt-0.5 font-mono text-[10.5px] text-slate-500">
                       {plan.slug}
                     </div>
@@ -420,6 +420,10 @@ export default async function AdminPlansPage({
                     <AdminRowActions
                       ariaLabel={`Open actions for ${plan.name}`}
                       actions={[
+                        {
+                          label: "View plan",
+                          href: `/admin/plans/${plan.slug}`,
+                        },
                         {
                           label: "View subscribers",
                           href: `/admin/subscriptions?plan=${plan.slug}`,
