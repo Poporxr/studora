@@ -503,16 +503,16 @@ export default async function AdminPaymentDetailPage({
               <table className="w-full border-collapse">
                 <thead>
                   <tr className="border-b border-[#25314d]">
-                    <th className="px-3 py-3 text-left font-mono text-[10px] uppercase tracking-[0.08em] text-slate-500">
+                    <th className="px-3 py-3 text-left text-[10px] uppercase tracking-[0.08em] text-slate-500">
                       Description
                     </th>
-                    <th className="px-3 py-3 text-center font-mono text-[10px] uppercase tracking-[0.08em] text-slate-500">
+                    <th className="px-3 py-3 text-center text-[10px] uppercase tracking-[0.08em] text-slate-500">
                       Qty
                     </th>
-                    <th className="px-3 py-3 text-right font-mono text-[10px] uppercase tracking-[0.08em] text-slate-500">
+                    <th className="px-3 py-3 text-right text-[10px] uppercase tracking-[0.08em] text-slate-500">
                       Unit Price
                     </th>
-                    <th className="px-3 py-3 text-right font-mono text-[10px] uppercase tracking-[0.08em] text-slate-500">
+                    <th className="px-3 py-3 text-right text-[10px] uppercase tracking-[0.08em] text-slate-500">
                       Amount
                     </th>
                   </tr>
@@ -523,13 +523,13 @@ export default async function AdminPaymentDetailPage({
                       <td className="px-3 py-3 text-[12px] font-medium text-slate-100">
                         {item.description}
                       </td>
-                      <td className="px-3 py-3 text-center font-mono text-[12px] text-slate-300">
+                      <td className="px-3 py-3 text-center text-[12px] text-slate-300">
                         {item.quantity}
                       </td>
-                      <td className="px-3 py-3 text-right font-mono text-[12px] text-slate-300">
+                      <td className="px-3 py-3 text-right text-[12px] text-slate-300">
                         N{formatCurrency(item.unitPrice)}
                       </td>
-                      <td className="px-3 py-3 text-right font-mono text-[12px] text-slate-100">
+                      <td className="px-3 py-3 text-right text-[12px] text-slate-100">
                         N{formatCurrency(item.unitPrice * item.quantity)}
                       </td>
                     </tr>
@@ -551,7 +551,7 @@ export default async function AdminPaymentDetailPage({
               >
                 <span className="text-slate-400">{label}</span>
                 <span
-                  className={`font-mono ${
+                  className={`font-semibold ${
                     Number(amount) < 0 ? "text-emerald-300" : "text-slate-100"
                   }`}
                 >
@@ -564,7 +564,7 @@ export default async function AdminPaymentDetailPage({
               <span className="text-[13px] font-bold uppercase tracking-[0.08em] text-violet-300">
                 Total Paid
               </span>
-              <span className="font-mono text-[24px] font-semibold tracking-[-0.04em] text-slate-50">
+              <span className="text-[24px] font-semibold tracking-[-0.04em] text-slate-50">
                 N{formatCurrency(totalPaid)}
               </span>
             </div>
@@ -638,3 +638,5 @@ export default async function AdminPaymentDetailPage({
     </div>
   );
 }
+
+

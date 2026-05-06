@@ -663,3 +663,5 @@ export function AdminResourceDetailPageClient({
     </div>
   );
 }
+
+

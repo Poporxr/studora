@@ -660,22 +660,22 @@ export default async function AdminSubscriptionsPage({
           <table className="w-full min-w-[980px] border-collapse">
             <thead>
               <tr className="bg-[#0f1629]">
-                <th className="w-[30%] border-b border-[#1a2238] px-4 py-3 text-left font-mono text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
+                <th className="w-[30%] border-b border-[#1a2238] px-4 py-3 text-left text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
                   Subscriber
                 </th>
-                <th className="w-[20%] border-b border-[#1a2238] px-3 py-3 text-left font-mono text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
+                <th className="w-[20%] border-b border-[#1a2238] px-3 py-3 text-left text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
                   Plan
                 </th>
-                <th className="w-[12%] border-b border-[#1a2238] px-3 py-3 text-left font-mono text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
+                <th className="w-[12%] border-b border-[#1a2238] px-3 py-3 text-left text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
                   Price
                 </th>
-                <th className="w-[13%] border-b border-[#1a2238] px-3 py-3 text-left font-mono text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
+                <th className="w-[13%] border-b border-[#1a2238] px-3 py-3 text-left text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
                   Status
                 </th>
-                <th className="w-[16%] border-b border-[#1a2238] px-3 py-3 text-left font-mono text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
+                <th className="w-[16%] border-b border-[#1a2238] px-3 py-3 text-left text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
                   Renews
                 </th>
-                <th className="w-[9%] border-b border-[#1a2238] px-4 py-3 text-center font-mono text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
+                <th className="w-[9%] border-b border-[#1a2238] px-4 py-3 text-center text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
                   Actions
                 </th>
               </tr>
@@ -706,7 +706,7 @@ export default async function AdminSubscriptionsPage({
                       </span>
                     </td>
                     <td className="px-3 py-3.5">
-                      <div className="font-mono text-[12px] font-semibold text-slate-200">
+                      <div className="text-[12px] font-semibold text-slate-200">
                         N{formatCurrency(subscription.price)}
                       </div>
                       <div className="mt-0.5 text-[10.5px] text-slate-500">
@@ -834,4 +834,6 @@ export default async function AdminSubscriptionsPage({
     </div>
   );
 }
+
+
 

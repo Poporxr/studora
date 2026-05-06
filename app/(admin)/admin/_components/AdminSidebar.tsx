@@ -18,7 +18,7 @@ import {
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p className="px-2 pb-1 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[#4b6287]">
+    <p className="px-2 pb-1 text-[10px] font-bold uppercase tracking-[0.1em] text-[#4b6287]">
       {children}
     </p>
   );
@@ -46,7 +46,7 @@ function NavLink({
           <Icon size={14} strokeWidth={2} />
         </span>
         <span className="flex-1 truncate text-left">{item.label}</span>
-        <span className="rounded-full border border-[#1a2640] px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.08em] text-[#6f86a6]">
+        <span className="rounded-full border border-[#1a2640] px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.08em] text-[#6f86a6]">
           Soon
         </span>
       </button>
@@ -119,7 +119,7 @@ export function AdminSidebar({
         >
           <StudoraLogo compact className="h-8 w-auto text-slate-100" />
         </Link>
-        <span className="ml-auto shrink-0 rounded-[5px] border border-[#28405f] bg-[#0d1929] px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.08em] text-[#7f94af]">
+        <span className="ml-auto shrink-0 rounded-[5px] border border-[#28405f] bg-[#0d1929] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.08em] text-[#7f94af]">
           Admin
         </span>
         <button
@@ -164,7 +164,7 @@ export function AdminSidebar({
             <p className="text-[12px] font-semibold leading-tight text-[#cbd5e1]">
               {user.name}
             </p>
-            <p className="font-mono text-[10px] text-[#6f86a6]">Administrator</p>
+            <p className="text-[10px] font-medium text-[#6f86a6]">Administrator</p>
           </div>
           <ChevronDown size={12} className="ml-auto shrink-0 text-[#6f86a6]" />
         </button>
@@ -173,3 +173,4 @@ export function AdminSidebar({
     </>
   );
 }
+

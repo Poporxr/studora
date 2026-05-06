@@ -131,3 +131,5 @@ export function AdminTopbar({ user, onMenuOpen }: AdminTopbarProps) {
     </header>
   );
 }
+
+

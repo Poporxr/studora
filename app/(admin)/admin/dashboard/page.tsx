@@ -537,7 +537,7 @@ export default async function AdminDashboardPage() {
                 <thead>
                   <tr>
                     {["Title", "Type", "Submitted", "Status", ""].map((h) => (
-                      <th key={h} className="border-b border-[#1a2238] px-3.5 py-2.5 text-left font-mono text-[10px] uppercase tracking-[0.08em] text-[#2d4060]">
+                      <th key={h} className="border-b border-[#1a2238] px-3.5 py-2.5 text-left text-[10px] uppercase tracking-[0.08em] text-[#2d4060]">
                         {h}
                       </th>
                     ))}
@@ -592,3 +592,5 @@ export default async function AdminDashboardPage() {
     </div>
   );
 }
+
+

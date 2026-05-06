@@ -1,17 +1,20 @@
 import { ClerkProvider } from '@clerk/nextjs'
 import type { Metadata } from "next";
-import { Fira_Code, Plus_Jakarta_Sans, Geist } from "next/font/google";
+import { Fira_Code, Geist, Plus_Jakarta_Sans } from "next/font/google";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { ToastProvider } from "@/components/providers/toast-provider";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 
 
-const geist = Geist({ subsets: ['latin'], variable: '--font-sans' });
-
 const plusJakartaSans = Plus_Jakarta_Sans({
   variable: "--font-plus-jakarta",
   subsets: ["latin"],
+});
+
+const geist = Geist({
+  subsets: ["latin"],
+  variable: "--font-geist-admin",
 });
 
 const firaCode = Fira_Code({
@@ -45,7 +48,14 @@ export default function RootLayout({
       <html
         lang="en"
         suppressHydrationWarning
-        className={cn("h-full", "antialiased", plusJakartaSans.variable, firaCode.variable, "font-sans", geist.variable)}
+        className={cn(
+          "h-full",
+          "antialiased",
+          plusJakartaSans.variable,
+          geist.variable,
+          firaCode.variable,
+          "font-student",
+        )}
       >
         <body className="min-h-full flex flex-col">
           <ThemeProvider>

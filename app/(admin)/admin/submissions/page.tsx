@@ -734,25 +734,25 @@ export default async function AdminSubmissionsPage({
           <table className="w-full min-w-[940px] border-collapse">
             <thead>
               <tr className="bg-[#0f1629]">
-                <th className="w-[31%] border-b border-[#1a2238] px-4 py-3 text-left font-mono text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
+                <th className="w-[31%] border-b border-[#1a2238] px-4 py-3 text-left text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
                   File
                 </th>
-                <th className="w-[13%] border-b border-[#1a2238] px-3 py-3 text-left font-mono text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
+                <th className="w-[13%] border-b border-[#1a2238] px-3 py-3 text-left text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
                   Course
                 </th>
-                <th className="w-[12%] border-b border-[#1a2238] px-3 py-3 text-left font-mono text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
+                <th className="w-[12%] border-b border-[#1a2238] px-3 py-3 text-left text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
                   Type
                 </th>
-                <th className="w-[20%] border-b border-[#1a2238] px-3 py-3 text-left font-mono text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
+                <th className="w-[20%] border-b border-[#1a2238] px-3 py-3 text-left text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
                   Submitted By
                 </th>
-                <th className="w-[11%] border-b border-[#1a2238] px-3 py-3 text-left font-mono text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
+                <th className="w-[11%] border-b border-[#1a2238] px-3 py-3 text-left text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
                   Submitted
                 </th>
-                <th className="w-[11%] border-b border-[#1a2238] px-3 py-3 text-left font-mono text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
+                <th className="w-[11%] border-b border-[#1a2238] px-3 py-3 text-left text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
                   Status
                 </th>
-                <th className="w-[8%] border-b border-[#1a2238] px-4 py-3 text-center font-mono text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
+                <th className="w-[8%] border-b border-[#1a2238] px-4 py-3 text-center text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
                   Actions
                 </th>
               </tr>
@@ -916,4 +916,5 @@ export default async function AdminSubmissionsPage({
     </div>
   );
 }
+
 

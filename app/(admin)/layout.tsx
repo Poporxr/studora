@@ -20,7 +20,9 @@ export default async function AdminLayout({
   return (
     <AdminNotificationsProvider>
       <AdminNotificationsPanel />
-      <AdminShell user={session}>{children}</AdminShell>
+      <div className="font-admin">
+        <AdminShell user={session}>{children}</AdminShell>
+      </div>
     </AdminNotificationsProvider>
   );
 }

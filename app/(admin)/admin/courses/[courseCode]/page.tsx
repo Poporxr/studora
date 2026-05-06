@@ -660,7 +660,7 @@ export default async function AdminCourseDetailPage({
                     (heading) => (
                       <th
                         key={heading}
-                        className="border-b border-[#1a2238] px-3.5 py-2.5 text-left font-mono text-[10px] uppercase tracking-[0.08em] text-[#2d4060]"
+                        className="border-b border-[#1a2238] px-3.5 py-2.5 text-left text-[10px] uppercase tracking-[0.08em] text-[#2d4060]"
                       >
                         {heading}
                       </th>
@@ -732,3 +732,5 @@ export default async function AdminCourseDetailPage({
     </div>
   );
 }
+
+
