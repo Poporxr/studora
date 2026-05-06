@@ -16,211 +16,31 @@ import {
   UserRound,
 } from "lucide-react";
 
-type PaymentStatus = "Paid" | "Pending" | "Failed" | "Refunded";
+import {
+  BillingInterval,
+  PaymentStatus,
+  SubscriptionStatus,
+} from "@/app/generated/prisma/client";
+import prisma from "@/lib/prisma";
 
-type PaymentItem = {
-  description: string;
-  quantity: number;
-  unitPrice: number;
-};
+export const revalidate = 120;
 
-type PaymentDetail = {
-  id: string;
-  invoice: string;
-  paystackReference: string;
-  user: string;
-  email: string;
-  matricNo: string;
-  university: string;
-  department: string;
-  plan: string;
-  amount: number;
-  subtotal: number;
-  discount: number;
-  fees: number;
-  method: string;
-  cardLast4?: string;
-  createdAt: string;
-  paymentDate: string;
-  billingCycle: string;
-  billingPeriod: string;
-  renewalDate: string;
-  subscriptionStatus: "Active" | "Past Due" | "Canceled";
-  status: PaymentStatus;
-  items: PaymentItem[];
-  avatarTone: string;
-};
+type PaymentDetail = NonNullable<Awaited<ReturnType<typeof getPayment>>>;
 
-const payments: PaymentDetail[] = [
-  {
-    id: "PAY-1048",
-    invoice: "INV-2026-1048",
-    paystackReference: "psk_live_8m9qxt7s2d8l3p4",
-    user: "Dominic Okafor",
-    email: "dominic.okafor@student.edu.ng",
-    matricNo: "BSU/23/CSC/1048",
-    university: "Benue State University",
-    department: "Computer Science",
-    plan: "Pro Monthly",
-    amount: 250000,
-    subtotal: 250000,
-    discount: 0,
-    fees: 0,
-    method: "Card",
-    cardLast4: "4242",
-    createdAt: "Apr 30, 2026 - 09:18 AM",
-    paymentDate: "Apr 30, 2026 - 09:18 AM",
-    billingCycle: "Monthly",
-    billingPeriod: "Apr 30, 2026 - May 30, 2026",
-    renewalDate: "May 30, 2026",
-    subscriptionStatus: "Active",
-    status: "Paid",
-    items: [{ description: "Studora Pro Monthly", quantity: 1, unitPrice: 250000 }],
-    avatarTone: "bg-[linear-gradient(135deg,#f8fafc,#c084fc)] text-slate-900",
-  },
-  {
-    id: "PAY-1047",
-    invoice: "INV-2026-1047",
-    paystackReference: "psk_live_4n2hss92kpl0a1z",
-    user: "Sarah Johnson",
-    email: "sjohnson@student.edu.ng",
-    matricNo: "BSU/23/MAT/1047",
-    university: "Benue State University",
-    department: "Mathematics",
-    plan: "Semester Pass",
-    amount: 800000,
-    subtotal: 800000,
-    discount: 0,
-    fees: 0,
-    method: "Transfer",
-    createdAt: "Apr 30, 2026 - 08:42 AM",
-    paymentDate: "Apr 30, 2026 - 08:45 AM",
-    billingCycle: "Semester",
-    billingPeriod: "Apr 30, 2026 - Sep 30, 2026",
-    renewalDate: "Sep 30, 2026",
-    subscriptionStatus: "Active",
-    status: "Paid",
-    items: [{ description: "Studora Semester Pass", quantity: 1, unitPrice: 800000 }],
-    avatarTone: "bg-[linear-gradient(135deg,#fef3c7,#34d399)] text-slate-900",
-  },
-  {
-    id: "PAY-1046",
-    invoice: "INV-2026-1046",
-    paystackReference: "psk_live_9acmq10rx65pe2t",
-    user: "Dr. Michael Chen",
-    email: "m.chen@university.edu.ng",
-    matricNo: "STAFF/PHY/1046",
-    university: "Benue State University",
-    department: "Physics",
-    plan: "Lecturer Pro",
-    amount: 1200000,
-    subtotal: 1200000,
-    discount: 0,
-    fees: 0,
-    method: "Card",
-    cardLast4: "9182",
-    createdAt: "Apr 29, 2026 - 04:33 PM",
-    paymentDate: "Awaiting confirmation",
-    billingCycle: "Monthly",
-    billingPeriod: "Apr 29, 2026 - May 29, 2026",
-    renewalDate: "May 29, 2026",
-    subscriptionStatus: "Past Due",
-    status: "Pending",
-    items: [{ description: "Lecturer Pro Plan", quantity: 1, unitPrice: 1200000 }],
-    avatarTone: "bg-[linear-gradient(135deg,#dbeafe,#f9a8d4)] text-slate-900",
-  },
-  {
-    id: "PAY-1045",
-    invoice: "INV-2026-1045",
-    paystackReference: "psk_live_failed_1045",
-    user: "Emily Davis",
-    email: "edavis@student.edu.ng",
-    matricNo: "BSU/23/CSC/1045",
-    university: "Benue State University",
-    department: "Computer Science",
-    plan: "Pro Monthly",
-    amount: 250000,
-    subtotal: 250000,
-    discount: 0,
-    fees: 0,
-    method: "USSD",
-    createdAt: "Apr 29, 2026 - 01:14 PM",
-    paymentDate: "Failed on Apr 29, 2026",
-    billingCycle: "Monthly",
-    billingPeriod: "Apr 29, 2026 - May 29, 2026",
-    renewalDate: "Retry required",
-    subscriptionStatus: "Past Due",
-    status: "Failed",
-    items: [{ description: "Studora Pro Monthly", quantity: 1, unitPrice: 250000 }],
-    avatarTone: "bg-[linear-gradient(135deg,#fde68a,#fb7185)] text-slate-900",
-  },
-  {
-    id: "PAY-1044",
-    invoice: "INV-2026-1044",
-    paystackReference: "psk_live_team_1044x",
-    user: "Prof. Alex Thompson",
-    email: "a.thompson@university.edu.ng",
-    matricNo: "STAFF/CHM/1044",
-    university: "Benue State University",
-    department: "Chemistry",
-    plan: "Team Plan",
-    amount: 3500000,
-    subtotal: 3800000,
-    discount: 300000,
-    fees: 0,
-    method: "Transfer",
-    createdAt: "Apr 28, 2026 - 11:22 AM",
-    paymentDate: "Apr 28, 2026 - 11:48 AM",
-    billingCycle: "Monthly",
-    billingPeriod: "Apr 28, 2026 - May 28, 2026",
-    renewalDate: "May 28, 2026",
-    subscriptionStatus: "Active",
-    status: "Paid",
-    items: [
-      { description: "Studora Team Plan", quantity: 1, unitPrice: 3000000 },
-      { description: "Extra Lecturer Seats", quantity: 2, unitPrice: 400000 },
-    ],
-    avatarTone: "bg-[linear-gradient(135deg,#f5d0fe,#93c5fd)] text-slate-900",
-  },
-  {
-    id: "PAY-1043",
-    invoice: "INV-2026-1043",
-    paystackReference: "psk_live_refunded_1043",
-    user: "Lisa Wang",
-    email: "lisa.wang@university.edu.ng",
-    matricNo: "STAFF/MAT/1043",
-    university: "Benue State University",
-    department: "Mathematics",
-    plan: "Pro Annual",
-    amount: 2400000,
-    subtotal: 2400000,
-    discount: 0,
-    fees: 0,
-    method: "Card",
-    cardLast4: "2201",
-    createdAt: "Apr 27, 2026 - 02:51 PM",
-    paymentDate: "Refunded on Apr 28, 2026",
-    billingCycle: "Annually",
-    billingPeriod: "Apr 27, 2026 - Apr 27, 2027",
-    renewalDate: "Canceled",
-    subscriptionStatus: "Canceled",
-    status: "Refunded",
-    items: [{ description: "Studora Pro Annual", quantity: 1, unitPrice: 2400000 }],
-    avatarTone: "bg-[linear-gradient(135deg,#fde68a,#60a5fa)] text-slate-900",
-  },
-];
+const dateTimeFormatter = new Intl.DateTimeFormat("en-US", {
+  dateStyle: "medium",
+  timeStyle: "short",
+});
 
-function normalizePaymentId(value: string) {
-  return value.toLowerCase();
-}
+const dateFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
 
-function getPayment(paymentId: string) {
-  const normalizedPaymentId = normalizePaymentId(paymentId);
-
-  return (
-    payments.find(
-      (payment) => normalizePaymentId(payment.id) === normalizedPaymentId,
-    ) ?? null
+function isUuid(value: string) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    value,
   );
 }
 
@@ -229,6 +49,29 @@ function formatCurrency(amountInCents: number) {
     minimumFractionDigits: amountInCents % 100 === 0 ? 0 : 2,
     maximumFractionDigits: 2,
   }).format(amountInCents / 100);
+}
+
+function formatEnumLabel(value: string) {
+  if (value === PaymentStatus.SUCCESSFUL) {
+    return "Paid";
+  }
+
+  return value
+    .toLowerCase()
+    .split("_")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+function formatUserName(user: {
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  username: string | null;
+}) {
+  const name = [user.firstName, user.lastName].filter(Boolean).join(" ").trim();
+
+  return name || user.username || user.email;
 }
 
 function initials(name: string) {
@@ -240,13 +83,175 @@ function initials(name: string) {
     .toUpperCase();
 }
 
+function getAvatarTone(value: string) {
+  const tones = [
+    "bg-[linear-gradient(135deg,#f8fafc,#c084fc)] text-slate-900",
+    "bg-[linear-gradient(135deg,#fef3c7,#34d399)] text-slate-900",
+    "bg-[linear-gradient(135deg,#dbeafe,#f9a8d4)] text-slate-900",
+    "bg-[linear-gradient(135deg,#fde68a,#fb7185)] text-slate-900",
+    "bg-[linear-gradient(135deg,#f5d0fe,#93c5fd)] text-slate-900",
+  ];
+  const index = value
+    .split("")
+    .reduce((total, character) => total + character.charCodeAt(0), 0);
+
+  return tones[index % tones.length];
+}
+
+function formatBillingCycle(interval: BillingInterval | null | undefined) {
+  if (!interval) {
+    return "One-time";
+  }
+
+  if (interval === BillingInterval.TERMLY) {
+    return "Termly";
+  }
+
+  return formatEnumLabel(interval);
+}
+
+function formatSubscriptionStatus(
+  status: SubscriptionStatus | null | undefined,
+) {
+  return status ? formatEnumLabel(status) : "No subscription";
+}
+
+function formatPaymentDate(payment: {
+  paidAt: Date | null;
+  createdAt: Date;
+  status: PaymentStatus;
+}) {
+  if (payment.paidAt) {
+    return dateTimeFormatter.format(payment.paidAt);
+  }
+
+  if (payment.status === PaymentStatus.FAILED) {
+    return `Failed on ${dateTimeFormatter.format(payment.createdAt)}`;
+  }
+
+  return "Awaiting confirmation";
+}
+
+function formatBillingPeriod(
+  start: Date | null | undefined,
+  end: Date | null | undefined,
+) {
+  if (!start && !end) {
+    return "Not set";
+  }
+
+  if (!start) {
+    return `Ends ${dateFormatter.format(end!)}`;
+  }
+
+  if (!end) {
+    return `From ${dateFormatter.format(start)}`;
+  }
+
+  return `${dateFormatter.format(start)} - ${dateFormatter.format(end)}`;
+}
+
+async function getPayment(paymentId: string) {
+  const normalizedPaymentId = paymentId.trim();
+  const payment = await prisma.payment.findFirst({
+    where: {
+      OR: [
+        ...(isUuid(normalizedPaymentId)
+          ? [{ id: normalizedPaymentId.toLowerCase() }]
+          : []),
+        { reference: { equals: normalizedPaymentId, mode: "insensitive" } },
+        {
+          invoice: {
+            invoiceNo: { equals: normalizedPaymentId, mode: "insensitive" },
+          },
+        },
+      ],
+    },
+    include: {
+      invoice: true,
+      plan: true,
+      refunds: { orderBy: { createdAt: "desc" } },
+      subscription: true,
+      user: {
+        include: {
+          studentProfile: {
+            include: {
+              department: { select: { name: true } },
+              faculty: { select: { name: true } },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!payment) {
+    return null;
+  }
+
+  const userName = formatUserName(payment.user);
+  const refundedCents = payment.refunds
+    .filter((refund) => refund.status === PaymentStatus.REFUNDED)
+    .reduce((total, refund) => total + refund.amountCents, 0);
+  const billingCycle = formatBillingCycle(payment.plan?.interval);
+  const billingPeriod = formatBillingPeriod(
+    payment.subscription?.currentPeriodStart,
+    payment.subscription?.currentPeriodEnd,
+  );
+  const renewalDate =
+    payment.subscription?.canceledAt || payment.subscription?.status === SubscriptionStatus.CANCELED
+      ? "Canceled"
+      : payment.subscription?.currentPeriodEnd
+        ? dateFormatter.format(payment.subscription.currentPeriodEnd)
+        : "Not scheduled";
+
+  return {
+    amount: payment.amountCents,
+    avatarTone: getAvatarTone(payment.id),
+    billingCycle,
+    billingPeriod,
+    createdAt: dateTimeFormatter.format(payment.createdAt),
+    department:
+      payment.user.studentProfile?.department?.name ??
+      payment.user.studentProfile?.faculty?.name ??
+      "No academic profile",
+    discount: 0,
+    email: payment.user.email,
+    fees: 0,
+    id: payment.id,
+    invoice: payment.invoice?.invoiceNo ?? payment.reference,
+    items: [
+      {
+        description:
+          payment.description ?? payment.plan?.name ?? "Studora payment",
+        quantity: 1,
+        unitPrice: payment.amountCents,
+      },
+    ],
+    matricNo: payment.user.studentProfile?.matricNumber ?? "Not available",
+    method: payment.method ? formatEnumLabel(payment.method) : "Unknown",
+    paidAt: payment.paidAt,
+    paymentDate: formatPaymentDate(payment),
+    plan: payment.plan?.name ?? "No plan",
+    providerReference: payment.providerRef ?? payment.reference,
+    refundCount: payment.refunds.length,
+    refundedCents,
+    renewalDate,
+    status: payment.status,
+    subtotal: payment.amountCents,
+    subscriptionStatus: formatSubscriptionStatus(payment.subscription?.status),
+    university: "University of Lagos",
+    user: userName,
+  };
+}
+
 function StatusChip({ status }: { status: PaymentStatus }) {
   const tone =
-    status === "Paid"
+    status === PaymentStatus.SUCCESSFUL
       ? "border-emerald-500/20 bg-emerald-500/14 text-emerald-200"
-      : status === "Pending"
+      : status === PaymentStatus.PENDING
         ? "border-amber-500/20 bg-amber-500/14 text-amber-200"
-        : status === "Refunded"
+        : status === PaymentStatus.REFUNDED || status === PaymentStatus.CANCELED
           ? "border-slate-500/20 bg-slate-500/10 text-slate-300"
           : "border-rose-500/20 bg-rose-500/14 text-rose-200";
 
@@ -255,6 +260,21 @@ function StatusChip({ status }: { status: PaymentStatus }) {
       className={`inline-flex items-center gap-1.5 rounded-[10px] border px-3 py-1.5 text-[12px] font-semibold ${tone}`}
     >
       <span className="h-1.5 w-1.5 rounded-full bg-current" />
+      {formatEnumLabel(status)}
+    </span>
+  );
+}
+
+function SubscriptionStatusChip({ status }: { status: string }) {
+  const tone =
+    status === "Active" || status === "Trialing"
+      ? "border-emerald-500/18 bg-emerald-500/14 text-emerald-200"
+      : status === "Past Due"
+        ? "border-amber-500/18 bg-amber-500/14 text-amber-200"
+        : "border-slate-500/18 bg-slate-500/10 text-slate-300";
+
+  return (
+    <span className={`rounded-full border px-2 py-0.5 text-[11px] ${tone}`}>
       {status}
     </span>
   );
@@ -294,21 +314,51 @@ function SummaryCard({
   );
 }
 
+function TransactionTile({
+  icon: Icon,
+  label,
+  mono,
+  value,
+}: {
+  icon: LucideIcon;
+  label: string;
+  mono?: boolean;
+  value: string;
+}) {
+  return (
+    <div className="flex min-w-0 gap-3 border-b border-[#1f2942] p-3.5 last:border-b-0 sm:[&:nth-child(odd)]:border-r sm:[&:nth-last-child(-n+2)]:border-b-0">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-violet-500/18 bg-violet-500/10 text-violet-300">
+        <Icon className="h-4 w-4" />
+      </span>
+      <div className="min-w-0">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+          {label}
+        </p>
+        <p
+          className={`mt-1 break-words text-[12px] font-medium leading-5 text-slate-100 ${
+            mono ? "font-mono text-[11px]" : ""
+          }`}
+        >
+          {value}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export default async function AdminPaymentDetailPage({
   params,
 }: {
   params: Promise<{ paymentId: string }>;
 }) {
   const { paymentId } = await params;
-  const payment = getPayment(paymentId);
+  const payment: PaymentDetail | null = await getPayment(paymentId);
 
   if (!payment) {
     notFound();
   }
 
-  const methodLabel = payment.cardLast4
-    ? `${payment.method} (Visa ending ${payment.cardLast4})`
-    : payment.method;
+  const totalPaid = Math.max(0, payment.amount - payment.refundedCents);
 
   return (
     <div className="mx-auto w-full max-w-[1320px] space-y-4">
@@ -420,54 +470,27 @@ export default async function AdminPaymentDetailPage({
 
             <div className="mt-4 overflow-hidden rounded-[16px] border border-[#1f2942] bg-[#111935]">
               <div className="grid sm:grid-cols-2">
-                {[
-                  {
-                    icon: CalendarDays,
-                    label: "Payment Date",
-                    value: payment.paymentDate,
-                  },
-                  {
-                    icon: CreditCard,
-                    label: "Payment Method",
-                    value: methodLabel,
-                  },
-                  {
-                    icon: Hash,
-                    label: "Paystack Reference",
-                    value: payment.paystackReference,
-                    mono: true,
-                  },
-                  {
-                    icon: CalendarDays,
-                    label: "Billing Period",
-                    value: payment.billingPeriod,
-                  },
-                ].map((detail) => {
-                  const Icon = detail.icon;
-
-                  return (
-                    <div
-                      key={detail.label}
-                      className="flex min-w-0 gap-3 border-b border-[#1f2942] p-3.5 last:border-b-0 sm:[&:nth-child(odd)]:border-r sm:[&:nth-last-child(-n+2)]:border-b-0"
-                    >
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-violet-500/18 bg-violet-500/10 text-violet-300">
-                        <Icon className="h-4 w-4" />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
-                          {detail.label}
-                        </p>
-                        <p
-                          className={`mt-1 break-words text-[12px] font-medium leading-5 text-slate-100 ${
-                            detail.mono ? "font-mono text-[11px]" : ""
-                          }`}
-                        >
-                          {detail.value}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })}
+                <TransactionTile
+                  icon={CalendarDays}
+                  label="Payment Date"
+                  value={payment.paymentDate}
+                />
+                <TransactionTile
+                  icon={CreditCard}
+                  label="Payment Method"
+                  value={payment.method}
+                />
+                <TransactionTile
+                  icon={Hash}
+                  label="Provider Reference"
+                  mono
+                  value={payment.providerReference}
+                />
+                <TransactionTile
+                  icon={CalendarDays}
+                  label="Billing Period"
+                  value={payment.billingPeriod}
+                />
               </div>
             </div>
           </div>
@@ -519,7 +542,7 @@ export default async function AdminPaymentDetailPage({
           <div className="ml-auto max-w-sm space-y-2 border-t border-[#25314d] pt-4">
             {[
               ["Subtotal", payment.subtotal],
-              ["Discount", -payment.discount],
+              ["Refunded", -payment.refundedCents],
               ["Fees", payment.fees],
             ].map(([label, amount]) => (
               <div
@@ -542,7 +565,7 @@ export default async function AdminPaymentDetailPage({
                 Total Paid
               </span>
               <span className="font-mono text-[24px] font-semibold tracking-[-0.04em] text-slate-50">
-                N{formatCurrency(payment.amount)}
+                N{formatCurrency(totalPaid)}
               </span>
             </div>
           </div>
@@ -568,22 +591,11 @@ export default async function AdminPaymentDetailPage({
               { label: "Current Plan", value: payment.plan },
               {
                 label: "Status",
-                value: (
-                  <span
-                    className={`rounded-full border px-2 py-0.5 text-[11px] ${
-                      payment.subscriptionStatus === "Active"
-                        ? "border-emerald-500/18 bg-emerald-500/14 text-emerald-200"
-                        : payment.subscriptionStatus === "Past Due"
-                          ? "border-amber-500/18 bg-amber-500/14 text-amber-200"
-                          : "border-slate-500/18 bg-slate-500/10 text-slate-300"
-                    }`}
-                  >
-                    {payment.subscriptionStatus}
-                  </span>
-                ),
+                value: <SubscriptionStatusChip status={payment.subscriptionStatus} />,
               },
               { label: "Renewal Date", value: payment.renewalDate },
               { label: "Billing Cycle", value: payment.billingCycle },
+              { label: "Refunds", value: payment.refundCount },
             ]}
           />
 

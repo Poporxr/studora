@@ -1,7 +1,7 @@
+import Link from "next/link";
 import {
   AlertCircle,
   Banknote,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   CreditCard,
@@ -14,7 +14,91 @@ import {
   Users,
   WalletCards,
 } from "lucide-react";
+
+import {
+  PaymentMethod,
+  PaymentStatus,
+  SubscriptionStatus,
+  type Prisma,
+} from "@/app/generated/prisma/client";
+import prisma from "@/lib/prisma";
 import { AdminPaymentRowActions } from "../_components/payments/AdminPaymentRowActions";
+import { AdminUsersSelectFilter } from "../_components/users/AdminUsersSelectFilter";
+
+export const revalidate = 120;
+
+const adminTablePageSize = 12;
+const paidStatuses = [PaymentStatus.SUCCESSFUL, PaymentStatus.REFUNDED];
+
+type PaymentFilterKey = "method" | "period" | "plan" | "status";
+type PaymentFilters = Record<PaymentFilterKey, string | null> & {
+  page: number;
+  query: string | null;
+};
+type PaymentFilterOption = {
+  label: string;
+  value: string | null;
+};
+
+const dateFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
+
+function getSearchParamValue(value: string | string[] | undefined) {
+  return (Array.isArray(value) ? value[0] : value) ?? null;
+}
+
+function getSearchParamNumber(value: string | string[] | undefined) {
+  const parsed = Number.parseInt(getSearchParamValue(value) ?? "", 10);
+
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
+}
+
+function normalizePaymentStatus(value: string | null | undefined) {
+  const normalized = value?.toUpperCase();
+
+  return normalized && normalized in PaymentStatus
+    ? (normalized as PaymentStatus)
+    : null;
+}
+
+function normalizePaymentMethod(value: string | null | undefined) {
+  const normalized = value?.toUpperCase();
+
+  return normalized && normalized in PaymentMethod
+    ? (normalized as PaymentMethod)
+    : null;
+}
+
+function normalizePeriod(value: string | null | undefined) {
+  return value === "month" || value === "30d" ? value : null;
+}
+
+function formatEnumLabel(value: string) {
+  if (value === PaymentStatus.SUCCESSFUL) {
+    return "Paid";
+  }
+
+  return value
+    .toLowerCase()
+    .split("_")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+function formatNumber(value: number) {
+  return new Intl.NumberFormat("en-US").format(value);
+}
+
+function formatPercent(value: number, total: number) {
+  if (total === 0) {
+    return "0%";
+  }
+
+  return `${((value / total) * 100).toFixed(1)}%`;
+}
 
 function formatCurrency(
   amountInCents: number,
@@ -29,194 +113,16 @@ function formatCurrency(
   }).format(amount);
 }
 
-const stats = [
-  {
-    label: "Gross Revenue",
-    amount: 482000000,
-    compact: true,
-    delta: "18.4%",
-    up: true,
-    sub: "this month",
-    icon: Banknote,
-    iconBg: "bg-violet-500/10 border-violet-500/20 text-violet-300",
-  },
-  {
-    label: "Paid Users",
-    value: "3,428",
-    delta: "9.6%",
-    up: true,
-    sub: "active payers",
-    icon: Users,
-    iconBg: "bg-emerald-500/10 border-emerald-500/20 text-emerald-300",
-  },
-  {
-    label: "Subscriptions",
-    value: "2,186",
-    delta: "12.2%",
-    up: true,
-    sub: "recurring plans",
-    icon: WalletCards,
-    iconBg: "bg-blue-500/10 border-blue-500/20 text-blue-300",
-  },
-  {
-    label: "Failed Payments",
-    value: "37",
-    delta: "3.1%",
-    up: false,
-    sub: "needs follow-up",
-    icon: AlertCircle,
-    iconBg: "bg-rose-500/10 border-rose-500/20 text-rose-300",
-  },
-  {
-    label: "Refunds",
-    amount: 12600000,
-    compact: true,
-    delta: "1.8%",
-    up: false,
-    sub: "processed",
-    icon: RefreshCw,
-    iconBg: "bg-amber-500/10 border-amber-500/20 text-amber-300",
-  },
-] as const;
+function formatUserName(user: {
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  username: string | null;
+}) {
+  const name = [user.firstName, user.lastName].filter(Boolean).join(" ").trim();
 
-const revenueCards = [
-  {
-    label: "Net Revenue",
-    amount: 446000000,
-    compact: true,
-    caption: "After fees and refunds",
-    tone: "border-emerald-500/18 bg-emerald-500/10 text-emerald-200",
-  },
-  {
-    label: "Avg. Revenue Per User",
-    amount: 140600,
-    compact: false,
-    caption: "Across paid users",
-    tone: "border-violet-500/18 bg-violet-500/10 text-violet-200",
-  },
-  {
-    label: "Pending Settlement",
-    amount: 74200000,
-    compact: true,
-    caption: "Expected in 2 business days",
-    tone: "border-blue-500/18 bg-blue-500/10 text-blue-200",
-  },
-] as const;
-
-const payments = [
-  {
-    id: "PAY-1048",
-    invoice: "INV-2026-1048",
-    user: "Dominic Okafor",
-    email: "dominic.okafor@student.edu.ng",
-    plan: "Pro Monthly",
-    amount: 250000,
-    method: "Card",
-    date: "Apr 30, 2026",
-    status: "Paid",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-    planTone: "border-violet-500/18 bg-violet-500/14 text-violet-200",
-    avatarTone: "bg-[linear-gradient(135deg,#f8fafc,#c084fc)] text-slate-900",
-  },
-  {
-    id: "PAY-1047",
-    invoice: "INV-2026-1047",
-    user: "Sarah Johnson",
-    email: "sjohnson@student.edu.ng",
-    plan: "Semester Pass",
-    amount: 800000,
-    method: "Transfer",
-    date: "Apr 30, 2026",
-    status: "Paid",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-    planTone: "border-blue-500/18 bg-blue-500/14 text-blue-200",
-    avatarTone: "bg-[linear-gradient(135deg,#fef3c7,#34d399)] text-slate-900",
-  },
-  {
-    id: "PAY-1046",
-    invoice: "INV-2026-1046",
-    user: "Dr. Michael Chen",
-    email: "m.chen@university.edu.ng",
-    plan: "Lecturer Pro",
-    amount: 1200000,
-    method: "Card",
-    date: "Apr 29, 2026",
-    status: "Pending",
-    statusTone: "border-amber-500/18 bg-amber-500/14 text-amber-200",
-    planTone: "border-amber-500/18 bg-amber-500/14 text-amber-200",
-    avatarTone: "bg-[linear-gradient(135deg,#dbeafe,#f9a8d4)] text-slate-900",
-  },
-  {
-    id: "PAY-1045",
-    invoice: "INV-2026-1045",
-    user: "Emily Davis",
-    email: "edavis@student.edu.ng",
-    plan: "Pro Monthly",
-    amount: 250000,
-    method: "USSD",
-    date: "Apr 29, 2026",
-    status: "Failed",
-    statusTone: "border-rose-500/18 bg-rose-500/14 text-rose-200",
-    planTone: "border-violet-500/18 bg-violet-500/14 text-violet-200",
-    avatarTone: "bg-[linear-gradient(135deg,#fde68a,#fb7185)] text-slate-900",
-  },
-  {
-    id: "PAY-1044",
-    invoice: "INV-2026-1044",
-    user: "Prof. Alex Thompson",
-    email: "a.thompson@university.edu.ng",
-    plan: "Team Plan",
-    amount: 3500000,
-    method: "Transfer",
-    date: "Apr 28, 2026",
-    status: "Paid",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-    planTone: "border-sky-500/18 bg-sky-500/14 text-sky-200",
-    avatarTone: "bg-[linear-gradient(135deg,#f5d0fe,#93c5fd)] text-slate-900",
-  },
-  {
-    id: "PAY-1043",
-    invoice: "INV-2026-1043",
-    user: "Lisa Wang",
-    email: "lisa.wang@university.edu.ng",
-    plan: "Pro Annual",
-    amount: 2400000,
-    method: "Card",
-    date: "Apr 27, 2026",
-    status: "Refunded",
-    statusTone: "border-slate-500/18 bg-slate-500/10 text-slate-300",
-    planTone: "border-violet-500/18 bg-violet-500/14 text-violet-200",
-    avatarTone: "bg-[linear-gradient(135deg,#fde68a,#60a5fa)] text-slate-900",
-  },
-  {
-    id: "PAY-1042",
-    invoice: "INV-2026-1042",
-    user: "James Wilson",
-    email: "james.wilson@student.edu.ng",
-    plan: "Semester Pass",
-    amount: 800000,
-    method: "Card",
-    date: "Apr 26, 2026",
-    status: "Paid",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-    planTone: "border-blue-500/18 bg-blue-500/14 text-blue-200",
-    avatarTone: "bg-[linear-gradient(135deg,#e2e8f0,#f59e0b)] text-slate-900",
-  },
-  {
-    id: "PAY-1041",
-    invoice: "INV-2026-1041",
-    user: "Dr. Fatima Ali",
-    email: "f.ali@university.edu.ng",
-    plan: "Lecturer Pro",
-    amount: 1200000,
-    method: "Transfer",
-    date: "Apr 25, 2026",
-    status: "Paid",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-    planTone: "border-amber-500/18 bg-amber-500/14 text-amber-200",
-    avatarTone: "bg-[linear-gradient(135deg,#fbcfe8,#93c5fd)] text-slate-900",
-  },
-] as const;
+  return name || user.username || user.email;
+}
 
 function initials(name: string) {
   return name
@@ -227,16 +133,409 @@ function initials(name: string) {
     .toUpperCase();
 }
 
-function SelectFilter({ label }: { label: string }) {
-  return (
-    <button className="inline-flex h-9 items-center justify-between gap-3 rounded-[10px] border border-[#25314d] bg-[#0b1120] px-3 text-[12px] font-medium text-slate-200 transition hover:border-indigo-500/25">
-      {label}
-      <ChevronDown size={13} className="text-slate-500" />
-    </button>
-  );
+function getAvatarTone(index: number) {
+  const tones = [
+    "bg-[linear-gradient(135deg,#f8fafc,#c084fc)] text-slate-900",
+    "bg-[linear-gradient(135deg,#fef3c7,#34d399)] text-slate-900",
+    "bg-[linear-gradient(135deg,#dbeafe,#f9a8d4)] text-slate-900",
+    "bg-[linear-gradient(135deg,#fde68a,#fb7185)] text-slate-900",
+    "bg-[linear-gradient(135deg,#f5d0fe,#93c5fd)] text-slate-900",
+    "bg-[linear-gradient(135deg,#fde68a,#60a5fa)] text-slate-900",
+  ];
+
+  return tones[index % tones.length];
 }
 
-export default function AdminPaymentsPage() {
+function getStatusTone(status: PaymentStatus) {
+  if (status === PaymentStatus.SUCCESSFUL) {
+    return "border-emerald-500/18 bg-emerald-500/14 text-emerald-200";
+  }
+
+  if (status === PaymentStatus.PENDING) {
+    return "border-amber-500/18 bg-amber-500/14 text-amber-200";
+  }
+
+  if (status === PaymentStatus.REFUNDED || status === PaymentStatus.CANCELED) {
+    return "border-slate-500/18 bg-slate-500/10 text-slate-300";
+  }
+
+  return "border-rose-500/18 bg-rose-500/14 text-rose-200";
+}
+
+function getPlanTone(index: number) {
+  const tones = [
+    "border-violet-500/18 bg-violet-500/14 text-violet-200",
+    "border-blue-500/18 bg-blue-500/14 text-blue-200",
+    "border-amber-500/18 bg-amber-500/14 text-amber-200",
+    "border-sky-500/18 bg-sky-500/14 text-sky-200",
+  ];
+
+  return tones[index % tones.length];
+}
+
+function getPeriodStart(period: string | null) {
+  if (period === "30d") {
+    const date = new Date();
+    date.setDate(date.getDate() - 30);
+    return date;
+  }
+
+  if (period === "month") {
+    const date = new Date();
+    return new Date(date.getFullYear(), date.getMonth(), 1);
+  }
+
+  return null;
+}
+
+function paymentPageHref(filters: PaymentFilters, page: number) {
+  const params = new URLSearchParams();
+
+  if (filters.query) params.set("q", filters.query);
+  if (filters.status) params.set("status", filters.status);
+  if (filters.plan) params.set("plan", filters.plan);
+  if (filters.method) params.set("method", filters.method);
+  if (filters.period) params.set("period", filters.period);
+  if (page > 1) params.set("page", page.toString());
+
+  const query = params.toString();
+
+  return query ? `/admin/payments?${query}` : "/admin/payments";
+}
+
+function paymentFilterHref(
+  filters: PaymentFilters,
+  key: PaymentFilterKey,
+  value: string | null,
+) {
+  return paymentPageHref({ ...filters, [key]: value, page: 1 }, 1);
+}
+
+function getPaginationItems(currentPage: number, totalPages: number) {
+  const pages = new Set([1, totalPages]);
+
+  for (let page = currentPage - 1; page <= currentPage + 1; page += 1) {
+    if (page >= 1 && page <= totalPages) pages.add(page);
+  }
+
+  const sortedPages = Array.from(pages).sort((a, b) => a - b);
+  const items: Array<number | "..."> = [];
+
+  sortedPages.forEach((page, index) => {
+    const previousPage = sortedPages[index - 1];
+    if (previousPage && page - previousPage > 1) items.push("...");
+    items.push(page);
+  });
+
+  return items;
+}
+
+async function getAdminPaymentsPageData({
+  method,
+  page,
+  period,
+  planSlug,
+  searchQuery,
+  status,
+}: {
+  method: string | null;
+  page: number;
+  period: string | null;
+  planSlug: string | null;
+  searchQuery: string | null;
+  status: string | null;
+}) {
+  const normalizedMethod = normalizePaymentMethod(method);
+  const normalizedPeriod = normalizePeriod(period);
+  const normalizedQuery = searchQuery?.trim() || null;
+  const normalizedStatus = normalizePaymentStatus(status);
+  const normalizedPlanSlug = planSlug?.trim() || null;
+  const periodStart = getPeriodStart(normalizedPeriod);
+  const currentPage = Math.max(1, page);
+  const skip = (currentPage - 1) * adminTablePageSize;
+  const paymentWhere: Prisma.PaymentWhereInput = {
+    ...(normalizedStatus ? { status: normalizedStatus } : {}),
+    ...(normalizedMethod ? { method: normalizedMethod } : {}),
+    ...(normalizedPlanSlug ? { plan: { slug: normalizedPlanSlug } } : {}),
+    ...(periodStart ? { createdAt: { gte: periodStart } } : {}),
+    ...(normalizedQuery
+      ? {
+          OR: [
+            { reference: { contains: normalizedQuery, mode: "insensitive" } },
+            { providerRef: { contains: normalizedQuery, mode: "insensitive" } },
+            { description: { contains: normalizedQuery, mode: "insensitive" } },
+            { invoice: { invoiceNo: { contains: normalizedQuery, mode: "insensitive" } } },
+            { plan: { name: { contains: normalizedQuery, mode: "insensitive" } } },
+            { user: { email: { contains: normalizedQuery, mode: "insensitive" } } },
+            { user: { firstName: { contains: normalizedQuery, mode: "insensitive" } } },
+            { user: { lastName: { contains: normalizedQuery, mode: "insensitive" } } },
+          ],
+        }
+      : {}),
+  };
+  const paidWhere: Prisma.PaymentWhereInput = { status: { in: paidStatuses } };
+
+  const [
+    payments,
+    filteredPayments,
+    planOptions,
+    grossRevenue,
+    refundTotal,
+    paidUsers,
+    subscriptionCount,
+    failedPayments,
+    pendingSettlement,
+  ] = await Promise.all([
+    prisma.payment.findMany({
+      where: paymentWhere,
+      orderBy: [{ createdAt: "desc" }],
+      skip,
+      take: adminTablePageSize,
+      include: {
+        invoice: { select: { invoiceNo: true } },
+        plan: { select: { name: true, slug: true } },
+        user: {
+          select: {
+            email: true,
+            firstName: true,
+            lastName: true,
+            username: true,
+          },
+        },
+      },
+    }),
+    prisma.payment.count({ where: paymentWhere }),
+    prisma.plan.findMany({
+      where: { payments: { some: {} } },
+      orderBy: { name: "asc" },
+      select: { name: true, slug: true },
+    }),
+    prisma.payment.aggregate({
+      where: paidWhere,
+      _sum: { amountCents: true },
+    }),
+    prisma.refund.aggregate({
+      where: { status: PaymentStatus.REFUNDED },
+      _sum: { amountCents: true },
+    }),
+    prisma.payment.groupBy({
+      by: ["userId"],
+      where: paidWhere,
+    }),
+    prisma.subscription.count({
+      where: { status: SubscriptionStatus.ACTIVE },
+    }),
+    prisma.payment.count({ where: { status: PaymentStatus.FAILED } }),
+    prisma.payment.aggregate({
+      where: { status: PaymentStatus.PENDING },
+      _sum: { amountCents: true },
+    }),
+  ]);
+
+  const grossRevenueCents = grossRevenue._sum.amountCents ?? 0;
+  const refundCents = refundTotal._sum.amountCents ?? 0;
+  const netRevenueCents = Math.max(0, grossRevenueCents - refundCents);
+  const paidUserCount = paidUsers.length;
+  const filters: PaymentFilters = {
+    method: normalizedMethod,
+    page: currentPage,
+    period: normalizedPeriod,
+    plan: normalizedPlanSlug,
+    query: normalizedQuery,
+    status: normalizedStatus,
+  };
+  const pagination = {
+    currentPage,
+    hasNextPage: currentPage * adminTablePageSize < filteredPayments,
+    hasPreviousPage: currentPage > 1,
+    totalPages: Math.max(1, Math.ceil(filteredPayments / adminTablePageSize)),
+  };
+  const filterOptions = {
+    methods: [
+      { label: "All Methods", value: null },
+      ...Object.values(PaymentMethod).map((value) => ({
+        label: formatEnumLabel(value),
+        value,
+      })),
+    ] satisfies PaymentFilterOption[],
+    periods: [
+      { label: "All Time", value: null },
+      { label: "This Month", value: "month" },
+      { label: "Last 30 Days", value: "30d" },
+    ] satisfies PaymentFilterOption[],
+    plans: [
+      { label: "All Plans", value: null },
+      ...planOptions.map((plan) => ({ label: plan.name, value: plan.slug })),
+    ] satisfies PaymentFilterOption[],
+    statuses: [
+      { label: "All Status", value: null },
+      ...Object.values(PaymentStatus).map((value) => ({
+        label: formatEnumLabel(value),
+        value,
+      })),
+    ] satisfies PaymentFilterOption[],
+  };
+
+  return {
+    filterOptions,
+    filters,
+    pagination,
+    revenueCards: [
+      {
+        label: "Net Revenue",
+        amount: netRevenueCents,
+        compact: true,
+        caption: "After recorded refunds",
+        tone: "border-emerald-500/18 bg-emerald-500/10 text-emerald-200",
+      },
+      {
+        label: "Avg. Revenue Per User",
+        amount: paidUserCount > 0 ? Math.round(netRevenueCents / paidUserCount) : 0,
+        compact: false,
+        caption: "Across paid users",
+        tone: "border-violet-500/18 bg-violet-500/10 text-violet-200",
+      },
+      {
+        label: "Pending Settlement",
+        amount: pendingSettlement._sum.amountCents ?? 0,
+        compact: true,
+        caption: "Awaiting confirmation",
+        tone: "border-blue-500/18 bg-blue-500/10 text-blue-200",
+      },
+    ],
+    rows: payments.map((payment, index) => {
+      const name = formatUserName(payment.user);
+
+      return {
+        amount: payment.amountCents,
+        avatarTone: getAvatarTone(index),
+        date: dateFormatter.format(payment.paidAt ?? payment.createdAt),
+        email: payment.user.email,
+        id: payment.id,
+        invoice: payment.invoice?.invoiceNo ?? payment.reference,
+        method: payment.method ? formatEnumLabel(payment.method) : "Unknown",
+        plan: payment.plan?.name ?? "No plan",
+        planTone: getPlanTone(index),
+        status: formatEnumLabel(payment.status),
+        statusTone: getStatusTone(payment.status),
+        user: name,
+      };
+    }),
+    stats: [
+      {
+        label: "Gross Revenue",
+        amount: grossRevenueCents,
+        compact: true,
+        delta: formatNumber(filteredPayments),
+        up: true,
+        sub: "payments in view",
+        icon: Banknote,
+        iconBg: "bg-violet-500/10 border-violet-500/20 text-violet-300",
+      },
+      {
+        label: "Paid Users",
+        value: formatNumber(paidUserCount),
+        delta: formatPercent(paidUserCount, Math.max(paidUserCount, filteredPayments)),
+        up: true,
+        sub: "unique payers",
+        icon: Users,
+        iconBg: "bg-emerald-500/10 border-emerald-500/20 text-emerald-300",
+      },
+      {
+        label: "Subscriptions",
+        value: formatNumber(subscriptionCount),
+        delta: "Active",
+        up: true,
+        sub: "recurring plans",
+        icon: WalletCards,
+        iconBg: "bg-blue-500/10 border-blue-500/20 text-blue-300",
+      },
+      {
+        label: "Failed Payments",
+        value: formatNumber(failedPayments),
+        delta: formatPercent(failedPayments, Math.max(1, filteredPayments)),
+        up: failedPayments === 0,
+        sub: "needs follow-up",
+        icon: AlertCircle,
+        iconBg: "bg-rose-500/10 border-rose-500/20 text-rose-300",
+      },
+      {
+        label: "Refunds",
+        amount: refundCents,
+        compact: true,
+        delta: formatPercent(refundCents, Math.max(1, grossRevenueCents)),
+        up: refundCents === 0,
+        sub: "processed",
+        icon: RefreshCw,
+        iconBg: "bg-amber-500/10 border-amber-500/20 text-amber-300",
+      },
+    ],
+  };
+}
+
+export default async function AdminPaymentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    method?: string | string[];
+    page?: string | string[];
+    period?: string | string[];
+    plan?: string | string[];
+    q?: string | string[];
+    status?: string | string[];
+  }>;
+}) {
+  const query = await searchParams;
+  const { filterOptions, filters, pagination, revenueCards, rows, stats } =
+    await getAdminPaymentsPageData({
+      method: getSearchParamValue(query.method),
+      page: getSearchParamNumber(query.page),
+      period: getSearchParamValue(query.period),
+      planSlug: getSearchParamValue(query.plan),
+      searchQuery: getSearchParamValue(query.q),
+      status: getSearchParamValue(query.status),
+    });
+  const paginationItems = getPaginationItems(
+    pagination.currentPage,
+    pagination.totalPages,
+  );
+  const selectedStatusLabel =
+    filterOptions.statuses.find((option) => option.value === filters.status)
+      ?.label ?? "All Status";
+  const selectedPlanLabel =
+    filterOptions.plans.find((option) => option.value === filters.plan)?.label ??
+    "All Plans";
+  const selectedMethodLabel =
+    filterOptions.methods.find((option) => option.value === filters.method)
+      ?.label ?? "All Methods";
+  const selectedPeriodLabel =
+    filterOptions.periods.find((option) => option.value === filters.period)
+      ?.label ?? "All Time";
+  const statusFilterOptions = filterOptions.statuses.map((option) => ({
+    href: paymentFilterHref(filters, "status", option.value),
+    label: option.label,
+    selected: filters.status === option.value,
+    value: option.value ?? "all",
+  }));
+  const planFilterOptions = filterOptions.plans.map((option) => ({
+    href: paymentFilterHref(filters, "plan", option.value),
+    label: option.label,
+    selected: filters.plan === option.value,
+    value: option.value ?? "all",
+  }));
+  const methodFilterOptions = filterOptions.methods.map((option) => ({
+    href: paymentFilterHref(filters, "method", option.value),
+    label: option.label,
+    selected: filters.method === option.value,
+    value: option.value ?? "all",
+  }));
+  const periodFilterOptions = filterOptions.periods.map((option) => ({
+    href: paymentFilterHref(filters, "period", option.value),
+    label: option.label,
+    selected: filters.period === option.value,
+    value: option.value ?? "all",
+  }));
+
   return (
     <div className="mx-auto w-full max-w-[1240px] space-y-4">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -281,7 +580,7 @@ export default function AdminPaymentsPage() {
 
               <div className="mt-2 flex items-end justify-between gap-2">
                 <h3 className="text-[20px] font-semibold leading-none tracking-[-0.04em] text-slate-50">
-                  {"amount" in stat ? (
+                  {typeof stat.amount === "number" ? (
                     <>
                       N
                       {formatCurrency(
@@ -352,19 +651,46 @@ export default function AdminPaymentsPage() {
       <section className="relative rounded-[18px] border border-[#1c2740] bg-[#0d1326] shadow-[0_12px_30px_rgba(0,0,0,0.16)]">
         <div className="border-b border-[#1a2238] bg-[#10172b]/65 px-4 py-3">
           <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-            <div className="flex h-9 min-w-0 items-center gap-2 rounded-[10px] border border-[#25314d] bg-[#0b1120] px-3 sm:w-[320px] lg:w-[420px]">
-              <Search size={15} className="shrink-0 text-slate-500" />
+            <form
+              action="/admin/payments"
+              className="flex h-9 min-w-0 items-center gap-2 rounded-[10px] border border-[#25314d] bg-[#0b1120] px-3 sm:w-[320px] lg:w-[420px]"
+            >
+              {filters.status ? <input type="hidden" name="status" value={filters.status} /> : null}
+              {filters.plan ? <input type="hidden" name="plan" value={filters.plan} /> : null}
+              {filters.method ? <input type="hidden" name="method" value={filters.method} /> : null}
+              {filters.period ? <input type="hidden" name="period" value={filters.period} /> : null}
+              <button
+                type="submit"
+                className="shrink-0 text-slate-500 transition hover:text-slate-300"
+                aria-label="Search payments"
+              >
+                <Search size={15} />
+              </button>
               <input
+                name="q"
+                defaultValue={filters.query ?? ""}
                 placeholder="Search user, email, payment ID..."
                 className="w-full border-none bg-transparent text-[12px] text-slate-100 outline-none placeholder:text-slate-500"
               />
-            </div>
+            </form>
 
             <div className="flex flex-wrap gap-2">
-              <SelectFilter label="All Status" />
-              <SelectFilter label="All Plans" />
-              <SelectFilter label="All Methods" />
-              <SelectFilter label="This Month" />
+              <AdminUsersSelectFilter
+                label={selectedStatusLabel}
+                options={statusFilterOptions}
+              />
+              <AdminUsersSelectFilter
+                label={selectedPlanLabel}
+                options={planFilterOptions}
+              />
+              <AdminUsersSelectFilter
+                label={selectedMethodLabel}
+                options={methodFilterOptions}
+              />
+              <AdminUsersSelectFilter
+                label={selectedPeriodLabel}
+                options={periodFilterOptions}
+              />
             </div>
           </div>
         </div>
@@ -398,84 +724,138 @@ export default function AdminPaymentsPage() {
             </thead>
 
             <tbody>
-              {payments.map((payment) => (
-                <tr
-                  key={payment.id}
-                  className="border-b border-[#1a2238] transition hover:bg-white/[0.015] last:border-b-0"
-                >
-                  <td className="px-4 py-3.5">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${payment.avatarTone}`}
+              {rows.length > 0 ? (
+                rows.map((payment) => (
+                  <tr
+                    key={payment.id}
+                    className="border-b border-[#1a2238] transition hover:bg-white/[0.015] last:border-b-0"
+                  >
+                    <td className="px-4 py-3.5">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${payment.avatarTone}`}
+                        >
+                          {initials(payment.user)}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="truncate text-[12.5px] font-medium text-slate-100">
+                            {payment.user}
+                          </div>
+                          <div className="mt-0.5 truncate text-[10.5px] text-slate-500">
+                            {payment.email}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+
+                    <td className="px-3 py-3.5">
+                      <span
+                        className={`inline-flex max-w-full truncate rounded-full border px-2.5 py-0.5 text-[10.5px] font-medium ${payment.planTone}`}
                       >
-                        {initials(payment.user)}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="truncate text-[12.5px] font-medium text-slate-100">
-                          {payment.user}
-                        </div>
-                        <div className="mt-0.5 truncate text-[10.5px] text-slate-500">
-                          {payment.email}
-                        </div>
-                      </div>
-                    </div>
-                  </td>
+                        {payment.plan}
+                      </span>
+                    </td>
 
-                  <td className="px-3 py-3.5">
-                    <span
-                      className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10.5px] font-medium ${payment.planTone}`}
-                    >
-                      {payment.plan}
-                    </span>
-                  </td>
+                    <td className="px-3 py-3.5 font-mono text-[12px] font-semibold text-slate-200">
+                      N{formatCurrency(payment.amount)}
+                    </td>
 
-                  <td className="px-3 py-3.5 font-mono text-[12px] font-semibold text-slate-200">
-                    N{formatCurrency(payment.amount)}
-                  </td>
+                    <td className="px-3 py-3.5">
+                      <span className="inline-flex items-center gap-1.5 text-[12px] text-slate-400">
+                        <CreditCard size={12} className="text-slate-600" />
+                        {payment.method}
+                      </span>
+                    </td>
 
-                  <td className="px-3 py-3.5">
-                    <span className="inline-flex items-center gap-1.5 text-[12px] text-slate-400">
-                      <CreditCard size={12} className="text-slate-600" />
-                      {payment.method}
-                    </span>
-                  </td>
+                    <td className="px-3 py-3.5">
+                      <span
+                        className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10.5px] ${payment.statusTone}`}
+                      >
+                        {payment.status}
+                      </span>
+                    </td>
 
-                  <td className="px-3 py-3.5">
-                    <span
-                      className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10.5px] ${payment.statusTone}`}
-                    >
-                      {payment.status}
-                    </span>
-                  </td>
+                    <td className="px-3 py-3.5 font-mono text-[11px] text-slate-500">
+                      {payment.date}
+                    </td>
 
-                  <td className="px-3 py-3.5 font-mono text-[11px] text-slate-500">
-                    {payment.date}
-                  </td>
-
-                  <td className="py-3.5 pl-6 pr-5">
-                    <AdminPaymentRowActions paymentId={payment.id} />
+                    <td className="py-3.5 pl-6 pr-5">
+                      <AdminPaymentRowActions paymentId={payment.id} />
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td
+                    colSpan={7}
+                    className="px-4 py-10 text-center text-[12px] text-slate-500"
+                  >
+                    No payments match those filters.
                   </td>
                 </tr>
-              ))}
+              )}
             </tbody>
           </table>
         </div>
       </section>
 
       <div className="flex justify-center rounded-[18px] border border-[#1c2740] bg-[#0d1326] px-4 py-3 shadow-[0_12px_30px_rgba(0,0,0,0.16)]">
-        <div className="flex items-center gap-1">
-          <button className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#25314d] bg-[#0b1120] text-slate-400 transition hover:border-indigo-500/25 hover:text-indigo-300">
+        <div className="flex items-center gap-2">
+          <Link
+            href={
+              pagination.hasPreviousPage
+                ? paymentPageHref(filters, pagination.currentPage - 1)
+                : paymentPageHref(filters, pagination.currentPage)
+            }
+            aria-disabled={!pagination.hasPreviousPage}
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#25314d] bg-[#0b1120] transition ${
+              pagination.hasPreviousPage
+                ? "text-slate-400 hover:border-indigo-500/25 hover:text-indigo-300"
+                : "pointer-events-none text-slate-700"
+            }`}
+          >
             <ChevronLeft size={14} />
-          </button>
-          <button className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-indigo-500/20 bg-gradient-to-br from-indigo-500 to-indigo-700 text-[12px] font-medium text-white shadow-[0_12px_24px_rgba(79,70,229,0.16)]">
-            1
-          </button>
-          <button className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#25314d] bg-[#0b1120] text-[12px] font-medium text-slate-400 transition hover:border-indigo-500/25 hover:text-indigo-300">
-            2
-          </button>
-          <button className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#25314d] bg-[#0b1120] text-slate-400 transition hover:border-indigo-500/25 hover:text-indigo-300">
+          </Link>
+          {paginationItems.map((item, index) =>
+            item === "..." ? (
+              <span
+                key={`gap-${index}`}
+                className="inline-flex h-8 w-8 items-center justify-center text-[12px] font-medium text-slate-600"
+              >
+                ...
+              </span>
+            ) : (
+              <Link
+                key={item}
+                href={paymentPageHref(filters, item)}
+                aria-current={
+                  item === pagination.currentPage ? "page" : undefined
+                }
+                className={`inline-flex h-8 min-w-8 items-center justify-center rounded-[10px] border px-2 text-[12px] font-medium transition ${
+                  item === pagination.currentPage
+                    ? "border-indigo-500/20 bg-gradient-to-br from-indigo-500 to-indigo-700 text-white shadow-[0_12px_24px_rgba(79,70,229,0.16)]"
+                    : "border-[#25314d] bg-[#0b1120] text-slate-400 hover:border-indigo-500/25 hover:text-indigo-300"
+                }`}
+              >
+                {item}
+              </Link>
+            ),
+          )}
+          <Link
+            href={
+              pagination.hasNextPage
+                ? paymentPageHref(filters, pagination.currentPage + 1)
+                : paymentPageHref(filters, pagination.currentPage)
+            }
+            aria-disabled={!pagination.hasNextPage}
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#25314d] bg-[#0b1120] transition ${
+              pagination.hasNextPage
+                ? "text-slate-400 hover:border-indigo-500/25 hover:text-indigo-300"
+                : "pointer-events-none text-slate-700"
+            }`}
+          >
             <ChevronRight size={14} />
-          </button>
+          </Link>
         </div>
       </div>
     </div>

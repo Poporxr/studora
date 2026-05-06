@@ -143,16 +143,26 @@ export async function syncStudentProfile({
   userId,
   matricNumber,
   faculty,
+  facultyId,
   department,
+  departmentId,
   level,
+  levelId,
   semester,
+  semesterNumber,
+  currentTermId,
 }: {
   userId: string;
   matricNumber: string;
   faculty?: string;
+  facultyId?: string | null;
   department?: string;
+  departmentId?: string | null;
   level?: string;
+  levelId?: string | null;
   semester?: string;
+  semesterNumber?: number | null;
+  currentTermId?: string | null;
 }) {
   const existingProfile = await prisma.studentProfile.findFirst({
     where: {
@@ -168,51 +178,85 @@ export async function syncStudentProfile({
     );
   }
 
-  const shouldSyncAcademicProfile = Boolean(faculty || department || level || semester);
+  const shouldSyncAcademicProfile = Boolean(
+    faculty ||
+      facultyId ||
+      department ||
+      departmentId ||
+      level ||
+      levelId ||
+      semester ||
+      semesterNumber,
+  );
   const [facultyRecord, departmentRecord, levelRecord, currentTerm] =
     shouldSyncAcademicProfile
       ? await Promise.all([
-          faculty
+          facultyId
             ? prisma.faculty.findFirst({
-                where: { name: { equals: faculty, mode: "insensitive" }, deletedAt: null },
+                where: { id: facultyId, deletedAt: null },
                 select: { id: true },
               })
-            : null,
-          department
+            : faculty
+              ? prisma.faculty.findFirst({
+                  where: { name: { equals: faculty, mode: "insensitive" }, deletedAt: null },
+                  select: { id: true },
+                })
+              : null,
+          departmentId
             ? prisma.department.findFirst({
-                where: {
-                  name: { equals: department, mode: "insensitive" },
+                where: { id: departmentId, deletedAt: null },
+                select: { id: true },
+              })
+            : department
+              ? prisma.department.findFirst({
+                  where: {
+                    name: { equals: department, mode: "insensitive" },
                   deletedAt: null,
                 },
                 select: { id: true },
               })
             : null,
-          level
-            ? prisma.academicLevel.findFirst({
-                where: { name: { equals: level, mode: "insensitive" } },
+          levelId
+            ? prisma.academicLevel.findUnique({
+                where: { id: levelId },
                 select: { id: true },
               })
-            : null,
-          prisma.academicTerm.findFirst({
-            where: { isCurrent: true },
-            select: { id: true },
-          }),
+            : level
+              ? prisma.academicLevel.findFirst({
+                  where: { name: { equals: level, mode: "insensitive" } },
+                  select: { id: true },
+                })
+              : null,
+          currentTermId
+            ? prisma.academicTerm.findUnique({
+                where: { id: currentTermId },
+                select: { id: true },
+              })
+            : prisma.academicTerm.findFirst({
+                where: { isCurrent: true },
+                select: { id: true },
+              }),
         ])
       : [null, null, null, null];
 
-  const semesterNumber = semester?.toLowerCase().startsWith("second") ? 2 : 1;
+  const resolvedSemesterNumber =
+    semesterNumber ?? (semester?.toLowerCase().startsWith("second") ? 2 : 1);
   const academicData = shouldSyncAcademicProfile
     ? {
         facultyId: facultyRecord?.id ?? null,
         departmentId: departmentRecord?.id ?? null,
         levelId: levelRecord?.id ?? null,
         currentTermId: currentTerm?.id ?? null,
-        semester: semester ? semesterNumber : null,
+        semester: semester || semesterNumber ? resolvedSemesterNumber : null,
         privateMetadata: toInputJson({
           faculty,
+          facultyId: facultyRecord?.id ?? null,
           department,
+          departmentId: departmentRecord?.id ?? null,
           level,
+          levelId: levelRecord?.id ?? null,
           semester,
+          semesterNumber: resolvedSemesterNumber,
         }),
       }
     : {};
