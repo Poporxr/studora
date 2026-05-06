@@ -1,11 +1,12 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import {
   ArrowLeft,
   BookOpen,
   BriefcaseBusiness,
   CheckCircle2,
   Copy,
-  Ellipsis,
+  Download,
   Eye,
   FileText,
   IdCard,
@@ -14,148 +15,44 @@ import {
   UserRound,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+
+import { UserRole, UserStatus } from "@/app/generated/prisma/client";
+import prisma from "@/lib/prisma";
 import { AdminUserActions } from "../../_components/users/AdminUserActions";
 
-type UserRecord = {
-  id: string;
-  name: string;
-  email: string;
-  phone: string;
-  role: string;
-  roleTone: string;
-  faculty: string;
-  department: string;
-  course: string;
-  level: string;
-  matricNo: string;
-  joined: string;
-  lastActive: string;
-  lastLogin: string;
-  status: string;
-  statusTone: string;
-  avatarTone: string;
-  about: string;
-  skills: string[];
-  stats: Array<{
-    label: string;
-    value: string;
-    delta: string;
-    icon: LucideIcon;
-    tone: string;
-  }>;
-  activity: Array<{
-    title: string;
-    meta: string;
-    time: string;
-    icon: LucideIcon;
-    tone: string;
-  }>;
-  resources: Array<{
-    title: string;
-    type: string;
-    date: string;
-  }>;
-};
+const dateFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
 
-const users: Record<string, UserRecord> = {
-  "usr-200": {
-    id: "USR-200",
-    name: "Dominic Okafor",
-    email: "dominic.okafor@student.edu.ng",
-    phone: "+234 801 234 5678",
-    role: "Student",
-    roleTone: "border-violet-500/20 bg-violet-500/15 text-violet-200",
-    faculty: "Computer Science",
-    department: "Computer Science",
-    course: "CSC 203",
-    level: "200 Level",
-    matricNo: "23/CSC/1001",
-    joined: "Apr 28, 2024",
-    lastActive: "Active now",
-    lastLogin: "May 21, 2024, 10:42 AM",
-    status: "Active",
-    statusTone: "border-emerald-500/20 bg-emerald-500/15 text-emerald-200",
-    avatarTone: "bg-[linear-gradient(135deg,#f8fafc,#c084fc)] text-slate-950",
-    about:
-      "Computer Science student passionate about software development, problem solving, and building impactful solutions.",
-    skills: ["Python", "Web Development", "Data Structures", "UI/UX Design"],
-    stats: [
-      {
-        label: "Resources",
-        value: "48",
-        delta: "+12%",
-        icon: BookOpen,
-        tone: "bg-violet-500/10 border-violet-500/20 text-violet-300",
-      },
-      {
-        label: "Submissions",
-        value: "12",
-        delta: "+8%",
-        icon: FileText,
-        tone: "bg-amber-500/10 border-amber-500/20 text-amber-300",
-      },
-      {
-        label: "Posts",
-        value: "5",
-        delta: "+25%",
-        icon: BriefcaseBusiness,
-        tone: "bg-blue-500/10 border-blue-500/20 text-blue-300",
-      },
-    ],
-    activity: [
-      {
-        title: "Viewed resource",
-        meta: "Data Structures and Algorithms.pdf",
-        time: "2 hours ago",
-        icon: BookOpen,
-        tone: "bg-violet-500/15 text-violet-300",
-      },
-      {
-        title: "Submitted assignment",
-        meta: "CSC 203 - Assignment 2",
-        time: "1 day ago",
-        icon: FileText,
-        tone: "bg-amber-500/15 text-amber-300",
-      },
-      {
-        title: "Created post",
-        meta: "Tips for surviving CSC 203",
-        time: "2 days ago",
-        icon: BriefcaseBusiness,
-        tone: "bg-blue-500/15 text-blue-300",
-      },
-      {
-        title: "Logged in",
-        meta: "Web login",
-        time: "3 days ago",
-        icon: CheckCircle2,
-        tone: "bg-emerald-500/15 text-emerald-300",
-      },
-    ],
-    resources: [
-      {
-        title: "Algorithm Design Notes.pdf",
-        type: "PDF Document",
-        date: "May 20, 2024",
-      },
-      {
-        title: "Database Systems Notes.pdf",
-        type: "PDF Document",
-        date: "May 18, 2024",
-      },
-      {
-        title: "Web Development Guide.pdf",
-        type: "PDF Document",
-        date: "May 15, 2024",
-      },
-      {
-        title: "Python Programming Basics.pdf",
-        type: "PDF Document",
-        date: "May 12, 2024",
-      },
-    ],
-  },
-};
+const dateTimeFormatter = new Intl.DateTimeFormat("en-US", {
+  dateStyle: "medium",
+  timeStyle: "short",
+});
+
+function formatEnumLabel(value: string) {
+  return value
+    .toLowerCase()
+    .split("_")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+function formatNumber(value: number) {
+  return new Intl.NumberFormat("en-US").format(value);
+}
+
+function formatUserName(user: {
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  username: string | null;
+}) {
+  const name = [user.firstName, user.lastName].filter(Boolean).join(" ").trim();
+
+  return name || user.username || user.email;
+}
 
 function getInitials(name: string) {
   return name
@@ -164,6 +61,34 @@ function getInitials(name: string) {
     .join("")
     .slice(0, 2)
     .toUpperCase();
+}
+
+function getRoleTone(role: UserRole) {
+  if (role === UserRole.ADMIN) {
+    return "border-blue-500/20 bg-blue-500/15 text-blue-200";
+  }
+
+  return "border-violet-500/20 bg-violet-500/15 text-violet-200";
+}
+
+function getStatusTone(status: UserStatus) {
+  if (status === UserStatus.ACTIVE) {
+    return "border-emerald-500/20 bg-emerald-500/15 text-emerald-200";
+  }
+
+  if (status === UserStatus.SUSPENDED) {
+    return "border-rose-500/20 bg-rose-500/15 text-rose-200";
+  }
+
+  return "border-slate-500/20 bg-slate-500/10 text-slate-300";
+}
+
+function getAvatarTone(role: UserRole) {
+  if (role === UserRole.ADMIN) {
+    return "bg-[linear-gradient(135deg,#dbeafe,#93c5fd)] text-slate-950";
+  }
+
+  return "bg-[linear-gradient(135deg,#f8fafc,#c084fc)] text-slate-950";
 }
 
 function Panel({
@@ -225,11 +150,174 @@ function ContactRow({
       <button
         type="button"
         className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] text-slate-500 transition hover:bg-[#10172a] hover:text-violet-300"
+        aria-label={`Copy ${value}`}
       >
         <Copy size={13} />
       </button>
     </div>
   );
+}
+
+async function getAdminUserDetailData(userId: string) {
+  const user = await prisma.user.findFirst({
+    where: { id: userId, deletedAt: null },
+    include: {
+      studentProfile: {
+        select: {
+          bio: true,
+          department: { select: { name: true } },
+          faculty: { select: { name: true } },
+          level: { select: { name: true } },
+          matricNumber: true,
+          status: true,
+        },
+      },
+    },
+  });
+
+  if (!user) {
+    return null;
+  }
+
+  const [
+    authoredResources,
+    submissions,
+    blogPosts,
+    downloads,
+    views,
+    recentAuthoredResources,
+    recentDownloads,
+  ] = await Promise.all([
+    prisma.resource.count({ where: { authorId: user.id, deletedAt: null } }),
+    prisma.resourceSubmission.count({
+      where: { submitterId: user.id, deletedAt: null },
+    }),
+    prisma.blogPost.count({ where: { authorId: user.id, deletedAt: null } }),
+    prisma.resourceDownload.count({ where: { userId: user.id } }),
+    prisma.resourceView.count({ where: { userId: user.id } }),
+    prisma.resource.findMany({
+      where: { authorId: user.id, deletedAt: null },
+      orderBy: { createdAt: "desc" },
+      take: 4,
+      select: { createdAt: true, title: true, type: true },
+    }),
+    prisma.resourceDownload.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" },
+      take: 4,
+      select: {
+        createdAt: true,
+        resource: { select: { title: true, type: true } },
+      },
+    }),
+  ]);
+
+  const name = formatUserName(user);
+  const faculty = user.studentProfile?.faculty?.name ?? "Unassigned";
+  const department = user.studentProfile?.department?.name ?? "Unassigned";
+  const level = user.studentProfile?.level?.name ?? "Unassigned";
+  const matricNo = user.studentProfile?.matricNumber ?? "N/A";
+  const about =
+    user.studentProfile?.bio ??
+    (user.role === UserRole.ADMIN
+      ? "This admin account is used to manage Studora operations and platform data."
+      : "No student bio has been added yet.");
+  const recentResources =
+    recentAuthoredResources.length > 0
+      ? recentAuthoredResources.map((resource) => ({
+          date: dateFormatter.format(resource.createdAt),
+          title: resource.title,
+          type: formatEnumLabel(resource.type),
+        }))
+      : recentDownloads.map((download) => ({
+          date: dateFormatter.format(download.createdAt),
+          title: download.resource.title,
+          type: formatEnumLabel(download.resource.type),
+        }));
+
+  return {
+    about,
+    avatarTone: getAvatarTone(user.role),
+    course: department,
+    department,
+    email: user.email,
+    faculty,
+    id: user.id,
+    joined: dateFormatter.format(user.createdAt),
+    lastActive: user.lastSignInAt
+      ? dateTimeFormatter.format(user.lastSignInAt)
+      : "Never signed in",
+    lastLogin: user.lastSignInAt
+      ? dateTimeFormatter.format(user.lastSignInAt)
+      : "Never signed in",
+    level,
+    matricNo,
+    name,
+    phone: user.phone ?? "No phone number",
+    resources: recentResources,
+    role: formatEnumLabel(user.role),
+    roleTone: getRoleTone(user.role),
+    skills: [
+      user.role === UserRole.ADMIN ? "Administration" : "Student",
+      faculty,
+      department,
+      level,
+    ].filter((item) => item !== "Unassigned"),
+    stats: [
+      {
+        label: "Resources",
+        value: formatNumber(authoredResources),
+        delta: "authored",
+        icon: BookOpen,
+        tone: "bg-violet-500/10 border-violet-500/20 text-violet-300",
+      },
+      {
+        label: "Submissions",
+        value: formatNumber(submissions),
+        delta: "uploaded",
+        icon: FileText,
+        tone: "bg-amber-500/10 border-amber-500/20 text-amber-300",
+      },
+      {
+        label: "Posts",
+        value: formatNumber(blogPosts),
+        delta: "created",
+        icon: BriefcaseBusiness,
+        tone: "bg-blue-500/10 border-blue-500/20 text-blue-300",
+      },
+    ],
+    status: formatEnumLabel(user.status),
+    statusValue: user.status,
+    statusTone: getStatusTone(user.status),
+    studentStatus: user.studentProfile?.status
+      ? formatEnumLabel(user.studentProfile.status)
+      : "No student profile",
+    usageStats: [
+      {
+        label: "Downloads",
+        value: formatNumber(downloads),
+        delta: "resource activity",
+        icon: Download,
+        tone: "bg-emerald-500/10 border-emerald-500/20 text-emerald-300",
+      },
+      {
+        label: "Views",
+        value: formatNumber(views),
+        delta: "resource activity",
+        icon: Eye,
+        tone: "bg-sky-500/10 border-sky-500/20 text-sky-300",
+      },
+      {
+        label: "Account",
+        value: user.emailVerified ? "Verified" : "Unverified",
+        delta: "email status",
+        icon: CheckCircle2,
+        tone: user.emailVerified
+          ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-300"
+          : "bg-slate-500/10 border-slate-500/20 text-slate-300",
+      },
+    ],
+  };
 }
 
 export default async function AdminUserDetailPage({
@@ -238,11 +326,14 @@ export default async function AdminUserDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const user = users[id.toLowerCase()] ?? users["usr-200"];
+  const user = await getAdminUserDetailData(id);
+
+  if (!user) {
+    notFound();
+  }
 
   return (
     <div className="mx-auto w-full max-w-[1280px] space-y-4">
-      {/* Breadcrumb */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex min-w-0 items-center gap-2 text-[13px] text-slate-400">
           <Link
@@ -256,16 +347,15 @@ export default async function AdminUserDetailPage({
           <span className="truncate font-medium text-slate-100">{user.name}</span>
         </div>
 
-        <button className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-[#26314f] bg-[#0b1120] px-3.5 text-[13px] font-medium text-slate-100 transition hover:border-violet-500/30 hover:bg-[#10172a]">
-          <Ellipsis size={15} />
-          Actions
-        </button>
+        <AdminUserActions
+          layout="dropdown"
+          userId={user.id}
+          userName={user.name}
+          userStatus={user.statusValue}
+        />
       </div>
 
-      {/* Hero + compact KPI cards */}
       <Panel className="overflow-hidden p-5 lg:p-6">
-        <div className="absolute pointer-events-none" />
-
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
             <div className="relative shrink-0">
@@ -291,7 +381,7 @@ export default async function AdminUserDetailPage({
 
               <p className="mt-2 text-[13px] text-slate-400">
                 {user.faculty}
-                <span className="px-2 text-slate-600">•</span>
+                <span className="px-2 text-slate-600">/</span>
                 {user.course}
               </p>
 
@@ -307,17 +397,12 @@ export default async function AdminUserDetailPage({
             {user.stats.map((stat) => (
               <article
                 key={stat.label}
-                className="relative flex flex-col justify-between rounded-[14px] border border-[#1c2740] 
-      bg-[linear-gradient(180deg,#0f1629_0%,#0a1022_100%)] 
-      px-4 py-3.5 transition-all duration-200 
-      hover:-translate-y-[1px] hover:border-[#2a3a5f]"
+                className="relative flex flex-col justify-between rounded-[14px] border border-[#1c2740] bg-[linear-gradient(180deg,#0f1629_0%,#0a1022_100%)] px-4 py-3.5 transition-all duration-200 hover:-translate-y-[1px] hover:border-[#2a3a5f]"
               >
-                {/* Top Row */}
                 <div className="flex items-start justify-between gap-3">
                   <p className="text-[11px] font-medium uppercase tracking-[0.05em] text-slate-500">
                     {stat.label}
                   </p>
-
                   <div
                     className={`flex h-7 w-7 items-center justify-center rounded-[8px] border opacity-80 ${stat.tone}`}
                   >
@@ -325,36 +410,20 @@ export default async function AdminUserDetailPage({
                   </div>
                 </div>
 
-                {/* Value */}
                 <div className="mt-2 flex items-end justify-between gap-3">
                   <p className="text-[24px] font-semibold leading-none tracking-[-0.03em] text-slate-50">
                     {stat.value}
                   </p>
-
-                  {/* Delta */}
                   <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-300">
-                    <svg
-                      width="10"
-                      height="10"
-                      viewBox="0 0 20 20"
-                      fill="currentColor"
-                      className="opacity-80"
-                    >
-                      <path d="M10 3l6 6h-4v8H8V9H4l6-6z" />
-                    </svg>
                     {stat.delta}
                   </span>
                 </div>
-
-                {/* subtle bottom glow */}
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[1px] bg-gradient-to-r from-transparent via-violet-500/30 to-transparent opacity-40" />
               </article>
             ))}
           </div>
         </div>
       </Panel>
 
-      {/* Main content */}
       <section className="grid gap-4 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-4">
           <Panel className="p-5">
@@ -374,6 +443,7 @@ export default async function AdminUserDetailPage({
               {[
                 ["Role", user.role, user.roleTone],
                 ["Status", user.status, user.statusTone],
+                ["Student Status", user.studentStatus, ""],
                 ["Joined", user.joined, ""],
                 ["Last Active", user.lastActive, ""],
                 ["Last Login", user.lastLogin, ""],
@@ -394,26 +464,22 @@ export default async function AdminUserDetailPage({
                   )}
                 </div>
               ))}
-
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-                <span className="text-slate-500">Password</span>
-                <span className="inline-flex items-center gap-2 text-slate-300">
-                  ••••••••
-                  <Eye size={14} className="text-slate-500" />
-                </span>
-              </div>
             </div>
 
-            <AdminUserActions userName={user.name} />
+            <AdminUserActions
+              userId={user.id}
+              userName={user.name}
+              userStatus={user.statusValue}
+            />
           </Panel>
         </div>
 
         <Panel className="overflow-hidden p-5 lg:col-span-8">
           <div className="flex items-start justify-between gap-4">
-            <SectionTitle icon={UserRound} title="About Student" />
+            <SectionTitle icon={UserRound} title="Profile" />
 
             <span className="rounded-full border border-violet-500/20 bg-violet-500/10 px-2.5 py-1 text-[11px] font-medium text-violet-200">
-              Academic Profile
+              {user.role} Profile
             </span>
           </div>
 
@@ -444,12 +510,35 @@ export default async function AdminUserDetailPage({
             ))}
           </div>
 
+          <div className="mt-5 grid gap-3 sm:grid-cols-3">
+            {user.usageStats.map((stat) => (
+              <article
+                key={stat.label}
+                className="rounded-[14px] border border-[#1a2238] bg-[#0b1120]/60 px-4 py-3"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <p className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-slate-500">
+                    {stat.label}
+                  </p>
+                  <span
+                    className={`flex h-7 w-7 items-center justify-center rounded-[8px] border ${stat.tone}`}
+                  >
+                    <stat.icon className="h-3.5 w-3.5" />
+                  </span>
+                </div>
+                <p className="mt-2 text-[18px] font-semibold text-slate-50">
+                  {stat.value}
+                </p>
+                <p className="mt-1 text-[11px] text-slate-500">{stat.delta}</p>
+              </article>
+            ))}
+          </div>
+
           <div className="mt-5 rounded-[14px] border border-[#1a2238] bg-[#0b1120]/60 p-4">
             <div className="flex items-center justify-between gap-3">
               <h3 className="text-[13px] font-semibold text-slate-100">
-                Skills & Interests
+                Profile Tags
               </h3>
-
               <span className="text-[11px] text-slate-500">
                 {user.skills.length} listed
               </span>
@@ -467,47 +556,51 @@ export default async function AdminUserDetailPage({
             </div>
           </div>
         </Panel>
-
       </section>
 
-      {/* Resources */}
       <Panel className="p-5">
         <SectionTitle
-          title="Recently Accessed Resources"
+          title="Recent Resources"
           action={
-            <button className="text-[12px] font-medium text-violet-300 transition hover:text-violet-200">
+            <Link
+              href="/admin/resources"
+              className="text-[12px] font-medium text-violet-300 transition hover:text-violet-200"
+            >
               View all
-            </button>
+            </Link>
           }
         />
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {user.resources.map((resource) => (
-            <article
-              key={resource.title}
-              className="rounded-[14px] border border-[#1a2238] bg-[#0b1120] p-3.5 transition hover:border-violet-500/25"
-            >
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] bg-rose-500/12 text-rose-300">
-                  <FileText className="h-4 w-4" strokeWidth={2} />
-                </div>
+          {user.resources.length > 0 ? (
+            user.resources.map((resource) => (
+              <article
+                key={`${resource.title}-${resource.date}`}
+                className="rounded-[14px] border border-[#1a2238] bg-[#0b1120] p-3.5 transition hover:border-violet-500/25"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] bg-rose-500/12 text-rose-300">
+                    <FileText className="h-4 w-4" strokeWidth={2} />
+                  </div>
 
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-semibold text-slate-100">
-                    {resource.title}
-                  </p>
-                  <p className="mt-1 text-[11px] text-slate-500">{resource.type}</p>
-                  <p className="mt-0.5 text-[11px] text-slate-500">
-                    {resource.date}
-                  </p>
-                </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[13px] font-semibold text-slate-100">
+                      {resource.title}
+                    </p>
+                    <p className="mt-1 text-[11px] text-slate-500">{resource.type}</p>
+                    <p className="mt-0.5 text-[11px] text-slate-500">
+                      {resource.date}
+                    </p>
+                  </div>
 
-                <button className="shrink-0 text-slate-500 transition hover:text-slate-300">
-                  <Ellipsis size={15} />
-                </button>
-              </div>
-            </article>
-          ))}
+                </div>
+              </article>
+            ))
+          ) : (
+            <div className="col-span-full rounded-[14px] border border-[#1a2238] bg-[#0b1120] px-4 py-8 text-center text-[12px] text-slate-500">
+              No recent resource activity for this user yet.
+            </div>
+          )}
         </div>
       </Panel>
     </div>

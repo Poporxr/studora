@@ -1,28 +1,104 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  type CSSProperties,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { Eye, MoreVertical } from "lucide-react";
+import { useToast } from "@/components/providers/toast-provider";
+import {
+  deactivateAdminUser,
+  reactivateAdminUser,
+  suspendAdminUser,
+} from "../../users/actions";
 import { AdminConfirmModal } from "../AdminConfirmModal";
 
 type ConfirmAction = {
+  action: "deactivate" | "reactivate" | "suspend";
   title: string;
   description: string;
   confirmLabel: string;
   tone?: "danger" | "success" | "default";
 };
 
+type AdminUserStatus = "ACTIVE" | "SUSPENDED" | "DEACTIVATED";
+
 export function AdminUserRowActions({
   userId,
   userName,
+  userStatus,
 }: {
   userId: string;
   userName: string;
+  userStatus: AdminUserStatus;
 }) {
+  const router = useRouter();
+  const { showToast } = useToast();
   const [open, setOpen] = useState(false);
+  const [menuStyle, setMenuStyle] = useState<CSSProperties | null>(null);
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
+  const [isPending, startTransition] = useTransition();
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
   const userHref = `/admin/users/${userId.toLowerCase()}`;
+  const isActive = userStatus === "ACTIVE";
+  const isSuspended = userStatus === "SUSPENDED";
+  const isDeactivated = userStatus === "DEACTIVATED";
+  const getMenuPosition = useCallback((): CSSProperties | null => {
+    if (!buttonRef.current) {
+      return null;
+    }
+
+    const rect = buttonRef.current.getBoundingClientRect();
+    const menuWidth = 144;
+
+    return {
+      left: Math.max(12, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 12)),
+      position: "fixed",
+      top: Math.min(rect.bottom + 6, window.innerHeight - 150),
+    };
+  }, []);
+
+  const updatePosition = useCallback(() => {
+    const nextStyle = getMenuPosition();
+
+    if (nextStyle) {
+      setMenuStyle(nextStyle);
+    }
+  }, [getMenuPosition]);
+
+  function handleToggle() {
+    if (open) {
+      setOpen(false);
+      return;
+    }
+
+    const nextStyle = getMenuPosition();
+
+    if (nextStyle) {
+      setMenuStyle(nextStyle);
+    }
+
+    setOpen(true);
+  }
+
+  useEffect(() => {
+    if (!open) return;
+
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+
+    return () => {
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
+    };
+  }, [open, updatePosition]);
 
   useEffect(() => {
     function handlePointerDown(event: MouseEvent) {
@@ -36,6 +112,40 @@ export function AdminUserRowActions({
     return () => document.removeEventListener("mousedown", handlePointerDown);
   }, []);
 
+  function handleConfirm() {
+    if (!confirmAction) return;
+
+    const action = confirmAction.action;
+
+    startTransition(async () => {
+      try {
+        const result =
+          action === "suspend"
+            ? await suspendAdminUser(userId)
+            : action === "reactivate"
+              ? await reactivateAdminUser(userId)
+              : await deactivateAdminUser(userId);
+
+        setConfirmAction(null);
+        router.refresh();
+        showToast({
+          description: result.message,
+          title: "User updated",
+          variant: "success",
+        });
+      } catch (error) {
+        showToast({
+          description:
+            error instanceof Error
+              ? error.message
+              : "The user action could not be completed.",
+          title: "Action failed",
+          variant: "error",
+        });
+      }
+    });
+  }
+
   return (
     <>
       <div className="flex justify-end gap-1.5">
@@ -48,40 +158,82 @@ export function AdminUserRowActions({
 
         <div className="relative" ref={menuRef}>
           <button
+            ref={buttonRef}
             type="button"
-            onClick={() => setOpen((current) => !current)}
+            onClick={handleToggle}
             className="flex h-7 w-7 items-center justify-center rounded-[8px] border border-[#25314d] bg-[#0b1120] text-slate-400 transition hover:border-indigo-500/25 hover:text-indigo-300"
           >
             <MoreVertical size={12.5} />
           </button>
 
-          {open ? (
-            <div className="absolute right-0 top-9 z-50 w-36 rounded-[12px] border border-[#25314d] bg-[#0b1120] p-1.5 shadow-[0_12px_30px_rgba(0,0,0,0.28)]">
+          {open && menuStyle ? (
+            <div
+              className="z-50 w-36 rounded-[12px] border border-[#25314d] bg-[#0b1120] p-1.5 shadow-[0_12px_30px_rgba(0,0,0,0.28)]"
+              style={menuStyle}
+            >
               <Link
                 href={userHref}
                 className="flex w-full items-center rounded-[8px] px-2.5 py-2 text-left text-[12px] text-slate-200 transition hover:bg-white/[0.04]"
               >
                 View profile
               </Link>
-              <button className="flex w-full items-center rounded-[8px] px-2.5 py-2 text-left text-[12px] text-slate-200 transition hover:bg-white/[0.04]">
-                Edit user
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setOpen(false);
-                  setConfirmAction({
-                    title: `Suspend ${userName}?`,
-                    description:
-                      "This will pause the user's access to student tools, saved resources, and account activity until an admin restores access.",
-                    confirmLabel: "Suspend user",
-                    tone: "danger",
-                  });
-                }}
-                className="flex w-full items-center rounded-[8px] px-2.5 py-2 text-left text-[12px] text-rose-300 transition hover:bg-rose-500/10"
-              >
-                Suspend
-              </button>
+              {isActive ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    setConfirmAction({
+                      action: "suspend",
+                      title: `Suspend ${userName}?`,
+                      description:
+                        "This will pause the user's access across the student workspace until an admin restores the account.",
+                      confirmLabel: "Suspend user",
+                      tone: "danger",
+                    });
+                  }}
+                  className="flex w-full items-center rounded-[8px] px-2.5 py-2 text-left text-[12px] text-rose-300 transition hover:bg-rose-500/10"
+                >
+                  Suspend
+                </button>
+              ) : null}
+              {isSuspended || isDeactivated ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    setConfirmAction({
+                      action: "reactivate",
+                      title: `Restore ${userName}?`,
+                      description:
+                        "This will restore the user's access and mark the account as active.",
+                      confirmLabel: "Restore user",
+                      tone: "success",
+                    });
+                  }}
+                  className="flex w-full items-center rounded-[8px] px-2.5 py-2 text-left text-[12px] text-emerald-300 transition hover:bg-emerald-500/10"
+                >
+                  Restore
+                </button>
+              ) : null}
+              {!isDeactivated ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    setConfirmAction({
+                      action: "deactivate",
+                      title: `Deactivate ${userName}?`,
+                      description:
+                        "This will close the user's account access without deleting their platform records.",
+                      confirmLabel: "Deactivate user",
+                      tone: "danger",
+                    });
+                  }}
+                  className="flex w-full items-center rounded-[8px] px-2.5 py-2 text-left text-[12px] text-rose-300 transition hover:bg-rose-500/10"
+                >
+                  Deactivate
+                </button>
+              ) : null}
             </div>
           ) : null}
         </div>
@@ -91,10 +243,16 @@ export function AdminUserRowActions({
         open={Boolean(confirmAction)}
         title={confirmAction?.title ?? ""}
         description={confirmAction?.description ?? ""}
-        confirmLabel={confirmAction?.confirmLabel ?? "Confirm"}
+        confirmLabel={
+          isPending ? "Working..." : (confirmAction?.confirmLabel ?? "Confirm")
+        }
         tone={confirmAction?.tone}
-        onClose={() => setConfirmAction(null)}
-        onConfirm={() => setConfirmAction(null)}
+        onClose={() => {
+          if (!isPending) {
+            setConfirmAction(null);
+          }
+        }}
+        onConfirm={handleConfirm}
       />
     </>
   );

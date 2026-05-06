@@ -1,205 +1,104 @@
 import {
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Download,
   GraduationCap,
-  Plus,
   Search,
   ShieldCheck,
   TrendingDown,
   TrendingUp,
-  UserCog,
   UserRoundX,
   Users,
 } from "lucide-react";
+import Link from "next/link";
+
+import {
+  UserRole,
+  UserStatus,
+  type Prisma,
+} from "@/app/generated/prisma/client";
+import prisma from "@/lib/prisma";
 import { AdminUserRowActions } from "../_components/users/AdminUserRowActions";
+import { AdminUsersSelectFilter } from "../_components/users/AdminUsersSelectFilter";
 
-const stats = [
-  {
-    label: "Total Users",
-    value: "24,892",
-    delta: "4.2%",
-    up: true,
-    sub: "vs last month",
-    icon: Users,
-    iconBg: "bg-violet-500/10 border-violet-500/20 text-violet-300",
-  },
-  {
-    label: "Students",
-    value: "23,719",
-    delta: "95.3%",
-    up: true,
-    sub: "enrolled users",
-    icon: GraduationCap,
-    iconBg: "bg-emerald-500/10 border-emerald-500/20 text-emerald-300",
-  },
-  {
-    label: "Lecturers",
-    value: "1,023",
-    delta: "4.1%",
-    up: true,
-    sub: "teaching accounts",
-    icon: UserCog,
-    iconBg: "bg-amber-500/10 border-amber-500/20 text-amber-300",
-  },
-  {
-    label: "Admins",
-    value: "150",
-    delta: "0.6%",
-    up: true,
-    sub: "platform operators",
-    icon: ShieldCheck,
-    iconBg: "bg-blue-500/10 border-blue-500/20 text-blue-300",
-  },
-  {
-    label: "Suspended",
-    value: "87",
-    delta: "2.3%",
-    up: false,
-    sub: "needs review",
-    icon: UserRoundX,
-    iconBg: "bg-rose-500/10 border-rose-500/20 text-rose-300",
-  },
-] as const;
+export const revalidate = 120;
 
-const users = [
-  {
-    id: "USR-200",
-    name: "Dominic Okafor",
-    email: "dominic.okafor@student.edu.ng",
-    role: "Student",
-    roleTone: "border-violet-500/18 bg-violet-500/14 text-violet-200",
-    faculty: "Computer Science",
-    unit: "CSC 203",
-    joined: "Apr 28, 2024",
-    lastActive: "Active now",
-    activityTone: "bg-emerald-400",
-    status: "Active",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-    avatarTone: "bg-[linear-gradient(135deg,#f8fafc,#c084fc)] text-slate-900",
-  },
-  {
-    id: "USR-184",
-    name: "Sarah Johnson",
-    email: "sjohnson@student.edu.ng",
-    role: "Student",
-    roleTone: "border-violet-500/18 bg-violet-500/14 text-violet-200",
-    faculty: "Mathematics",
-    unit: "MAT 201",
-    joined: "Apr 27, 2024",
-    lastActive: "2 hours ago",
-    activityTone: "bg-emerald-400",
-    status: "Active",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-    avatarTone: "bg-[linear-gradient(135deg,#fef3c7,#34d399)] text-slate-900",
-  },
-  {
-    id: "USR-117",
-    name: "Dr. Michael Chen",
-    email: "m.chen@university.edu.ng",
-    role: "Lecturer",
-    roleTone: "border-amber-500/18 bg-amber-500/14 text-amber-200",
-    faculty: "Physics",
-    unit: "PHY 101",
-    joined: "Mar 15, 2023",
-    lastActive: "1 day ago",
-    activityTone: "bg-amber-400",
-    status: "Active",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-    avatarTone: "bg-[linear-gradient(135deg,#dbeafe,#f9a8d4)] text-slate-900",
-  },
-  {
-    id: "USR-166",
-    name: "Emily Davis",
-    email: "edavis@student.edu.ng",
-    role: "Student",
-    roleTone: "border-violet-500/18 bg-violet-500/14 text-violet-200",
-    faculty: "Computer Science",
-    unit: "CSC 203",
-    joined: "Apr 26, 2024",
-    lastActive: "3 days ago",
-    activityTone: "bg-amber-400",
-    status: "Active",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-    avatarTone: "bg-[linear-gradient(135deg,#fde68a,#fb7185)] text-slate-900",
-  },
-  {
-    id: "USR-103",
-    name: "Prof. Alex Thompson",
-    email: "a.thompson@university.edu.ng",
-    role: "Lecturer",
-    roleTone: "border-amber-500/18 bg-amber-500/14 text-amber-200",
-    faculty: "Chemistry",
-    unit: "CHM 101",
-    joined: "Jan 10, 2023",
-    lastActive: "5 hours ago",
-    activityTone: "bg-emerald-400",
-    status: "Active",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-    avatarTone: "bg-[linear-gradient(135deg,#f5d0fe,#93c5fd)] text-slate-900",
-  },
-  {
-    id: "USR-154",
-    name: "Lisa Wang",
-    email: "lisa.wang@university.edu.ng",
-    role: "Teaching Assistant",
-    roleTone: "border-sky-500/18 bg-sky-500/14 text-sky-200",
-    faculty: "Mathematics",
-    unit: "MAT 201",
-    joined: "Feb 14, 2024",
-    lastActive: "2 days ago",
-    activityTone: "bg-amber-400",
-    status: "Active",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-    avatarTone: "bg-[linear-gradient(135deg,#fde68a,#60a5fa)] text-slate-900",
-  },
-  {
-    id: "USR-089",
-    name: "James Wilson",
-    email: "james.wilson@student.edu.ng",
-    role: "Student",
-    roleTone: "border-violet-500/18 bg-violet-500/14 text-violet-200",
-    faculty: "Civil Engineering",
-    unit: "CIV 301",
-    joined: "Apr 22, 2024",
-    lastActive: "1 week ago",
-    activityTone: "bg-rose-400",
-    status: "Suspended",
-    statusTone: "border-rose-500/18 bg-rose-500/14 text-rose-200",
-    avatarTone: "bg-[linear-gradient(135deg,#e2e8f0,#f59e0b)] text-slate-900",
-  },
-  {
-    id: "USR-061",
-    name: "Dr. Fatima Ali",
-    email: "f.ali@university.edu.ng",
-    role: "Lecturer",
-    roleTone: "border-amber-500/18 bg-amber-500/14 text-amber-200",
-    faculty: "Biology",
-    unit: "BIO 201",
-    joined: "Sep 05, 2022",
-    lastActive: "4 hours ago",
-    activityTone: "bg-emerald-400",
-    status: "Active",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-    avatarTone: "bg-[linear-gradient(135deg,#fbcfe8,#93c5fd)] text-slate-900",
-  },
-  {
-    id: "USR-045",
-    name: "Nathan Okeke",
-    email: "nathan.okeke@student.edu.ng",
-    role: "Student",
-    roleTone: "border-violet-500/18 bg-violet-500/14 text-violet-200",
-    faculty: "Computer Science",
-    unit: "CSC 101",
-    joined: "Apr 29, 2024",
-    lastActive: "Never logged in",
-    activityTone: "bg-slate-500",
-    status: "Inactive",
-    statusTone: "border-slate-500/18 bg-slate-500/10 text-slate-300",
-    avatarTone: "bg-[linear-gradient(135deg,#86efac,#166534)] text-white",
-  },
-] as const;
+const adminTablePageSize = 12;
+
+type UserFilterKey = "faculty" | "role" | "status";
+type UserFilters = Record<UserFilterKey, string | null> & {
+  page: number;
+  query: string | null;
+};
+type UserFilterOption = {
+  label: string;
+  value: string | null;
+};
+
+const dateFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
+
+function getSearchParamValue(value: string | string[] | undefined) {
+  return (Array.isArray(value) ? value[0] : value) ?? null;
+}
+
+function getSearchParamNumber(value: string | string[] | undefined) {
+  const parsed = Number.parseInt(getSearchParamValue(value) ?? "", 10);
+
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
+}
+
+function normalizeCode(value: string | null | undefined) {
+  return value?.replace(/[^a-zA-Z0-9]/g, "").toUpperCase() ?? null;
+}
+
+function normalizeUserRole(value: string | null | undefined) {
+  const normalized = value?.toUpperCase();
+
+  return normalized && normalized in UserRole ? (normalized as UserRole) : null;
+}
+
+function normalizeUserStatus(value: string | null | undefined) {
+  const normalized = value?.toUpperCase();
+
+  return normalized && normalized in UserStatus
+    ? (normalized as UserStatus)
+    : null;
+}
+
+function formatEnumLabel(value: string) {
+  return value
+    .toLowerCase()
+    .split("_")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+function formatNumber(value: number) {
+  return new Intl.NumberFormat("en-US").format(value);
+}
+
+function formatPercent(value: number, total: number) {
+  if (total === 0) {
+    return "0%";
+  }
+
+  return `${((value / total) * 100).toFixed(1)}%`;
+}
+
+function formatUserName(user: {
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  username: string | null;
+}) {
+  const name = [user.firstName, user.lastName].filter(Boolean).join(" ").trim();
+
+  return name || user.username || user.email;
+}
 
 function initials(name: string) {
   return name
@@ -210,16 +109,369 @@ function initials(name: string) {
     .toUpperCase();
 }
 
-function SelectFilter({ label }: { label: string }) {
-  return (
-    <button className="inline-flex h-9 items-center justify-between gap-3 rounded-[10px] border border-[#25314d] bg-[#0b1120] px-3 text-[12px] font-medium text-slate-200 transition hover:border-indigo-500/25">
-      {label}
-      <ChevronDown size={13} className="text-slate-500" />
-    </button>
-  );
+function getAvatarTone(index: number) {
+  const tones = [
+    "bg-[linear-gradient(135deg,#f8fafc,#c084fc)] text-slate-900",
+    "bg-[linear-gradient(135deg,#fef3c7,#34d399)] text-slate-900",
+    "bg-[linear-gradient(135deg,#dbeafe,#f9a8d4)] text-slate-900",
+    "bg-[linear-gradient(135deg,#fde68a,#fb7185)] text-slate-900",
+    "bg-[linear-gradient(135deg,#f5d0fe,#93c5fd)] text-slate-900",
+    "bg-[linear-gradient(135deg,#fbcfe8,#93c5fd)] text-slate-900",
+  ];
+
+  return tones[index % tones.length];
 }
 
-export default function AdminUsersPage() {
+function getRoleTone(role: UserRole) {
+  if (role === UserRole.ADMIN) {
+    return "border-blue-500/18 bg-blue-500/14 text-blue-200";
+  }
+
+  return "border-violet-500/18 bg-violet-500/14 text-violet-200";
+}
+
+function getStatusTone(status: UserStatus) {
+  if (status === UserStatus.ACTIVE) {
+    return "border-emerald-500/18 bg-emerald-500/14 text-emerald-200";
+  }
+
+  if (status === UserStatus.SUSPENDED) {
+    return "border-rose-500/18 bg-rose-500/14 text-rose-200";
+  }
+
+  return "border-slate-500/18 bg-slate-500/10 text-slate-300";
+}
+
+function userPageHref(filters: UserFilters, page: number) {
+  const params = new URLSearchParams();
+
+  if (filters.query) {
+    params.set("q", filters.query);
+  }
+
+  if (filters.role) {
+    params.set("role", filters.role);
+  }
+
+  if (filters.status) {
+    params.set("status", filters.status);
+  }
+
+  if (filters.faculty) {
+    params.set("faculty", filters.faculty);
+  }
+
+  if (page > 1) {
+    params.set("page", page.toString());
+  }
+
+  const query = params.toString();
+
+  return query ? `/admin/users?${query}` : "/admin/users";
+}
+
+function userFilterHref(
+  filters: UserFilters,
+  key: UserFilterKey,
+  value: string | null,
+) {
+  return userPageHref({ ...filters, [key]: value, page: 1 }, 1);
+}
+
+function getPaginationItems(currentPage: number, totalPages: number) {
+  const pages = new Set([1, totalPages]);
+
+  for (let page = currentPage - 1; page <= currentPage + 1; page += 1) {
+    if (page >= 1 && page <= totalPages) {
+      pages.add(page);
+    }
+  }
+
+  const sortedPages = Array.from(pages).sort((a, b) => a - b);
+  const items: Array<number | "..."> = [];
+
+  sortedPages.forEach((page, index) => {
+    const previousPage = sortedPages[index - 1];
+
+    if (previousPage && page - previousPage > 1) {
+      items.push("...");
+    }
+
+    items.push(page);
+  });
+
+  return items;
+}
+
+async function getAdminUsersPageData({
+  facultyCode,
+  page,
+  role,
+  searchQuery,
+  status,
+}: {
+  facultyCode: string | null;
+  page: number;
+  role: string | null;
+  searchQuery: string | null;
+  status: string | null;
+}) {
+  const normalizedFacultyCode = normalizeCode(facultyCode);
+  const normalizedQuery = searchQuery?.trim() || null;
+  const normalizedRole = normalizeUserRole(role);
+  const normalizedStatus = normalizeUserStatus(status);
+  const currentPage = Math.max(1, page);
+  const skip = (currentPage - 1) * adminTablePageSize;
+  const userWhere: Prisma.UserWhereInput = {
+    deletedAt: null,
+    ...(normalizedRole ? { role: normalizedRole } : {}),
+    ...(normalizedStatus ? { status: normalizedStatus } : {}),
+    ...(normalizedFacultyCode
+      ? {
+          studentProfile: {
+            faculty: { code: normalizedFacultyCode },
+          },
+        }
+      : {}),
+    ...(normalizedQuery
+      ? {
+          OR: [
+            { email: { contains: normalizedQuery, mode: "insensitive" } },
+            { firstName: { contains: normalizedQuery, mode: "insensitive" } },
+            { lastName: { contains: normalizedQuery, mode: "insensitive" } },
+            { username: { contains: normalizedQuery, mode: "insensitive" } },
+            {
+              studentProfile: {
+                matricNumber: { contains: normalizedQuery, mode: "insensitive" },
+              },
+            },
+            {
+              studentProfile: {
+                faculty: {
+                  name: { contains: normalizedQuery, mode: "insensitive" },
+                },
+              },
+            },
+            {
+              studentProfile: {
+                department: {
+                  name: { contains: normalizedQuery, mode: "insensitive" },
+                },
+              },
+            },
+          ],
+        }
+      : {}),
+  };
+
+  const [
+    users,
+    filteredUsers,
+    facultyOptions,
+    totalUsers,
+    totalStudents,
+    totalAdmins,
+    suspendedUsers,
+    deactivatedUsers,
+  ] = await Promise.all([
+    prisma.user.findMany({
+      where: userWhere,
+      orderBy: [{ createdAt: "desc" }],
+      skip,
+      take: adminTablePageSize,
+      include: {
+        studentProfile: {
+          select: {
+            department: { select: { name: true } },
+            faculty: { select: { code: true, name: true } },
+            level: { select: { name: true } },
+            matricNumber: true,
+          },
+        },
+      },
+    }),
+    prisma.user.count({ where: userWhere }),
+    prisma.faculty.findMany({
+      where: { deletedAt: null, studentProfiles: { some: {} } },
+      orderBy: { name: "asc" },
+      select: { code: true, name: true },
+    }),
+    prisma.user.count({ where: { deletedAt: null } }),
+    prisma.user.count({ where: { deletedAt: null, role: UserRole.STUDENT } }),
+    prisma.user.count({ where: { deletedAt: null, role: UserRole.ADMIN } }),
+    prisma.user.count({
+      where: { deletedAt: null, status: UserStatus.SUSPENDED },
+    }),
+    prisma.user.count({
+      where: { deletedAt: null, status: UserStatus.DEACTIVATED },
+    }),
+  ]);
+
+  const filters: UserFilters = {
+    faculty: normalizedFacultyCode,
+    page: currentPage,
+    query: normalizedQuery,
+    role: normalizedRole,
+    status: normalizedStatus,
+  };
+  const pagination = {
+    currentPage,
+    hasNextPage: currentPage * adminTablePageSize < filteredUsers,
+    hasPreviousPage: currentPage > 1,
+    totalPages: Math.max(1, Math.ceil(filteredUsers / adminTablePageSize)),
+  };
+  const filterOptions = {
+    faculties: [
+      { label: "All Faculties", value: null },
+      ...facultyOptions.map((faculty) => ({
+        label: faculty.name,
+        value: faculty.code,
+      })),
+    ] satisfies UserFilterOption[],
+    roles: [
+      { label: "All Roles", value: null },
+      ...Object.values(UserRole).map((value) => ({
+        label: formatEnumLabel(value),
+        value,
+      })),
+    ] satisfies UserFilterOption[],
+    statuses: [
+      { label: "All Status", value: null },
+      ...Object.values(UserStatus).map((value) => ({
+        label: formatEnumLabel(value),
+        value,
+      })),
+    ] satisfies UserFilterOption[],
+  };
+
+  return {
+    filterOptions,
+    filters,
+    pagination,
+    rows: users.map((user, index) => {
+      const name = formatUserName(user);
+
+      return {
+        avatarTone: getAvatarTone(index),
+        email: user.email,
+        faculty: user.studentProfile?.faculty?.name ?? "Unassigned",
+        id: user.id,
+        joined: dateFormatter.format(user.createdAt),
+        name,
+        role: formatEnumLabel(user.role),
+        roleTone: getRoleTone(user.role),
+        status: formatEnumLabel(user.status),
+        statusValue: user.status,
+        statusTone: getStatusTone(user.status),
+        unit:
+          user.studentProfile?.department?.name ??
+          user.studentProfile?.level?.name ??
+          user.studentProfile?.matricNumber ??
+          "No profile metadata",
+      };
+    }),
+    stats: [
+      {
+        label: "Total Users",
+        value: formatNumber(totalUsers),
+        delta: formatNumber(filteredUsers),
+        up: true,
+        sub: "matching current view",
+        icon: Users,
+        iconBg: "bg-violet-500/10 border-violet-500/20 text-violet-300",
+      },
+      {
+        label: "Students",
+        value: formatNumber(totalStudents),
+        delta: formatPercent(totalStudents, totalUsers),
+        up: true,
+        sub: "student accounts",
+        icon: GraduationCap,
+        iconBg: "bg-emerald-500/10 border-emerald-500/20 text-emerald-300",
+      },
+      {
+        label: "Admins",
+        value: formatNumber(totalAdmins),
+        delta: formatPercent(totalAdmins, totalUsers),
+        up: true,
+        sub: "platform operators",
+        icon: ShieldCheck,
+        iconBg: "bg-blue-500/10 border-blue-500/20 text-blue-300",
+      },
+      {
+        label: "Suspended",
+        value: formatNumber(suspendedUsers),
+        delta: formatPercent(suspendedUsers, totalUsers),
+        up: suspendedUsers === 0,
+        sub: "access paused",
+        icon: UserRoundX,
+        iconBg: "bg-rose-500/10 border-rose-500/20 text-rose-300",
+      },
+      {
+        label: "Deactivated",
+        value: formatNumber(deactivatedUsers),
+        delta: formatPercent(deactivatedUsers, totalUsers),
+        up: deactivatedUsers === 0,
+        sub: "closed accounts",
+        icon: UserRoundX,
+        iconBg: "bg-slate-500/10 border-slate-500/20 text-slate-300",
+      },
+    ],
+  };
+}
+
+export default async function AdminUsersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    faculty?: string | string[];
+    page?: string | string[];
+    q?: string | string[];
+    role?: string | string[];
+    status?: string | string[];
+  }>;
+}) {
+  const query = await searchParams;
+  const { filterOptions, filters, pagination, rows, stats } =
+    await getAdminUsersPageData({
+      facultyCode: getSearchParamValue(query.faculty),
+      page: getSearchParamNumber(query.page),
+      role: getSearchParamValue(query.role),
+      searchQuery: getSearchParamValue(query.q),
+      status: getSearchParamValue(query.status),
+    });
+  const selectedFacultyLabel =
+    filterOptions.faculties.find((option) => option.value === filters.faculty)
+      ?.label ?? "All Faculties";
+  const selectedRoleLabel =
+    filterOptions.roles.find((option) => option.value === filters.role)
+      ?.label ?? "All Roles";
+  const selectedStatusLabel =
+    filterOptions.statuses.find((option) => option.value === filters.status)
+      ?.label ?? "All Status";
+  const paginationItems = getPaginationItems(
+    pagination.currentPage,
+    pagination.totalPages,
+  );
+  const roleFilterOptions = filterOptions.roles.map((option) => ({
+    href: userFilterHref(filters, "role", option.value),
+    label: option.label,
+    selected: filters.role === option.value,
+    value: option.value ?? "all",
+  }));
+  const statusFilterOptions = filterOptions.statuses.map((option) => ({
+    href: userFilterHref(filters, "status", option.value),
+    label: option.label,
+    selected: filters.status === option.value,
+    value: option.value ?? "all",
+  }));
+  const facultyFilterOptions = filterOptions.faculties.map((option) => ({
+    href: userFilterHref(filters, "faculty", option.value),
+    label: option.label,
+    selected: filters.faculty === option.value,
+    value: option.value ?? "all",
+  }));
+
   return (
     <div className="mx-auto w-full max-w-[1240px] space-y-4">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -236,10 +488,6 @@ export default function AdminUsersPage() {
           <button className="inline-flex h-10 items-center gap-2 rounded-[11px] border border-[#25314d] bg-[#0b1120] px-4 text-[13px] font-medium text-slate-100 transition hover:border-indigo-500/25 hover:bg-[#10172a]">
             <Download size={14} />
             Export Users
-          </button>
-          <button className="inline-flex h-10 items-center gap-2 rounded-[11px] border border-indigo-500/20 bg-gradient-to-br from-indigo-500 to-indigo-700 px-4 text-[13px] font-medium text-white shadow-[0_12px_24px_rgba(79,70,229,0.16)] transition hover:from-indigo-400 hover:to-indigo-600">
-            <Plus size={14} />
-            Add User
           </button>
         </div>
       </div>
@@ -290,29 +538,54 @@ export default function AdminUsersPage() {
 
       <section className="relative rounded-[18px] border border-[#1c2740] bg-[#0d1326] shadow-[0_12px_30px_rgba(0,0,0,0.16)]">
         <div className="border-b border-[#1a2238] bg-[#10172b]/65 px-4 py-3">
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center xl:flex-nowrap">
-                <div className="flex h-9 min-w-0 items-center gap-2 rounded-[10px] border border-[#25314d] bg-[#0b1120] px-3 sm:w-[320px] lg:w-[420px]">
-                  <Search size={15} className="shrink-0 text-slate-500" />
-                  <input
-                    placeholder="Search users..."
-                    className="w-full border-none bg-transparent text-[12px] text-slate-100 outline-none placeholder:text-slate-500"
-                  />
-                </div>
+          <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+            <form
+              action="/admin/users"
+              className="flex h-9 min-w-0 items-center gap-2 rounded-[10px] border border-[#25314d] bg-[#0b1120] px-3 sm:w-[320px] lg:w-[420px]"
+            >
+              {filters.role ? (
+                <input type="hidden" name="role" value={filters.role} />
+              ) : null}
+              {filters.status ? (
+                <input type="hidden" name="status" value={filters.status} />
+              ) : null}
+              {filters.faculty ? (
+                <input type="hidden" name="faculty" value={filters.faculty} />
+              ) : null}
+              <button
+                type="submit"
+                className="shrink-0 text-slate-500 transition hover:text-slate-300"
+                aria-label="Search users"
+              >
+                <Search size={15} />
+              </button>
+              <input
+                name="q"
+                defaultValue={filters.query ?? ""}
+                placeholder="Search users..."
+                className="w-full border-none bg-transparent text-[12px] text-slate-100 outline-none placeholder:text-slate-500"
+              />
+            </form>
 
-                <div className="flex flex-wrap gap-2">
-                  <SelectFilter label="All Roles" />
-                  <SelectFilter label="All Status" />
-                  <SelectFilter label="All Faculties" />
-                </div>
-              </div>
+            <div className="flex flex-wrap gap-2">
+              <AdminUsersSelectFilter
+                label={selectedRoleLabel}
+                options={roleFilterOptions}
+              />
+              <AdminUsersSelectFilter
+                label={selectedStatusLabel}
+                options={statusFilterOptions}
+              />
+              <AdminUsersSelectFilter
+                label={selectedFacultyLabel}
+                options={facultyFilterOptions}
+              />
             </div>
           </div>
         </div>
 
-        <div className="overflow-visible">
-          <table className="w-full border-collapse">
+        <div className="no-scrollbar overflow-x-auto">
+          <table className="w-full min-w-[900px] border-collapse">
             <thead>
               <tr className="bg-[#0f1629]">
                 <th className="w-[34%] border-b border-[#1a2238] px-4 py-3 text-left font-mono text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
@@ -330,102 +603,147 @@ export default function AdminUsersPage() {
                 <th className="w-[14%] border-b border-[#1a2238] px-3 py-3 text-left font-mono text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
                   Status
                 </th>
-                <th className="w-[12%] border-b border-[#1a2238] pl-6 pr-5 py-3 text-right font-mono text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
+                <th className="w-[12%] border-b border-[#1a2238] py-3 pl-6 pr-5 text-right font-mono text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
                   Actions
                 </th>
               </tr>
             </thead>
 
             <tbody>
-              {users.map((user) => (
-                <tr
-                  key={user.email}
-                  className="border-b border-[#1a2238] transition hover:bg-white/[0.015] last:border-b-0"
-                >
-                  <td className="px-4 py-3.5">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${user.avatarTone}`}
-                      >
-                        {initials(user.name)}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
+              {rows.length > 0 ? (
+                rows.map((user) => (
+                  <tr
+                    key={user.id}
+                    className="border-b border-[#1a2238] transition hover:bg-white/[0.015] last:border-b-0"
+                  >
+                    <td className="px-4 py-3.5">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${user.avatarTone}`}
+                        >
+                          {initials(user.name)}
+                        </div>
+                        <div className="min-w-0">
                           <div className="truncate text-[12.5px] font-medium text-slate-100">
                             {user.name}
                           </div>
-                        </div>
-                        <div className="mt-0.5 truncate text-[10.5px] text-slate-500">
-                          {user.email}
+                          <div className="mt-0.5 truncate text-[10.5px] text-slate-500">
+                            {user.email}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </td>
+                    </td>
 
-                  <td className="px-3 py-3.5">
-                    <span
-                      className={`inline-flex max-w-full items-center truncate rounded-full border px-2.5 py-0.5 text-[10.5px] ${user.roleTone}`}
-                    >
-                      {user.role}
-                    </span>
-                  </td>
+                    <td className="px-3 py-3.5">
+                      <span
+                        className={`inline-flex max-w-full items-center truncate rounded-full border px-2.5 py-0.5 text-[10.5px] ${user.roleTone}`}
+                      >
+                        {user.role}
+                      </span>
+                    </td>
 
-                  <td className="px-3 py-3.5">
-                    <div className="text-[12.5px] font-medium text-slate-100">
-                      {user.faculty}
-                    </div>
-                    <div className="mt-0.5 text-[10.5px] text-slate-500">
-                      {user.unit}
-                    </div>
-                  </td>
+                    <td className="px-3 py-3.5">
+                      <div className="text-[12.5px] font-medium text-slate-100">
+                        {user.faculty}
+                      </div>
+                      <div className="mt-0.5 text-[10.5px] text-slate-500">
+                        {user.unit}
+                      </div>
+                    </td>
 
-                  <td className="px-3 py-3.5 text-[12px] text-slate-400">
-                    {user.joined}
-                  </td>
+                    <td className="px-3 py-3.5 text-[12px] text-slate-400">
+                      {user.joined}
+                    </td>
 
-                  <td className="px-3 py-3.5">
-                    <span
-                      className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10.5px] ${user.statusTone}`}
-                    >
-                      {user.status}
-                    </span>
-                  </td>
+                    <td className="px-3 py-3.5">
+                      <span
+                        className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10.5px] ${user.statusTone}`}
+                      >
+                        {user.status}
+                      </span>
+                    </td>
 
-                  <td className="pl-6 pr-5 py-3.5">
-                    <AdminUserRowActions userId={user.id} userName={user.name} />
+                    <td className="py-3.5 pl-6 pr-5">
+                      <AdminUserRowActions
+                        userId={user.id}
+                        userName={user.name}
+                        userStatus={user.statusValue}
+                      />
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td
+                    colSpan={6}
+                    className="px-4 py-10 text-center text-[12px] text-slate-500"
+                  >
+                    No users match those filters.
                   </td>
                 </tr>
-              ))}
+              )}
             </tbody>
           </table>
         </div>
-
       </section>
 
       <div className="flex justify-center rounded-[18px] border border-[#1c2740] bg-[#0d1326] px-4 py-3 shadow-[0_12px_30px_rgba(0,0,0,0.16)]">
-        <div className="flex items-center gap-1">
-          <button className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#25314d] bg-[#0b1120] text-slate-400 transition hover:border-indigo-500/25 hover:text-indigo-300">
+        <div className="flex items-center gap-2">
+          <Link
+            href={
+              pagination.hasPreviousPage
+                ? userPageHref(filters, pagination.currentPage - 1)
+                : userPageHref(filters, pagination.currentPage)
+            }
+            aria-disabled={!pagination.hasPreviousPage}
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#25314d] bg-[#0b1120] transition ${
+              pagination.hasPreviousPage
+                ? "text-slate-400 hover:border-indigo-500/25 hover:text-indigo-300"
+                : "pointer-events-none text-slate-700"
+            }`}
+          >
             <ChevronLeft size={14} />
-          </button>
-          <button className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-indigo-500/20 bg-gradient-to-br from-indigo-500 to-indigo-700 text-[12px] font-medium text-white shadow-[0_12px_24px_rgba(79,70,229,0.16)]">
-            1
-          </button>
-          <button className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#25314d] bg-[#0b1120] text-[12px] font-medium text-slate-400 transition hover:border-indigo-500/25 hover:text-indigo-300">
-            2
-          </button>
-          <button className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#25314d] bg-[#0b1120] text-[12px] font-medium text-slate-400 transition hover:border-indigo-500/25 hover:text-indigo-300">
-            3
-          </button>
-          <button className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#25314d] bg-[#0b1120] text-[12px] font-medium text-slate-400 transition hover:border-indigo-500/25 hover:text-indigo-300">
-            4
-          </button>
-          <span className="px-1.5 text-[12px] text-slate-500">...</span>
-          <button className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#25314d] bg-[#0b1120] text-[12px] font-medium text-slate-400 transition hover:border-indigo-500/25 hover:text-indigo-300">
-            9
-          </button>
-          <button className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#25314d] bg-[#0b1120] text-slate-400 transition hover:border-indigo-500/25 hover:text-indigo-300">
+          </Link>
+          {paginationItems.map((item, index) =>
+            item === "..." ? (
+              <span
+                key={`gap-${index}`}
+                className="inline-flex h-8 w-8 items-center justify-center text-[12px] font-medium text-slate-600"
+              >
+                ...
+              </span>
+            ) : (
+              <Link
+                key={item}
+                href={userPageHref(filters, item)}
+                aria-current={
+                  item === pagination.currentPage ? "page" : undefined
+                }
+                className={`inline-flex h-8 min-w-8 items-center justify-center rounded-[10px] border px-2 text-[12px] font-medium transition ${
+                  item === pagination.currentPage
+                    ? "border-indigo-500/20 bg-gradient-to-br from-indigo-500 to-indigo-700 text-white shadow-[0_12px_24px_rgba(79,70,229,0.16)]"
+                    : "border-[#25314d] bg-[#0b1120] text-slate-400 hover:border-indigo-500/25 hover:text-indigo-300"
+                }`}
+              >
+                {item}
+              </Link>
+            ),
+          )}
+          <Link
+            href={
+              pagination.hasNextPage
+                ? userPageHref(filters, pagination.currentPage + 1)
+                : userPageHref(filters, pagination.currentPage)
+            }
+            aria-disabled={!pagination.hasNextPage}
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#25314d] bg-[#0b1120] transition ${
+              pagination.hasNextPage
+                ? "text-slate-400 hover:border-indigo-500/25 hover:text-indigo-300"
+                : "pointer-events-none text-slate-700"
+            }`}
+          >
             <ChevronRight size={14} />
-          </button>
+          </Link>
         </div>
       </div>
     </div>
