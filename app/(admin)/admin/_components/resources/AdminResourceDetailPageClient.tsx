@@ -103,7 +103,7 @@ const defaultDetailItems: AdminResourceDetailItem[] = [
   { label: "Semester", value: fallbackResource.semester, icon: "semester" },
 ];
 
-const defaultTags = [
+const defaultTags: AdminResourceTag[] = [
   {
     label: "Data Structures",
     className: "border-violet-500/20 bg-violet-500/10 text-violet-200",
@@ -120,7 +120,7 @@ const defaultTags = [
     label: "CS",
     className: "border-amber-500/20 bg-amber-500/10 text-amber-200",
   },
-] as const;
+];
 
 const defaultChartBars = [35, 50, 38, 34, 54, 42, 60, 63, 76, 58, 45, 62, 49, 66, 70, 84, 72];
 

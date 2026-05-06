@@ -12,7 +12,9 @@ import {
   TrendingUp,
   Users,
 } from "lucide-react";
+import Link from "next/link";
 
+import type { Prisma } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import { AdminRowActions } from "../_components/AdminRowActions";
 import { AddFacultyModal } from "../_components/faculties/AddFacultyModal";
@@ -29,6 +31,57 @@ const dateFormatter = new Intl.DateTimeFormat("en-US", {
 
 function facultyHref(code: string) {
   return `/admin/faculties/${code.toLowerCase()}`;
+}
+
+function facultyPageHref(searchQuery: string | null, page: number) {
+  const params = new URLSearchParams();
+
+  if (searchQuery) {
+    params.set("q", searchQuery);
+  }
+
+  if (page > 1) {
+    params.set("page", page.toString());
+  }
+
+  const query = params.toString();
+
+  return query ? `/admin/faculties?${query}` : "/admin/faculties";
+}
+
+function getSearchParamValue(value: string | string[] | undefined) {
+  return (Array.isArray(value) ? value[0] : value) ?? null;
+}
+
+function getSearchParamNumber(value: string | string[] | undefined) {
+  const parsed = Number.parseInt(getSearchParamValue(value) ?? "", 10);
+
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
+}
+
+function getPaginationItems(currentPage: number, totalPages: number) {
+  const pages = new Set([1, totalPages]);
+
+  for (let page = currentPage - 1; page <= currentPage + 1; page += 1) {
+    if (page >= 1 && page <= totalPages) {
+      pages.add(page);
+    }
+  }
+
+  const sortedPages = Array.from(pages).sort((a, b) => a - b);
+  const items: Array<number | "..."> = [];
+
+  sortedPages.forEach((page, index) => {
+    const previousPage = sortedPages[index - 1];
+
+    if (previousPage && page - previousPage > 1) {
+      items.push("...");
+    }
+
+    items.push(page);
+  });
+
+  return items;
 }
 
 function formatNumber(value: number) {
@@ -81,14 +134,35 @@ function SelectFilter({ label }: { label: string }) {
   );
 }
 
-async function getAdminFacultiesPageData() {
+async function getAdminFacultiesPageData({
+  page,
+  searchQuery,
+}: {
+  page: number;
+  searchQuery: string | null;
+}) {
   const today = startOfDay(new Date());
   const tomorrow = addDays(today, 1);
   const thirtyDaysAgo = addDays(today, -29);
   const previousThirtyDaysAgo = addDays(today, -59);
+  const normalizedQuery = searchQuery?.trim() || null;
+  const currentPage = Math.max(1, page);
+  const skip = (currentPage - 1) * adminTablePageSize;
+  const facultyWhere: Prisma.FacultyWhereInput = {
+    deletedAt: null,
+    ...(normalizedQuery
+      ? {
+          OR: [
+            { code: { contains: normalizedQuery.toUpperCase() } },
+            { name: { contains: normalizedQuery, mode: "insensitive" } },
+          ],
+        }
+      : {}),
+  };
 
   const [
     faculties,
+    filteredFaculties,
     totalFaculties,
     currentFaculties,
     previousFaculties,
@@ -104,8 +178,9 @@ async function getAdminFacultiesPageData() {
     inactiveFaculties,
   ] = await Promise.all([
     prisma.faculty.findMany({
-      where: { deletedAt: null },
+      where: facultyWhere,
       orderBy: [{ isActive: "desc" }, { name: "asc" }],
+      skip,
       take: adminTablePageSize,
       include: {
         _count: {
@@ -120,6 +195,7 @@ async function getAdminFacultiesPageData() {
         },
       },
     }),
+    prisma.faculty.count({ where: facultyWhere }),
     prisma.faculty.count({ where: { deletedAt: null } }),
     prisma.faculty.count({
       where: { deletedAt: null, createdAt: { gte: thirtyDaysAgo, lt: tomorrow } },
@@ -196,6 +272,13 @@ async function getAdminFacultiesPageData() {
   }
 
   return {
+    searchQuery: normalizedQuery,
+    pagination: {
+      currentPage,
+      hasNextPage: currentPage * adminTablePageSize < filteredFaculties,
+      hasPreviousPage: currentPage > 1,
+      totalPages: Math.max(1, Math.ceil(filteredFaculties / adminTablePageSize)),
+    },
     stats: [
       {
         label: "Faculties",
@@ -258,8 +341,21 @@ async function getAdminFacultiesPageData() {
   };
 }
 
-export default async function AdminFacultiesPage() {
-  const { stats, faculties } = await getAdminFacultiesPageData();
+export default async function AdminFacultiesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string | string[]; q?: string | string[] }>;
+}) {
+  const query = await searchParams;
+  const { stats, faculties, pagination, searchQuery } =
+    await getAdminFacultiesPageData({
+      page: getSearchParamNumber(query.page),
+      searchQuery: getSearchParamValue(query.q),
+    });
+  const paginationItems = getPaginationItems(
+    pagination.currentPage,
+    pagination.totalPages,
+  );
 
   return (
     <div className="mx-auto w-full max-w-[1240px] space-y-4">
@@ -329,13 +425,18 @@ export default async function AdminFacultiesPage() {
       <section className="relative rounded-[18px] border border-[#1c2740] bg-[#0d1326] shadow-[0_12px_30px_rgba(0,0,0,0.16)]">
         <div className="border-b border-[#1a2238] bg-[#10172b]/65 px-4 py-3">
           <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-            <div className="flex h-9 min-w-0 items-center gap-2 rounded-[10px] border border-[#25314d] bg-[#0b1120] px-3 sm:w-[320px] lg:w-[420px]">
+            <form
+              action="/admin/faculties"
+              className="flex h-9 min-w-0 items-center gap-2 rounded-[10px] border border-[#25314d] bg-[#0b1120] px-3 sm:w-[320px] lg:w-[420px]"
+            >
               <Search size={15} className="shrink-0 text-slate-500" />
               <input
+                name="q"
+                defaultValue={searchQuery ?? ""}
                 placeholder="Search faculties..."
                 className="w-full border-none bg-transparent text-[12px] text-slate-100 outline-none placeholder:text-slate-500"
               />
-            </div>
+            </form>
 
             <div className="flex flex-wrap gap-2">
               <SelectFilter label="All Status" />
@@ -451,16 +552,62 @@ export default async function AdminFacultiesPage() {
       </section>
 
       <div className="flex justify-center rounded-[18px] border border-[#1c2740] bg-[#0d1326] px-4 py-3 shadow-[0_12px_30px_rgba(0,0,0,0.16)]">
-        <div className="flex items-center gap-1">
-          <button className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#25314d] bg-[#0b1120] text-slate-400 transition hover:border-indigo-500/25 hover:text-indigo-300">
+        <div className="flex items-center gap-2">
+          <Link
+            href={
+              pagination.hasPreviousPage
+                ? facultyPageHref(searchQuery, pagination.currentPage - 1)
+                : facultyPageHref(searchQuery, pagination.currentPage)
+            }
+            aria-disabled={!pagination.hasPreviousPage}
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#25314d] bg-[#0b1120] transition ${
+              pagination.hasPreviousPage
+                ? "text-slate-400 hover:border-indigo-500/25 hover:text-indigo-300"
+                : "pointer-events-none text-slate-700"
+            }`}
+          >
             <ChevronLeft size={14} />
-          </button>
-          <button className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-indigo-500/20 bg-gradient-to-br from-indigo-500 to-indigo-700 text-[12px] font-medium text-white shadow-[0_12px_24px_rgba(79,70,229,0.16)]">
-            1
-          </button>
-          <button className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#25314d] bg-[#0b1120] text-slate-400 transition hover:border-indigo-500/25 hover:text-indigo-300">
+          </Link>
+          {paginationItems.map((item, index) =>
+            item === "..." ? (
+              <span
+                key={`gap-${index}`}
+                className="inline-flex h-8 w-8 items-center justify-center text-[12px] font-medium text-slate-600"
+              >
+                ...
+              </span>
+            ) : (
+              <Link
+                key={item}
+                href={facultyPageHref(searchQuery, item)}
+                aria-current={
+                  item === pagination.currentPage ? "page" : undefined
+                }
+                className={`inline-flex h-8 min-w-8 items-center justify-center rounded-[10px] border px-2 text-[12px] font-medium transition ${
+                  item === pagination.currentPage
+                    ? "border-indigo-500/20 bg-gradient-to-br from-indigo-500 to-indigo-700 text-white shadow-[0_12px_24px_rgba(79,70,229,0.16)]"
+                    : "border-[#25314d] bg-[#0b1120] text-slate-400 hover:border-indigo-500/25 hover:text-indigo-300"
+                }`}
+              >
+                {item}
+              </Link>
+            ),
+          )}
+          <Link
+            href={
+              pagination.hasNextPage
+                ? facultyPageHref(searchQuery, pagination.currentPage + 1)
+                : facultyPageHref(searchQuery, pagination.currentPage)
+            }
+            aria-disabled={!pagination.hasNextPage}
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#25314d] bg-[#0b1120] transition ${
+              pagination.hasNextPage
+                ? "text-slate-400 hover:border-indigo-500/25 hover:text-indigo-300"
+                : "pointer-events-none text-slate-700"
+            }`}
+          >
             <ChevronRight size={14} />
-          </button>
+          </Link>
         </div>
       </div>
     </div>

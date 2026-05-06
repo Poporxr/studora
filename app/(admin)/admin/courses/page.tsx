@@ -29,6 +29,7 @@ const adminTablePageSize = 12;
 
 type CourseFilterKey = "faculty" | "level" | "status";
 type CourseFilters = Record<CourseFilterKey, string | null> & {
+  department: string | null;
   page: number;
   query: string | null;
 };
@@ -55,6 +56,10 @@ function courseFilterHref(
     params.set("faculty", nextFilters.faculty);
   }
 
+  if (nextFilters.department) {
+    params.set("department", nextFilters.department);
+  }
+
   if (nextFilters.level) {
     params.set("level", nextFilters.level);
   }
@@ -77,6 +82,10 @@ function coursePageHref(filters: CourseFilters, page: number) {
 
   if (filters.faculty) {
     params.set("faculty", filters.faculty);
+  }
+
+  if (filters.department) {
+    params.set("department", filters.department);
   }
 
   if (filters.level) {
@@ -253,12 +262,14 @@ function getAvatarTone(index: number) {
 }
 
 async function getAdminCoursesPageData({
+  departmentCode,
   facultyCode,
   levelCode,
   page,
   searchQuery,
   status,
 }: {
+  departmentCode: string | null;
   facultyCode: string | null;
   levelCode: string | null;
   page: number;
@@ -269,6 +280,7 @@ async function getAdminCoursesPageData({
   const tomorrow = addDays(today, 1);
   const thirtyDaysAgo = addDays(today, -29);
   const previousThirtyDaysAgo = addDays(today, -59);
+  const normalizedDepartmentCode = normalizeCode(departmentCode);
   const normalizedFacultyCode = normalizeCode(facultyCode);
   const normalizedLevelCode = normalizeCode(levelCode);
   const normalizedStatus = normalizeStatus(status);
@@ -277,6 +289,9 @@ async function getAdminCoursesPageData({
   const skip = (currentPage - 1) * adminTablePageSize;
   const courseWhere: Prisma.CourseWhereInput = {
     deletedAt: null,
+    ...(normalizedDepartmentCode
+      ? { department: { code: normalizedDepartmentCode } }
+      : {}),
     ...(normalizedFacultyCode ? { faculty: { code: normalizedFacultyCode } } : {}),
     ...(normalizedLevelCode ? { level: { code: normalizedLevelCode } } : {}),
     ...(normalizedStatus ? { isActive: normalizedStatus === "active" } : {}),
@@ -438,6 +453,7 @@ async function getAdminCoursesPageData({
 
   return {
     filters: {
+      department: normalizedDepartmentCode,
       faculty: normalizedFacultyCode,
       level: normalizedLevelCode,
       page: currentPage,
@@ -539,6 +555,7 @@ export default async function AdminCoursesPage({
   searchParams,
 }: {
   searchParams: Promise<{
+    department?: string | string[];
     faculty?: string | string[];
     level?: string | string[];
     q?: string | string[];
@@ -549,6 +566,7 @@ export default async function AdminCoursesPage({
   const query = await searchParams;
   const { stats, courses, filters, filterOptions, pagination } =
     await getAdminCoursesPageData({
+      departmentCode: getSearchParamValue(query.department),
       facultyCode: getSearchParamValue(query.faculty),
       levelCode: getSearchParamValue(query.level),
       page: getSearchParamNumber(query.page),
@@ -643,6 +661,13 @@ export default async function AdminCoursesPage({
             >
               {filters.faculty ? (
                 <input type="hidden" name="faculty" value={filters.faculty} />
+              ) : null}
+              {filters.department ? (
+                <input
+                  type="hidden"
+                  name="department"
+                  value={filters.department}
+                />
               ) : null}
               {filters.level ? (
                 <input type="hidden" name="level" value={filters.level} />

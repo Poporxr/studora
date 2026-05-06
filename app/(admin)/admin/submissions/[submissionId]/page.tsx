@@ -10,12 +10,16 @@ import {
   Download,
   Eye,
   FileText,
-  RefreshCcw,
   ShieldCheck,
   Tag,
   University,
   X,
 } from "lucide-react";
+import {
+  SubmissionStatus as PrismaSubmissionStatus,
+} from "@/app/generated/prisma/client";
+import prisma from "@/lib/prisma";
+import { AdminSubmissionDetailActions } from "../../_components/submissions/AdminSubmissionDetailActions";
 import { AdminSubmissionPdfPreview } from "../../_components/submissions/AdminSubmissionPdfPreview";
 
 type SubmissionStatus = "Pending" | "Approved" | "Rejected";
@@ -260,6 +264,185 @@ function getSubmission(submissionId: string) {
   );
 }
 
+function formatEnumLabel(value: string) {
+  return value
+    .toLowerCase()
+    .split("_")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+function formatFileSize(bytes: number | null | undefined) {
+  if (!bytes) {
+    return "No file";
+  }
+
+  if (bytes >= 1024 * 1024) {
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  if (bytes >= 1024) {
+    return `${(bytes / 1024).toFixed(1)} KB`;
+  }
+
+  return `${bytes} B`;
+}
+
+function formatUserName(user: {
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  username: string | null;
+}) {
+  const name = [user.firstName, user.lastName].filter(Boolean).join(" ").trim();
+
+  return name || user.username || user.email;
+}
+
+function mapSubmissionStatus(status: PrismaSubmissionStatus): SubmissionStatus {
+  if (status === PrismaSubmissionStatus.APPROVED) {
+    return "Approved";
+  }
+
+  if (
+    status === PrismaSubmissionStatus.REJECTED ||
+    status === PrismaSubmissionStatus.WITHDRAWN
+  ) {
+    return "Rejected";
+  }
+
+  return "Pending";
+}
+
+function getExtension(fileName: string | null | undefined) {
+  const extension = fileName?.split(".").pop()?.replace(/[^a-zA-Z0-9]/g, "");
+
+  return extension ? extension.slice(0, 4).toUpperCase() : "FILE";
+}
+
+async function getDatabaseSubmission(
+  submissionId: string,
+): Promise<SubmissionDetail | null> {
+  const submission = await prisma.resourceSubmission.findFirst({
+    where: { id: submissionId, deletedAt: null },
+    include: {
+      course: {
+        select: {
+          code: true,
+          title: true,
+          department: { select: { name: true } },
+          level: { select: { name: true } },
+        },
+      },
+      files: {
+        orderBy: { sortOrder: "asc" },
+        take: 1,
+        select: {
+          fileName: true,
+          sizeBytes: true,
+          url: true,
+        },
+      },
+      submitter: {
+        select: {
+          email: true,
+          firstName: true,
+          lastName: true,
+          role: true,
+          username: true,
+          studentProfile: {
+            select: {
+              matricNumber: true,
+              level: { select: { name: true } },
+              department: { select: { name: true } },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!submission) {
+    return null;
+  }
+
+  const file = submission.files[0];
+  const fileName = file?.fileName ?? submission.title;
+  const sourceUrl = file?.url ?? "";
+  const submittedAt = new Intl.DateTimeFormat("en-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(submission.createdAt);
+  const submittedBy = formatUserName(submission.submitter);
+  const department =
+    submission.course?.department?.name ??
+    submission.submitter.studentProfile?.department?.name ??
+    "Unassigned";
+
+  return {
+    id: submission.id,
+    title: fileName,
+    subtitle: "Student-uploaded material submitted for admin review",
+    sourceUrl,
+    fileUrl: sourceUrl,
+    downloadUrl: sourceUrl,
+    ext: getExtension(fileName),
+    size: formatFileSize(file?.sizeBytes),
+    pages: "N/A",
+    course: submission.course?.code ?? "Unassigned",
+    courseTitle: submission.course?.title ?? "No course mapped",
+    department,
+    resourceType: formatEnumLabel(submission.type),
+    submittedAt,
+    submittedBy,
+    matricNo: submission.submitter.studentProfile?.matricNumber ?? "N/A",
+    studentStatus: formatEnumLabel(submission.submitter.role),
+    level:
+      submission.course?.level?.name ??
+      submission.submitter.studentProfile?.level?.name ??
+      "Unassigned",
+    avatarTone: "bg-[linear-gradient(135deg,#f8fafc,#c084fc)] text-slate-900",
+    summary:
+      submission.description ??
+      "No submission description has been provided for this upload.",
+    studentNote:
+      submission.description ??
+      "No note was provided by the student for this submission.",
+    status: mapSubmissionStatus(submission.status),
+    timeline: [
+      {
+        title: `Uploaded by ${submittedBy}`,
+        description: "File uploaded successfully",
+        time: submittedAt,
+        icon: FileText,
+        tone: "border-blue-500/25 bg-blue-500/14 text-blue-300",
+      },
+      {
+        title: formatEnumLabel(submission.status),
+        description: "Current moderation status",
+        time: submission.reviewedAt
+          ? new Intl.DateTimeFormat("en-US", {
+              dateStyle: "medium",
+              timeStyle: "short",
+            }).format(submission.reviewedAt)
+          : submittedAt,
+        icon:
+          submission.status === PrismaSubmissionStatus.APPROVED
+            ? Check
+            : submission.status === PrismaSubmissionStatus.REJECTED
+              ? X
+              : Clock3,
+        tone:
+          submission.status === PrismaSubmissionStatus.APPROVED
+            ? "border-emerald-500/25 bg-emerald-500/14 text-emerald-300"
+            : submission.status === PrismaSubmissionStatus.REJECTED
+              ? "border-rose-500/25 bg-rose-500/14 text-rose-300"
+              : "border-amber-500/25 bg-amber-500/14 text-amber-300",
+      },
+    ],
+  };
+}
+
 function initials(name: string) {
   return name
     .split(" ")
@@ -332,7 +515,8 @@ export default async function AdminSubmissionDetailPage({
   params: Promise<{ submissionId: string }>;
 }) {
   const { submissionId } = await params;
-  const submission = getSubmission(submissionId);
+  const submission =
+    (await getDatabaseSubmission(submissionId)) ?? getSubmission(submissionId);
 
   if (!submission) {
     notFound();
@@ -450,20 +634,11 @@ export default async function AdminSubmissionDetailPage({
           </Panel>
 
           <Panel title="Review Actions">
-            <div className="grid gap-2.5">
-              <button className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-emerald-500/45 bg-emerald-500/10 text-[13px] font-semibold text-emerald-300 transition hover:bg-emerald-500/15">
-                <Check className="h-4 w-4" />
-                Approve
-              </button>
-              <button className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-indigo-500/45 bg-indigo-500/10 text-[13px] font-semibold text-indigo-300 transition hover:bg-indigo-500/15">
-                <RefreshCcw className="h-4 w-4" />
-                Request Changes
-              </button>
-              <button className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-rose-500/45 bg-rose-500/10 text-[13px] font-semibold text-rose-300 transition hover:bg-rose-500/15">
-                <X className="h-4 w-4" />
-                Reject
-              </button>
-            </div>
+            <AdminSubmissionDetailActions
+              fileName={submission.title}
+              status={submission.status}
+              submissionId={submission.id}
+            />
           </Panel>
 
           <div className="grid grid-cols-2 gap-3">
