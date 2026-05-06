@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import prisma from "@/lib/prisma";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import { StudentOnboardingClient } from "./onboarding-client";
@@ -69,10 +68,6 @@ export default async function StudentOnboardingPage() {
     requireStudentUser(),
     getOnboardingData(),
   ]);
-
-  if (onboardingData.faculties.length === 0 || onboardingData.levels.length === 0) {
-    redirect("/student");
-  }
 
   return (
     <StudentOnboardingClient

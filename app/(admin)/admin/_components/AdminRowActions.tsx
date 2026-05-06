@@ -94,7 +94,7 @@ export function AdminRowActions({
   }, []);
 
   return (
-    <div className="flex justify-end">
+    <div className="flex justify-center">
       <div className="relative" ref={menuRef}>
         <button
           ref={buttonRef}
@@ -139,3 +139,4 @@ export function AdminRowActions({
     </div>
   );
 }
+

@@ -148,7 +148,7 @@ export function AdminUserRowActions({
 
   return (
     <>
-      <div className="flex justify-end gap-1.5">
+      <div className="flex justify-center gap-1.5">
         <Link
           href={userHref}
           className="flex h-7 w-7 items-center justify-center rounded-[8px] border border-[#25314d] bg-[#0b1120] text-slate-400 transition hover:border-indigo-500/25 hover:text-indigo-300"
@@ -257,3 +257,4 @@ export function AdminUserRowActions({
     </>
   );
 }
+

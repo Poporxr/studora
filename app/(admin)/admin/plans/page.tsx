@@ -367,7 +367,7 @@ export default async function AdminPlansPage({
                 <th className="w-[10%] border-b border-[#1a2238] px-3 py-3 text-left font-mono text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
                   Status
                 </th>
-                <th className="w-[8%] border-b border-[#1a2238] py-3 pl-6 pr-5 text-right font-mono text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
+                <th className="w-[8%] border-b border-[#1a2238] px-4 py-3 text-center font-mono text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
                   Actions
                 </th>
               </tr>
@@ -416,7 +416,7 @@ export default async function AdminPlansPage({
                       {plan.isActive ? "Active" : "Inactive"}
                     </span>
                   </td>
-                  <td className="py-3.5 pl-6 pr-5">
+                  <td className="px-4 py-3.5">
                     <AdminRowActions
                       ariaLabel={`Open actions for ${plan.name}`}
                       actions={[
@@ -507,3 +507,4 @@ export default async function AdminPlansPage({
     </div>
   );
 }
+

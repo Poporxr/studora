@@ -124,7 +124,7 @@ export function AdminSubmissionRowActions({
 
   return (
     <>
-      <div className="flex justify-end">
+      <div className="flex justify-center">
         <div className="relative" ref={menuRef}>
           <button
             type="button"
@@ -309,3 +309,4 @@ export function AdminSubmissionRowActions({
     </>
   );
 }
+

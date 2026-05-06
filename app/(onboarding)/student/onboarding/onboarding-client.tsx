@@ -195,6 +195,14 @@ function SelectRow({
   );
 }
 
+function EmptyState({ message }: { message: string }) {
+  return (
+    <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-5 text-center text-[13px] font-medium leading-5 text-slate-500">
+      {message}
+    </div>
+  );
+}
+
 function PrimaryButton({
   children,
   disabled,
@@ -284,6 +292,14 @@ export function StudentOnboardingClient({
       matchesSearch(department.name, departmentSearch),
     );
   }, [departmentSearch, selectedFacultyData]);
+  const canContinueToDepartments = Boolean(selectedFacultyData);
+  const canContinueToAcademicDetails = Boolean(selectedDepartmentData);
+  const canFinishSetup = Boolean(
+    selectedFacultyData &&
+      selectedDepartmentData &&
+      selectedLevelData &&
+      selectedSemesterData,
+  );
 
   function handleFacultySelect(facultyId: string) {
     setSelectedFacultyId(facultyId);
@@ -292,11 +308,16 @@ export function StudentOnboardingClient({
   }
 
   async function finishSetup() {
+    if (!canFinishSetup) {
+      setSaveError("Please complete all onboarding selections.");
+      return;
+    }
+
     const values = {
-      facultyId: selectedFacultyId,
-      departmentId: selectedDepartmentId,
-      levelId: selectedLevelId,
-      semester: selectedSemester,
+      facultyId: selectedFacultyData?.id,
+      departmentId: selectedDepartmentData?.id,
+      levelId: selectedLevelData?.id,
+      semester: selectedSemesterData?.value,
     };
 
     setIsSaving(true);
@@ -480,6 +501,9 @@ export function StudentOnboardingClient({
             </div>
 
             <div className="mt-6 flex-1 space-y-3">
+              {filteredFaculties.length === 0 ? (
+                <EmptyState message="No matching faculties are available." />
+              ) : null}
               {filteredFaculties.map((faculty) => (
                 <SelectRow
                   key={faculty.id}
@@ -493,7 +517,7 @@ export function StudentOnboardingClient({
             <div className="mt-6 flex gap-3">
               <div className="flex-1" aria-hidden="true" />
               <PrimaryButton
-                disabled={!selectedFacultyId}
+                disabled={!canContinueToDepartments}
                 onClick={() => setStep(2)}
               >
                 Continue
@@ -522,6 +546,9 @@ export function StudentOnboardingClient({
             </div>
 
             <div className="mt-6 flex-1 space-y-3">
+              {filteredDepartments.length === 0 ? (
+                <EmptyState message="No matching departments are available for this faculty." />
+              ) : null}
               {filteredDepartments.map((department) => (
                 <SelectRow
                   key={department.id}
@@ -535,7 +562,7 @@ export function StudentOnboardingClient({
             <div className="mt-auto flex gap-3 pt-8">
               <SecondaryButton onClick={() => setStep(1)}>Back</SecondaryButton>
               <PrimaryButton
-                disabled={!selectedDepartmentId}
+                disabled={!canContinueToAcademicDetails}
                 onClick={() => setStep(3)}
               >
                 Continue
@@ -561,6 +588,9 @@ export function StudentOnboardingClient({
                   Current level
                 </h2>
                 <div className="mt-3 space-y-3">
+                  {data.levels.length === 0 ? (
+                    <EmptyState message="No academic levels are available." />
+                  ) : null}
                   {data.levels.map((level) => (
                     <SelectRow
                       key={level.id}
@@ -577,6 +607,9 @@ export function StudentOnboardingClient({
                   Current semester
                 </h2>
                 <div className="mt-3 space-y-3">
+                  {data.semesters.length === 0 ? (
+                    <EmptyState message="No semesters are available." />
+                  ) : null}
                   {data.semesters.map((semester) => (
                     <SelectRow
                       key={semester.value}
@@ -598,7 +631,7 @@ export function StudentOnboardingClient({
             <div className="mt-auto flex gap-3 pt-8">
               <SecondaryButton onClick={() => setStep(2)}>Back</SecondaryButton>
               <PrimaryButton
-                disabled={!selectedLevelId || !selectedSemester || isSaving}
+                disabled={!canFinishSetup || isSaving}
                 onClick={finishSetup}
               >
                 {isSaving ? "Saving..." : "Finish setup"}
@@ -636,6 +669,9 @@ export function StudentOnboardingClient({
                   </div>
 
                   <div className="mt-6 min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
+                    {filteredFaculties.length === 0 ? (
+                      <EmptyState message="No matching faculties are available." />
+                    ) : null}
                     {filteredFaculties.map((faculty) => (
                       <SelectRow
                         key={faculty.id}
@@ -649,7 +685,7 @@ export function StudentOnboardingClient({
                   <div className="mt-8 flex justify-end">
                     <button
                       type="button"
-                      disabled={!selectedFacultyId}
+                      disabled={!canContinueToDepartments}
                       onClick={() => setStep(2)}
                       className="inline-flex h-12 min-w-[150px] items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 px-6 text-[14px] font-semibold text-white shadow-[0_16px_30px_rgba(79,70,229,0.2)] transition hover:from-indigo-500 hover:to-indigo-700 disabled:cursor-not-allowed disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-400 disabled:shadow-none"
                     >
@@ -678,6 +714,9 @@ export function StudentOnboardingClient({
                   </div>
 
                   <div className="mt-6 min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
+                    {filteredDepartments.length === 0 ? (
+                      <EmptyState message="No matching departments are available for this faculty." />
+                    ) : null}
                     {filteredDepartments.map((department) => (
                       <SelectRow
                         key={department.id}
@@ -704,7 +743,7 @@ export function StudentOnboardingClient({
                     </button>
                     <button
                       type="button"
-                      disabled={!selectedDepartmentId}
+                      disabled={!canContinueToAcademicDetails}
                       onClick={() => setStep(3)}
                       className="inline-flex h-12 min-w-[150px] items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 px-6 text-[14px] font-semibold text-white shadow-[0_16px_30px_rgba(79,70,229,0.2)] transition hover:from-indigo-500 hover:to-indigo-700 disabled:cursor-not-allowed disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-400 disabled:shadow-none"
                     >
@@ -722,6 +761,9 @@ export function StudentOnboardingClient({
                         Current level
                       </h2>
                       <div className="mt-3 space-y-3">
+                        {data.levels.length === 0 ? (
+                          <EmptyState message="No academic levels are available." />
+                        ) : null}
                         {data.levels.map((level) => (
                           <SelectRow
                             key={level.id}
@@ -738,6 +780,9 @@ export function StudentOnboardingClient({
                         Current semester
                       </h2>
                       <div className="mt-3 space-y-3">
+                        {data.semesters.length === 0 ? (
+                          <EmptyState message="No semesters are available." />
+                        ) : null}
                         {data.semesters.map((semester) => (
                           <SelectRow
                             key={semester.value}
@@ -766,7 +811,7 @@ export function StudentOnboardingClient({
                     </button>
                     <button
                       type="button"
-                      disabled={!selectedLevelId || !selectedSemester || isSaving}
+                      disabled={!canFinishSetup || isSaving}
                       onClick={finishSetup}
                       className="inline-flex h-12 min-w-[150px] items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 px-6 text-[14px] font-semibold text-white shadow-[0_16px_30px_rgba(79,70,229,0.2)] transition hover:from-indigo-500 hover:to-indigo-700 disabled:cursor-not-allowed disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-400 disabled:shadow-none"
                     >

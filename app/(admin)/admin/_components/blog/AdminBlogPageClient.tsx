@@ -314,7 +314,7 @@ export function AdminBlogPageClient({
                 <th className="w-[14%] border-b border-[#1a2238] px-3 py-3 text-left font-mono text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
                   Status
                 </th>
-                <th className="w-[12%] border-b border-[#1a2238] py-3 pl-6 pr-5 text-right font-mono text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
+                <th className="w-[12%] border-b border-[#1a2238] px-4 py-3 text-center font-mono text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
                   Actions
                 </th>
               </tr>
@@ -372,8 +372,8 @@ export function AdminBlogPageClient({
                       </span>
                     </td>
 
-                    <td className="py-3.5 pl-6 pr-5">
-                      <div className="flex justify-end gap-1.5">
+                    <td className="px-4 py-3.5">
+                      <div className="flex justify-center gap-1.5">
                         <Link
                           href={`/admin/blog/${post.slug}`}
                           className="flex h-7 w-7 items-center justify-center rounded-[8px] border border-[#25314d] bg-[#0b1120] text-slate-400 transition hover:border-indigo-500/25 hover:text-indigo-300"
@@ -509,3 +509,5 @@ export function AdminBlogPageClient({
     </div>
   );
 }
+
+

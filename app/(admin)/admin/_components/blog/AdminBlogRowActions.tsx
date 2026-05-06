@@ -36,7 +36,7 @@ export function AdminBlogRowActions({
 
   return (
     <>
-      <div className="flex justify-end gap-1.5">
+      <div className="flex justify-center gap-1.5">
         <button className="flex h-7 w-7 items-center justify-center rounded-[8px] border border-[#25314d] bg-[#0b1120] text-slate-400 transition hover:border-indigo-500/25 hover:text-indigo-300">
           <Eye size={12.5} />
         </button>
@@ -92,3 +92,4 @@ export function AdminBlogRowActions({
     </>
   );
 }
+
