@@ -1,4 +1,5 @@
 import {
+  EnrollmentStatus,
   ResourceStatus,
   ResourceType,
   ResourceVisibility,
@@ -174,11 +175,11 @@ const visibleResourceWhere = {
 
 const getCachedStudentResourceDetail = unstable_cache(
   async ({
-    departmentId,
+    courseIds,
     resourceId,
     userId,
   }: {
-    departmentId: string;
+    courseIds: string[];
     resourceId: string;
     userId: string;
   }): Promise<StudentResourceDetail | null> => {
@@ -189,11 +190,33 @@ const getCachedStudentResourceDetail = unstable_cache(
           ...(isUuid(resourceId) ? [{ id: resourceId }] : []),
           { slug: resourceId },
         ],
-        course: {
-          departmentId,
-          isActive: true,
-          deletedAt: null,
-        },
+        AND: [
+          {
+            OR: [
+              { visibility: ResourceVisibility.PUBLIC },
+              { visibility: ResourceVisibility.STUDENTS_ONLY },
+              ...(courseIds.length > 0
+                ? [
+                    {
+                      visibility: ResourceVisibility.COURSE_ONLY,
+                      courseId: { in: courseIds },
+                    },
+                  ]
+                : []),
+            ],
+          },
+          {
+            OR: [
+              { courseId: null },
+              {
+                course: {
+                  isActive: true,
+                  deletedAt: null,
+                },
+              },
+            ],
+          },
+        ],
       },
       include: {
         author: {
@@ -241,6 +264,13 @@ const getCachedStudentResourceDetail = unstable_cache(
             ...visibleResourceWhere,
             id: { not: resource.id },
             courseId: resource.courseId,
+            OR: [
+              { visibility: ResourceVisibility.PUBLIC },
+              { visibility: ResourceVisibility.STUDENTS_ONLY },
+              ...(courseIds.includes(resource.courseId)
+                ? [{ visibility: ResourceVisibility.COURSE_ONLY }]
+                : []),
+            ],
           },
           include: {
             author: {
@@ -314,13 +344,20 @@ export async function getStudentResourceDetail(
   resourceId: string,
 ): Promise<StudentResourceDetail | null> {
   const user = await requireStudentUser();
+  const studentProfileId = user.studentProfile?.id;
 
-  if (!user.studentProfile?.departmentId) {
-    return null;
-  }
+  const enrollments = studentProfileId
+    ? await prisma.courseEnrollment.findMany({
+        where: {
+          studentProfileId,
+          status: EnrollmentStatus.ACTIVE,
+        },
+        select: { courseId: true },
+      })
+    : [];
 
   return getCachedStudentResourceDetail({
-    departmentId: user.studentProfile.departmentId,
+    courseIds: enrollments.map((enrollment) => enrollment.courseId),
     resourceId,
     userId: user.id,
   });

@@ -132,6 +132,7 @@ function getPreviewBody(description: string | null, tags: string[]) {
 async function getStudentDashboardFeedItems() {
   const user = await requireStudentUser();
   const studentProfileId = user.studentProfile?.id;
+  const departmentId = user.studentProfile?.departmentId;
 
   const enrollments = studentProfileId
     ? await prisma.courseEnrollment.findMany({
@@ -154,12 +155,35 @@ async function getStudentDashboardFeedItems() {
       AND: [
         {
           OR: [
-            { visibility: ResourceVisibility.PUBLIC },
-            { visibility: ResourceVisibility.STUDENTS_ONLY },
+            ...(departmentId
+              ? [
+                  {
+                    visibility: {
+                      in: [
+                        ResourceVisibility.PUBLIC,
+                        ResourceVisibility.STUDENTS_ONLY,
+                      ],
+                    },
+                    course: {
+                      departmentId,
+                      isActive: true,
+                      deletedAt: null,
+                    },
+                  },
+                ]
+              : []),
             ...(courseIds.length > 0
               ? [
                   {
-                    visibility: ResourceVisibility.COURSE_ONLY,
+                    visibility: {
+                      in: departmentId
+                        ? [ResourceVisibility.COURSE_ONLY]
+                        : [
+                            ResourceVisibility.PUBLIC,
+                            ResourceVisibility.STUDENTS_ONLY,
+                            ResourceVisibility.COURSE_ONLY,
+                          ],
+                    },
                     courseId: { in: courseIds },
                   },
                 ]
