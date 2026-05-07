@@ -15,7 +15,6 @@ import {
   Repeat2,
   Search,
   X,
-  TrendingUp,
   Clock,
   Sparkles,
 } from "lucide-react";
@@ -55,8 +54,7 @@ export type StudentDashboardFeedItem = {
 
 const feedTabs: FeedTab[] = [
   { href: "/student/dashboard", label: "For you", icon: Sparkles, active: true },
-  { href: "/student/updates", label: "Latest", icon: Clock },
-  { href: "/student/courses", label: "Popular", icon: TrendingUp },
+  { href: "/student/courses", label: "My University", icon: Clock },
 ];
 
 const fallbackFeedItems: StudentDashboardFeedItem[] = [
@@ -274,15 +272,13 @@ function BadgePill({
 
 function FeedCard({ item }: { item: StudentDashboardFeedItem }) {
   return (
-    <article className="group relative border-b border-slate-100 px-4 py-5 transition-colors hover:bg-slate-50/60 sm:px-6 dark:border-slate-800/60 dark:hover:bg-slate-900/40 md:px-0 md:py-5">
+    <article className="group relative border-b border-slate-100 px-4 py-4 transition-colors hover:bg-slate-50/60 sm:px-6 dark:border-slate-800/60 dark:hover:bg-slate-900/40 md:px-0 md:py-4">
       <div className="flex gap-3 md:gap-4">
         <div className="flex flex-col items-center gap-2 pt-0.5">
           <DeptAvatar item={item} />
-          {/* Connector line */}
-          <div className="w-px flex-1 bg-gradient-to-b from-slate-200 to-transparent dark:from-slate-700" />
         </div>
 
-        <div className="min-w-0 flex-1 pb-2">
+        <div className="min-w-0 flex-1 pb-0.5">
           {/* Header row */}
           <div className="flex min-w-0 items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
@@ -344,7 +340,7 @@ function FeedCard({ item }: { item: StudentDashboardFeedItem }) {
           </div>
 
           {/* Actions */}
-          <div className="mt-3 flex items-center gap-0.5">
+          <div className="mt-2 flex items-center gap-0.5">
             <FeedAction icon={MessageCircle} label={item.comments} />
             <FeedAction icon={Repeat2} label={item.reposts} />
             <FeedAction icon={Heart} label={item.likes} />
@@ -441,7 +437,7 @@ export function StudentDashboardFeedClient({
         }`}
       >
         {/* ── Mobile top bar ── */}
-        <div className="flex h-14 items-center justify-between gap-3 px-4 md:hidden">
+        <div className="flex h-12 items-center justify-between gap-3 px-4 md:hidden">
           <Link href="/student/profile" className="relative shrink-0">
             <DefaultImage
               alt="Student profile image"
@@ -471,7 +467,7 @@ export function StudentDashboardFeedClient({
 
           {/* Tab nav — centered */}
           <nav
-            className="absolute inset-x-0 mx-auto flex h-14 w-fit items-stretch gap-1"
+            className="absolute inset-x-0 mx-auto grid h-14 w-[420px] max-w-[48vw] grid-cols-2"
             aria-label="Feed filters"
           >
             {feedTabs.map((tab) => {
@@ -481,7 +477,7 @@ export function StudentDashboardFeedClient({
                   key={tab.href}
                   href={tab.href}
                   aria-current={tab.active ? "page" : undefined}
-                  className={`relative flex items-center gap-1.5 px-4 text-[12.5px] font-bold transition-colors duration-150 ${
+                  className={`relative flex items-center justify-center gap-1.5 px-4 text-[12.5px] font-bold transition-colors duration-150 ${
                     tab.active
                       ? "text-indigo-600 dark:text-indigo-400"
                       : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
@@ -540,7 +536,7 @@ export function StudentDashboardFeedClient({
 
         {/* ── Mobile tab nav ── */}
         <nav
-          className="flex h-11 items-stretch border-t border-slate-100 px-2 dark:border-slate-800/60 md:hidden"
+          className="grid h-10 grid-cols-2 items-stretch px-2 md:hidden"
           aria-label="Feed filters"
         >
           {feedTabs.map((tab) => {
@@ -550,7 +546,7 @@ export function StudentDashboardFeedClient({
                 key={tab.href}
                 href={tab.href}
                 aria-current={tab.active ? "page" : undefined}
-                className={`relative flex flex-1 items-center justify-center gap-1.5 text-[12.5px] font-bold transition-colors ${
+                className={`relative flex items-center justify-center gap-1.5 text-[12.5px] font-bold transition-colors ${
                   tab.active
                     ? "text-indigo-600 dark:text-indigo-400"
                     : "text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
@@ -568,7 +564,7 @@ export function StudentDashboardFeedClient({
       </header>
 
       {/* ─── FEED ─── */}
-      <main className="pt-[96px] md:pt-0">
+      <main className="pt-[88px] md:pt-0">
         <div className="md:mx-auto md:max-w-[680px] lg:max-w-[780px]">
           {resolvedFeedItems.map((item) => (
             <FeedCard key={item.title} item={item} />
