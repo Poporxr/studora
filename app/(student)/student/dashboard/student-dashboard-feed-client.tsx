@@ -574,7 +574,7 @@ export function StudentDashboardFeedClient({
 
       {/* ─── FAB ─── */}
       <Link
-        href="/student/tools"
+        href="/student/dashboard/upload"
         aria-label="Create or upload resource"
         className="fixed bottom-[5.5rem] right-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-indigo-600 text-white shadow-[0_12px_32px_rgba(79,70,229,0.35)] transition-all duration-200 hover:scale-105 hover:bg-indigo-500 active:scale-95 md:hidden"
       >

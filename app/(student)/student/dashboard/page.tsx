@@ -162,6 +162,7 @@ async function getStudentDashboardFeedItems() {
                       in: [
                         ResourceVisibility.PUBLIC,
                         ResourceVisibility.STUDENTS_ONLY,
+                        ResourceVisibility.COURSE_ONLY,
                       ],
                     },
                     course: {
@@ -176,13 +177,11 @@ async function getStudentDashboardFeedItems() {
               ? [
                   {
                     visibility: {
-                      in: departmentId
-                        ? [ResourceVisibility.COURSE_ONLY]
-                        : [
-                            ResourceVisibility.PUBLIC,
-                            ResourceVisibility.STUDENTS_ONLY,
-                            ResourceVisibility.COURSE_ONLY,
-                          ],
+                      in: [
+                        ResourceVisibility.PUBLIC,
+                        ResourceVisibility.STUDENTS_ONLY,
+                        ResourceVisibility.COURSE_ONLY,
+                      ],
                     },
                     courseId: { in: courseIds },
                   },

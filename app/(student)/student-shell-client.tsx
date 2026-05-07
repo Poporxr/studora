@@ -30,6 +30,8 @@ export function StudentShellClient({
   const pathname = usePathname();
   const mainRef = useRef<HTMLElement>(null);
   const isDashboardHome = pathname === "/student/dashboard";
+  const isDashboardSecondary = pathname.startsWith("/student/dashboard/");
+  const useDashboardChrome = isDashboardHome || isDashboardSecondary;
 
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0, left: 0, behavior: "auto" });
@@ -55,19 +57,21 @@ export function StudentShellClient({
             <StudentSidebar user={user} />
 
             <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
-              {isDashboardHome ? null : (
+              {useDashboardChrome ? null : (
                 <StudentTopbar user={user} onMenuOpen={() => setDrawerOpen(true)} />
               )}
 
               <main
                 ref={mainRef}
                 className={`min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 pb-28 pt-4 sm:px-5 md:pb-8 ${
-                  isDashboardHome ? "md:px-0 md:pt-0 lg:p-0" : "md:pt-6 lg:px-8 lg:py-8"
+                  useDashboardChrome
+                    ? "md:px-0 md:pt-0 lg:p-0"
+                    : "md:pt-6 lg:px-8 lg:py-8"
                 }`}
               >
                 <div
                   className={`mx-auto w-full max-w-[430px] sm:max-w-[720px] ${
-                    isDashboardHome ? "md:max-w-none" : "lg:max-w-[1180px]"
+                    useDashboardChrome ? "md:max-w-none" : "lg:max-w-[1180px]"
                   }`}
                 >
                   {children}
