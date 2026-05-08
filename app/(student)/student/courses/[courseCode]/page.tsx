@@ -13,6 +13,7 @@ export default async function CourseDetailsPage({
   const { courseCode } = await params;
   const course = await getStudentCourseDetail(courseCode, {
     bookmarkTake: 50,
+    resourceTake: 60,
   });
 
   if (!course) {

@@ -5,10 +5,8 @@ import {
   Check,
   Copy,
   Download,
-  ExternalLink,
   MoreVertical,
 } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 
 import { useToast } from "@/components/providers/toast-provider";
@@ -88,7 +86,7 @@ export function StudentResourceQuickActions({
   }
 
   async function handleCopyLink() {
-    const resourceHref = `/student/resource/${resourceId}`;
+    const resourceHref = fileUrl ?? window.location.href;
 
     try {
       await navigator.clipboard.writeText(
@@ -97,7 +95,9 @@ export function StudentResourceQuickActions({
       setCopied(true);
       showToast({
         title: "Link copied",
-        description: "Resource page link copied to clipboard.",
+        description: fileUrl
+          ? "Download link copied to clipboard."
+          : "Course page link copied to clipboard.",
         variant: "success",
       });
       window.setTimeout(() => setCopied(false), 1600);
@@ -119,8 +119,6 @@ export function StudentResourceQuickActions({
   const triggerClassName =
     buttonClassName ??
     "inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface-alt)] text-[var(--student-text-muted)] transition hover:border-[var(--student-border-strong)] hover:bg-[var(--student-surface)]";
-  const resourceHref = `/student/resource/${resourceId}`;
-
   return (
     <div className="relative" ref={menuRef}>
       <button
@@ -182,16 +180,6 @@ export function StudentResourceQuickActions({
                 ? "Saving..."
                 : "Save to bookmark"}
           </button>
-
-          <Link
-            href={resourceHref}
-            role="menuitem"
-            className={menuItemClass}
-            onClick={() => setOpen(false)}
-          >
-            <ExternalLink className="h-3.5 w-3.5" strokeWidth={2} />
-            View material
-          </Link>
 
           <button
             type="button"

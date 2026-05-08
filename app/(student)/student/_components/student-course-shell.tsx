@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { ArrowRight, Bookmark, FolderOpen, Share2 } from "lucide-react";
+import { Files, FolderOpen, Share2 } from "lucide-react";
 
 import type { ReactNode } from "react";
 
@@ -13,16 +12,16 @@ export function StudentCourseShell({
   courseCode,
   activeTab,
   onTabChange,
-  showResourceCta = true,
   children,
 }: {
   course: StudentCourseDetail;
   courseCode: string;
-  activeTab: "resources" | "bookmarks";
-  onTabChange: (tab: "resources" | "bookmarks") => void;
-  showResourceCta?: boolean;
+  activeTab: "resources" | "all-resources";
+  onTabChange: (tab: "resources" | "all-resources") => void;
   children: ReactNode;
 }) {
+  void courseCode;
+
   return (
     <div className="space-y-6 pb-8">
       <section className="space-y-6 pt-1">
@@ -68,56 +67,29 @@ export function StudentCourseShell({
                 label="resources"
               />
               <StudentCourseStatChip
-                value={String(course.bookmarks.length)}
-                label="bookmarks"
-              />
-              <StudentCourseStatChip
                 value={course.semester ?? "N/A"}
                 label="semester"
               />
             </div>
           </div>
 
-          {showResourceCta ? (
-            <Link
-              href={`/student/courses/${courseCode}/resources`}
-              className="flex items-center justify-between gap-4 rounded-[22px] border border-[var(--student-accent-border)] bg-[linear-gradient(135deg,var(--student-accent-soft),var(--student-surface))] px-4 py-4 shadow-[var(--student-shadow)] transition hover:border-[var(--student-accent)]"
-            >
-              <div className="min-w-0">
-                <p className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--student-accent)]">
-                  <FolderOpen className="h-3.5 w-3.5" strokeWidth={2} />
-                  Resource Hub
-                </p>
-                <p className="mt-1 text-[15px] font-medium text-[var(--student-text)]">
-                  Open all {course.code} materials
-                </p>
-                <p className="mt-1 text-[12px] leading-6 text-[var(--student-text-muted)]">
-                  Browse slides, notes, revision packs, and past questions in one
-                  place.
-                </p>
-              </div>
-
-              <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-white">
-                <ArrowRight className="h-4 w-4" strokeWidth={2} />
-              </span>
-            </Link>
-          ) : null}
         </div>
 
-        <div className="flex gap-0 border-b border-[var(--student-border)]">
-          <div className="px-4 first:pl-0">
+        <div className="flex min-w-0 flex-nowrap gap-8 overflow-x-auto border-b border-[var(--student-border)]">
+          <div className="shrink-0">
             <StudentCourseTabButton
               label="Top Resources"
               active={activeTab === "resources"}
               onClick={() => onTabChange("resources")}
+              icon={<FolderOpen className="h-3.5 w-3.5" strokeWidth={2} />}
             />
           </div>
-          <div className="px-4 first:pl-0">
+          <div className="shrink-0">
             <StudentCourseTabButton
-              label="Bookmarks"
-              active={activeTab === "bookmarks"}
-              onClick={() => onTabChange("bookmarks")}
-              icon={<Bookmark className="h-3.5 w-3.5" strokeWidth={2} />}
+              label="All resources"
+              active={activeTab === "all-resources"}
+              onClick={() => onTabChange("all-resources")}
+              icon={<Files className="h-3.5 w-3.5" strokeWidth={2} />}
             />
           </div>
         </div>

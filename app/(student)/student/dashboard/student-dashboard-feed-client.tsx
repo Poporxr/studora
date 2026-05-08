@@ -303,7 +303,7 @@ function FeedCard({ item }: { item: StudentDashboardFeedItem }) {
 
               {/* Course tags */}
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                {[item.category, item.code, item.meta].map((tag) => (
+                {[item.category, item.meta].map((tag) => (
                   <span
                     key={tag}
                     className="rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-bold text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300"

@@ -5,6 +5,21 @@ export type StudentCourseSummary = {
   title: string;
   progress: number;
   resources: number;
+  activeStudents?: number;
+  semester?: string;
+  semesterValue?: number | null;
+  department?: string;
+  trend?: {
+    title: string;
+    tone: "orange" | "green";
+  };
+  recentUpload?: {
+    title: string;
+    uploadedAt: string;
+    type: "pdf" | "doc";
+    avatarInitials: string[];
+    extraAvatars: number;
+  };
 };
 
 export type StudentExploreCourse = {
@@ -19,9 +34,13 @@ export type StudentCourseResource = {
   id: string;
   label: string;
   title: string;
+  description?: string;
   author: string;
   addedAt: string;
   downloads: string;
+  downloadCount?: number;
+  viewCount?: number;
+  bookmarkCount?: number;
   size: string;
   isBookmarked?: boolean;
   fileUrl?: string;

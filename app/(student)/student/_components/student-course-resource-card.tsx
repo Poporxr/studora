@@ -1,47 +1,130 @@
-import Link from "next/link";
+import {
+  Eye,
+  FileText,
+} from "lucide-react";
 
 import type { StudentCourseResource } from "./student-course-data";
-import { StudentCourseResourceThumb } from "./student-course-resource-thumb";
 import { StudentResourceQuickActions } from "./student-resource-quick-actions";
+
+const labelStyles: Record<string, string> = {
+  "Lecture Note": "bg-violet-50 text-violet-700",
+  "Lecture Notes": "bg-violet-50 text-violet-700",
+  "Past Question": "bg-emerald-50 text-emerald-700",
+  "Past Questions": "bg-emerald-50 text-emerald-700",
+  "Study Material": "bg-indigo-50 text-indigo-700",
+  "Student Note": "bg-sky-50 text-sky-700",
+  "Student Notes": "bg-sky-50 text-sky-700",
+};
+
+function getInitials(name: string) {
+  return (
+    name
+      .split(" ")
+      .map((part) => part[0] ?? "")
+      .join("")
+      .slice(0, 2)
+      .toUpperCase() || "SR"
+  );
+}
+
+function formatMetric(value: number | undefined, fallback: string) {
+  if (typeof value !== "number") return fallback.replace(/\D+/g, "") || "0";
+
+  if (value >= 1_000) {
+    return `${(value / 1_000).toFixed(1).replace(".0", "")}K`;
+  }
+
+  return value.toLocaleString();
+}
 
 export function StudentCourseResourceCard({
   resource,
 }: {
   resource: StudentCourseResource;
 }) {
-  return (
-    <article className="relative h-full rounded-[var(--radius-lg)] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-3.5 pr-14 shadow-[var(--student-shadow)] transition hover:border-[var(--student-border-strong)]">
-      <div className="absolute right-3 top-3">
-        <StudentResourceQuickActions
-          resourceId={resource.id}
-          title={resource.title}
-          fileUrl={resource.fileUrl}
-          isBookmarked={resource.isBookmarked}
-        />
-      </div>
+  const labelClass =
+    labelStyles[resource.label] ??
+    "bg-[var(--student-accent-soft)] text-[var(--student-accent)]";
 
-      <Link
-        href={`/student/resource/${resource.id}`}
-        className="flex h-full items-center gap-3.5"
-      >
-        <StudentCourseResourceThumb />
+  return (
+    <article className="mb-3 rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface)] px-3.5 py-3 shadow-sm transition hover:border-[var(--student-accent)]/25 hover:bg-[var(--student-surface-alt)]">
+      <div className="flex items-start gap-3">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[13px] bg-red-50 text-red-500">
+          <FileText className="h-6 w-6" strokeWidth={2.2} />
+        </div>
 
         <div className="min-w-0 flex-1">
-          <span className="mb-1.5 inline-flex rounded-[5px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.06em] text-[var(--student-text-muted)]">
-            {resource.label}
-          </span>
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <h3 className="line-clamp-1 text-[14.5px] font-bold leading-tight tracking-tight text-[var(--student-text)]">
+                {resource.title}
+              </h3>
 
-          <h3 className="line-clamp-2 text-[14px] font-medium leading-[1.35] text-[var(--student-text)]">
-            {resource.title}
-          </h3>
+              <p className="mt-1 line-clamp-1 text-[12px] leading-5 text-[var(--student-text-muted)]">
+                {resource.description ??
+                  "Helpful course material for revision and exam preparation."}
+              </p>
+            </div>
 
-          <p className="mt-1 text-[12px] leading-relaxed text-[var(--student-text-muted)]">
-            {resource.author} | {resource.addedAt}
-            <br />
-            {resource.downloads} | {resource.size}
-          </p>
+            <StudentResourceQuickActions
+              resourceId={resource.id}
+              title={resource.title}
+              fileUrl={resource.fileUrl}
+              isBookmarked={resource.isBookmarked}
+              buttonClassName="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
+            />
+          </div>
+
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <span
+              className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${labelClass}`}
+            >
+              {resource.label}
+            </span>
+
+            <span className="text-[11px] text-[var(--student-text-soft)]">
+              PDF
+            </span>
+
+            <span className="text-[11px] text-[var(--student-text-soft)]">·</span>
+
+            <span className="text-[11px] text-[var(--student-text-soft)]">
+              {resource.size}
+            </span>
+
+            <span className="text-[11px] text-[var(--student-text-soft)]">·</span>
+
+            <span className="text-[11px] text-[var(--student-text-soft)]">
+              {resource.downloads}
+            </span>
+          </div>
+
+          <div className="mt-2.5 flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#4f46e5,#111827)] text-[8px] font-semibold text-white">
+                {getInitials(resource.author)}
+              </span>
+
+              <span className="min-w-0 truncate text-[11.5px] font-medium text-[var(--student-text-muted)]">
+                {resource.author}
+              </span>
+
+              <span className="text-[var(--student-text-soft)]">·</span>
+
+              <span className="shrink-0 text-[11.5px] text-[var(--student-text-soft)]">
+                {resource.addedAt}
+              </span>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-1">
+              <span className="hidden items-center gap-1 text-[11.5px] text-[var(--student-text-muted)] min-[380px]:inline-flex">
+                <Eye className="h-3.5 w-3.5" strokeWidth={2} />
+                {formatMetric(resource.viewCount, "0")}
+              </span>
+            </div>
+          </div>
         </div>
-      </Link>
+      </div>
     </article>
   );
 }

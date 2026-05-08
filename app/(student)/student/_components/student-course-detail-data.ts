@@ -156,6 +156,8 @@ const getCachedStudentCourseDetail = unstable_cache(
           _count: {
             select: {
               downloads: true,
+              bookmarks: true,
+              views: true,
             },
           },
         },
@@ -248,9 +250,13 @@ const getCachedStudentCourseDetail = unstable_cache(
         id: resource.id,
         label: formatResourceType(resource.type),
         title: primaryFile?.fileName ?? resource.title,
+        description: resource.description ?? undefined,
         author: authorName,
         addedAt: formatRelativeTime(resource.publishedAt ?? resource.createdAt),
         downloads: formatCount(resource._count.downloads, "Download"),
+        downloadCount: resource._count.downloads,
+        viewCount: resource._count.views,
+        bookmarkCount: resource._count.bookmarks,
         size: formatFileSize(primaryFile?.sizeBytes),
         isBookmarked: resource.bookmarks.length > 0,
         fileUrl: primaryFile?.url ?? resource.sourceUrl ?? undefined,

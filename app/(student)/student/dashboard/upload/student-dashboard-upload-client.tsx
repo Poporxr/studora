@@ -8,7 +8,6 @@ import {
   ChevronLeft,
   ChevronRight,
   CloudUpload,
-  FileText,
   Globe2,
   Lock,
   Shield,
@@ -385,7 +384,7 @@ export function StudentDashboardUploadClient() {
                 <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 dark:border-emerald-500/20 dark:bg-emerald-500/8">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                   <p className="text-[12.5px] font-bold text-emerald-700 dark:text-emerald-400">
-                    Submitted for review — you'll be notified once it's live.
+                    Submitted for review. You will be notified once it is live.
                   </p>
                 </div>
               )}
