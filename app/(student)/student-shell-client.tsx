@@ -31,6 +31,7 @@ export function StudentShellClient({
   const mainRef = useRef<HTMLElement>(null);
   const isDashboardHome = pathname === "/student/dashboard";
   const isDashboardSecondary = pathname.startsWith("/student/dashboard/");
+  const isSearchPage = pathname === "/student/search";
   const useDashboardChrome = isDashboardHome || isDashboardSecondary;
 
   useEffect(() => {
@@ -66,7 +67,9 @@ export function StudentShellClient({
                 className={`min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 pb-28 pt-4 sm:px-5 md:pb-8 ${
                   useDashboardChrome
                     ? "md:px-0 md:pt-0 lg:p-0"
-                    : "md:pt-6 lg:px-8 lg:py-8"
+                    : isSearchPage
+                      ? "pt-0 md:pt-0 lg:px-8 lg:py-0"
+                      : "md:pt-6 lg:px-8 lg:py-8"
                 }`}
               >
                 <div

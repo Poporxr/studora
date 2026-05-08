@@ -1,5 +1,5 @@
-import { StudentUpdatesSkeleton } from "../_components/student-loading-skeletons";
+import { StudentSearchSkeleton } from "../_components/student-loading-skeletons";
 
 export default function UpdatesLoading() {
-  return <StudentUpdatesSkeleton />;
+  return <StudentSearchSkeleton />;
 }

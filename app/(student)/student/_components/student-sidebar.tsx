@@ -89,7 +89,7 @@ const sidebarNavGroups = [
   },
   {
     label: "Communication",
-    items: studentNavItems.filter((item) => item.href === "/student/updates"),
+    items: studentNavItems.filter((item) => item.href === "/student/search"),
     extraItems: ["blog"] as const,
   },
   {

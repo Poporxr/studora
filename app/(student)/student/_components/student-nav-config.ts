@@ -1,8 +1,8 @@
 import type { LucideIcon } from "lucide-react";
 import {
-  Bell,
   Combine,
   House,
+  Search,
   Sparkles,
   UserRound,
 } from "lucide-react";
@@ -41,11 +41,10 @@ export const studentNavItems: StudentNavItem[] = [
     match: [`${STUDENT_BASE_PATH}/tools`],
   },
   {
-    href: `${STUDENT_BASE_PATH}/updates`,
-    label: "Updates",
-    icon: Bell,
-    match: [`${STUDENT_BASE_PATH}/updates`],
-    showIndicator: true,
+    href: `${STUDENT_BASE_PATH}/search`,
+    label: "Search",
+    icon: Search,
+    match: [`${STUDENT_BASE_PATH}/search`],
   },
   {
     href: `${STUDENT_BASE_PATH}/profile`,

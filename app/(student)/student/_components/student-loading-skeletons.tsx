@@ -333,6 +333,46 @@ export function StudentUpdatesSkeleton() {
   );
 }
 
+export function StudentSearchSkeleton() {
+  return (
+    <div className="-mx-4 -mt-4 space-y-8 bg-[var(--student-shell)] px-4 pb-10 pt-6 sm:-mx-5 sm:px-6 md:mx-auto md:mt-0 md:max-w-[760px] md:rounded-[28px] md:border md:border-[var(--student-border)] md:bg-[var(--student-surface)] md:px-7 lg:max-w-[860px]">
+      <div className="flex items-center justify-between gap-4">
+        <SkeletonBlock className="h-9 w-32 rounded-[16px]" />
+        <SkeletonBlock className="h-11 w-11 rounded-full" />
+      </div>
+
+      <SkeletonBlock className="h-14 w-full rounded-full" />
+
+      <section>
+        <StudentSectionHeadingSkeleton />
+        <div className="flex flex-wrap gap-2">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <SkeletonBlock key={index} className="h-9 w-40 rounded-full" />
+          ))}
+        </div>
+      </section>
+
+      <section>
+        <StudentSectionHeadingSkeleton />
+        <div className="flex gap-3 overflow-hidden">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <SkeletonBlock key={index} className="h-28 w-32 shrink-0 rounded-[14px]" />
+          ))}
+        </div>
+      </section>
+
+      <section>
+        <StudentSectionHeadingSkeleton />
+        <div className="space-y-3">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <StudentListCardSkeleton key={index} />
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
 export function StudentToolWorkspaceSkeleton() {
   return (
     <div className="space-y-4 pb-6 pt-1">

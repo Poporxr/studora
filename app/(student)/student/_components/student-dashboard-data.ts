@@ -71,14 +71,14 @@ export const recentResources = [
 
 export const updates = [
   {
-    href: "/student/updates",
+    href: "/student/search",
     tag: "PLATFORM",
     time: "2 hours ago",
     title: "Mid-Semester timetable resources are now organized",
     body: "Find exam prep notes, guides, and supporting files faster from the resources hub.",
   },
   {
-    href: "/student/updates",
+    href: "/student/search",
     tag: "RESOURCE",
     time: "Yesterday",
     title: "CMP 201 revision material updated",
