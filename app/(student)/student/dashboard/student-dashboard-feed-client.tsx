@@ -69,7 +69,7 @@ const fallbackFeedItems: StudentDashboardFeedItem[] = [
     description:
       "Comprehensive notes covering arrays, linked lists, stacks, queues and more.",
     fileSize: "2.4 MB",
-    href: "/student/courses/CSC203/resources",
+    href: "/student/courses/CSC203",
     likes: "243",
     meta: "200L",
     pages: "85 pages",
@@ -91,7 +91,7 @@ const fallbackFeedItems: StudentDashboardFeedItem[] = [
     departmentTone: "emerald",
     description: "All past exams with solutions from 2021 to 2024.",
     fileSize: "3.1 MB",
-    href: "/student/courses/MTH201/resources",
+    href: "/student/courses/MTH201",
     likes: "512",
     meta: "200L",
     pages: "120 pages",
@@ -114,7 +114,7 @@ const fallbackFeedItems: StudentDashboardFeedItem[] = [
     description:
       "Detailed explanation of types of forces, free body diagrams and applications.",
     fileSize: "1.8 MB",
-    href: "/student/courses/PHY101/resources",
+    href: "/student/courses/PHY101",
     likes: "328",
     meta: "100L",
     pages: "64 pages",
@@ -137,7 +137,7 @@ const fallbackFeedItems: StudentDashboardFeedItem[] = [
     description:
       "Practical guide for enzyme kinetics, lab safety notes and result tables.",
     fileSize: "960 KB",
-    href: "/student/courses/BCH212/resources",
+    href: "/student/courses/BCH212",
     likes: "147",
     meta: "200L",
     pages: "42 pages",

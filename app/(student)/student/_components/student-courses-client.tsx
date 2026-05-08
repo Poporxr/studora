@@ -288,24 +288,24 @@ export function StudentCoursesClient({
         </div>
       </section>
 
-      <section className="space-y-0">
-        {paginatedCourses.length > 0 ? (
-          paginatedCourses.map((course) => (
-            <StudentMobileCourseCard key={course.href} course={course} />
-          ))
-        ) : (
-          <div className="px-4 py-12 text-center">
-            <p className="text-[15px] font-medium text-[var(--student-text)]">
-              No matching courses
-            </p>
-            <p className="mt-1 text-[13px] text-[var(--student-text-muted)]">
-              {courses.length === 0
-                ? `No ${normalizeLevel(selectedLevelLabel)} courses are available yet.`
-                : "Try another keyword or switch to a different filter."}
-            </p>
-          </div>
-        )}
-      </section>
+<section className="space-y-3">
+  {paginatedCourses.length > 0 ? (
+    paginatedCourses.map((course) => (
+      <StudentMobileCourseCard key={course.href} course={course} />
+    ))
+  ) : (
+    <div className="rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-12 text-center">
+      <p className="text-[15px] font-medium text-[var(--student-text)]">
+        No matching courses
+      </p>
+      <p className="mt-1 text-[13px] text-[var(--student-text-muted)]">
+        {courses.length === 0
+          ? `No ${normalizeLevel(selectedLevelLabel)} courses are available yet.`
+          : "Try another keyword or switch to a different filter."}
+      </p>
+    </div>
+  )}
+</section>
 
       <StudentCourseResourcesPagination
         currentPage={safePage}

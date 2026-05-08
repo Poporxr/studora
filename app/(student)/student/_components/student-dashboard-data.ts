@@ -40,7 +40,7 @@ export const quickActions = [
   },
   {
     key: "upload",
-    href: "/student/courses/CMP201/resources",
+    href: "/student/courses/CMP201",
     label: "Past Qs",
     description: "Practice exams",
     icon: ClipboardList,
@@ -52,7 +52,7 @@ export const quickActions = [
 
 export const recentResources = [
   {
-    href: "/student/courses/CMP201/resources",
+    href: "/student/courses/CMP201",
     code: "CMP 201",
     title: "Lecture Notes and Recursion Drill Pack",
     author: "Prof. A. Ibrahim",
@@ -60,7 +60,7 @@ export const recentResources = [
     authorImageSrc: null,
   },
   {
-    href: "/student/courses/MAT201/resources",
+    href: "/student/courses/MAT201",
     code: "MTH 205",
     title: "Past Questions and Worked Solutions",
     author: "Dr. R. Okafor",

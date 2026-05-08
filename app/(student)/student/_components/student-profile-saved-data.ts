@@ -28,7 +28,7 @@ export const studentSavedItems: StudentSavedItem[] = [
     savedAtIso: "2026-04-22T09:10:00+01:00",
     note: "Pinned from course resources for quick revision.",
     verified: true,
-    href: "/student/courses/CMP201/resources",
+    href: "/student/courses/CMP201",
   },
   {
     id: "saved-2",
@@ -48,7 +48,7 @@ export const studentSavedItems: StudentSavedItem[] = [
     savedAt: "Apr 20, 3:18 PM",
     savedAtIso: "2026-04-20T15:18:00+01:00",
     note: "Saved from class slides for recap before test.",
-    href: "/student/courses/CSC203/resources",
+    href: "/student/courses/CSC203",
   },
   {
     id: "saved-4",
@@ -68,7 +68,7 @@ export const studentSavedItems: StudentSavedItem[] = [
     savedAt: "Apr 18, 12:30 PM",
     savedAtIso: "2026-04-18T12:30:00+01:00",
     note: "Saved as a lightweight revision sheet.",
-    href: "/student/courses/CMP201/resources",
+    href: "/student/courses/CMP201",
   },
   {
     id: "saved-6",
