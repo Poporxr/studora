@@ -126,17 +126,44 @@ function getAuthorProfileHref({
   departmentCode?: string | null;
   fallback: string;
 }) {
-  if (departmentCode) {
-    return `/student/user-profile/dept-${encodeURIComponent(departmentCode.toLowerCase())}`;
-  }
-
   if (authorId) {
     return `/student/user-profile/${authorId}`;
+  }
+
+  if (departmentCode) {
+    return `/student/user-profile/dept-${encodeURIComponent(departmentCode.toLowerCase())}`;
   }
 
   return `/student/user-profile/${encodeURIComponent(
     fallback.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""),
   )}`;
+}
+
+function getAuthorName(author: {
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  username: string | null;
+} | null) {
+  return (
+    [author?.firstName, author?.lastName].filter(Boolean).join(" ") ||
+    author?.username ||
+    author?.email ||
+    "Studora Library"
+  );
+}
+
+function getAuthorHandle(author: {
+  email: string;
+  username: string | null;
+} | null) {
+  if (author?.username) {
+    return `@${author.username}`;
+  }
+
+  const emailHandle = author?.email.split("@")[0];
+
+  return emailHandle ? `@${emailHandle}` : "@studora";
 }
 
 function getPreviewBody(description: string | null, tags: string[]) {
@@ -182,6 +209,7 @@ async function getStudentHomeFeedData() {
         firstName: true,
         id: true,
         lastName: true,
+        username: true,
       },
     },
     course: {
@@ -314,14 +342,12 @@ async function getStudentHomeFeedData() {
   ): StudentDashboardFeedItem[] =>
     resources.map((resource, index): StudentDashboardFeedItem => {
       const authorName =
-        resource.course?.department?.name
-          ? `${resource.course.department.name} Dept.`
-          : [resource.author?.firstName, resource.author?.lastName]
-              .filter(Boolean)
-              .join(" ") ||
-            resource.sourceName ||
-            resource.author?.email ||
-            "Studora Library";
+        resource.author || !resource.sourceName
+          ? getAuthorName(resource.author)
+          : resource.sourceName;
+      const authorHandle = resource.author
+        ? getAuthorHandle(resource.author)
+        : "@studora";
       const firstFile = resource.files[0];
       const courseCode = resource.course?.code ?? formatResourceType(resource.type);
       const courseTitle = resource.course?.title ?? formatResourceType(resource.type);
@@ -330,6 +356,7 @@ async function getStudentHomeFeedData() {
 
       return {
         author: authorName,
+        authorHandle,
         authorProfileHref: getAuthorProfileHref({
           authorId: resource.author?.id ?? null,
           departmentCode: resource.course?.department?.code,
@@ -339,9 +366,7 @@ async function getStudentHomeFeedData() {
         category: courseCode,
         code: courseTitle,
         comments: "0",
-        departmentInitials: resource.course?.department?.code
-          ? getInitials(resource.course.department.code)
-          : getInitials(authorName),
+        departmentInitials: getInitials(authorName),
         departmentTone: feedTones[index % feedTones.length],
         description:
           resource.description ??

@@ -32,6 +32,7 @@ type FeedTab = {
 
 export type StudentDashboardFeedItem = {
   author: string;
+  authorHandle: string;
   authorProfileHref: string;
   badge: string;
   category: string;
@@ -62,6 +63,7 @@ const feedTabs: FeedTab[] = [
 const fallbackFeedItems: StudentDashboardFeedItem[] = [
   {
     author: "Computer Science Dept.",
+    authorHandle: "@csc",
     authorProfileHref: "/student/user-profile/dept-csc",
     badge: "Lecture Note",
     category: "CSC 203",
@@ -87,6 +89,7 @@ const fallbackFeedItems: StudentDashboardFeedItem[] = [
   },
   {
     author: "Mathematics Dept.",
+    authorHandle: "@mth",
     authorProfileHref: "/student/user-profile/dept-mth",
     badge: "Past Questions",
     category: "MTH 201",
@@ -111,6 +114,7 @@ const fallbackFeedItems: StudentDashboardFeedItem[] = [
   },
   {
     author: "Physics Dept.",
+    authorHandle: "@phy",
     authorProfileHref: "/student/user-profile/dept-phy",
     badge: "Lecture Note",
     category: "PHY 101",
@@ -136,6 +140,7 @@ const fallbackFeedItems: StudentDashboardFeedItem[] = [
   },
   {
     author: "Biochemistry Dept.",
+    authorHandle: "@bch",
     authorProfileHref: "/student/user-profile/dept-bch",
     badge: "Lab Guide",
     category: "BCH 212",
@@ -343,7 +348,7 @@ function FeedCard({ item }: { item: StudentDashboardFeedItem }) {
                   <Check className="h-2.5 w-2.5" strokeWidth={3} />
                 </span>
                 <span className="text-[12px] text-slate-400 dark:text-slate-500">
-                  @unilag
+                  {item.authorHandle}
                 </span>
                 <span className="text-slate-300 dark:text-slate-600">·</span>
                 <span className="text-[12px] text-slate-400 dark:text-slate-500">

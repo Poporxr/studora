@@ -503,40 +503,83 @@ export function StudentUpdatesSkeleton() {
 
 export function StudentSearchSkeleton() {
   return (
-    <div className="-mx-4 -mt-4 space-y-8 bg-[var(--student-shell)] px-4 pb-10 pt-6 sm:-mx-5 sm:px-6 md:mx-auto md:mt-0 md:max-w-[760px] md:rounded-[28px] md:border md:border-[var(--student-border)] md:bg-[var(--student-surface)] md:px-7 lg:max-w-[860px]">
-      <div className="flex items-center justify-between gap-4">
-        <SkeletonBlock className="h-9 w-32 rounded-[16px]" />
-        <SkeletonBlock className="h-11 w-11 rounded-full" />
+    <div className="-mx-4 min-h-[calc(100dvh-5rem)] bg-[var(--student-shell)] pb-6 sm:-mx-5 md:mx-0 md:min-h-0 md:bg-transparent">
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-[var(--student-border)] bg-[var(--student-shell)]/95 px-4 backdrop-blur-xl sm:px-6 md:static md:inset-auto md:z-30 md:-mx-6 md:px-6 lg:-mx-8 lg:px-8">
+        <div className="flex h-16 items-center gap-2.5">
+          <div className="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-[var(--student-surface-alt)] px-4">
+            <SkeletonBlock className="h-4.5 w-4.5 shrink-0 rounded-full" />
+            <SkeletonBlock className="h-4 w-56 max-w-[68%] rounded-full" />
+          </div>
+          <SkeletonBlock className="h-10 w-10 shrink-0 rounded-full" />
+        </div>
+      </header>
+
+      <div className="space-y-7 px-4 pb-4 pt-20 sm:px-6 md:px-0 md:pt-6">
+        <section className="space-y-3.5">
+          <div className="flex items-center justify-between gap-4">
+            <SkeletonBlock className="h-5 w-48 rounded-full" />
+            <SkeletonBlock className="h-4 w-12 rounded-full" />
+          </div>
+          <div className="-mx-4 flex gap-3 overflow-hidden px-4 pb-1 sm:-mx-6 sm:px-6 md:mx-0 md:px-0">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <div
+                key={index}
+                className="flex min-h-[82px] w-[200px] shrink-0 items-center gap-3 rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface)] px-3.5 py-3 shadow-sm"
+              >
+                <SkeletonBlock className="h-10 w-10 shrink-0 rounded-[12px]" />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <SkeletonBlock className="h-4 w-24 rounded-full" />
+                  <SkeletonBlock className="h-3 w-28 rounded-full" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="space-y-3.5">
+          <div className="flex items-center justify-between gap-4">
+            <SkeletonBlock className="h-5 w-36 rounded-full" />
+            <SkeletonBlock className="h-4 w-12 rounded-full" />
+          </div>
+          <div className="overflow-hidden rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)]">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <div
+                key={index}
+                className="flex items-center gap-3 border-b border-[var(--student-border)] px-3.5 py-3 last:border-b-0"
+              >
+                <SkeletonBlock className="h-11 w-10 shrink-0 rounded-[12px]" />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <SkeletonBlock className="h-4 w-3/4 rounded-full" />
+                  <SkeletonBlock className="h-3 w-32 rounded-full" />
+                </div>
+                <SkeletonBlock className="h-4 w-12 shrink-0 rounded-full" />
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="space-y-3.5">
+          <div className="flex items-center justify-between gap-4">
+            <SkeletonBlock className="h-5 w-36 rounded-full" />
+            <SkeletonBlock className="h-4 w-12 rounded-full" />
+          </div>
+          <div className="-mx-4 flex gap-2.5 overflow-hidden px-4 pb-2 sm:-mx-5 sm:px-5 md:mx-0 md:px-0">
+            {Array.from({ length: 5 }).map((_, index) => (
+              <div
+                key={index}
+                className="flex min-h-[100px] w-[200px] shrink-0 flex-col justify-between rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] p-3.5"
+              >
+                <SkeletonBlock className="h-8 w-16 rounded-md" />
+                <div className="space-y-2">
+                  <SkeletonBlock className="h-4 w-full rounded-full" />
+                  <SkeletonBlock className="h-4 w-3/4 rounded-full" />
+                  <SkeletonBlock className="h-3 w-20 rounded-full" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
       </div>
-
-      <SkeletonBlock className="h-14 w-full rounded-full" />
-
-      <section>
-        <StudentSectionHeadingSkeleton />
-        <div className="flex flex-wrap gap-2">
-          {Array.from({ length: 4 }).map((_, index) => (
-            <SkeletonBlock key={index} className="h-9 w-40 rounded-full" />
-          ))}
-        </div>
-      </section>
-
-      <section>
-        <StudentSectionHeadingSkeleton />
-        <div className="flex gap-3 overflow-hidden">
-          {Array.from({ length: 4 }).map((_, index) => (
-            <SkeletonBlock key={index} className="h-28 w-32 shrink-0 rounded-[14px]" />
-          ))}
-        </div>
-      </section>
-
-      <section>
-        <StudentSectionHeadingSkeleton />
-        <div className="space-y-3">
-          {Array.from({ length: 4 }).map((_, index) => (
-            <StudentListCardSkeleton key={index} />
-          ))}
-        </div>
-      </section>
     </div>
   );
 }

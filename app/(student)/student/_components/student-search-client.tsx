@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode, RefObject } from "react";
 import {
   ArrowLeft,
@@ -34,11 +34,6 @@ function normalizeQuery(value: string) {
   return value.trim().toLowerCase();
 }
 
-function matchesText(query: string, values: Array<string | undefined>) {
-  if (!query) return true;
-  return values.some((value) => value?.toLowerCase().includes(query));
-}
-
 function formatCount(value: number, label: string) {
   return `${value.toLocaleString()} ${value === 1 ? label : `${label}s`}`;
 }
@@ -66,47 +61,13 @@ export function StudentSearchClient({
   const [recentSearches, setRecentSearches] = useState<string[]>(
     data.fallbackRecentSearches,
   );
+  const [searchData, setSearchData] = useState(data);
+  const [isSearching, setIsSearching] = useState(false);
 
   const normalizedQuery = normalizeQuery(query);
   const hasQuery = normalizedQuery.length > 0;
   const searchActive = searchFocused || hasQuery;
-
-  const filteredResources = useMemo(() => {
-    return data.resources.filter((resource) =>
-      matchesText(normalizedQuery, [
-        resource.title,
-        resource.description,
-        resource.type,
-        resource.courseCode,
-        resource.courseTitle,
-        resource.department,
-        resource.author,
-        ...resource.tags,
-      ]),
-    );
-  }, [data.resources, normalizedQuery]);
-
-  const filteredCourses = useMemo(() => {
-    return data.courses.filter((course) =>
-      matchesText(normalizedQuery, [
-        course.code,
-        course.title,
-        course.department,
-        course.level,
-      ]),
-    );
-  }, [data.courses, normalizedQuery]);
-
-  const filteredPeople = useMemo(() => {
-    return data.people.filter((person) =>
-      matchesText(normalizedQuery, [
-        person.name,
-        person.handle,
-        person.role,
-        person.meta,
-      ]),
-    );
-  }, [data.people, normalizedQuery]);
+  const visibleData = hasQuery ? searchData : data;
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -129,6 +90,52 @@ export function StudentSearchClient({
 
     return () => window.clearTimeout(timeout);
   }, [data.fallbackRecentSearches]);
+
+  useEffect(() => {
+    if (!hasQuery) {
+      return;
+    }
+
+    const controller = new AbortController();
+    const timeout = window.setTimeout(async () => {
+      setIsSearching(true);
+
+      try {
+        const response = await fetch(
+          `/api/student/search?q=${encodeURIComponent(query.trim())}`,
+          {
+            signal: controller.signal,
+            headers: { Accept: "application/json" },
+          },
+        );
+
+        if (!response.ok) {
+          throw new Error("Search request failed");
+        }
+
+        const nextData = (await response.json()) as StudentSearchPageData;
+        setSearchData(nextData);
+      } catch (error) {
+        if ((error as Error).name !== "AbortError") {
+          setSearchData({
+            ...data,
+            resources: [],
+            courses: [],
+            people: [],
+          });
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsSearching(false);
+        }
+      }
+    }, 320);
+
+    return () => {
+      controller.abort();
+      window.clearTimeout(timeout);
+    };
+  }, [data, hasQuery, query]);
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -207,6 +214,7 @@ export function StudentSearchClient({
   function clearQuery() {
     setQuery("");
     setActiveTab("top");
+    setIsSearching(false);
     setSearchFocused(true);
 
     window.requestAnimationFrame(() => {
@@ -217,6 +225,7 @@ export function StudentSearchClient({
   function closeSearchMode() {
     setQuery("");
     setActiveTab("top");
+    setIsSearching(false);
     setSearchFocused(false);
     inputRef.current?.blur();
   }
@@ -227,6 +236,10 @@ export function StudentSearchClient({
 
     if (!value.trim() && activeTab !== "top") {
       setActiveTab("top");
+    }
+
+    if (!value.trim()) {
+      setIsSearching(false);
     }
   }
 
@@ -256,9 +269,10 @@ export function StudentSearchClient({
         onSelectSearch={selectSearchValue}
         onRemoveRecent={removeRecentSearch}
         onClearRecent={clearRecentSearches}
-        resources={hasQuery ? filteredResources : data.resources}
-        courses={hasQuery ? filteredCourses : data.courses}
-        people={filteredPeople}
+        resources={visibleData.resources}
+        courses={visibleData.courses}
+        people={visibleData.people}
+        isSearching={isSearching}
       />
     </div>
   );
@@ -362,6 +376,7 @@ function SearchBody({
   resources,
   courses,
   people,
+  isSearching,
 }: {
   searchActive: boolean;
   hasQuery: boolean;
@@ -375,6 +390,7 @@ function SearchBody({
   resources: StudentSearchResource[];
   courses: StudentSearchCourse[];
   people: StudentSearchPerson[];
+  isSearching: boolean;
 }) {
   const showHome = !searchActive;
   const showEmptySearch = searchActive && !hasQuery;
@@ -414,6 +430,7 @@ function SearchBody({
           resources={resources}
           courses={courses}
           people={people}
+          isSearching={isSearching}
         />
       </div>
     </div>
@@ -573,12 +590,14 @@ function SearchResultsView({
   resources,
   courses,
   people,
+  isSearching,
 }: {
   activeTab: SearchTab;
   onTabChange: (tab: SearchTab) => void;
   resources: StudentSearchResource[];
   courses: StudentSearchCourse[];
   people: StudentSearchPerson[];
+  isSearching: boolean;
 }) {
   const topResources = resources.slice(0, 4);
   const relatedCourses = courses.slice(0, 4);
@@ -590,7 +609,15 @@ function SearchResultsView({
 
   return (
     <div className="space-y-6">
-      {totalResults === 0 ? (
+      {isSearching ? (
+        <div className="rounded-[18px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-5 text-center">
+          <p className="text-[13px] font-semibold text-[var(--student-text-muted)]">
+            Searching your department resources...
+          </p>
+        </div>
+      ) : null}
+
+      {!isSearching && totalResults === 0 ? (
         <div className="rounded-[18px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-14 text-center">
           <p className="text-[16px] font-semibold text-[var(--student-text)]">
             No results found
