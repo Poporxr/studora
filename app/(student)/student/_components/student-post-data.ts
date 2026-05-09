@@ -117,6 +117,28 @@ function getInitials(value: string) {
     .toUpperCase();
 }
 
+function getAuthorProfileHref({
+  authorId,
+  departmentCode,
+  fallback,
+}: {
+  authorId: string | null;
+  departmentCode?: string | null;
+  fallback: string;
+}) {
+  if (departmentCode) {
+    return `/student/user-profile/dept-${encodeURIComponent(departmentCode.toLowerCase())}`;
+  }
+
+  if (authorId) {
+    return `/student/user-profile/${authorId}`;
+  }
+
+  return `/student/user-profile/${encodeURIComponent(
+    fallback.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""),
+  )}`;
+}
+
 export type StudentPostReply = {
   id: string;
   author: string;
@@ -134,6 +156,7 @@ export type StudentPostComment = StudentPostReply & {
 export type StudentPost = {
   id: string;
   author: string;
+  authorProfileHref: string;
   avatarInitials: string;
   badge: string;
   category: string;
@@ -244,6 +267,7 @@ export async function getStudentPost(postId: string): Promise<StudentPost | null
         select: {
           email: true,
           firstName: true,
+          id: true,
           lastName: true,
         },
       },
@@ -313,6 +337,11 @@ export async function getStudentPost(postId: string): Promise<StudentPost | null
   return {
     id: resource.id,
     author,
+    authorProfileHref: getAuthorProfileHref({
+      authorId: resource.author?.id ?? null,
+      departmentCode: resource.course?.department?.code,
+      fallback: author,
+    }),
     avatarInitials: resource.course?.department?.code
       ? getInitials(resource.course.department.code)
       : getInitials(author),

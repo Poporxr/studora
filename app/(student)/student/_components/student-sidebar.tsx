@@ -3,7 +3,7 @@
 import { useClerk } from "@clerk/nextjs";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LogOut, Newspaper } from "lucide-react";
+import { Layers3, LogOut, Newspaper } from "lucide-react";
 import { useState } from "react";
 
 import { useToast } from "@/components/providers/toast-provider";
@@ -14,7 +14,6 @@ import {
   type StudentNavItem,
   studentNavItems,
 } from "./student-nav-config";
-import { DefaultImage } from "./default-image";
 import { StudoraLogo } from "./studora-logo";
 
 function getInitials(name: string) {
@@ -41,12 +40,27 @@ function StudentNavLink({
   item: StudentNavItem;
   pathname: string;
 }) {
-  const active = isStudentNavItemActive(pathname, item);
-  const Icon = item.icon;
+  const isCoursesItem =
+    item.href === "/student/courses" ||
+    item.href === "/student/resources" ||
+    item.label.toLowerCase() === "resources" ||
+    item.label.toLowerCase() === "courses";
+
+  const href = isCoursesItem ? "/student/courses" : item.href;
+  const Icon = isCoursesItem ? Layers3 : item.icon;
+  const label = isCoursesItem ? "Courses" : item.label;
+
+  const active =
+    isStudentNavItemActive(pathname, item) ||
+    (isCoursesItem &&
+      (pathname === "/student/courses" ||
+        pathname.startsWith("/student/courses/") ||
+        pathname === "/student/resources" ||
+        pathname.startsWith("/student/resources/")));
 
   return (
     <Link
-      href={item.href}
+      href={href}
       aria-current={active ? "page" : undefined}
       className={`group flex items-center gap-2.5 rounded-[10px] border px-2.5 py-2 text-[13px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/50 ${
         active
@@ -57,17 +71,22 @@ function StudentNavLink({
       <span
         className={`relative flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] border transition-all ${
           active
-            ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] text-[var(--student-accent)]"
+            ? "border-[var(--student-accent-border)] bg-[var(--student-surface)] text-[var(--student-accent)] shadow-sm"
             : "border-transparent bg-[var(--student-surface-alt)] text-[var(--student-text-muted)] group-hover:border-[var(--student-border)] group-hover:text-[var(--student-text)]"
         }`}
       >
-        <Icon size={14} strokeWidth={2} />
+        <Icon
+          size={14}
+          strokeWidth={active ? 2.6 : 2}
+          className={active ? "fill-current" : "fill-none"}
+        />
+
         {item.showIndicator && !active ? (
           <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#ef4444]" />
         ) : null}
       </span>
 
-      <span className="flex-1 truncate">{item.label}</span>
+      <span className="flex-1 truncate">{label}</span>
 
       {active ? (
         <span className="h-[5px] w-[5px] shrink-0 rounded-full bg-[var(--student-accent)]" />
@@ -84,7 +103,9 @@ const sidebarNavGroups = [
   {
     label: "Study",
     items: studentNavItems.filter((item) =>
-      ["/student/courses", "/student/tools"].includes(item.href),
+      ["/student/courses", "/student/resources", "/student/tools"].includes(
+        item.href,
+      ),
     ),
   },
   {
@@ -107,13 +128,12 @@ export function StudentSidebar({ user }: { user: StudentSession }) {
   const { showToast } = useToast();
   const pathname = usePathname();
   const [isSigningOut, setIsSigningOut] = useState(false);
+
   const blogActive =
     pathname === "/student/blog" || pathname.startsWith("/student/blog/");
 
   const handleSignOut = async () => {
-    if (isSigningOut) {
-      return;
-    }
+    if (isSigningOut) return;
 
     setIsSigningOut(true);
 
@@ -132,9 +152,16 @@ export function StudentSidebar({ user }: { user: StudentSession }) {
   return (
     <aside className="hidden h-full w-[264px] shrink-0 flex-col border-r border-[var(--student-border)] bg-[var(--student-surface)] lg:flex">
       <div className="flex shrink-0 items-center gap-2.5 border-b border-[var(--student-border)] px-4 py-4">
-        <Link href="/student/dashboard" className="flex min-w-0 items-center gap-2">
-          <StudoraLogo compact className="h-8 w-auto text-[var(--student-text)]" />
+        <Link
+          href="/student/dashboard"
+          className="flex min-w-0 items-center gap-2"
+        >
+          <StudoraLogo
+            compact
+            className="h-8 w-auto text-[var(--student-text)]"
+          />
         </Link>
+
         <span className="ml-auto shrink-0 rounded-[5px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.08em] text-[var(--student-text-muted)]">
           Student
         </span>
@@ -144,12 +171,16 @@ export function StudentSidebar({ user }: { user: StudentSession }) {
         {sidebarNavGroups.map((group, index) => (
           <div key={group.label} className={index === 0 ? "" : "mt-3.5"}>
             <SectionLabel>{group.label}</SectionLabel>
+
             <div className="space-y-1">
-              {group.items.map((item) => {
-                return (
-                  <StudentNavLink key={item.href} item={item} pathname={pathname} />
-                );
-              })}
+              {group.items.map((item) => (
+                <StudentNavLink
+                  key={item.href}
+                  item={item}
+                  pathname={pathname}
+                />
+              ))}
+
               {group.extraItems?.includes("blog") ? (
                 <Link
                   href="/student/blog"
@@ -163,11 +194,15 @@ export function StudentSidebar({ user }: { user: StudentSession }) {
                   <span
                     className={`relative flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] border transition-all ${
                       blogActive
-                        ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] text-[var(--student-accent)]"
+                        ? "border-[var(--student-accent-border)] bg-[var(--student-surface)] text-[var(--student-accent)] shadow-sm"
                         : "border-transparent bg-[var(--student-surface-alt)] text-[var(--student-text-muted)] group-hover:border-[var(--student-border)] group-hover:text-[var(--student-text)]"
                     }`}
                   >
-                    <Newspaper size={14} strokeWidth={2} />
+                    <Newspaper
+                      size={14}
+                      strokeWidth={blogActive ? 2.6 : 2}
+                      className={blogActive ? "fill-current" : "fill-none"}
+                    />
                   </span>
 
                   <span className="flex-1 truncate">Blog</span>
@@ -183,7 +218,6 @@ export function StudentSidebar({ user }: { user: StudentSession }) {
       </nav>
 
       <div className="shrink-0 border-t border-[var(--student-border)] p-3">
-
         <button
           type="button"
           onClick={handleSignOut}
@@ -198,6 +232,7 @@ export function StudentSidebar({ user }: { user: StudentSession }) {
               <LogOut className="h-4 w-4" strokeWidth={2} />
             )}
           </span>
+
           <span className="flex-1 truncate">
             {isSigningOut ? "Signing out..." : "Log out"}
           </span>

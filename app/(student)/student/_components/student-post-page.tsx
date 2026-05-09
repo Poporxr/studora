@@ -25,12 +25,14 @@ import type { StudentPost, StudentPostComment } from "./student-post-data";
 
 function Avatar({
   initials,
+  href,
   compact = false,
 }: {
   initials: string;
+  href?: string;
   compact?: boolean;
 }) {
-  return (
+  const avatar = (
     <div
       className={`flex shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#4f46e5,#7c3aed)] font-black text-white ring-2 ring-white dark:ring-slate-950 ${
         compact ? "h-9 w-9 text-[11px]" : "h-11 w-11 text-[12px]"
@@ -38,6 +40,14 @@ function Avatar({
     >
       {initials}
     </div>
+  );
+
+  if (!href) return avatar;
+
+  return (
+    <Link href={href} aria-label="Open contributor profile" className="shrink-0">
+      {avatar}
+    </Link>
   );
 }
 
@@ -267,13 +277,16 @@ export function StudentPostPage({ post }: { post: StudentPost }) {
           <main className="min-h-0">
             <article className="border-b border-slate-100 px-4 py-5 dark:border-slate-800 sm:px-5">
               <div className="flex gap-3">
-                <Avatar initials={post.avatarInitials} />
+                <Avatar initials={post.avatarInitials} href={post.authorProfileHref} />
 
                 <div className="min-w-0 flex-1">
                   <div className="flex min-w-0 items-center gap-1.5">
-                    <p className="truncate text-[14px] font-extrabold text-slate-950 dark:text-white">
+                    <Link
+                      href={post.authorProfileHref}
+                      className="truncate text-[14px] font-extrabold text-slate-950 transition hover:text-indigo-600 dark:text-white dark:hover:text-indigo-300"
+                    >
                       {post.author}
-                    </p>
+                    </Link>
 
                     <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white">
                       <Check className="h-2.5 w-2.5" strokeWidth={3} />

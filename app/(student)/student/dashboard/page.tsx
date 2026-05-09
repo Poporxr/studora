@@ -127,14 +127,14 @@ function getAuthorProfileHref({
   fallback: string;
 }) {
   if (departmentCode) {
-    return `/student/profile/dept-${encodeURIComponent(departmentCode.toLowerCase())}`;
+    return `/student/user-profile/dept-${encodeURIComponent(departmentCode.toLowerCase())}`;
   }
 
   if (authorId) {
-    return `/student/profile/${authorId}`;
+    return `/student/user-profile/${authorId}`;
   }
 
-  return `/student/profile/${encodeURIComponent(
+  return `/student/user-profile/${encodeURIComponent(
     fallback.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""),
   )}`;
 }

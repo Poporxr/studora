@@ -1,0 +1,833 @@
+import Link from "next/link";
+import Script from "next/script";
+import type { LucideIcon } from "lucide-react";
+import {
+  ArrowUpFromLine,
+  BarChart3,
+  Bookmark,
+  Check,
+  Heart,
+  Mail,
+  MessageCircle,
+  MoreHorizontal,
+  Repeat2,
+  ShieldCheck,
+  Star,
+} from "lucide-react";
+
+import {
+  ResourceStatus,
+  ResourceVisibility,
+} from "@/app/generated/prisma/client";
+import prisma from "@/lib/prisma";
+
+import { DefaultImage } from "../../_components/default-image";
+import { StudentBackButton } from "../../_components/student-back-button";
+
+export const dynamic = "force-dynamic";
+
+const visibleResourceWhere = {
+  deletedAt: null,
+  status: ResourceStatus.APPROVED,
+  visibility: {
+    in: [
+      ResourceVisibility.PUBLIC,
+      ResourceVisibility.STUDENTS_ONLY,
+      ResourceVisibility.COURSE_ONLY,
+    ],
+  },
+};
+
+const tabs = ["Uploads", "Liked", "Comments"] as const;
+
+type ProfileTab = (typeof tabs)[number];
+
+type StudentPublicProfileResource = {
+  id: string;
+  title: string;
+  description: string;
+  href: string;
+  previewHref: string;
+  previewTitle: string;
+  previewBody: string;
+  fileType: string;
+  fileSize: string;
+  pages: string;
+  courseCode: string;
+  level: string;
+  views: string;
+  likes: string;
+  comments: string;
+  reposts: string;
+  uploadedAt: string;
+  badge: string;
+};
+
+type StudentPublicProfileData = {
+  name: string;
+  handle: string;
+  initials: string;
+  university: string;
+  program: string;
+  level: string;
+  bio: string;
+  stats: {
+    uploads: string;
+    downloads: string;
+    saved: string;
+  };
+  badges: string[];
+  resources: StudentPublicProfileResource[];
+};
+
+function isUuid(value: string) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    value,
+  );
+}
+
+function formatCompactNumber(value: number) {
+  return new Intl.NumberFormat("en-US", {
+    maximumFractionDigits: 1,
+    notation: value >= 1000 ? "compact" : "standard",
+  }).format(value);
+}
+
+function formatFileSize(sizeBytes: number | null | undefined) {
+  if (!sizeBytes || sizeBytes <= 0) return "File";
+
+  const units = ["B", "KB", "MB", "GB"];
+  let size = sizeBytes;
+  let unitIndex = 0;
+
+  while (size >= 1024 && unitIndex < units.length - 1) {
+    size /= 1024;
+    unitIndex += 1;
+  }
+
+  return `${new Intl.NumberFormat("en-US", {
+    maximumFractionDigits: size >= 10 || unitIndex === 0 ? 0 : 1,
+  }).format(size)} ${units[unitIndex]}`;
+}
+
+function formatPages(pageCount: number | null | undefined) {
+  if (!pageCount || pageCount <= 0) return "PDF";
+  return `${pageCount} page${pageCount === 1 ? "" : "s"}`;
+}
+
+function formatRelativeTime(date: Date | null | undefined) {
+  if (!date) return "Now";
+
+  const diffMs = Date.now() - date.getTime();
+  const minutes = Math.max(1, Math.floor(diffMs / 60_000));
+
+  if (minutes < 60) return `${minutes}m`;
+
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h`;
+
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}d`;
+
+  return date.toLocaleDateString("en-US", {
+    day: "numeric",
+    month: "short",
+  });
+}
+
+function formatResourceType(type: string) {
+  return type
+    .toLowerCase()
+    .split("_")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+function getInitials(value: string) {
+  const parts = value
+    .replace(/department|dept\./gi, "")
+    .split(/[\s_-]+/)
+    .filter(Boolean);
+
+  if (parts.length === 0) return "ST";
+  if (parts.length === 1) return parts[0].slice(0, 3).toUpperCase();
+
+  return parts
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
+}
+
+function getHandle(value: string) {
+  const handle = value
+    .toLowerCase()
+    .replace(/department|dept\./g, "")
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 24);
+
+  return `@${handle || "studora"}`;
+}
+
+function getFileType(fileName: string | undefined, mimeType: string | null | undefined) {
+  if (mimeType?.includes("pdf")) return "PDF";
+  return fileName?.split(".").pop()?.toUpperCase() || "FILE";
+}
+
+type ProfileResourceRecord = Awaited<
+  ReturnType<typeof getProfileResources>
+>[number];
+
+function mapResource(
+  resource: ProfileResourceRecord,
+  index: number,
+): StudentPublicProfileResource {
+  const file = resource.files[0];
+  const courseCode = resource.course?.code ?? formatResourceType(resource.type);
+  const description =
+    resource.description ??
+    `A ${formatResourceType(resource.type).toLowerCase()} resource for ${courseCode}.`;
+
+  return {
+    id: resource.id,
+    title: resource.title,
+    description,
+    href: `/student/post/${resource.id}`,
+    previewHref: `/student/resource/${resource.id}`,
+    previewTitle: file?.label || file?.fileName || resource.title,
+    previewBody:
+      resource.description ??
+      "Open this resource to preview its files, save it, or download it for study.",
+    fileType: getFileType(file?.fileName, file?.mimeType),
+    fileSize: formatFileSize(file?.sizeBytes),
+    pages: formatPages(file?.pageCount),
+    courseCode,
+    level:
+      resource.course?.level?.code ??
+      resource.course?.level?.name ??
+      "General",
+    views: formatCompactNumber(resource.viewCount || resource._count.views),
+    likes: formatCompactNumber(resource.bookmarkCount || resource._count.bookmarks),
+    comments: String(Math.max(4, 12 - index)),
+    reposts: formatCompactNumber(resource.downloadCount || resource._count.downloads),
+    uploadedAt: formatRelativeTime(resource.publishedAt ?? resource.createdAt),
+    badge: formatResourceType(resource.type),
+  };
+}
+
+async function getProfileResources(where: {
+  authorId?: string;
+  departmentId?: string;
+}) {
+  return prisma.resource.findMany({
+    where: {
+      ...visibleResourceWhere,
+      ...(where.authorId ? { authorId: where.authorId } : {}),
+      ...(where.departmentId
+        ? { course: { departmentId: where.departmentId } }
+        : {}),
+    },
+    include: {
+      course: {
+        select: {
+          code: true,
+          title: true,
+          level: {
+            select: {
+              code: true,
+              name: true,
+            },
+          },
+        },
+      },
+      files: {
+        orderBy: { sortOrder: "asc" },
+        select: {
+          fileName: true,
+          label: true,
+          mimeType: true,
+          pageCount: true,
+          sizeBytes: true,
+        },
+        take: 1,
+      },
+      _count: {
+        select: {
+          bookmarks: true,
+          downloads: true,
+          views: true,
+        },
+      },
+    },
+    orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+    take: 24,
+  });
+}
+
+function getStats(resources: ProfileResourceRecord[]) {
+  const downloads = resources.reduce(
+    (total, resource) => total + (resource.downloadCount || resource._count.downloads),
+    0,
+  );
+  const saved = resources.reduce(
+    (total, resource) => total + (resource.bookmarkCount || resource._count.bookmarks),
+    0,
+  );
+
+  return {
+    uploads: formatCompactNumber(resources.length),
+    downloads: formatCompactNumber(downloads),
+    saved: formatCompactNumber(saved),
+  };
+}
+
+function getFallbackProfile(profileId: string): StudentPublicProfileData {
+  const name =
+    profileId
+      .replace(/^dept-/, "")
+      .split(/[-_]+/)
+      .filter(Boolean)
+      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+      .join(" ") || "Studora Contributor";
+
+  return {
+    name: name.toLowerCase().includes("dept") ? name : `${name} Dept.`,
+    handle: getHandle(name),
+    initials: getInitials(name),
+    university: "UNILAG",
+    program: "Shared Resources",
+    level: "All levels",
+    bio: "Passionate about learning and sharing. Helping students succeed together.",
+    stats: {
+      uploads: "0",
+      downloads: "0",
+      saved: "0",
+    },
+    badges: ["Verified Contributor", "Top Uploader"],
+    resources: [],
+  };
+}
+
+async function getPublicProfile(profileId: string): Promise<StudentPublicProfileData> {
+  const decodedProfileId = decodeURIComponent(profileId);
+
+  if (decodedProfileId.startsWith("dept-")) {
+    const departmentCode = decodedProfileId.slice(5);
+    const department = await prisma.department.findFirst({
+      where: {
+        code: departmentCode.toUpperCase(),
+        deletedAt: null,
+      },
+      select: {
+        id: true,
+        code: true,
+        name: true,
+      },
+    });
+
+    if (department) {
+      const resources = await getProfileResources({ departmentId: department.id });
+      const topLevel =
+        resources.find((resource) => resource.course?.level)?.course?.level?.code ??
+        resources.find((resource) => resource.course?.level)?.course?.level?.name ??
+        "All levels";
+
+      return {
+        name: `${department.name} Dept.`,
+        handle: `@${department.code.toLowerCase()}`,
+        initials: getInitials(department.code),
+        university: "UNILAG",
+        program: department.name,
+        level: topLevel,
+        bio: "Passionate about learning and sharing. Helping students succeed together.",
+        stats: getStats(resources),
+        badges: ["Verified Contributor", `Top Uploader in ${department.code}`],
+        resources: resources.slice(0, 12).map(mapResource),
+      };
+    }
+  }
+
+  if (isUuid(decodedProfileId)) {
+    const user = await prisma.user.findFirst({
+      where: {
+        id: decodedProfileId,
+        deletedAt: null,
+      },
+      select: {
+        email: true,
+        firstName: true,
+        id: true,
+        lastName: true,
+        username: true,
+        studentProfile: {
+          select: {
+            bio: true,
+            department: {
+              select: {
+                code: true,
+                name: true,
+              },
+            },
+            level: {
+              select: {
+                code: true,
+                name: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (user) {
+      const resources = await getProfileResources({ authorId: user.id });
+      const name =
+        [user.firstName, user.lastName].filter(Boolean).join(" ") ||
+        user.username ||
+        user.email;
+      const department = user.studentProfile?.department;
+
+      return {
+        name,
+        handle: user.username ? `@${user.username}` : getHandle(name),
+        initials: getInitials(name),
+        university: "UNILAG",
+        program: department?.name ?? "Shared Resources",
+        level:
+          user.studentProfile?.level?.code ??
+          user.studentProfile?.level?.name ??
+          "All levels",
+        bio:
+          user.studentProfile?.bio ??
+          "Passionate about learning and sharing. Helping students succeed together.",
+        stats: getStats(resources),
+        badges: [
+          "Verified Contributor",
+          department?.code ? `Top Uploader in ${department.code}` : "Top Uploader",
+        ],
+        resources: resources.slice(0, 12).map(mapResource),
+      };
+    }
+  }
+
+  return getFallbackProfile(decodedProfileId);
+}
+
+function ResourceFilePreview({
+  resource,
+}: {
+  resource: StudentPublicProfileResource;
+}) {
+  return (
+    <div className="mt-3 overflow-hidden rounded-2xl border border-slate-100 bg-slate-50/80 dark:border-slate-800/80 dark:bg-slate-900/50">
+      <div className="flex items-stretch">
+        <div className="flex w-14 shrink-0 flex-col items-center justify-center border-r border-slate-100 bg-white py-4 dark:border-slate-800 dark:bg-slate-900/80">
+          <span className="relative flex h-9 w-7 flex-col items-center justify-center rounded-[6px] bg-red-500 text-[8px] font-black leading-none text-white shadow-sm">
+            <span className="absolute right-0 top-0 h-2.5 w-2.5 rounded-bl-[4px] rounded-tr-[6px] bg-red-300" />
+            {resource.fileType.slice(0, 4)}
+          </span>
+        </div>
+
+        <div className="min-w-0 flex-1 px-4 py-3">
+          <p className="truncate text-[12px] font-bold text-slate-800 dark:text-slate-100">
+            {resource.previewTitle}
+          </p>
+          <p className="mt-1 line-clamp-2 text-[11px] leading-[1.6] text-slate-500 dark:text-slate-400">
+            {resource.previewBody}
+          </p>
+        </div>
+
+        <div className="flex shrink-0 flex-col items-end justify-center gap-1 border-l border-slate-100 px-4 py-3 text-[11px] font-medium text-slate-400 dark:border-slate-800 dark:text-slate-500">
+          <span>{resource.fileSize}</span>
+          <span>{resource.pages}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FeedAction({
+  icon: Icon,
+  label,
+  accent,
+  href,
+}: {
+  icon: LucideIcon;
+  label?: string;
+  accent?: boolean;
+  href?: string;
+}) {
+  const className = `group inline-flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12px] font-semibold transition-all duration-150 ${
+    accent
+      ? "text-indigo-500 hover:bg-indigo-50 hover:text-indigo-700 dark:text-indigo-400 dark:hover:bg-indigo-500/10 dark:hover:text-indigo-300"
+      : "text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-slate-800/60 dark:hover:text-slate-300"
+  }`;
+  const content = (
+    <>
+      <Icon
+        className="h-[15px] w-[15px] shrink-0 transition-transform duration-150 group-hover:scale-110"
+        strokeWidth={2}
+      />
+      {label ? <span className="tabular-nums">{label}</span> : null}
+    </>
+  );
+
+  if (href) {
+    return (
+      <Link href={href} className={className} aria-label="Open post comments">
+        {content}
+      </Link>
+    );
+  }
+
+  return (
+    <button type="button" className={className}>
+      {content}
+    </button>
+  );
+}
+
+function ProfileUploadCard({
+  profile,
+  resource,
+}: {
+  profile: StudentPublicProfileData;
+  resource: StudentPublicProfileResource;
+}) {
+  return (
+    <article className="group relative border-b border-slate-100 px-4 py-4 transition-colors hover:bg-slate-50/60 dark:border-slate-800/60 dark:hover:bg-slate-900/40 sm:px-6">
+      <div className="flex gap-3 sm:gap-4">
+        <div
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-violet-600 text-[12px] font-black text-white ring-2 ring-violet-200 ring-offset-2 ring-offset-white transition-transform duration-150 hover:scale-105 dark:ring-violet-500/20 dark:ring-offset-slate-950 sm:h-11 sm:w-11 sm:rounded-[14px]"
+        >
+          {profile.initials}
+        </div>
+
+        <div className="min-w-0 flex-1 pb-0.5">
+          <div className="flex min-w-0 items-start justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
+                <span className="truncate text-[13.5px] font-extrabold text-slate-900 sm:text-[14px] dark:text-white">
+                  {profile.name}
+                </span>
+                <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white">
+                  <Check className="h-2.5 w-2.5" strokeWidth={3} />
+                </span>
+                <span className="text-[12px] text-slate-400 dark:text-slate-500">
+                  {profile.handle}
+                </span>
+                <span className="text-slate-300 dark:text-slate-600">.</span>
+                <span className="text-[12px] text-slate-400 dark:text-slate-500">
+                  {resource.uploadedAt}
+                </span>
+              </div>
+
+              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                {[resource.courseCode, resource.level].map((tag) => (
+                  <span
+                    key={tag}
+                    className="rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-bold text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <Link
+              href={resource.previewHref}
+              aria-label="Preview resource"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-white"
+            >
+              <MoreHorizontal className="h-4 w-4" />
+            </Link>
+          </div>
+
+          <Link href={resource.href} className="mt-2.5 block">
+            <h2 className="text-[15px] font-extrabold leading-snug tracking-tight text-slate-900 sm:text-[17px] dark:text-white">
+              {resource.title}
+            </h2>
+            <p className="mt-1.5 text-[13px] leading-[1.65] text-slate-500 dark:text-slate-400">
+              {resource.description}
+            </p>
+            <ResourceFilePreview resource={resource} />
+          </Link>
+
+          <div className="mt-3">
+            <span className="inline-flex items-center rounded-full bg-violet-50 px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-wide text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
+              {resource.badge}
+            </span>
+          </div>
+
+          <div className="mt-2 flex items-center gap-0.5">
+            <FeedAction icon={MessageCircle} label={resource.comments} href={resource.href} />
+            <FeedAction icon={Repeat2} label={resource.reposts} />
+            <FeedAction icon={Heart} label={resource.likes} />
+            <FeedAction icon={BarChart3} label={resource.views} />
+            <span className="flex-1" />
+            <FeedAction icon={Bookmark} accent />
+            <FeedAction icon={ArrowUpFromLine} accent />
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function EmptyTab({ tab }: { tab: ProfileTab }) {
+  return (
+    <div className="px-6 py-16 text-center">
+      <p className="text-[14px] font-bold text-slate-900 dark:text-white">
+        No {tab.toLowerCase()} yet
+      </p>
+      <p className="mt-1 text-[13px] text-slate-500 dark:text-slate-400">
+        Activity will appear here as this profile grows.
+      </p>
+    </div>
+  );
+}
+
+export default async function PublicStudentProfilePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ profileId: string }>;
+  searchParams: Promise<{ tab?: string | string[] }>;
+}) {
+  const [{ profileId }, query] = await Promise.all([params, searchParams]);
+  const profile = await getPublicProfile(profileId);
+  const selectedTab = Array.isArray(query.tab) ? query.tab[0] : query.tab;
+  const activeTab = tabs.find((tab) => tab.toLowerCase() === selectedTab) ?? "Uploads";
+  const visibleResources = activeTab === "Uploads" ? profile.resources : [];
+
+  return (
+    <div className="min-h-[100dvh] bg-white dark:bg-slate-950">
+      <Script id="student-public-profile-scroll-chrome" strategy="afterInteractive">
+        {`
+          (() => {
+            const header = document.getElementById("student-public-profile-topbar");
+            const tabs = document.getElementById("student-public-profile-tabs");
+            const root = document.getElementById("student-public-profile-root");
+            if (!header || !root) return;
+
+            const scrollElement = root.closest("main") || window;
+            let lastTop = scrollElement === window ? window.scrollY : scrollElement.scrollTop;
+            let accumulated = 0;
+
+            const getTop = () => scrollElement === window ? window.scrollY : scrollElement.scrollTop;
+            const onScroll = () => {
+              const currentTop = Math.max(getTop(), 0);
+              const delta = currentTop - lastTop;
+
+              if (currentTop < 32) {
+                accumulated = 0;
+                header.classList.remove("-translate-y-full");
+                header.classList.add("translate-y-0");
+                tabs?.classList.remove("top-0");
+                tabs?.classList.add("top-14");
+              } else if (Math.abs(delta) > 0) {
+                const changed = (delta > 0 && accumulated < 0) || (delta < 0 && accumulated > 0);
+                accumulated = changed ? delta : accumulated + delta;
+
+                if (accumulated > 30) {
+                  header.classList.add("-translate-y-full");
+                  header.classList.remove("translate-y-0");
+                  tabs?.classList.remove("top-14");
+                  tabs?.classList.add("top-0");
+                  accumulated = 0;
+                } else if (accumulated < -30) {
+                  header.classList.remove("-translate-y-full");
+                  header.classList.add("translate-y-0");
+                  tabs?.classList.remove("top-0");
+                  tabs?.classList.add("top-14");
+                  accumulated = 0;
+                }
+              }
+
+              lastTop = currentTop;
+            };
+
+            scrollElement.addEventListener("scroll", onScroll, { passive: true });
+          })();
+        `}
+      </Script>
+
+      <div
+        id="student-public-profile-root"
+        className="min-h-[100dvh] bg-white dark:bg-slate-950"
+      >
+        <header
+          id="student-public-profile-topbar"
+          className="sticky top-0 z-40 translate-y-0 border-b border-slate-200 bg-white/95 backdrop-blur-xl transition-transform duration-300 ease-out dark:border-slate-800 dark:bg-slate-950/95"
+        >
+          <div className="mx-auto flex h-14 w-full max-w-[760px] items-center gap-2 px-3 sm:px-4">
+            <StudentBackButton
+              fallbackHref="/student/dashboard"
+              label="Back"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-slate-700 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+            />
+
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[15px] font-extrabold leading-tight text-slate-900 dark:text-white">
+                {profile.name}
+              </p>
+              <p className="truncate text-[12px] leading-tight text-slate-500 dark:text-slate-400">
+                {profile.stats.uploads} uploads
+              </p>
+            </div>
+            <button
+              type="button"
+              aria-label="More options"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+            >
+              <MoreHorizontal className="h-5 w-5" strokeWidth={2} />
+            </button>
+          </div>
+        </header>
+
+        <section className="mx-auto w-full max-w-[760px]">
+          <div className="relative h-[132px] w-full overflow-hidden bg-[linear-gradient(135deg,#e0e7ff_0%,#c7d2fe_42%,#ddd6fe_100%)] dark:bg-[linear-gradient(135deg,#1e1b4b_0%,#312e81_48%,#0f172a_100%)] sm:h-[164px]">
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_24%,rgba(255,255,255,0.55),transparent_24%),radial-gradient(circle_at_88%_18%,rgba(255,255,255,0.35),transparent_20%)]" />
+          </div>
+
+          <div className="relative px-4 pb-4 sm:px-6">
+            <div className="relative -mt-[46px] mb-3 flex items-end justify-between">
+              <DefaultImage
+                alt={`${profile.name} profile image`}
+                variant="avatar"
+                initials={profile.initials}
+                tone="violet"
+                className="h-[92px] w-[92px] rounded-full border-4 border-white bg-indigo-100 shadow-sm dark:border-slate-950 dark:bg-slate-900 [&>div>span]:text-[24px] [&>div>span]:font-black"
+              />
+
+              <div className="mb-1 flex items-center gap-2">
+                <button
+                  type="button"
+                  aria-label={`Message ${profile.name}`}
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-800"
+                >
+                  <Mail className="h-4 w-4" strokeWidth={2} />
+                </button>
+                <button
+                  type="button"
+                  className="h-9 rounded-full bg-slate-900 px-5 text-[13px] font-bold text-white transition hover:opacity-90 dark:bg-white dark:text-slate-900"
+                >
+                  Follow
+                </button>
+              </div>
+            </div>
+
+            <div className="flex min-w-0 items-center gap-1.5">
+              <h1 className="truncate text-[20px] font-extrabold leading-tight tracking-tight text-slate-900 dark:text-white">
+                {profile.name}
+              </h1>
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-600">
+                <Check className="h-3 w-3 text-white" strokeWidth={3} />
+              </span>
+            </div>
+            <p className="mt-0.5 text-[14px] text-slate-500 dark:text-slate-400">
+              {profile.handle}
+            </p>
+
+            <p className="mt-3 text-[14px] leading-snug text-slate-700 dark:text-slate-300">
+              <span className="font-semibold text-slate-900 dark:text-white">
+                {profile.university}
+              </span>
+              {" . "}
+              {profile.program}
+              {" . "}
+              <span className="text-slate-500 dark:text-slate-400">
+                {profile.level}
+              </span>
+            </p>
+
+            <p className="mt-2 text-[14px] leading-relaxed text-slate-600 dark:text-slate-300">
+              {profile.bio}
+            </p>
+
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[13px]">
+              <span>
+                <strong className="font-extrabold text-slate-900 dark:text-white">
+                  {profile.stats.uploads}
+                </strong>{" "}
+                <span className="text-slate-500 dark:text-slate-400">uploads</span>
+              </span>
+              <span>
+                <strong className="font-extrabold text-slate-900 dark:text-white">
+                  {profile.stats.downloads}
+                </strong>{" "}
+                <span className="text-slate-500 dark:text-slate-400">downloads</span>
+              </span>
+              <span>
+                <strong className="font-extrabold text-slate-900 dark:text-white">
+                  {profile.stats.saved}
+                </strong>{" "}
+                <span className="text-slate-500 dark:text-slate-400">saved</span>
+              </span>
+            </div>
+
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {profile.badges.map((badge, index) => (
+                <span
+                  key={badge}
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                    index % 2 === 0
+                      ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400"
+                      : "bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-400"
+                  }`}
+                >
+                  {index % 2 === 0 ? (
+                    <ShieldCheck className="h-3 w-3" strokeWidth={2.5} />
+                  ) : (
+                    <Star className="h-3 w-3" strokeWidth={2.5} />
+                  )}
+                  {badge}
+                </span>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <nav
+          id="student-public-profile-tabs"
+          className="sticky top-14 z-30 grid grid-cols-3 border-b border-slate-200 bg-white/95 backdrop-blur-xl transition-[top] duration-300 ease-out dark:border-slate-800 dark:bg-slate-950/95"
+        >
+          {tabs.map((tab) => {
+            const active = activeTab === tab;
+            return (
+              <Link
+                key={tab}
+                href={`?tab=${tab.toLowerCase()}`}
+                scroll={false}
+                aria-current={active ? "page" : undefined}
+                className={`relative py-3.5 text-center text-[14px] font-semibold transition ${
+                  active
+                    ? "text-slate-900 dark:text-white"
+                    : "text-slate-500 hover:bg-slate-50 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-900/40 dark:hover:text-slate-200"
+                }`}
+              >
+                {tab}
+                {active ? (
+                  <span className="absolute inset-x-8 bottom-0 h-[2px] rounded-t-full bg-indigo-600 dark:bg-indigo-500" />
+                ) : null}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="mx-auto w-full max-w-[760px]">
+          {visibleResources.map((resource) => (
+            <ProfileUploadCard
+              key={resource.id}
+              profile={profile}
+              resource={resource}
+            />
+          ))}
+
+          {visibleResources.length === 0 ? <EmptyTab tab={activeTab} /> : null}
+        </div>
+      </div>
+    </div>
+  );
+}

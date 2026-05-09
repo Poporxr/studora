@@ -33,8 +33,9 @@ export function StudentShellClient({
   const isDashboardSecondary = pathname.startsWith("/student/dashboard/");
   const isSearchPage = pathname === "/student/search";
   const isPostPage = pathname.startsWith("/student/post/");
+  const isPublicProfilePage = pathname.startsWith("/student/user-profile/");
   const useDashboardChrome = isDashboardHome || isDashboardSecondary;
-  const useFeedChrome = useDashboardChrome || isPostPage;
+  const useFeedChrome = useDashboardChrome || isPostPage || isPublicProfilePage;
 
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0, left: 0, behavior: "auto" });

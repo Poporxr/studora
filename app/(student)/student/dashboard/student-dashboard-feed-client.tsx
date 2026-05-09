@@ -63,7 +63,7 @@ const feedTabs: FeedTab[] = [
 const fallbackFeedItems: StudentDashboardFeedItem[] = [
   {
     author: "Computer Science Dept.",
-    authorProfileHref: "/student/profile/dept-csc",
+    authorProfileHref: "/student/user-profile/dept-csc",
     badge: "Lecture Note",
     category: "CSC 203",
     code: "Data Structures",
@@ -88,7 +88,7 @@ const fallbackFeedItems: StudentDashboardFeedItem[] = [
   },
   {
     author: "Mathematics Dept.",
-    authorProfileHref: "/student/profile/dept-mth",
+    authorProfileHref: "/student/user-profile/dept-mth",
     badge: "Past Questions",
     category: "MTH 201",
     code: "Linear Algebra",
@@ -112,7 +112,7 @@ const fallbackFeedItems: StudentDashboardFeedItem[] = [
   },
   {
     author: "Physics Dept.",
-    authorProfileHref: "/student/profile/dept-phy",
+    authorProfileHref: "/student/user-profile/dept-phy",
     badge: "Lecture Note",
     category: "PHY 101",
     code: "Mechanics",
@@ -137,7 +137,7 @@ const fallbackFeedItems: StudentDashboardFeedItem[] = [
   },
   {
     author: "Biochemistry Dept.",
-    authorProfileHref: "/student/profile/dept-bch",
+    authorProfileHref: "/student/user-profile/dept-bch",
     badge: "Lab Guide",
     category: "BCH 212",
     code: "Enzymology",

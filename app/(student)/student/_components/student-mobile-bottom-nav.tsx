@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Layers3 } from "lucide-react";
 
 import {
   isStudentNavItemActive,
@@ -35,18 +36,35 @@ export function StudentMobileBottomNav() {
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 md:hidden">
       <nav
         aria-label="Student mobile navigation"
-        className="pointer-events-auto flex w-full items-end justify-between border-t border-[var(--student-border)] bg-[var(--student-shell-strong)] px-2 pb-[calc(env(safe-area-inset-bottom,0px)+0.85rem)] pt-2 shadow-[0_-10px_30px_rgba(15,23,42,0.05)] backdrop-blur-xl dark:shadow-[0_-10px_30px_rgba(0,0,0,0.22)]"
+        className="pointer-events-auto flex w-full items-end justify-between border-t border-[var(--student-border)] bg-[var(--student-shell-strong)] px-2 pb-[calc(env(safe-area-inset-bottom,0px)+1rem)] pt-1 shadow-[0_-10px_30px_rgba(15,23,42,0.05)] backdrop-blur-xl dark:shadow-[0_-10px_30px_rgba(0,0,0,0.22)]"
       >
         {studentNavItems.map((item) => {
-          const active = isStudentNavItemActive(pathname, item);
-          const Icon = item.icon;
+          const isResourcesItem =
+            item.href === "/student/resources" ||
+            item.href === "/student/courses" ||
+            item.label.toLowerCase() === "resources";
+
+          const href = isResourcesItem ? "/student/courses" : item.href;
+
+          const active =
+            isStudentNavItemActive(pathname, item) ||
+            (isResourcesItem &&
+              (pathname.startsWith("/student/courses") ||
+                pathname.startsWith("/student/resources")));
+
+          const Icon = isResourcesItem ? Layers3 : item.icon;
+
           const mobileLabel =
-            item.href === "/student/dashboard" ? "Home" : item.label;
+            item.href === "/student/dashboard"
+              ? "Home"
+              : isResourcesItem
+                ? "Courses"
+                : item.label;
 
           return (
             <Link
               key={item.href}
-              href={item.href}
+              href={href}
               aria-current={active ? "page" : undefined}
               className="group flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-0.5 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"
             >
@@ -58,10 +76,12 @@ export function StudentMobileBottomNav() {
                 }`}
               >
                 <Icon
-                  className={
-                    active ? "h-[22px] w-[22px]" : "h-[18px] w-[18px]"
-                  }
-                  strokeWidth={active ? 3.4 : 2.7}
+                  className={`transition-all duration-200 ${
+                    active
+                      ? "h-[22px] w-[22px] fill-current"
+                      : "h-[18px] w-[18px] fill-none"
+                  }`}
+                  strokeWidth={active ? 3.1 : 2.7}
                 />
 
                 {item.showIndicator && !active ? (
