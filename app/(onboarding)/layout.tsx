@@ -18,7 +18,7 @@ export default async function OnboardingLayout({
   }
 
   if (isStudentOnboardingComplete(user)) {
-    redirect("/student/dashboard");
+    redirect("/student/home");
   }
 
   return children;

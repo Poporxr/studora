@@ -207,7 +207,7 @@ export function StudentDashboardUploadClient() {
       {/* ── Header ── */}
       <header className="flex h-13 shrink-0 items-center justify-between border-b border-slate-100 px-4 dark:border-slate-800/70 md:px-6">
         <Link
-          href="/student/dashboard"
+          href="/student/home"
           aria-label="Close upload"
           className="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
         >

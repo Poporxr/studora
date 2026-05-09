@@ -260,7 +260,7 @@ function AuthForm({ mode }: { mode: AuthMode }) {
   const [passwordVisible, setPasswordVisible] = useState(false);
 
   const isLoaded = authLoaded && Boolean(isSignup ? signUp : signIn);
-  const dashboardUrl = "/student/dashboard";
+  const dashboardUrl = "/student/home";
   const onboardingUrl = "/student/onboarding";
   const redirectTarget = isSignup ? onboardingUrl : dashboardUrl;
 

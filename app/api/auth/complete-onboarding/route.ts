@@ -180,5 +180,5 @@ export async function POST(request: Request) {
 }
 
 function resolveRoleRedirect(role: unknown) {
-  return role === "admin" ? "/admin/dashboard" : "/student/dashboard";
+  return role === "admin" ? "/admin/dashboard" : "/student/home";
 }

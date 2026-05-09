@@ -29,8 +29,8 @@ export function StudentShellClient({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const pathname = usePathname();
   const mainRef = useRef<HTMLElement>(null);
-  const isDashboardHome = pathname === "/student/dashboard";
-  const isDashboardSecondary = pathname.startsWith("/student/dashboard/");
+  const isDashboardHome = pathname === "/student/home";
+  const isDashboardSecondary = pathname.startsWith("/student/home/");
   const isSearchPage = pathname === "/student/search";
   const isPostPage = pathname.startsWith("/student/post/");
   const isPublicProfilePage = pathname.startsWith("/student/user-profile/");

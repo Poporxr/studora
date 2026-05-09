@@ -55,7 +55,7 @@ export function StudentMobileBottomNav() {
           const Icon = isResourcesItem ? Layers3 : item.icon;
 
           const mobileLabel =
-            item.href === "/student/dashboard"
+            item.href === "/student/home"
               ? "Home"
               : isResourcesItem
                 ? "Courses"

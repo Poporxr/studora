@@ -663,7 +663,7 @@ export default async function PublicStudentProfilePage({
         >
           <div className="mx-auto flex h-14 w-full max-w-[760px] items-center gap-2 px-3 sm:px-4">
             <StudentBackButton
-              fallbackHref="/student/dashboard"
+              fallbackHref="/student/home"
               label="Back"
               className="flex h-9 w-9 items-center justify-center rounded-full text-slate-700 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
             />

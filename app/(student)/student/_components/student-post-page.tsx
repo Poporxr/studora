@@ -256,7 +256,7 @@ export function StudentPostPage({ post }: { post: StudentPost }) {
           <header className="sticky top-0 z-30 border-b border-slate-100 bg-white/90 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/90">
             <div className="flex h-14 items-center justify-between px-3 sm:px-4">
               <StudentBackButton
-                fallbackHref="/student/dashboard"
+                fallbackHref="/student/home"
                 label="Go back"
                 className="flex h-9 w-9 items-center justify-center rounded-full text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-900"
               />

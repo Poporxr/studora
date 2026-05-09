@@ -16,15 +16,6 @@ import {
 } from "./student-nav-config";
 import { StudoraLogo } from "./studora-logo";
 
-function getInitials(name: string) {
-  return name
-    .split(" ")
-    .map((part) => part[0] ?? "")
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-}
-
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
     <p className="px-2 pb-1 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--student-text-soft)]">
@@ -98,7 +89,7 @@ function StudentNavLink({
 const sidebarNavGroups = [
   {
     label: "Overview",
-    items: studentNavItems.filter((item) => item.href === "/student/dashboard"),
+    items: studentNavItems.filter((item) => item.href === "/student/home"),
   },
   {
     label: "Study",
@@ -123,7 +114,9 @@ const sidebarNavGroups = [
   extraItems?: readonly ["blog"];
 }>;
 
-export function StudentSidebar({ user }: { user: StudentSession }) {
+export function StudentSidebar({ user: _user }: { user: StudentSession }) {
+  void _user;
+
   const { signOut } = useClerk();
   const { showToast } = useToast();
   const pathname = usePathname();
@@ -153,7 +146,7 @@ export function StudentSidebar({ user }: { user: StudentSession }) {
     <aside className="hidden h-full w-[264px] shrink-0 flex-col border-r border-[var(--student-border)] bg-[var(--student-surface)] lg:flex">
       <div className="flex shrink-0 items-center gap-2.5 border-b border-[var(--student-border)] px-4 py-4">
         <Link
-          href="/student/dashboard"
+          href="/student/home"
           className="flex min-w-0 items-center gap-2"
         >
           <StudoraLogo

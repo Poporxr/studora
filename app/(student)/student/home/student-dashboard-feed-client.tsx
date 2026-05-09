@@ -25,10 +25,9 @@ import { StudentNotificationsTrigger } from "../_components/student-notification
 import { StudoraLogo } from "../_components/studora-logo";
 
 type FeedTab = {
-  href: string;
+  id: "for-you" | "university";
   label: string;
   icon: LucideIcon;
-  active?: boolean;
 };
 
 export type StudentDashboardFeedItem = {
@@ -56,8 +55,8 @@ export type StudentDashboardFeedItem = {
 };
 
 const feedTabs: FeedTab[] = [
-  { href: "/student/dashboard", label: "For you", icon: Sparkles, active: true },
-  { href: "/student/courses", label: "My University", icon: Clock },
+  { id: "for-you", label: "For you", icon: Sparkles },
+  { id: "university", label: "My University", icon: Clock },
 ];
 
 const fallbackFeedItems: StudentDashboardFeedItem[] = [
@@ -429,10 +428,16 @@ function FeedCard({ item }: { item: StudentDashboardFeedItem }) {
 
 export function StudentDashboardFeedClient({
   feedItems,
+  universityFeedItems,
 }: {
   feedItems: StudentDashboardFeedItem[];
+  universityFeedItems: StudentDashboardFeedItem[];
 }) {
-  const resolvedFeedItems = feedItems.length > 0 ? feedItems : fallbackFeedItems;
+  const [activeFeedTab, setActiveFeedTab] = useState<FeedTab["id"]>("for-you");
+  const activeFeedItems =
+    activeFeedTab === "for-you" ? feedItems : universityFeedItems;
+  const resolvedFeedItems =
+    activeFeedItems.length > 0 ? activeFeedItems : fallbackFeedItems;
   const feedRef = useRef<HTMLDivElement>(null);
   const accumulatedDeltaRef = useRef(0);
   const chromeHiddenRef = useRef(false);
@@ -521,7 +526,7 @@ export function StudentDashboardFeedClient({
             <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-indigo-500 dark:border-slate-950" />
           </Link>
 
-          <Link href="/student/dashboard" className="text-slate-950 dark:text-white">
+          <Link href="/student/home" className="text-slate-950 dark:text-white">
             <StudoraLogo compact className="h-8 w-auto" />
           </Link>
 
@@ -544,23 +549,25 @@ export function StudentDashboardFeedClient({
           >
             {feedTabs.map((tab) => {
               const Icon = tab.icon;
+              const active = activeFeedTab === tab.id;
               return (
-                <Link
-                  key={tab.href}
-                  href={tab.href}
-                  aria-current={tab.active ? "page" : undefined}
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveFeedTab(tab.id)}
+                  aria-current={active ? "page" : undefined}
                   className={`relative flex items-center justify-center gap-1.5 px-4 text-[12.5px] font-bold transition-colors duration-150 ${
-                    tab.active
+                    active
                       ? "text-indigo-600 dark:text-indigo-400"
                       : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" strokeWidth={2.5} />
                   {tab.label}
-                  {tab.active && (
+                  {active && (
                     <span className="absolute inset-x-3 bottom-0 h-[2px] rounded-t-full bg-indigo-600 dark:bg-indigo-400" />
                   )}
-                </Link>
+                </button>
               );
             })}
           </nav>
@@ -613,23 +620,25 @@ export function StudentDashboardFeedClient({
         >
           {feedTabs.map((tab) => {
             const Icon = tab.icon;
+            const active = activeFeedTab === tab.id;
             return (
-              <Link
-                key={tab.href}
-                href={tab.href}
-                aria-current={tab.active ? "page" : undefined}
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveFeedTab(tab.id)}
+                aria-current={active ? "page" : undefined}
                 className={`relative flex items-center justify-center gap-1.5 text-[12.5px] font-bold transition-colors ${
-                  tab.active
+                  active
                     ? "text-indigo-600 dark:text-indigo-400"
                     : "text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" strokeWidth={2.5} />
                 {tab.label}
-                {tab.active && (
+                {active && (
                   <span className="absolute inset-x-4 bottom-0 h-[2px] rounded-t-full bg-indigo-600 dark:bg-indigo-400" />
                 )}
-              </Link>
+              </button>
             );
           })}
         </nav>
@@ -646,7 +655,7 @@ export function StudentDashboardFeedClient({
 
       {/* ─── FAB ─── */}
       <Link
-        href="/student/dashboard/upload"
+        href="/student/home/upload"
         aria-label="Create or upload resource"
         className="fixed bottom-[5.5rem] right-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-indigo-600 text-white shadow-[0_12px_32px_rgba(79,70,229,0.35)] transition-all duration-200 hover:scale-105 hover:bg-indigo-500 active:scale-95 md:hidden"
       >

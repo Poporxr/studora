@@ -19,10 +19,10 @@ export type StudentNavItem = {
 
 export const studentNavItems: StudentNavItem[] = [
   {
-    href: `${STUDENT_BASE_PATH}/dashboard`,
-    label: "Dashboard",
+    href: `${STUDENT_BASE_PATH}/home`,
+    label: "Home",
     icon: House,
-    match: [`${STUDENT_BASE_PATH}/dashboard`],
+    match: [`${STUDENT_BASE_PATH}/home`],
   },
   {
     href: `${STUDENT_BASE_PATH}/courses`,

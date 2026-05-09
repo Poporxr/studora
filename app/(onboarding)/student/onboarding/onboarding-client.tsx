@@ -341,7 +341,7 @@ export function StudentOnboardingClient({
       }
 
       setStep("complete");
-      router.replace(payload?.redirectTo ?? "/student/dashboard");
+      router.replace(payload?.redirectTo ?? "/student/home");
     } catch (error) {
       setSaveError(
         error instanceof Error
@@ -394,7 +394,7 @@ export function StudentOnboardingClient({
             </div>
 
             <Link
-              href="/student/dashboard"
+              href="/student/home"
               className="mt-7 inline-flex h-12 w-full items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 px-5 text-[14px] font-semibold text-white shadow-[0_16px_30px_rgba(79,70,229,0.2)]"
             >
               Go to dashboard
@@ -453,7 +453,7 @@ export function StudentOnboardingClient({
               </div>
 
               <Link
-                href="/student/dashboard"
+                href="/student/home"
                 className="mx-auto mt-8 inline-flex h-12 w-full max-w-[520px] items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 px-5 text-[15px] font-semibold text-white shadow-[0_16px_30px_rgba(79,70,229,0.2)]"
               >
                 Go to dashboard
