@@ -12,6 +12,7 @@ import {
   MessageCircle,
   MoreHorizontal,
   Plus,
+  Eye,
   Repeat2,
   Search,
   X,
@@ -32,6 +33,7 @@ type FeedTab = {
 
 export type StudentDashboardFeedItem = {
   author: string;
+  authorProfileHref: string;
   badge: string;
   category: string;
   code: string;
@@ -44,6 +46,7 @@ export type StudentDashboardFeedItem = {
   likes: string;
   meta: string;
   pages: string;
+  previewHref: string;
   previewBody: string;
   previewTitle: string;
   reposts: string;
@@ -60,6 +63,7 @@ const feedTabs: FeedTab[] = [
 const fallbackFeedItems: StudentDashboardFeedItem[] = [
   {
     author: "Computer Science Dept.",
+    authorProfileHref: "/student/profile/dept-csc",
     badge: "Lecture Note",
     category: "CSC 203",
     code: "Data Structures",
@@ -69,10 +73,11 @@ const fallbackFeedItems: StudentDashboardFeedItem[] = [
     description:
       "Comprehensive notes covering arrays, linked lists, stacks, queues and more.",
     fileSize: "2.4 MB",
-    href: "/student/courses/CSC203",
+    href: "/student/post/csc203-data-structures",
     likes: "243",
     meta: "200L",
     pages: "85 pages",
+    previewHref: "/student/courses/CSC203",
     previewBody:
       "The basic idea is to pick top of stack. It increases the time after a new item pushes, then decreases when pop removes items.",
     previewTitle: "3.2 Stack Implementation",
@@ -83,6 +88,7 @@ const fallbackFeedItems: StudentDashboardFeedItem[] = [
   },
   {
     author: "Mathematics Dept.",
+    authorProfileHref: "/student/profile/dept-mth",
     badge: "Past Questions",
     category: "MTH 201",
     code: "Linear Algebra",
@@ -91,10 +97,11 @@ const fallbackFeedItems: StudentDashboardFeedItem[] = [
     departmentTone: "emerald",
     description: "All past exams with solutions from 2021 to 2024.",
     fileSize: "3.1 MB",
-    href: "/student/courses/MTH201",
+    href: "/student/post/mth201-linear-algebra",
     likes: "512",
     meta: "200L",
     pages: "120 pages",
+    previewHref: "/student/courses/MTH201",
     previewBody:
       "Transform sin into cos, then solve the system of linear equations with the provided row-reduction steps.",
     previewTitle: "2021/2024 Mathematics",
@@ -105,6 +112,7 @@ const fallbackFeedItems: StudentDashboardFeedItem[] = [
   },
   {
     author: "Physics Dept.",
+    authorProfileHref: "/student/profile/dept-phy",
     badge: "Lecture Note",
     category: "PHY 101",
     code: "Mechanics",
@@ -114,10 +122,11 @@ const fallbackFeedItems: StudentDashboardFeedItem[] = [
     description:
       "Detailed explanation of types of forces, free body diagrams and applications.",
     fileSize: "1.8 MB",
-    href: "/student/courses/PHY101",
+    href: "/student/post/phy101-mechanics",
     likes: "328",
     meta: "100L",
     pages: "64 pages",
+    previewHref: "/student/courses/PHY101",
     previewBody:
       "In mechanics, forces are pushes or pulls that can cause an object to accelerate, deform or change direction.",
     previewTitle: "5.3 Types of Forces",
@@ -128,6 +137,7 @@ const fallbackFeedItems: StudentDashboardFeedItem[] = [
   },
   {
     author: "Biochemistry Dept.",
+    authorProfileHref: "/student/profile/dept-bch",
     badge: "Lab Guide",
     category: "BCH 212",
     code: "Enzymology",
@@ -137,10 +147,11 @@ const fallbackFeedItems: StudentDashboardFeedItem[] = [
     description:
       "Practical guide for enzyme kinetics, lab safety notes and result tables.",
     fileSize: "960 KB",
-    href: "/student/courses/BCH212",
+    href: "/student/post/bch212-enzymology",
     likes: "147",
     meta: "200L",
     pages: "42 pages",
+    previewHref: "/student/courses/BCH212",
     previewBody:
       "Record each reaction rate at fixed substrate concentration, then compare the plotted intercept across the sample groups.",
     previewTitle: "Enzyme Kinetics Practical",
@@ -186,25 +197,39 @@ function FeedAction({
   icon: Icon,
   label,
   accent,
+  href,
 }: {
   icon: LucideIcon;
   label?: string;
   accent?: boolean;
+  href?: string;
 }) {
-  return (
-    <button
-      type="button"
-      className={`group inline-flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12px] font-semibold transition-all duration-150 ${
-        accent
-          ? "text-indigo-500 hover:bg-indigo-50 hover:text-indigo-700 dark:text-indigo-400 dark:hover:bg-indigo-500/10 dark:hover:text-indigo-300"
-          : "text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-slate-800/60 dark:hover:text-slate-300"
-      }`}
-    >
+  const className = `group inline-flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12px] font-semibold transition-all duration-150 ${
+    accent
+      ? "text-indigo-500 hover:bg-indigo-50 hover:text-indigo-700 dark:text-indigo-400 dark:hover:bg-indigo-500/10 dark:hover:text-indigo-300"
+      : "text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-slate-800/60 dark:hover:text-slate-300"
+  }`;
+  const content = (
+    <>
       <Icon
         className="h-[15px] w-[15px] shrink-0 transition-transform duration-150 group-hover:scale-110"
         strokeWidth={2}
       />
       {label ? <span className="tabular-nums">{label}</span> : null}
+    </>
+  );
+
+  if (href) {
+    return (
+      <Link href={href} className={className} aria-label="Open post comments">
+        {content}
+      </Link>
+    );
+  }
+
+  return (
+    <button type="button" className={className}>
+      {content}
     </button>
   );
 }
@@ -213,7 +238,8 @@ function DeptAvatar({ item }: { item: StudentDashboardFeedItem }) {
   const tone = toneConfig[item.departmentTone];
   return (
     <Link
-      href={item.href}
+      href={item.authorProfileHref}
+      aria-label={`Open ${item.author} profile`}
       className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-[12px] font-black ring-2 ring-offset-2 ring-offset-white transition-transform duration-150 hover:scale-105 dark:ring-offset-slate-950 sm:h-11 sm:w-11 sm:rounded-[14px] md:h-9 md:w-9 md:text-[11px] ${tone.avatar} ${tone.ring}`}
     >
       {item.departmentInitials}
@@ -271,6 +297,31 @@ function BadgePill({
 }
 
 function FeedCard({ item }: { item: StudentDashboardFeedItem }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    function handlePointerDown(event: MouseEvent) {
+      if (!menuRef.current?.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
+
   return (
     <article className="group relative border-b border-slate-100 px-4 py-4 transition-colors hover:bg-slate-50/60 sm:px-6 dark:border-slate-800/60 dark:hover:bg-slate-900/40 md:px-0 md:py-4">
       <div className="flex gap-3 md:gap-4">
@@ -284,7 +335,7 @@ function FeedCard({ item }: { item: StudentDashboardFeedItem }) {
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
                 <Link
-                  href={item.href}
+                  href={item.authorProfileHref}
                   className="truncate text-[13.5px] font-extrabold text-slate-900 transition hover:text-indigo-600 sm:text-[14px] md:text-[13px] dark:text-white dark:hover:text-indigo-300"
                 >
                   {item.author}
@@ -314,13 +365,34 @@ function FeedCard({ item }: { item: StudentDashboardFeedItem }) {
               </div>
             </div>
 
-            <button
-              type="button"
-              aria-label="More options"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400 opacity-0 transition group-hover:opacity-100 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-white"
-            >
-              <MoreHorizontal className="h-4 w-4" />
-            </button>
+            <div className="relative shrink-0" ref={menuRef}>
+              <button
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+                aria-label="More options"
+                onClick={() => setMenuOpen((current) => !current)}
+                className="flex h-7 w-7 items-center justify-center rounded-full text-slate-400 opacity-100 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-white md:opacity-0 md:group-hover:opacity-100"
+              >
+                <MoreHorizontal className="h-4 w-4" />
+              </button>
+              {menuOpen ? (
+                <div
+                  role="menu"
+                  className="absolute right-0 top-8 z-40 w-44 rounded-xl border border-slate-200 bg-white p-1.5 shadow-[0_18px_48px_rgba(15,23,42,0.16)] dark:border-slate-800 dark:bg-slate-950"
+                >
+                  <Link
+                    href={item.previewHref}
+                    role="menuitem"
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] font-semibold text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-900"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    <Eye className="h-3.5 w-3.5" strokeWidth={2.2} />
+                    Preview resource
+                  </Link>
+                </div>
+              ) : null}
+            </div>
           </div>
 
           {/* Content */}
@@ -341,7 +413,7 @@ function FeedCard({ item }: { item: StudentDashboardFeedItem }) {
 
           {/* Actions */}
           <div className="mt-2 flex items-center gap-0.5">
-            <FeedAction icon={MessageCircle} label={item.comments} />
+            <FeedAction icon={MessageCircle} label={item.comments} href={item.href} />
             <FeedAction icon={Repeat2} label={item.reposts} />
             <FeedAction icon={Heart} label={item.likes} />
             <FeedAction icon={BarChart3} label={item.views} />
@@ -428,7 +500,7 @@ export function StudentDashboardFeedClient({
   return (
     <div
       ref={feedRef}
-      className="-mx-4 -mt-4 min-h-[calc(100dvh-7rem)] bg-white sm:-mx-5 md:mx-0 md:mt-0 md:min-h-dvh dark:bg-slate-950"
+      className="min-h-[calc(100dvh-7rem)] bg-white md:min-h-dvh dark:bg-slate-950"
     >
       {/* ─── HEADER ─── */}
       <header
@@ -461,7 +533,7 @@ export function StudentDashboardFeedClient({
         </div>
 
         {/* ── Desktop header bar ── */}
-        <div className="relative hidden h-14 items-center border-b border-slate-100/80 px-6 dark:border-slate-800/70 md:flex lg:px-8">
+        <div className="relative hidden h-14 items-center border-b border-slate-100/80 px-6 dark:border-slate-800/70 md:flex lg:px-10 lg:h-16 ">
           {/* Spacer */}
           <div className="flex-1" />
 

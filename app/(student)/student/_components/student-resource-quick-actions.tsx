@@ -5,7 +5,7 @@ import {
   Check,
   Copy,
   Download,
-  ExternalLink,
+  Eye,
   MoreVertical,
 } from "lucide-react";
 import Link from "next/link";
@@ -168,8 +168,8 @@ export function StudentResourceQuickActions({
             className={menuItemClass}
             onClick={() => setOpen(false)}
           >
-            <ExternalLink className="h-3.5 w-3.5" strokeWidth={2} />
-            View material
+            <Eye className="h-3.5 w-3.5" strokeWidth={2} />
+            Preview resource
           </Link>
 
           <button

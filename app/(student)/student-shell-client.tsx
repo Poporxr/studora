@@ -32,7 +32,9 @@ export function StudentShellClient({
   const isDashboardHome = pathname === "/student/dashboard";
   const isDashboardSecondary = pathname.startsWith("/student/dashboard/");
   const isSearchPage = pathname === "/student/search";
+  const isPostPage = pathname.startsWith("/student/post/");
   const useDashboardChrome = isDashboardHome || isDashboardSecondary;
+  const useFeedChrome = useDashboardChrome || isPostPage;
 
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0, left: 0, behavior: "auto" });
@@ -58,23 +60,25 @@ export function StudentShellClient({
             <StudentSidebar user={user} />
 
             <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
-              {useDashboardChrome ? null : (
+              {useFeedChrome ? null : (
                 <StudentTopbar user={user} onMenuOpen={() => setDrawerOpen(true)} />
               )}
 
               <main
                 ref={mainRef}
-                className={`min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 pb-28 pt-4 sm:px-5 md:pb-8 ${
-                  useDashboardChrome
-                    ? "md:px-0 md:pt-0 lg:p-0"
-                    : isSearchPage
-                      ? "pt-0 md:pt-0 lg:px-8 lg:py-0"
-                      : "md:pt-6 lg:px-8 lg:py-8"
+                className={`min-w-0 flex-1 overflow-y-auto overflow-x-hidden ${
+                  useFeedChrome
+                    ? "px-0 pb-0 pt-0"
+                    : `px-4 pb-28 pt-4 sm:px-5 md:pb-8 ${
+                        isSearchPage
+                          ? "pt-0 md:pt-0 lg:px-8 lg:py-0"
+                          : "md:pt-6 lg:px-8 lg:py-8"
+                      }`
                 }`}
               >
                 <div
                   className={`mx-auto w-full max-w-[430px] sm:max-w-[720px] ${
-                    useDashboardChrome ? "md:max-w-none" : "lg:max-w-[1180px]"
+                    useFeedChrome ? "md:max-w-none" : "lg:max-w-[1180px]"
                   }`}
                 >
                   {children}

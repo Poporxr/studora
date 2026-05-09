@@ -117,6 +117,28 @@ function getInitials(value: string) {
     .toUpperCase();
 }
 
+function getAuthorProfileHref({
+  authorId,
+  departmentCode,
+  fallback,
+}: {
+  authorId: string | null;
+  departmentCode?: string | null;
+  fallback: string;
+}) {
+  if (departmentCode) {
+    return `/student/profile/dept-${encodeURIComponent(departmentCode.toLowerCase())}`;
+  }
+
+  if (authorId) {
+    return `/student/profile/${authorId}`;
+  }
+
+  return `/student/profile/${encodeURIComponent(
+    fallback.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""),
+  )}`;
+}
+
 function getPreviewBody(description: string | null, tags: string[]) {
   if (description?.trim()) {
     return description;
@@ -196,6 +218,7 @@ async function getStudentDashboardFeedItems() {
         select: {
           email: true,
           firstName: true,
+          id: true,
           lastName: true,
         },
       },
@@ -256,6 +279,11 @@ async function getStudentDashboardFeedItems() {
 
     return {
       author: authorName,
+      authorProfileHref: getAuthorProfileHref({
+        authorId: resource.author?.id ?? null,
+        departmentCode: resource.course?.department?.code,
+        fallback: authorName,
+      }),
       badge: formatResourceType(resource.type),
       category: courseCode,
       code: courseTitle,
@@ -268,10 +296,11 @@ async function getStudentDashboardFeedItems() {
         resource.description ??
         `A ${formatResourceType(resource.type).toLowerCase()} resource for ${courseCode}.`,
       fileSize: formatFileSize(firstFile?.sizeBytes),
-      href: `/student/resource/${resource.id}`,
+      href: `/student/post/${resource.id}`,
       likes: formatCompactNumber(resource.bookmarkCount || resource._count.bookmarks),
       meta: levelLabel,
       pages: formatPages(firstFile?.pageCount),
+      previewHref: `/student/resource/${resource.id}`,
       previewBody: getPreviewBody(resource.description, resource.tags),
       previewTitle: firstFile?.label || firstFile?.fileName || resource.title,
       reposts: formatCompactNumber(resource.downloadCount || resource._count.downloads),

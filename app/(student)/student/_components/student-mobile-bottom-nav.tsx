@@ -16,27 +16,26 @@ export function StudentMobileBottomNav() {
   useEffect(() => {
     const handleVisibility = (event: Event) => {
       const customEvent = event as CustomEvent<{ hidden: boolean }>;
-      setHiddenByTool(Boolean(customEvent.detail.hidden));
+      setHiddenByTool(Boolean(customEvent.detail?.hidden));
     };
 
     window.addEventListener("student-mobile-nav-visibility", handleVisibility);
 
     return () => {
-      window.removeEventListener("student-mobile-nav-visibility", handleVisibility);
+      window.removeEventListener(
+        "student-mobile-nav-visibility",
+        handleVisibility,
+      );
     };
   }, []);
 
+  if (hiddenByTool) return null;
+
   return (
-    <div
-      className={`pointer-events-none fixed inset-x-0 bottom-0 z-40 transform-gpu transition-[transform,opacity] duration-300 ease-out md:hidden ${
-        hiddenByTool ? "translate-y-full opacity-0" : "translate-y-0 opacity-100"
-      }`}
-    >
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 md:hidden">
       <nav
         aria-label="Student mobile navigation"
-        className={`flex w-full items-end justify-between border-t border-[var(--student-border)] bg-[var(--student-shell-strong)] px-2 pb-[calc(env(safe-area-inset-bottom,0px)+0.85rem)] pt-2 shadow-[0_-10px_30px_rgba(15,23,42,0.05)] backdrop-blur-xl dark:shadow-[0_-10px_30px_rgba(0,0,0,0.22)] ${
-          hiddenByTool ? "pointer-events-none" : "pointer-events-auto"
-        }`}
+        className="pointer-events-auto flex w-full items-end justify-between border-t border-[var(--student-border)] bg-[var(--student-shell-strong)] px-2 pb-[calc(env(safe-area-inset-bottom,0px)+0.85rem)] pt-2 shadow-[0_-10px_30px_rgba(15,23,42,0.05)] backdrop-blur-xl dark:shadow-[0_-10px_30px_rgba(0,0,0,0.22)]"
       >
         {studentNavItems.map((item) => {
           const active = isStudentNavItemActive(pathname, item);
@@ -59,7 +58,9 @@ export function StudentMobileBottomNav() {
                 }`}
               >
                 <Icon
-                  className={active ? "h-[22px] w-[22px]" : "h-[18px] w-[18px]"}
+                  className={
+                    active ? "h-[22px] w-[22px]" : "h-[18px] w-[18px]"
+                  }
                   strokeWidth={active ? 3.4 : 2.7}
                 />
 
@@ -70,7 +71,9 @@ export function StudentMobileBottomNav() {
 
               <span
                 className={`max-w-full truncate leading-none transition ${
-                  active ? "text-[11.5px] font-extrabold text-[var(--student-accent)]" : "text-[10px] font-medium text-[var(--student-text-muted)] group-hover:text-[var(--student-text)]"
+                  active
+                    ? "text-[11.5px] font-extrabold text-[var(--student-accent)]"
+                    : "text-[10px] font-medium text-[var(--student-text-muted)] group-hover:text-[var(--student-text)]"
                 }`}
               >
                 {mobileLabel}
