@@ -33,13 +33,13 @@ export function ChatSessionView({
           type="button"
           onClick={onBack}
           aria-label="Back to PDF chat setup"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-500 shadow-[0_4px_12px_rgba(15,23,42,0.05)] transition hover:border-indigo-200 hover:text-indigo-600"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-500 shadow-[0_4px_12px_rgba(15,23,42,0.05)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
         >
           <ArrowLeft className="h-4.5 w-4.5" strokeWidth={2} />
         </button>
 
         <div className="flex min-w-0 flex-1 items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[13px] bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[13px] bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
             <Sparkles className="h-4.5 w-4.5" strokeWidth={2} />
           </div>
           <div className="min-w-0">
@@ -58,8 +58,8 @@ export function ChatSessionView({
             onClick={() => setShowMenu((current) => !current)}
             className={`inline-flex h-9 w-9 items-center justify-center rounded-full border shadow-[0_4px_12px_rgba(15,23,42,0.05)] transition ${
               showMenu
-                ? "border-indigo-200 bg-indigo-50 text-indigo-600"
-                : "border-[#e2e8f0] bg-white text-slate-500 hover:border-indigo-200 hover:text-indigo-600"
+                ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] text-[var(--student-accent)]"
+                : "border-[#e2e8f0] bg-white text-slate-500 hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
             }`}
           >
             <MoreHorizontal className="h-4.5 w-4.5" strokeWidth={2} />
@@ -102,7 +102,7 @@ export function ChatSessionView({
         <div className="mx-auto w-full max-w-[960px] space-y-4">
           {messages.length === 0 ? (
             <div className="flex min-h-[320px] flex-col items-center justify-center px-4 py-8 text-center">
-              <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
+              <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
                 <Sparkles className="h-7 w-7" strokeWidth={2} />
               </div>
               <h1 className="text-[22px] font-bold tracking-tight text-slate-950">
@@ -121,14 +121,14 @@ export function ChatSessionView({
                   className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}
                 >
                   {message.role === "ai" ? (
-                    <div className="mr-2 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-indigo-100 bg-indigo-50">
-                      <Sparkles className="h-4 w-4 text-indigo-600" strokeWidth={2} />
+                    <div className="mr-2 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)]">
+                      <Sparkles className="h-4 w-4 text-[var(--student-accent)]" strokeWidth={2} />
                     </div>
                   ) : null}
                   <div
                     className={`max-w-[84%] rounded-[16px] px-4 py-3 text-[13px] leading-relaxed ${
                       message.role === "user"
-                        ? "rounded-br-[5px] bg-indigo-600 text-white"
+                        ? "rounded-br-[5px] bg-[var(--student-accent)] text-white"
                         : "rounded-bl-[5px] border border-[#e2e8f0] bg-white text-slate-700 shadow-[0_4px_14px_rgba(15,23,42,0.04)]"
                     }`}
                   >
@@ -138,8 +138,8 @@ export function ChatSessionView({
               ))}
               {isSending ? (
                 <div className="flex justify-start">
-                  <div className="mr-2 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-indigo-100 bg-indigo-50">
-                    <Sparkles className="h-4 w-4 text-indigo-600" strokeWidth={2} />
+                  <div className="mr-2 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)]">
+                    <Sparkles className="h-4 w-4 text-[var(--student-accent)]" strokeWidth={2} />
                   </div>
                   <div className="flex items-center gap-1.5 rounded-[16px] rounded-bl-[5px] border border-[#e2e8f0] bg-white px-4 py-3 shadow-[0_4px_14px_rgba(15,23,42,0.04)]">
                     <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-300 [animation-delay:0ms]" />
@@ -156,7 +156,7 @@ export function ChatSessionView({
       <div className="shrink-0 border-t border-[#e2e8f0] bg-[var(--student-shell)]/95 px-4 pb-[calc(env(safe-area-inset-bottom,0px)+1.25rem)] pt-2.5 backdrop-blur-xl">
         <div className="mx-auto max-w-[960px] space-y-2">
           <div>
-            <p className="mb-2 text-[12px] font-bold text-indigo-600">Try asking</p>
+            <p className="mb-2 text-[12px] font-bold text-[var(--student-accent)]">Try asking</p>
             <div className="flex gap-2 overflow-x-auto no-scrollbar">
               {SUGGESTED_QUESTIONS.map((suggestedQuestion) => (
                 <button
@@ -164,7 +164,7 @@ export function ChatSessionView({
                   type="button"
                   onClick={() => onSend(suggestedQuestion)}
                   disabled={isSending || usage >= MAX_USAGE}
-                  className="shrink-0 rounded-full border border-indigo-200 bg-indigo-50 px-3.5 py-1.5 text-[12px] font-semibold text-indigo-700 transition hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-50 md:px-3 md:py-1.5"
+                  className="shrink-0 rounded-full border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-3.5 py-1.5 text-[12px] font-semibold text-[var(--student-accent)] transition hover:bg-[var(--student-accent-soft)] disabled:cursor-not-allowed disabled:opacity-50 md:px-3 md:py-1.5"
                 >
                   {suggestedQuestion}
                 </button>
@@ -172,7 +172,7 @@ export function ChatSessionView({
             </div>
           </div>
 
-          <div className="flex items-end gap-2.5 rounded-[28px] border border-[#e2e8f0] bg-white px-3.5 py-2 shadow-[0_10px_28px_rgba(15,23,42,0.10)] transition-colors focus-within:border-indigo-400 md:py-1.5">
+          <div className="flex items-end gap-2.5 rounded-[28px] border border-[#e2e8f0] bg-white px-3.5 py-2 shadow-[0_10px_28px_rgba(15,23,42,0.10)] transition-colors focus-within:border-[var(--student-accent-border)] md:py-1.5">
             <Paperclip className="mb-2 h-[17px] w-[17px] shrink-0 text-slate-400" strokeWidth={2} />
             <textarea
               value={question}
@@ -191,7 +191,7 @@ export function ChatSessionView({
               type="button"
               onClick={() => onSend()}
               disabled={!question.trim() || isSending || usage >= MAX_USAGE}
-              className="mb-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white shadow-[0_6px_14px_rgba(79,70,229,0.28)] transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40"
+              className="mb-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-white shadow-[0_6px_14px_rgba(29,155,240,0.28)] transition hover:bg-[var(--student-accent-strong)] disabled:cursor-not-allowed disabled:opacity-40"
             >
               <ArrowRight className="h-4.5 w-4.5" strokeWidth={2.5} />
             </button>

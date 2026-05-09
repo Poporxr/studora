@@ -42,7 +42,7 @@ export const updateItems = [
 export const toneClasses = {
   announcement: {
     pill: "bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-[var(--student-accent-border)]",
-    strip: "bg-[radial-gradient(circle_at_top,rgba(99,102,241,0.2),transparent_60%)]",
+    strip: "bg-[radial-gradient(circle_at_top,rgba(29,155,240,0.2),transparent_60%)]",
   },
   material: {
     pill: "bg-emerald-500/10 text-emerald-600 ring-emerald-500/15 dark:text-emerald-300",

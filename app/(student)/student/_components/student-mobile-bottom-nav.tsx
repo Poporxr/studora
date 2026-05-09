@@ -66,7 +66,7 @@ export function StudentMobileBottomNav() {
               key={item.href}
               href={href}
               aria-current={active ? "page" : undefined}
-              className="group flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-0.5 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"
+              className="group flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-0.5 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)]"
             >
               <span
                 className={`relative flex h-10 w-10 items-center justify-center rounded-[13px] transition-all duration-200 ${

@@ -24,7 +24,7 @@ function CourseRow({
         <input
           value={course.code}
           onChange={(event) => onChange("code", event.target.value)}
-          className="w-full rounded-[12px] border border-[#e2e8f0] bg-slate-50 px-3 py-3 text-[14px] font-medium text-slate-900 outline-none transition focus:border-indigo-300"
+          className="w-full rounded-[12px] border border-[#e2e8f0] bg-slate-50 px-3 py-3 text-[14px] font-medium text-slate-900 outline-none transition focus:border-[var(--student-accent-border)]"
         />
       </div>
 
@@ -36,7 +36,7 @@ function CourseRow({
           max={6}
           value={course.unit}
           onChange={(event) => onChange("unit", event.target.value)}
-          className="w-full rounded-[12px] border border-[#e2e8f0] bg-slate-50 px-2.5 py-3 text-center text-[14px] font-medium text-slate-900 outline-none transition focus:border-indigo-300 sm:px-3"
+          className="w-full rounded-[12px] border border-[#e2e8f0] bg-slate-50 px-2.5 py-3 text-center text-[14px] font-medium text-slate-900 outline-none transition focus:border-[var(--student-accent-border)] sm:px-3"
         />
       </div>
 
@@ -50,7 +50,7 @@ function CourseRow({
           step="0.01"
           value={course.grade}
           onChange={(event) => onChange("grade", event.target.value)}
-          className="w-full rounded-[12px] border border-[#e2e8f0] bg-slate-50 px-2.5 py-3 text-center text-[14px] font-medium text-slate-900 outline-none transition focus:border-indigo-300 sm:px-3"
+          className="w-full rounded-[12px] border border-[#e2e8f0] bg-slate-50 px-2.5 py-3 text-center text-[14px] font-medium text-slate-900 outline-none transition focus:border-[var(--student-accent-border)] sm:px-3"
         />
       </div>
 
@@ -83,10 +83,10 @@ function GpaSummaryCard({
     gpa >= cap * 0.85 ? "Excellent" : gpa >= cap * 0.7 ? "Very Good" : "In Progress";
 
   return (
-    <div className="rounded-[20px] border border-indigo-200 bg-[linear-gradient(180deg,#312e81_0%,#4f46e5_100%)] px-5 py-5 text-white shadow-[0_16px_34px_rgba(79,70,229,0.18)]">
+    <div className="rounded-[20px] border border-[var(--student-accent-border)] bg-[linear-gradient(180deg,#312e81_0%,#1d9bf0_100%)] px-5 py-5 text-white shadow-[0_16px_34px_rgba(29,155,240,0.18)]">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-indigo-200/85">
+          <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--student-accent)]/85">
             Your GPA
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -97,7 +97,7 @@ function GpaSummaryCard({
               {performance}
             </span>
           </div>
-          <p className="mt-3 text-[15px] text-indigo-100">Total Units: {totalUnits}</p>
+          <p className="mt-3 text-[15px] text-white/80">Total Units: {totalUnits}</p>
         </div>
       </div>
 
@@ -167,7 +167,7 @@ export function CoursesSection({
         <button
           type="button"
           onClick={addCourse}
-          className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-indigo-600 transition hover:text-indigo-700"
+          className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--student-accent)] transition hover:text-[var(--student-accent)]"
         >
           <Plus className="h-4 w-4" strokeWidth={2.4} />
           Add Course
@@ -193,7 +193,7 @@ export function CoursesSection({
       <button
         type="button"
         onClick={addCourse}
-        className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-[14px] border border-dashed border-indigo-300 bg-indigo-50/70 px-4 py-3 text-[14px] font-semibold text-indigo-600 transition hover:bg-indigo-50"
+        className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-[14px] border border-dashed border-[var(--student-accent-border)] bg-[var(--student-accent-soft)]/70 px-4 py-3 text-[14px] font-semibold text-[var(--student-accent)] transition hover:bg-[var(--student-accent-soft)]"
       >
         <Plus className="h-4 w-4" strokeWidth={2.4} />
         Add Another Course

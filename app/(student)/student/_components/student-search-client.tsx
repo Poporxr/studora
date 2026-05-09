@@ -332,7 +332,7 @@ function SearchChrome({
           <StudentNotificationsTrigger
             className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--student-text)] transition hover:bg-[var(--student-surface-alt)]"
             iconClassName="h-[22px] w-[22px]"
-            dotClassName="absolute right-[7px] top-[7px] h-2 w-2 rounded-full bg-indigo-500"
+            dotClassName="absolute right-[7px] top-[7px] h-2 w-2 rounded-full bg-[var(--student-accent-soft)]0"
             srLabel="Open notifications"
           />
         ) : null}
@@ -759,7 +759,7 @@ function SearchSection({
           <button
             type="button"
             onClick={onAction}
-            className="text-[12.5px] font-bold text-[var(--student-accent)] transition hover:text-indigo-400"
+            className="text-[12.5px] font-bold text-[var(--student-accent)] transition hover:text-[var(--student-accent)]"
           >
             {action}
           </button>

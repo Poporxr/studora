@@ -75,7 +75,7 @@ export function StudentPastQuestionsSolverObjectiveDetail({
       </div>
 
       <div className="rounded-[20px] border border-[#e2e8f0] bg-white p-5 shadow-[0_4px_14px_rgba(15,23,42,0.05)]">
-        <h2 className="mb-3 text-[14px] font-bold text-indigo-600">
+        <h2 className="mb-3 text-[14px] font-bold text-[var(--student-accent)]">
           Explanation
         </h2>
         <p className="text-[14px] leading-7 text-slate-600">{question.answer}</p>

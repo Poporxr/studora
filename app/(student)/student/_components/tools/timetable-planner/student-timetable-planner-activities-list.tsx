@@ -26,7 +26,7 @@ export function StudentTimetablePlannerActivitiesList({
         <button
           type="button"
           onClick={onAddClick}
-          className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-indigo-600 transition-colors hover:text-indigo-700"
+          className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--student-accent)] transition-colors hover:text-[var(--student-accent)]"
         >
           <Plus className="h-3.5 w-3.5" strokeWidth={2.5} />
           Add activity

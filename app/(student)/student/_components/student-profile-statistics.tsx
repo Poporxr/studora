@@ -71,7 +71,7 @@ function WeeklyActivityChart() {
           </span>
           <div className="h-2.5 overflow-hidden rounded-full bg-[var(--student-surface-alt)] ring-1 ring-[var(--student-border)]">
             <div
-              className="h-full rounded-full bg-[linear-gradient(90deg,#8b5cf6_0%,#6366f1_60%,#38bdf8_100%)]"
+              className="h-full rounded-full bg-[linear-gradient(90deg,#8b5cf6_0%,#1d9bf0_60%,#38bdf8_100%)]"
               style={{ width: `${(item.hours / maxHours) * 100}%` }}
             />
           </div>

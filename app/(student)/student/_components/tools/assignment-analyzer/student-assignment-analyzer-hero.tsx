@@ -37,7 +37,7 @@ export function AssignmentAnalyzerHero({ usage }: { usage: number }) {
             <div className="inline-flex w-full items-center justify-between rounded-[16px] border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 text-[13px] font-semibold text-slate-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] sm:w-auto sm:justify-start sm:rounded-full sm:bg-slate-50 sm:px-4">
               <span className="text-slate-500">Usage</span>
               <span className="ml-2 text-slate-900">
-                <span className="text-indigo-600">{usage}</span> / {MAX_USAGE}
+                <span className="text-[var(--student-accent)]">{usage}</span> / {MAX_USAGE}
               </span>
             </div>
           </div>
@@ -51,7 +51,7 @@ export function AssignmentAnalyzerHero({ usage }: { usage: number }) {
 
           <div className="h-2.5 overflow-hidden rounded-full bg-slate-100 ring-1 ring-slate-200/80">
             <div
-              className="h-full rounded-full bg-[linear-gradient(90deg,#7c3aed_0%,#6366f1_55%,#0ea5e9_100%)] transition-all duration-300"
+              className="h-full rounded-full bg-[linear-gradient(90deg,#7c3aed_0%,#1d9bf0_55%,#0ea5e9_100%)] transition-all duration-300"
               style={{ width: `${usagePercent}%` }}
             />
           </div>

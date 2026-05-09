@@ -92,7 +92,7 @@ export function AssignmentInputView({
         <Link
           href="/student/tools"
           aria-label="Back to tools"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-700 shadow-[0_8px_20px_rgba(15,23,42,0.05)] transition hover:border-indigo-200 hover:text-indigo-700"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-700 shadow-[0_8px_20px_rgba(15,23,42,0.05)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
         >
           <ArrowLeft className="h-[18px] w-[18px]" strokeWidth={2} />
         </Link>
@@ -100,7 +100,7 @@ export function AssignmentInputView({
           <button
             type="button"
             aria-label="Bookmark"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-700 shadow-[0_8px_20px_rgba(15,23,42,0.05)] transition hover:border-indigo-200 hover:text-indigo-700"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-700 shadow-[0_8px_20px_rgba(15,23,42,0.05)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
           >
             <Bookmark className="h-[18px] w-[18px]" strokeWidth={2} />
           </button>
@@ -112,8 +112,8 @@ export function AssignmentInputView({
               onClick={() => setShowMoreMenu((current) => !current)}
               className={`inline-flex h-10 w-10 items-center justify-center rounded-full border shadow-[0_8px_20px_rgba(15,23,42,0.05)] transition ${
                 showMoreMenu
-                  ? "border-indigo-200 bg-indigo-50 text-indigo-700"
-                  : "border-[#e2e8f0] bg-white text-slate-700 hover:border-indigo-200 hover:text-indigo-700"
+                  ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] text-[var(--student-accent)]"
+                  : "border-[#e2e8f0] bg-white text-slate-700 hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
               }`}
             >
               <MoreHorizontal className="h-[18px] w-[18px]" strokeWidth={2} />
@@ -124,7 +124,7 @@ export function AssignmentInputView({
                   type="button"
                   className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-[13px] font-medium text-slate-700 transition hover:bg-slate-50"
                 >
-                  <History className="h-4 w-4 text-indigo-500" strokeWidth={2} />
+                  <History className="h-4 w-4 text-[var(--student-accent)]" strokeWidth={2} />
                   Analysis history
                 </button>
                 <button
@@ -176,8 +176,8 @@ export function AssignmentInputView({
                     onClick={() => setInputTab(id)}
                     className={`inline-flex items-center justify-center gap-2 rounded-[14px] px-3 py-3 text-[13px] font-semibold transition sm:text-[14px] ${
                       active
-                        ? "bg-indigo-600 text-white shadow-[0_10px_22px_rgba(79,70,229,0.22)]"
-                        : "bg-transparent text-slate-600 hover:bg-white hover:text-indigo-600"
+                        ? "bg-[var(--student-accent)] text-white shadow-[0_10px_22px_rgba(29,155,240,0.22)]"
+                        : "bg-transparent text-slate-600 hover:bg-white hover:text-[var(--student-accent)]"
                     }`}
                   >
                     <Icon className="h-4 w-4" strokeWidth={2} />
@@ -219,13 +219,13 @@ export function AssignmentInputView({
                 onClick={() => fileInputRef.current?.click()}
                 className={`cursor-pointer rounded-[20px] border border-dashed p-5 text-center transition ${
                   isDragging
-                    ? "border-indigo-400 bg-indigo-50"
+                    ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)]"
                     : "border-[#cbd5e1] bg-slate-50"
                 }`}
               >
                 {uploadedFile ? (
                   <div className="flex items-center gap-3 rounded-[16px] border border-[#e2e8f0] bg-white px-3.5 py-3 text-left">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-indigo-50 text-indigo-600 ring-1 ring-indigo-200">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
                       <FileText className="h-5 w-5" strokeWidth={2} />
                     </div>
                     <div className="min-w-0 flex-1">
@@ -250,7 +250,7 @@ export function AssignmentInputView({
                   </div>
                 ) : (
                   <>
-                    <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-[18px] bg-indigo-50 text-indigo-600 ring-1 ring-indigo-200">
+                    <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-[18px] bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
                       <Upload className="h-6 w-6" strokeWidth={2} />
                     </div>
                     <p className="text-[15px] font-semibold text-slate-900">
@@ -377,7 +377,7 @@ export function AssignmentInputView({
                 <select
                   value={field.value}
                   onChange={(event) => field.onChange(event.target.value)}
-                  className="h-11 rounded-[14px] border border-[#e2e8f0] bg-slate-50 px-3.5 text-[14px] font-semibold text-slate-900 outline-none transition focus:border-indigo-400 focus:bg-white"
+                  className="h-11 rounded-[14px] border border-[#e2e8f0] bg-slate-50 px-3.5 text-[14px] font-semibold text-slate-900 outline-none transition focus:border-[var(--student-accent-border)] focus:bg-white"
                 >
                   {field.options.map((option) => (
                     <option key={option} value={option}>
@@ -398,7 +398,7 @@ export function AssignmentInputView({
                 aria-checked={includeReferences}
                 onClick={() => setIncludeReferences((current) => !current)}
                 className={`flex h-7 w-12 items-center rounded-full p-1 transition ${
-                  includeReferences ? "bg-indigo-600" : "bg-slate-300"
+                  includeReferences ? "bg-[var(--student-accent)]" : "bg-slate-300"
                 }`}
               >
                 <span
@@ -415,14 +415,14 @@ export function AssignmentInputView({
           type="button"
           onClick={handleAnalyze}
           disabled={analyzeDisabled}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-[16px] bg-indigo-600 px-5 py-3.5 text-[15px] font-bold text-white shadow-[0_12px_24px_rgba(79,70,229,0.24)] transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-[16px] bg-[var(--student-accent)] px-5 py-3.5 text-[15px] font-bold text-white shadow-[0_12px_24px_rgba(29,155,240,0.24)] transition hover:bg-[var(--student-accent-strong)] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Sparkles className="h-4.5 w-4.5" strokeWidth={2} />
           {isAnalyzing ? "Analyzing Assignment..." : "Analyze Assignment"}
         </button>
 
         <p className="flex items-center justify-center gap-2 text-center text-[12px] font-medium text-slate-500">
-          <CheckCircle2 className="h-3.5 w-3.5 text-indigo-500" strokeWidth={2} />
+          <CheckCircle2 className="h-3.5 w-3.5 text-[var(--student-accent)]" strokeWidth={2} />
           AI suggestions only. Review your final submission before sending.
         </p>
       </div>

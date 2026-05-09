@@ -6,7 +6,7 @@ export function StudentAiSummarizerTips() {
   return (
     <div className="rounded-[24px] border border-[var(--student-border)] bg-[var(--student-surface)] p-5 shadow-[var(--student-shadow)]">
       <div className="mb-4 flex items-center gap-2.5">
-        <Info className="h-[18px] w-[18px] text-[var(--student-accent)] dark:text-indigo-300" strokeWidth={2.05} />
+        <Info className="h-[18px] w-[18px] text-[var(--student-accent)] dark:text-[var(--student-accent)]" strokeWidth={2.05} />
         <span className="text-[14px] font-semibold text-[var(--student-text)]">
           Quick tips
         </span>

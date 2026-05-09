@@ -15,8 +15,8 @@ export const quickActions = [
     description: "Browse materials",
     icon: FolderOpen,
     iconWrap:
-      "bg-indigo-50 text-indigo-700 ring-indigo-100 dark:bg-indigo-500/12 dark:text-indigo-200 dark:ring-indigo-500/20",
-    iconCore: "bg-[#4f46e5] dark:bg-[#6366f1]",
+      "bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-[var(--student-accent-border)]",
+    iconCore: "bg-[var(--student-accent)]",
   },
   {
     key: "gpa",
@@ -25,8 +25,8 @@ export const quickActions = [
     description: "Track results",
     icon: Calculator,
     iconWrap:
-      "bg-slate-100 text-slate-700 ring-slate-200 dark:bg-slate-700/30 dark:text-slate-100 dark:ring-slate-600/60",
-    iconCore: "bg-[#0f172a] dark:bg-[#334155]",
+      "bg-[var(--student-surface-muted)] text-[var(--student-text)] ring-[var(--student-border)]",
+    iconCore: "bg-[var(--student-text)]",
   },
   {
     key: "summarizer",
@@ -35,8 +35,8 @@ export const quickActions = [
     description: "Summarize notes",
     icon: Sparkles,
     iconWrap:
-      "bg-indigo-50 text-indigo-700 ring-indigo-100 dark:bg-indigo-500/12 dark:text-indigo-200 dark:ring-indigo-500/20",
-    iconCore: "bg-[#6366f1] dark:bg-[#7c83ff]",
+      "bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-[var(--student-accent-border)]",
+    iconCore: "bg-[var(--student-accent)]",
   },
   {
     key: "upload",
@@ -45,8 +45,8 @@ export const quickActions = [
     description: "Practice exams",
     icon: ClipboardList,
     iconWrap:
-      "bg-slate-100 text-slate-700 ring-slate-200 dark:bg-slate-700/30 dark:text-slate-100 dark:ring-slate-600/60",
-    iconCore: "bg-[#334155] dark:bg-[#475569]",
+      "bg-[var(--student-surface-muted)] text-[var(--student-text)] ring-[var(--student-border)]",
+    iconCore: "bg-[var(--student-text)]",
   },
 ] as const;
 

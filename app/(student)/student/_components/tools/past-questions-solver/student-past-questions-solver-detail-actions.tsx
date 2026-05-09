@@ -20,7 +20,7 @@ export function StudentPastQuestionsSolverDetailActions({
       <button
         type="button"
         onClick={onNext}
-        className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[14px] bg-indigo-600 px-3 text-[13px] font-semibold text-white shadow-[0_6px_16px_rgba(79,70,229,0.22)] transition hover:bg-indigo-700"
+        className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[14px] bg-[var(--student-accent)] px-3 text-[13px] font-semibold text-white shadow-[0_6px_16px_rgba(29,155,240,0.22)] transition hover:bg-[var(--student-accent-strong)]"
       >
         Next
         <ChevronRight className="h-4 w-4" strokeWidth={2.5} />

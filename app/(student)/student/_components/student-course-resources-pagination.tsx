@@ -57,7 +57,7 @@ export function StudentCourseResourcesPagination({
             onClick={() => onPageChange(page)}
             className={`inline-flex h-10 min-w-10 items-center justify-center rounded-[12px] border px-3 text-[13px] font-semibold transition ${
               currentPage === page
-                ? "border-[var(--student-accent-border)] bg-[var(--student-accent)] text-white shadow-[0_10px_22px_rgba(79,70,229,0.22)]"
+                ? "border-[var(--student-accent-border)] bg-[var(--student-accent)] text-white shadow-[0_10px_22px_rgba(29,155,240,0.22)]"
                 : "border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text)] hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
             }`}
           >

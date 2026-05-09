@@ -34,7 +34,7 @@ function Avatar({
 }) {
   const avatar = (
     <div
-      className={`flex shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#4f46e5,#7c3aed)] font-black text-white ring-2 ring-white dark:ring-slate-950 ${
+      className={`flex shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] font-black text-white ring-2 ring-[var(--student-app-bg)] ${
         compact ? "h-9 w-9 text-[11px]" : "h-11 w-11 text-[12px]"
       }`}
     >
@@ -61,7 +61,7 @@ function ActionButton({
   return (
     <button
       type="button"
-      className="inline-flex min-w-0 items-center gap-1.5 rounded-full px-2 py-1.5 text-[12px] font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-900 dark:hover:text-slate-100"
+      className="inline-flex min-w-0 items-center gap-1.5 rounded-full px-2 py-1.5 text-[12px] font-semibold text-[var(--student-text-soft)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
     >
       <Icon className="h-4 w-4" strokeWidth={2} />
       {label ? <span className="tabular-nums">{label}</span> : null}
@@ -101,7 +101,7 @@ function PostMenu({ previewHref }: { previewHref: string }) {
         aria-expanded={open}
         aria-label="Post actions"
         onClick={() => setOpen((current) => !current)}
-        className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-900 dark:hover:text-slate-100"
+        className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
       >
         <MoreHorizontal className="h-5 w-5" strokeWidth={2.2} />
       </button>
@@ -109,13 +109,13 @@ function PostMenu({ previewHref }: { previewHref: string }) {
       {open ? (
         <div
           role="menu"
-          className="absolute right-0 top-10 z-40 w-48 rounded-xl border border-slate-200 bg-white p-1.5 shadow-[0_18px_48px_rgba(15,23,42,0.16)] dark:border-slate-800 dark:bg-slate-950"
+          className="absolute right-0 top-10 z-40 w-48 rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] p-1.5 shadow-[var(--student-shadow-lg)]"
         >
           <Link
             href={previewHref}
             role="menuitem"
             onClick={() => setOpen(false)}
-            className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-[12px] font-semibold text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-900"
+            className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-[12px] font-semibold text-[var(--student-text)] transition hover:bg-[var(--student-surface-alt)]"
           >
             <Eye className="h-3.5 w-3.5" strokeWidth={2.2} />
             Preview resource
@@ -125,7 +125,7 @@ function PostMenu({ previewHref }: { previewHref: string }) {
             href={previewHref}
             role="menuitem"
             onClick={() => setOpen(false)}
-            className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-[12px] font-semibold text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-900"
+            className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-[12px] font-semibold text-[var(--student-text)] transition hover:bg-[var(--student-surface-alt)]"
           >
             <Download className="h-3.5 w-3.5" strokeWidth={2.2} />
             Open material
@@ -140,7 +140,7 @@ function FileCard({ post }: { post: StudentPost }) {
   return (
     <Link
       href={post.previewHref}
-      className="mt-4 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 transition hover:border-indigo-200 hover:bg-indigo-50/30 dark:border-slate-800 dark:bg-slate-950 dark:hover:border-indigo-500/30 dark:hover:bg-indigo-500/5"
+      className="mt-4 flex items-center gap-3 rounded-2xl border border-[var(--student-border)] bg-[var(--student-surface)] p-3 transition hover:border-[var(--student-accent-border)] hover:bg-[var(--student-surface-alt)]"
     >
       <div className="relative flex h-12 w-10 shrink-0 items-center justify-center rounded-xl bg-red-500 text-[10px] font-black text-white shadow-sm">
         <span className="absolute right-0 top-0 h-3 w-3 rounded-bl-md rounded-tr-xl bg-red-300" />
@@ -148,15 +148,15 @@ function FileCard({ post }: { post: StudentPost }) {
       </div>
 
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[14px] font-bold text-slate-950 dark:text-white">
+        <p className="truncate text-[14px] font-bold text-[var(--student-text)]">
           {post.fileName}
         </p>
-        <p className="mt-1 text-[12px] font-medium text-slate-500 dark:text-slate-400">
+        <p className="mt-1 text-[12px] font-medium text-[var(--student-text-muted)]">
           {post.fileSize} | {post.pages}
         </p>
       </div>
 
-      <Eye className="h-4 w-4 shrink-0 text-slate-500" strokeWidth={2.2} />
+      <Eye className="h-4 w-4 shrink-0 text-[var(--student-text-muted)]" strokeWidth={2.2} />
     </Link>
   );
 }
@@ -168,21 +168,21 @@ function CommentCard({ comment }: { comment: StudentPostComment }) {
         <Avatar initials={comment.avatarInitials} compact />
 
         {comment.replies.length > 0 ? (
-          <div className="mt-2 h-full w-px bg-slate-200 dark:bg-slate-800" />
+          <div className="mt-2 h-full w-px bg-[var(--student-border)]" />
         ) : null}
       </div>
 
       <div className="min-w-0 pb-4">
         <div className="flex min-w-0 items-center gap-1.5">
-          <p className="truncate text-[13px] font-bold text-slate-950 dark:text-white">
+          <p className="truncate text-[13px] font-bold text-[var(--student-text)]">
             {comment.author}
           </p>
-          <span className="text-[12px] text-slate-400">{comment.handle}</span>
-          <span className="text-[12px] text-slate-300">·</span>
-          <span className="text-[12px] text-slate-400">{comment.time}</span>
+          <span className="text-[12px] text-[var(--student-text-muted)]">{comment.handle}</span>
+          <span className="text-[12px] text-[var(--student-text-soft)]">.</span>
+          <span className="text-[12px] text-[var(--student-text-muted)]">{comment.time}</span>
         </div>
 
-        <p className="mt-1.5 text-[13px] leading-6 text-slate-700 dark:text-slate-300">
+        <p className="mt-1.5 text-[13px] leading-6 text-[var(--student-text)]">
           {comment.body}
         </p>
 
@@ -201,19 +201,19 @@ function CommentCard({ comment }: { comment: StudentPostComment }) {
 
             <div className="min-w-0">
               <div className="flex min-w-0 items-center gap-1.5">
-                <p className="truncate text-[13px] font-bold text-slate-950 dark:text-white">
+                <p className="truncate text-[13px] font-bold text-[var(--student-text)]">
                   {reply.author}
                 </p>
-                <span className="text-[12px] text-slate-400">
+                <span className="text-[12px] text-[var(--student-text-muted)]">
                   {reply.handle}
                 </span>
-                <span className="text-[12px] text-slate-300">·</span>
-                <span className="text-[12px] text-slate-400">
+                <span className="text-[12px] text-[var(--student-text-soft)]">.</span>
+                <span className="text-[12px] text-[var(--student-text-muted)]">
                   {reply.time}
                 </span>
               </div>
 
-              <p className="mt-1.5 text-[13px] leading-6 text-slate-700 dark:text-slate-300">
+              <p className="mt-1.5 text-[13px] leading-6 text-[var(--student-text)]">
                 {reply.body}
               </p>
 
@@ -250,22 +250,22 @@ export function StudentPostPage({ post }: { post: StudentPost }) {
   }, []);
 
   return (
-    <div className="min-h-full bg-white dark:bg-slate-950">
+    <div className="min-h-full bg-[var(--student-app-bg)]">
       <div className="mx-auto grid min-h-[100dvh] w-full max-w-[640px] xl:max-w-[1000px] xl:grid-cols-[minmax(0,640px)_320px]">
-        <div className="grid min-h-[100dvh] min-w-0 grid-rows-[auto_minmax(0,1fr)_auto] border-x border-slate-100 bg-white dark:border-slate-800 dark:bg-slate-950">
-          <header className="sticky top-0 z-30 border-b border-slate-100 bg-white/90 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/90">
+        <div className="grid min-h-[100dvh] min-w-0 grid-rows-[auto_minmax(0,1fr)_auto] border-x border-[var(--student-border)] bg-[var(--student-surface)]">
+          <header className="sticky top-0 z-30 border-b border-[var(--student-border)] bg-[var(--student-shell)] backdrop-blur-xl">
             <div className="flex h-14 items-center justify-between px-3 sm:px-4">
               <StudentBackButton
                 fallbackHref="/student/home"
                 label="Go back"
-                className="flex h-9 w-9 items-center justify-center rounded-full text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-900"
+                className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
               />
 
               <div className="min-w-0 text-center">
-                <h1 className="text-[16px] font-extrabold text-slate-950 dark:text-white">
+                <h1 className="text-[16px] font-extrabold text-[var(--student-text)]">
                   Post
                 </h1>
-                <p className="hidden text-[11px] font-medium text-slate-400 sm:block">
+                <p className="hidden text-[11px] font-medium text-[var(--student-text-soft)] sm:block">
                   {post.comments} comments
                 </p>
               </div>
@@ -275,7 +275,7 @@ export function StudentPostPage({ post }: { post: StudentPost }) {
           </header>
 
           <main className="min-h-0">
-            <article className="border-b border-slate-100 px-4 py-5 dark:border-slate-800 sm:px-5">
+            <article className="border-b border-[var(--student-border)] px-4 py-5 sm:px-5">
               <div className="flex gap-3">
                 <Avatar initials={post.avatarInitials} href={post.authorProfileHref} />
 
@@ -283,21 +283,21 @@ export function StudentPostPage({ post }: { post: StudentPost }) {
                   <div className="flex min-w-0 items-center gap-1.5">
                     <Link
                       href={post.authorProfileHref}
-                      className="truncate text-[14px] font-extrabold text-slate-950 transition hover:text-indigo-600 dark:text-white dark:hover:text-indigo-300"
+                      className="truncate text-[14px] font-extrabold text-[var(--student-text)] transition hover:text-[var(--student-accent)]"
                     >
                       {post.author}
                     </Link>
 
-                    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white">
+                    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-white">
                       <Check className="h-2.5 w-2.5" strokeWidth={3} />
                     </span>
 
-                    <span className="truncate text-[12px] text-slate-400">
+                    <span className="truncate text-[12px] text-[var(--student-text-muted)]">
                       {post.handle}
                     </span>
                   </div>
 
-                  <p className="mt-1 text-[12px] font-medium text-slate-500 dark:text-slate-400">
+                  <p className="mt-1 text-[12px] font-medium text-[var(--student-text-muted)]">
                     UNILAG | {post.courseTitle} | {post.postedAt}
                   </p>
                 </div>
@@ -307,25 +307,25 @@ export function StudentPostPage({ post }: { post: StudentPost }) {
                 {post.tags.map((tag) => (
                   <span
                     key={tag}
-                    className="rounded-full bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300"
+                    className="rounded-full bg-[var(--student-accent-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--student-accent)]"
                   >
                     {tag}
                   </span>
                 ))}
               </div>
 
-              <h2 className="mt-4 text-[21px] font-extrabold leading-tight tracking-tight text-slate-950 dark:text-white sm:text-[22px]">
+              <h2 className="mt-4 text-[21px] font-extrabold leading-tight tracking-tight text-[var(--student-text)] sm:text-[22px]">
                 {post.title}
               </h2>
 
-              <p className="mt-2 text-[15px] leading-7 text-slate-600 dark:text-slate-300">
+              <p className="mt-2 text-[15px] leading-7 text-[var(--student-text-muted)]">
                 {post.description}
               </p>
 
               <FileCard post={post} />
 
-              <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-2 text-[13px] font-medium text-slate-500 dark:text-slate-400">
-                <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-[11px] font-bold uppercase text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300">
+              <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-2 text-[13px] font-medium text-[var(--student-text-muted)]">
+                <span className="rounded-full bg-[var(--student-accent-soft)] px-2.5 py-1 text-[11px] font-bold uppercase text-[var(--student-accent)]">
                   {post.badge}
                 </span>
                 <span>{post.timestamp}</span>
@@ -333,7 +333,7 @@ export function StudentPostPage({ post }: { post: StudentPost }) {
                 <span>{post.views} Views</span>
               </div>
 
-              <div className="mt-4 flex items-center justify-between border-y border-slate-100 py-2 dark:border-slate-800">
+              <div className="mt-4 flex items-center justify-between border-y border-[var(--student-border)] py-2">
                 <ActionButton icon={MessageCircle} label={post.comments} />
                 <ActionButton icon={Repeat2} label={post.reposts} />
                 <ActionButton icon={Heart} label={post.likes} />
@@ -343,15 +343,15 @@ export function StudentPostPage({ post }: { post: StudentPost }) {
               </div>
             </article>
 
-            <section className="border-b border-slate-100 px-4 py-4 dark:border-slate-800 sm:px-5">
+            <section className="border-b border-[var(--student-border)] px-4 py-4 sm:px-5">
               <div className="flex items-center justify-between">
-                <h2 className="text-[15px] font-extrabold text-slate-950 dark:text-white">
+                <h2 className="text-[15px] font-extrabold text-[var(--student-text)]">
                   Comments
                 </h2>
 
                 <button
                   type="button"
-                  className="inline-flex items-center gap-1 text-[12px] font-semibold text-slate-500 transition hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100"
+                  className="inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--student-text-muted)] transition hover:text-[var(--student-text)]"
                 >
                   Most relevant
                   <ChevronDown className="h-3.5 w-3.5" strokeWidth={2.2} />
@@ -366,23 +366,23 @@ export function StudentPostPage({ post }: { post: StudentPost }) {
             </section>
           </main>
 
-          <div className="sticky bottom-0 z-30 border-t border-slate-100 bg-white px-4 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] dark:border-slate-800 dark:bg-slate-950 sm:px-5">
+          <div className="sticky bottom-0 z-30 border-t border-[var(--student-border)] bg-[var(--student-shell)] px-4 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] backdrop-blur-xl sm:px-5">
             <div className="flex items-center gap-3">
               <Avatar initials="SA" compact />
 
-              <div className="flex min-w-0 flex-1 items-end rounded-[22px] bg-slate-100 px-4 py-2 dark:bg-slate-900">
+              <div className="flex min-w-0 flex-1 items-end rounded-[22px] bg-[var(--student-surface-alt)] px-4 py-2">
                 <textarea
                   value={draftComment}
                   onChange={(event) => setDraftComment(event.target.value)}
                   placeholder="Add a comment..."
                   rows={1}
-                  className="max-h-28 min-h-8 min-w-0 flex-1 resize-none bg-transparent py-1 text-[13px] font-medium leading-6 text-slate-900 outline-none placeholder:text-slate-400 dark:text-white"
+                  className="max-h-28 min-h-8 min-w-0 flex-1 resize-none bg-transparent py-1 text-[13px] font-medium leading-6 text-[var(--student-text)] outline-none placeholder:text-[var(--student-text-soft)]"
                 />
 
                 <button
                   type="button"
                   aria-label="Attach image"
-                  className="ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-white hover:text-slate-800 dark:hover:bg-slate-800 dark:hover:text-white"
+                  className="ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface)] hover:text-[var(--student-text)]"
                 >
                   <ImageIcon className="h-4 w-4" strokeWidth={2.2} />
                 </button>
@@ -391,7 +391,7 @@ export function StudentPostPage({ post }: { post: StudentPost }) {
                   type="button"
                   aria-label="Send comment"
                   disabled={!draftComment.trim()}
-                  className="ml-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white transition hover:bg-indigo-500 disabled:bg-slate-300 disabled:text-white dark:disabled:bg-slate-700"
+                  className="ml-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-white transition hover:bg-[var(--student-accent-strong)] disabled:bg-[var(--student-border-strong)] disabled:text-white"
                 >
                   <SendHorizonal className="h-4 w-4" strokeWidth={2.4} />
                 </button>
@@ -400,56 +400,56 @@ export function StudentPostPage({ post }: { post: StudentPost }) {
           </div>
         </div>
 
-        <aside className="hidden min-w-0 border-r border-slate-100 bg-white dark:border-slate-800 dark:bg-slate-950 xl:block">
+        <aside className="hidden min-w-0 border-r border-[var(--student-border)] bg-[var(--student-surface)] xl:block">
           <div className="sticky top-0 space-y-3 px-4 py-4">
-            <section className="rounded-2xl border border-slate-100 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-slate-900/50">
+            <section className="rounded-2xl border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-4">
               <div className="flex items-center gap-2">
                 <MessageSquareText
-                  className="h-4 w-4 text-indigo-600 dark:text-indigo-300"
+                  className="h-4 w-4 text-[var(--student-accent)]"
                   strokeWidth={2.3}
                 />
-                <h2 className="text-[14px] font-extrabold text-slate-950 dark:text-white">
+                <h2 className="text-[14px] font-extrabold text-[var(--student-text)]">
                   Discussion
                 </h2>
               </div>
               <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-                <div className="rounded-xl bg-white px-2 py-3 dark:bg-slate-950">
-                  <p className="text-[15px] font-extrabold text-slate-950 dark:text-white">
+                <div className="rounded-xl bg-[var(--student-surface)] px-2 py-3">
+                  <p className="text-[15px] font-extrabold text-[var(--student-text)]">
                     {post.comments}
                   </p>
-                  <p className="mt-1 text-[10px] font-semibold uppercase text-slate-400">
+                  <p className="mt-1 text-[10px] font-semibold uppercase text-[var(--student-text-soft)]">
                     Replies
                   </p>
                 </div>
-                <div className="rounded-xl bg-white px-2 py-3 dark:bg-slate-950">
-                  <p className="text-[15px] font-extrabold text-slate-950 dark:text-white">
+                <div className="rounded-xl bg-[var(--student-surface)] px-2 py-3">
+                  <p className="text-[15px] font-extrabold text-[var(--student-text)]">
                     {post.likes}
                   </p>
-                  <p className="mt-1 text-[10px] font-semibold uppercase text-slate-400">
+                  <p className="mt-1 text-[10px] font-semibold uppercase text-[var(--student-text-soft)]">
                     Saves
                   </p>
                 </div>
-                <div className="rounded-xl bg-white px-2 py-3 dark:bg-slate-950">
-                  <p className="text-[15px] font-extrabold text-slate-950 dark:text-white">
+                <div className="rounded-xl bg-[var(--student-surface)] px-2 py-3">
+                  <p className="text-[15px] font-extrabold text-[var(--student-text)]">
                     {post.views}
                   </p>
-                  <p className="mt-1 text-[10px] font-semibold uppercase text-slate-400">
+                  <p className="mt-1 text-[10px] font-semibold uppercase text-[var(--student-text-soft)]">
                     Views
                   </p>
                 </div>
               </div>
             </section>
 
-            <section className="rounded-2xl border border-slate-100 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-slate-900/50">
-              <h2 className="text-[14px] font-extrabold text-slate-950 dark:text-white">
+            <section className="rounded-2xl border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-4">
+              <h2 className="text-[14px] font-extrabold text-[var(--student-text)]">
                 Resource
               </h2>
-              <p className="mt-2 line-clamp-2 text-[12px] leading-5 text-slate-500 dark:text-slate-400">
+              <p className="mt-2 line-clamp-2 text-[12px] leading-5 text-[var(--student-text-muted)]">
                 {post.fileName}
               </p>
               <Link
                 href={post.previewHref}
-                className="mt-4 inline-flex h-9 w-full items-center justify-center gap-2 rounded-full bg-slate-950 px-4 text-[12px] font-bold text-white transition hover:bg-slate-800 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-200"
+                className="mt-4 inline-flex h-9 w-full items-center justify-center gap-2 rounded-full bg-[var(--student-text)] px-4 text-[12px] font-bold text-[var(--student-app-bg)] transition opacity-100 hover:opacity-90"
               >
                 <Eye className="h-3.5 w-3.5" strokeWidth={2.2} />
                 Preview resource

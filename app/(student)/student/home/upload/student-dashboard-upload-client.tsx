@@ -54,9 +54,9 @@ function StepIndicator({ currentStep }: { currentStep: UploadStep }) {
               <span
                 className={`flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-black transition-all duration-300 ${
                   done
-                    ? "bg-indigo-600 text-white"
+                    ? "bg-[var(--student-accent)] text-white"
                     : active
-                    ? "bg-indigo-600 text-white shadow-[0_0_0_3px_rgba(99,102,241,0.18)]"
+                    ? "bg-[var(--student-accent)] text-white shadow-[0_0_0_3px_rgba(29,155,240,0.18)]"
                     : "bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500"
                 }`}
               >
@@ -65,7 +65,7 @@ function StepIndicator({ currentStep }: { currentStep: UploadStep }) {
               <span
                 className={`text-[10px] font-bold leading-none transition-colors ${
                   active
-                    ? "text-indigo-600 dark:text-indigo-400"
+                    ? "text-[var(--student-accent)] dark:text-[var(--student-accent)]"
                     : done
                     ? "text-slate-500 dark:text-slate-400"
                     : "text-slate-300 dark:text-slate-600"
@@ -77,7 +77,7 @@ function StepIndicator({ currentStep }: { currentStep: UploadStep }) {
             {index < STEPS.length - 1 && (
               <div
                 className={`mx-2 mb-4 h-px w-12 transition-colors duration-300 sm:w-16 ${
-                  done ? "bg-indigo-600" : "bg-slate-100 dark:bg-slate-800"
+                  done ? "bg-[var(--student-accent)]" : "bg-slate-100 dark:bg-slate-800"
                 }`}
               />
             )}
@@ -101,7 +101,7 @@ function FieldLabel({
       {optional ? (
         <span className="normal-case font-medium text-slate-400"> · optional</span>
       ) : (
-        <span className="text-indigo-500">*</span>
+        <span className="text-[var(--student-accent)]">*</span>
       )}
     </label>
   );
@@ -110,7 +110,7 @@ function FieldLabel({
 function InputBase({ className = "", ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
-      className={`h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-900 outline-none transition-all duration-150 placeholder:font-normal placeholder:text-slate-400 focus:border-indigo-400 focus:ring-3 focus:ring-indigo-100 dark:border-slate-700/70 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-indigo-500 dark:focus:ring-indigo-500/15 ${className}`}
+      className={`h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-900 outline-none transition-all duration-150 placeholder:font-normal placeholder:text-slate-400 focus:border-[var(--student-accent-border)] focus:ring-3 focus:ring-[var(--student-accent-soft)] dark:border-slate-700/70 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[var(--student-accent-border)] dark:focus:ring-[var(--student-accent-soft)] ${className}`}
       {...props}
     />
   );
@@ -136,7 +136,7 @@ function SelectField({
         <select
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="h-10 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-8 text-[13px] font-semibold text-slate-900 outline-none transition-all duration-150 focus:border-indigo-400 focus:ring-3 focus:ring-indigo-100 dark:border-slate-700/70 dark:bg-slate-900 dark:text-white dark:focus:border-indigo-500 dark:focus:ring-indigo-500/15"
+          className="h-10 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-8 text-[13px] font-semibold text-slate-900 outline-none transition-all duration-150 focus:border-[var(--student-accent-border)] focus:ring-3 focus:ring-[var(--student-accent-soft)] dark:border-slate-700/70 dark:bg-slate-900 dark:text-white dark:focus:border-[var(--student-accent-border)] dark:focus:ring-[var(--student-accent-soft)]"
         >
           {options.map((o) => (
             <option key={o} value={o}>{o}</option>
@@ -250,13 +250,13 @@ export function StudentDashboardUploadClient() {
                 }}
                 className={`flex w-full flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed px-6 py-10 text-center transition-all duration-200 ${
                   dragging
-                    ? "border-indigo-400 bg-indigo-50 dark:bg-indigo-500/8"
-                    : "border-slate-200 bg-slate-50/60 hover:border-indigo-300 hover:bg-indigo-50/50 dark:border-slate-800 dark:bg-slate-900/40 dark:hover:border-indigo-500/40 dark:hover:bg-indigo-500/5"
+                    ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] dark:bg-[var(--student-accent-soft)]"
+                    : "border-slate-200 bg-slate-50/60 hover:border-[var(--student-accent-border)] hover:bg-[var(--student-accent-soft)]/50 dark:border-slate-800 dark:bg-slate-900/40 dark:hover:border-[var(--student-accent-border)]/40 dark:hover:bg-[var(--student-accent-soft)]0/5"
                 }`}
               >
                 <span
                   className={`flex h-12 w-12 items-center justify-center rounded-2xl transition-colors ${
-                    dragging ? "bg-indigo-100 text-indigo-600 dark:bg-indigo-500/20" : "bg-white text-slate-400 shadow-sm dark:bg-slate-800 dark:text-slate-500"
+                    dragging ? "bg-[var(--student-accent-soft)] text-[var(--student-accent)] dark:bg-[var(--student-accent-soft)]" : "bg-white text-slate-400 shadow-sm dark:bg-slate-800 dark:text-slate-500"
                   }`}
                 >
                   <CloudUpload className="h-6 w-6" strokeWidth={1.75} />
@@ -264,7 +264,7 @@ export function StudentDashboardUploadClient() {
                 <div>
                   <p className="text-[13.5px] font-bold text-slate-800 dark:text-slate-200">
                     Drop your file here, or{" "}
-                    <span className="text-indigo-600 dark:text-indigo-400">browse</span>
+                    <span className="text-[var(--student-accent)] dark:text-[var(--student-accent)]">browse</span>
                   </p>
                   <p className="mt-1 text-[11.5px] font-medium text-slate-400">
                     PDF, DOCX, PPTX, TXT · max 50 MB
@@ -284,9 +284,9 @@ export function StudentDashboardUploadClient() {
               <PdfChip name={fileName} size={fileSize} onRemove={() => setSelectedFile(null)} />
 
               {/* Info banner */}
-              <div className="flex items-center gap-3 rounded-xl border border-indigo-100 bg-indigo-50/70 px-4 py-3 dark:border-indigo-500/15 dark:bg-indigo-500/8">
-                <Shield className="h-4 w-4 shrink-0 text-indigo-500" strokeWidth={2} />
-                <p className="text-[12px] font-semibold leading-5 text-indigo-700 dark:text-indigo-300">
+              <div className="flex items-center gap-3 rounded-xl border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)]/70 px-4 py-3 dark:border-[var(--student-accent-border)]/15 dark:bg-[var(--student-accent-soft)]">
+                <Shield className="h-4 w-4 shrink-0 text-[var(--student-accent)]" strokeWidth={2} />
+                <p className="text-[12px] font-semibold leading-5 text-[var(--student-accent)] dark:text-[var(--student-accent)]">
                   Resources are reviewed before going public. Your upload helps the community.
                 </p>
               </div>
@@ -316,7 +316,7 @@ export function StudentDashboardUploadClient() {
                   onChange={(e) => setDescription(e.target.value.slice(0, 300))}
                   rows={5}
                   placeholder="Briefly describe what this resource covers…"
-                  className="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[13px] font-semibold leading-[1.65] text-slate-900 outline-none transition-all placeholder:font-normal placeholder:text-slate-400 focus:border-indigo-400 focus:ring-3 focus:ring-indigo-100 dark:border-slate-700/70 dark:bg-slate-900 dark:text-white dark:focus:border-indigo-500 dark:focus:ring-indigo-500/15"
+                  className="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[13px] font-semibold leading-[1.65] text-slate-900 outline-none transition-all placeholder:font-normal placeholder:text-slate-400 focus:border-[var(--student-accent-border)] focus:ring-3 focus:ring-[var(--student-accent-soft)] dark:border-slate-700/70 dark:bg-slate-900 dark:text-white dark:focus:border-[var(--student-accent-border)] dark:focus:ring-[var(--student-accent-soft)]"
                 />
                 <p className="text-right text-[11px] font-semibold text-slate-400">
                   {description.length}<span className="text-slate-300">/300</span>
@@ -365,7 +365,7 @@ export function StudentDashboardUploadClient() {
               {/* Visibility */}
               <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 px-4 py-3 dark:border-slate-800">
                 <div className="flex items-center gap-3">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/12 dark:text-indigo-400">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--student-accent-soft)] text-[var(--student-accent)] dark:bg-[var(--student-accent-soft)] dark:text-[var(--student-accent)]">
                     <Globe2 className="h-4 w-4" />
                   </span>
                   <div>
@@ -373,7 +373,7 @@ export function StudentDashboardUploadClient() {
                     <p className="text-[11px] font-medium text-slate-400">Visible to all campus students</p>
                   </div>
                 </div>
-                <button type="button" className="flex items-center gap-1 text-[11.5px] font-bold text-indigo-600 dark:text-indigo-400">
+                <button type="button" className="flex items-center gap-1 text-[11.5px] font-bold text-[var(--student-accent)] dark:text-[var(--student-accent)]">
                   <Lock className="h-3 w-3" />
                   Change
                 </button>
@@ -410,7 +410,7 @@ export function StudentDashboardUploadClient() {
             type="button"
             onClick={step === 3 ? () => setSubmitted(true) : goNext}
             disabled={(step === 1 && !canContinueFromFile) || (step === 3 && !canSubmit)}
-            className="flex h-11 flex-[2] items-center justify-center gap-2 rounded-xl bg-indigo-600 text-[13px] font-black text-white shadow-[0_8px_24px_rgba(79,70,229,0.25)] transition hover:bg-indigo-500 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex h-11 flex-[2] items-center justify-center gap-2 rounded-xl bg-[var(--student-accent)] text-[13px] font-black text-white shadow-[0_8px_24px_rgba(29,155,240,0.25)] transition hover:bg-[var(--student-accent-soft)]0 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {step === 3 ? (
               <><Upload className="h-4 w-4" /> Submit</>

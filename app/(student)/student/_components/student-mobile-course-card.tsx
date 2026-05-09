@@ -10,7 +10,7 @@ import {
 import type { StudentCourseSummary } from "./student-course-data";
 
 const badgeColors = [
-  "bg-indigo-600",
+  "bg-[var(--student-accent)]",
   "bg-teal-700",
   "bg-amber-600",
   "bg-sky-700",

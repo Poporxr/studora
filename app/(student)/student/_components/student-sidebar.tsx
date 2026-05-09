@@ -53,7 +53,7 @@ function StudentNavLink({
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`group flex items-center gap-2.5 rounded-[10px] border px-2.5 py-2 text-[13px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/50 ${
+      className={`group flex items-center gap-2.5 rounded-[10px] border px-2.5 py-2 text-[13px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)] ${
         active
           ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] text-[var(--student-accent)]"
           : "border-transparent text-[var(--student-text-muted)] hover:border-[var(--student-border)] hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
@@ -178,7 +178,7 @@ export function StudentSidebar({ user: _user }: { user: StudentSession }) {
                 <Link
                   href="/student/blog"
                   aria-current={blogActive ? "page" : undefined}
-                  className={`group flex items-center gap-2.5 rounded-[10px] border px-2.5 py-2 text-[13px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/50 ${
+                  className={`group flex items-center gap-2.5 rounded-[10px] border px-2.5 py-2 text-[13px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)] ${
                     blogActive
                       ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] text-[var(--student-accent)]"
                       : "border-transparent text-[var(--student-text-muted)] hover:border-[var(--student-border)] hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"

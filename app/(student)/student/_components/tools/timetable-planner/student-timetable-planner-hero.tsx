@@ -1,4 +1,4 @@
-import { CalendarDays, LayoutGrid } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 
 export function FreeBadge() {
   return (
@@ -10,7 +10,7 @@ export function FreeBadge() {
 
 export function StepBadge({ n }: { n: number }) {
   return (
-    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-[12px] font-bold text-white shadow-[0_4px_10px_rgba(79,70,229,0.3)]">
+    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-[12px] font-bold text-white shadow-[0_4px_10px_rgba(29,155,240,0.3)]">
       {n}
     </span>
   );
@@ -21,7 +21,7 @@ export function StudentTimetablePlannerHero() {
     <section className="relative overflow-hidden rounded-[22px] border border-slate-200/80 bg-[linear-gradient(180deg,#ffffff_0%,#f8fbff_100%)] p-4 shadow-[0_12px_28px_rgba(15,23,42,0.05)] sm:rounded-[24px] sm:p-5 lg:p-6">
       <div className="pointer-events-none absolute inset-0">
         <div className="absolute -right-10 top-0 h-24 w-24 rounded-full bg-blue-100/70 blur-3xl" />
-        <div className="absolute -left-10 bottom-0 h-24 w-24 rounded-full bg-indigo-100/60 blur-3xl" />
+        <div className="absolute -left-10 bottom-0 h-24 w-24 rounded-full bg-[var(--student-accent-soft)]/60 blur-3xl" />
       </div>
 
       <div className="relative flex flex-col gap-4">

@@ -2,7 +2,7 @@ import { CheckSquare, Lock } from "lucide-react";
 
 function ProBadge() {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-indigo-600 ring-1 ring-indigo-200">
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--student-accent-soft)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
       <Lock className="h-2.5 w-2.5" strokeWidth={2.5} />
       Pro Tool
     </span>
@@ -11,7 +11,7 @@ function ProBadge() {
 
 export function StepBadge({ n }: { n: number }) {
   return (
-    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-[12px] font-bold text-white shadow-[0_4px_10px_rgba(79,70,229,0.3)]">
+    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-[12px] font-bold text-white shadow-[0_4px_10px_rgba(29,155,240,0.3)]">
       {n}
     </span>
   );
@@ -30,7 +30,7 @@ export function QuizHero({
     <section className="relative overflow-hidden rounded-[24px] border border-slate-200/80 bg-[linear-gradient(180deg,#ffffff_0%,#f8fafc_100%)] p-4 shadow-[0_12px_30px_rgba(15,23,42,0.06)] sm:rounded-[28px] sm:p-5 lg:p-6">
       <div className="pointer-events-none absolute inset-0">
         <div className="absolute -right-10 top-0 h-28 w-28 rounded-full bg-violet-200/40 blur-3xl" />
-        <div className="absolute -left-10 bottom-0 h-28 w-28 rounded-full bg-indigo-100/80 blur-3xl" />
+        <div className="absolute -left-10 bottom-0 h-28 w-28 rounded-full bg-[var(--student-accent-soft)]/80 blur-3xl" />
         <div className="absolute inset-x-0 top-0 h-px bg-white/80" />
       </div>
 
@@ -65,7 +65,7 @@ export function QuizHero({
           <div className="inline-flex w-full items-center justify-between rounded-[16px] border border-slate-200 bg-white/80 px-3.5 py-2.5 text-[13px] font-semibold text-slate-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] sm:w-auto sm:min-w-[170px] sm:justify-start sm:rounded-full sm:bg-slate-50">
             <span className="text-slate-500">Usage</span>
             <span className="ml-2 text-slate-900">
-              <span className="text-indigo-600">{usage}</span> / {maxUsage}
+              <span className="text-[var(--student-accent)]">{usage}</span> / {maxUsage}
             </span>
           </div>
         </div>
@@ -78,7 +78,7 @@ export function QuizHero({
 
           <div className="h-2.5 overflow-hidden rounded-full bg-slate-100 ring-1 ring-slate-200/80">
             <div
-              className="h-full rounded-full bg-[linear-gradient(90deg,#8b5cf6_0%,#6366f1_60%,#38bdf8_100%)] transition-all duration-300"
+              className="h-full rounded-full bg-[linear-gradient(90deg,#8b5cf6_0%,#1d9bf0_60%,#38bdf8_100%)] transition-all duration-300"
               style={{ width: `${usagePercent}%` }}
             />
           </div>

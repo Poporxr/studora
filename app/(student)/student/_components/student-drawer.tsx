@@ -51,7 +51,7 @@ export function StudentDrawer({ open, onClose }: StudentDrawerProps) {
         type="button"
         aria-label="Close navigation drawer"
         onClick={onClose}
-        className={`absolute inset-0 bg-slate-950/28 backdrop-blur-sm transition ${
+        className={`absolute inset-0 bg-black/40 backdrop-blur-sm transition ${
           open ? "opacity-100" : "opacity-0"
         }`}
       />
@@ -60,7 +60,7 @@ export function StudentDrawer({ open, onClose }: StudentDrawerProps) {
         role="dialog"
         aria-modal="true"
         aria-label="Student navigation drawer"
-        className={`absolute inset-y-0 left-0 flex w-full max-w-sm flex-col border-r border-[var(--student-border)] bg-[var(--student-shell-strong)] p-5 shadow-[0_24px_80px_rgba(15,23,42,0.14)] backdrop-blur-2xl transition-transform duration-300 ease-out dark:shadow-[0_24px_80px_rgba(0,0,0,0.32)] ${
+        className={`absolute inset-y-0 left-0 flex w-full max-w-sm flex-col border-r border-[var(--student-border)] bg-[var(--student-shell-strong)] p-5 shadow-[var(--student-shadow-lg)] backdrop-blur-2xl transition-transform duration-300 ease-out ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -81,7 +81,7 @@ export function StudentDrawer({ open, onClose }: StudentDrawerProps) {
             type="button"
             onClick={onClose}
             aria-label="Close navigation drawer"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:border-indigo-300 hover:text-[var(--student-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)]"
           >
             <X className="h-5 w-5" strokeWidth={2.1} />
           </button>
@@ -98,9 +98,9 @@ export function StudentDrawer({ open, onClose }: StudentDrawerProps) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 onClick={onClose}
-                className={`group flex items-center gap-3 rounded-2xl border px-4 py-3 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/60 ${
+                className={`group flex items-center gap-3 rounded-2xl border px-4 py-3 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)] ${
                   active
-                    ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] text-[var(--student-accent)] shadow-[0_12px_30px_rgba(79,70,229,0.10)]"
+                    ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] text-[var(--student-accent)] shadow-[var(--student-shadow)]"
                     : "border-transparent bg-transparent text-[var(--student-text-muted)] hover:border-[var(--student-border)] hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
                 }`}
               >
@@ -125,9 +125,9 @@ export function StudentDrawer({ open, onClose }: StudentDrawerProps) {
             href="/student/blog"
             aria-current={blogActive ? "page" : undefined}
             onClick={onClose}
-            className={`group flex items-center gap-3 rounded-2xl border px-4 py-3 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/60 ${
+            className={`group flex items-center gap-3 rounded-2xl border px-4 py-3 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)] ${
               blogActive
-                ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] text-[var(--student-accent)] shadow-[0_12px_30px_rgba(79,70,229,0.10)]"
+                ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] text-[var(--student-accent)] shadow-[var(--student-shadow)]"
                 : "border-transparent bg-transparent text-[var(--student-text-muted)] hover:border-[var(--student-border)] hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
             }`}
           >
@@ -144,7 +144,7 @@ export function StudentDrawer({ open, onClose }: StudentDrawerProps) {
           </Link>
         </nav>
 
-        <div className="mt-auto rounded-[22px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-4 shadow-[0_16px_36px_rgba(15,23,42,0.06)] dark:shadow-[0_16px_36px_rgba(0,0,0,0.2)]">
+        <div className="mt-auto rounded-[22px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-4 shadow-[var(--student-shadow)]">
           <p className="text-sm font-medium text-[var(--student-text)]">
             Navigation
           </p>

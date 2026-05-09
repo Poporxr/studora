@@ -163,7 +163,7 @@ export function StudentQuizGeneratorWorkspace({
           <button
             type="button"
             onClick={() => setShowTips((current) => !current)}
-            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-indigo-600 transition hover:text-indigo-700"
+            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--student-accent)] transition hover:text-[var(--student-accent)]"
           >
             <Lightbulb className="h-3.5 w-3.5" strokeWidth={2} />
             Tips
@@ -184,8 +184,8 @@ export function StudentQuizGeneratorWorkspace({
                 onClick={() => setTab(id)}
                 className={`inline-flex items-center justify-center gap-2 rounded-[14px] px-4 py-3 text-[14px] font-semibold transition ${
                   active
-                    ? "bg-indigo-600 text-white shadow-[0_10px_22px_rgba(79,70,229,0.22)]"
-                    : "bg-transparent text-slate-600 hover:bg-white hover:text-indigo-600"
+                    ? "bg-[var(--student-accent)] text-white shadow-[0_10px_22px_rgba(29,155,240,0.22)]"
+                    : "bg-transparent text-slate-600 hover:bg-white hover:text-[var(--student-accent)]"
                 }`}
               >
                 <Icon className="h-4 w-4" strokeWidth={2} />
@@ -196,8 +196,8 @@ export function StudentQuizGeneratorWorkspace({
         </div>
 
         {showTips ? (
-          <div className="mt-4 rounded-[14px] border border-indigo-100 bg-indigo-50 p-4">
-            <p className="text-[13px] leading-6 text-indigo-700">
+          <div className="mt-4 rounded-[14px] border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] p-4">
+            <p className="text-[13px] leading-6 text-[var(--student-accent)]">
               Paste focused content or upload a PDF with clear headings and key ideas for better quiz questions.
             </p>
           </div>
@@ -234,13 +234,13 @@ export function StudentQuizGeneratorWorkspace({
             }}
             className={`mt-4 rounded-[20px] border border-dashed p-5 text-center transition ${
               isDragging
-                ? "border-indigo-400 bg-indigo-50"
+                ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)]"
                 : "border-[#cbd5e1] bg-slate-50"
             }`}
           >
             {pdfFile ? (
               <div className="flex items-center gap-3 rounded-[16px] border border-[#e2e8f0] bg-white px-3.5 py-3 text-left">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-indigo-50 text-indigo-600 ring-1 ring-indigo-200">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
                   <CheckSquare className="h-5 w-5" strokeWidth={2} />
                 </div>
                 <div className="min-w-0 flex-1">
@@ -262,7 +262,7 @@ export function StudentQuizGeneratorWorkspace({
               </div>
             ) : (
               <>
-                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-[18px] bg-indigo-50 text-indigo-600 ring-1 ring-indigo-200">
+                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-[18px] bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
                   <Upload className="h-6 w-6" strokeWidth={2} />
                 </div>
                 <p className="text-[15px] font-semibold text-slate-900">
@@ -274,7 +274,7 @@ export function StudentQuizGeneratorWorkspace({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="mt-5 inline-flex items-center gap-2 rounded-full bg-indigo-600 px-5 py-2.5 text-[14px] font-semibold text-white shadow-[0_10px_22px_rgba(79,70,229,0.22)] transition hover:bg-indigo-700"
+                  className="mt-5 inline-flex items-center gap-2 rounded-full bg-[var(--student-accent)] px-5 py-2.5 text-[14px] font-semibold text-white shadow-[0_10px_22px_rgba(29,155,240,0.22)] transition hover:bg-[var(--student-accent-strong)]"
                 >
                   <Upload className="h-4 w-4" strokeWidth={2} />
                   Choose File
@@ -304,14 +304,14 @@ export function StudentQuizGeneratorWorkspace({
           if (!canGenerate) return;
           setShowSettingsSheet(true);
         }}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-[14px] bg-indigo-600 px-5 py-3.5 text-[15px] font-semibold text-white shadow-[0_12px_24px_rgba(79,70,229,0.24)] transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+        className="inline-flex w-full items-center justify-center gap-2 rounded-[14px] bg-[var(--student-accent)] px-5 py-3.5 text-[15px] font-semibold text-white shadow-[0_12px_24px_rgba(29,155,240,0.24)] transition hover:bg-[var(--student-accent-strong)] disabled:cursor-not-allowed disabled:opacity-50"
       >
         <Sparkles className="h-4.5 w-4.5" strokeWidth={2} />
         Generate Quiz
       </button>
 
       <p className="flex items-start justify-center gap-2 text-center text-[12px] leading-5 text-slate-500">
-        <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-500" strokeWidth={2} />
+        <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--student-accent)]" strokeWidth={2} />
         AI will generate a quiz based on your content. You can choose questions
         and time before starting.
       </p>

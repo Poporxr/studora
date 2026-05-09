@@ -64,7 +64,7 @@ export function StudentTopbar({ onMenuOpen, user }: StudentTopbarProps) {
           type="button"
           onClick={onMenuOpen}
           aria-label="Open navigation menu"
-          className="inline-flex h-[34px] w-[34px] items-center justify-center rounded-[9px] border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+          className="inline-flex h-[34px] w-[34px] items-center justify-center rounded-[9px] border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)]"
         >
           <Menu size={16} strokeWidth={2} />
         </button>
@@ -79,7 +79,7 @@ export function StudentTopbar({ onMenuOpen, user }: StudentTopbarProps) {
 
       <Breadcrumb />
 
-      <div className="group hidden w-[260px] items-center gap-2 rounded-[9px] border border-[var(--student-border)] bg-[var(--student-surface)] px-3 py-[6px] text-[13px] transition focus-within:border-[var(--student-accent-border)] focus-within:shadow-[0_0_0_3px_rgba(99,102,241,0.08)] lg:flex">
+      <div className="group hidden w-[260px] items-center gap-2 rounded-[9px] border border-[var(--student-border)] bg-[var(--student-surface)] px-3 py-[6px] text-[13px] transition focus-within:border-[var(--student-accent-border)] focus-within:shadow-[0_0_0_3px_rgba(29,155,240,0.1)] lg:flex">
         <Search size={13} className="shrink-0 text-[var(--student-text-soft)]" />
         <input
           placeholder="Search..."
@@ -92,16 +92,16 @@ export function StudentTopbar({ onMenuOpen, user }: StudentTopbarProps) {
 
       <div className="flex items-center gap-2">
         <StudentNotificationsTrigger
-          className="relative flex h-[34px] w-[34px] items-center justify-center rounded-[9px] border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:border-[var(--student-accent-border)] hover:bg-[var(--student-accent-soft)] hover:text-[var(--student-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+          className="relative flex h-[34px] w-[34px] items-center justify-center rounded-[9px] border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:border-[var(--student-accent-border)] hover:bg-[var(--student-accent-soft)] hover:text-[var(--student-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)]"
           iconClassName="h-[15px] w-[15px]"
-          dotClassName="absolute right-[7px] top-[7px] h-[6px] w-[6px] rounded-full border-[1.5px] border-[var(--student-surface)] bg-indigo-500"
+          dotClassName="absolute right-[7px] top-[7px] h-[6px] w-[6px] rounded-full border-[1.5px] border-[var(--student-surface)] bg-[var(--student-accent)]"
         />
 
         <button
           type="button"
           title={user.email}
           aria-label="Student account"
-          className="rounded-full outline-none transition hover:opacity-90 focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--student-shell)]"
+          className="rounded-full outline-none transition hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--student-shell)]"
         >
           <DefaultImage
             alt="Student profile image"

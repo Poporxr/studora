@@ -461,7 +461,7 @@ function FeedAction({
 }) {
   const className = `group inline-flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12px] font-semibold transition-all duration-150 ${
     accent
-      ? "text-indigo-500 hover:bg-indigo-50 hover:text-indigo-700 dark:text-indigo-400 dark:hover:bg-indigo-500/10 dark:hover:text-indigo-300"
+      ? "text-[var(--student-accent)] hover:bg-[var(--student-accent-soft)] hover:text-[var(--student-accent)] dark:text-[var(--student-accent)] dark:hover:bg-[var(--student-accent-soft)]0/10 dark:hover:text-[var(--student-accent)]"
       : "text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-slate-800/60 dark:hover:text-slate-300"
   }`;
   const content = (
@@ -512,7 +512,7 @@ function ProfileUploadCard({
                 <span className="truncate text-[13.5px] font-extrabold text-slate-900 sm:text-[14px] dark:text-white">
                   {profile.name}
                 </span>
-                <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white">
+                <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-white">
                   <Check className="h-2.5 w-2.5" strokeWidth={3} />
                 </span>
                 <span className="text-[12px] text-slate-400 dark:text-slate-500">
@@ -528,7 +528,7 @@ function ProfileUploadCard({
                 {[resource.courseCode, resource.level].map((tag) => (
                   <span
                     key={tag}
-                    className="rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-bold text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300"
+                    className="rounded-md bg-[var(--student-accent-soft)] px-2 py-0.5 text-[11px] font-bold text-[var(--student-accent)] dark:bg-[var(--student-accent-soft)] dark:text-[var(--student-accent)]"
                   >
                     {tag}
                   </span>
@@ -711,7 +711,7 @@ export async function StudentPublicProfileView({
                 variant="avatar"
                 initials={profile.initials}
                 tone="violet"
-                className="h-[92px] w-[92px] rounded-full border-4 border-white bg-indigo-100 shadow-sm dark:border-slate-950 dark:bg-slate-900 [&>div>span]:text-[24px] [&>div>span]:font-black"
+                className="h-[92px] w-[92px] rounded-full border-4 border-white bg-[var(--student-accent-soft)] shadow-sm dark:border-slate-950 dark:bg-slate-900 [&>div>span]:text-[24px] [&>div>span]:font-black"
               />
 
               <div className="mb-1 flex items-center gap-2">
@@ -755,7 +755,7 @@ export async function StudentPublicProfileView({
               <h1 className="truncate text-[20px] font-extrabold leading-tight tracking-tight text-slate-900 dark:text-white">
                 {profile.name}
               </h1>
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-600">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)]">
                 <Check className="h-3 w-3 text-white" strokeWidth={3} />
               </span>
             </div>
@@ -807,7 +807,7 @@ export async function StudentPublicProfileView({
                   className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
                     index % 2 === 0
                       ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400"
-                      : "bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-400"
+                      : "bg-[var(--student-accent-soft)] text-[var(--student-accent)] dark:bg-[var(--student-accent-soft)] dark:text-[var(--student-accent)]"
                   }`}
                 >
                   {index % 2 === 0 ? (
@@ -842,7 +842,7 @@ export async function StudentPublicProfileView({
               >
                 {tab}
                 {active ? (
-                  <span className="absolute inset-x-8 bottom-0 h-[2px] rounded-t-full bg-indigo-600 dark:bg-indigo-500" />
+                  <span className="absolute inset-x-8 bottom-0 h-[2px] rounded-t-full bg-[var(--student-accent)] dark:bg-[var(--student-accent-soft)]0" />
                 ) : null}
               </Link>
             );

@@ -35,14 +35,14 @@ function PastQuestionsSolverHero({ usage }: { usage: number }) {
 
   return (
     <section className="relative overflow-hidden rounded-[24px] border border-slate-200/80 bg-white p-4 shadow-[0_12px_30px_rgba(15,23,42,0.06)] sm:rounded-[28px] sm:p-5 lg:p-6">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(99,102,241,0.10),transparent_30%),radial-gradient(circle_at_bottom_left,rgba(14,165,233,0.06),transparent_28%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(29,155,240,0.10),transparent_30%),radial-gradient(circle_at_bottom_left,rgba(14,165,233,0.06),transparent_28%)]" />
 
       <div className="relative flex flex-col gap-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 items-start gap-3 sm:gap-4">
-            <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-[18px] border border-indigo-200/70 bg-[linear-gradient(180deg,#eef2ff_0%,#a5b4fc_100%)] shadow-[0_12px_26px_rgba(79,70,229,0.14)] sm:h-16 sm:w-16 sm:rounded-[20px] lg:h-[72px] lg:w-[72px]">
+            <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-[18px] border border-[var(--student-accent-border)]/70 bg-[linear-gradient(180deg,#eef2ff_0%,#a5b4fc_100%)] shadow-[0_12px_26px_rgba(29,155,240,0.14)] sm:h-16 sm:w-16 sm:rounded-[20px] lg:h-[72px] lg:w-[72px]">
               <BookOpenCheck
-                className="h-6 w-6 text-indigo-600 sm:h-7 sm:w-7 lg:h-8 lg:w-8"
+                className="h-6 w-6 text-[var(--student-accent)] sm:h-7 sm:w-7 lg:h-8 lg:w-8"
                 strokeWidth={2}
               />
             </div>
@@ -65,7 +65,7 @@ function PastQuestionsSolverHero({ usage }: { usage: number }) {
             <div className="inline-flex w-full items-center justify-between rounded-[16px] border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 text-[13px] font-semibold text-slate-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] sm:w-auto sm:justify-start sm:rounded-full sm:bg-slate-50 sm:px-4">
               <span className="text-slate-500">Usage</span>
               <span className="ml-2 text-slate-900">
-                <span className="text-indigo-600">{usage}</span> /{" "}
+                <span className="text-[var(--student-accent)]">{usage}</span> /{" "}
                 {PAST_QUESTIONS_SOLVER_MAX_USAGE}
               </span>
             </div>
@@ -80,7 +80,7 @@ function PastQuestionsSolverHero({ usage }: { usage: number }) {
 
           <div className="h-2.5 overflow-hidden rounded-full bg-slate-100 ring-1 ring-slate-200/80">
             <div
-              className="h-full rounded-full bg-[linear-gradient(90deg,#4f46e5_0%,#6366f1_55%,#0ea5e9_100%)] transition-all duration-300"
+              className="h-full rounded-full bg-[linear-gradient(90deg,#1d9bf0_0%,#1d9bf0_55%,#0ea5e9_100%)] transition-all duration-300"
               style={{ width: `${usagePercent}%` }}
             />
           </div>
@@ -145,14 +145,14 @@ export function StudentPastQuestionsSolverInputView({
       <div className="flex items-center justify-between">
         <Link
           href="/student/tools"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-600 shadow-[0_4px_12px_rgba(15,23,42,0.05)] transition hover:border-indigo-200 hover:text-indigo-700"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-600 shadow-[0_4px_12px_rgba(15,23,42,0.05)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
         >
           <ArrowLeft className="h-4 w-4" strokeWidth={2} />
         </Link>
         <div className="flex gap-2">
           <button
             type="button"
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-500 shadow-[0_4px_12px_rgba(15,23,42,0.05)] transition hover:border-indigo-200 hover:text-indigo-600"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-500 shadow-[0_4px_12px_rgba(15,23,42,0.05)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
           >
             <Bookmark className="h-4 w-4" strokeWidth={2} />
           </button>
@@ -163,8 +163,8 @@ export function StudentPastQuestionsSolverInputView({
               onClick={onMoreMenuToggle}
               className={`flex h-10 w-10 items-center justify-center rounded-full border shadow-[0_4px_12px_rgba(15,23,42,0.05)] transition ${
                 showMoreMenu
-                  ? "border-indigo-200 bg-indigo-50 text-indigo-600"
-                  : "border-[#e2e8f0] bg-white text-slate-500 hover:border-indigo-200 hover:text-indigo-600"
+                  ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] text-[var(--student-accent)]"
+                  : "border-[#e2e8f0] bg-white text-slate-500 hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
               }`}
             >
               <MoreHorizontal className="h-4 w-4" strokeWidth={2} />
@@ -175,7 +175,7 @@ export function StudentPastQuestionsSolverInputView({
                   type="button"
                   className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-[13px] font-medium text-slate-700 transition hover:bg-slate-50"
                 >
-                  <History className="h-4 w-4 text-indigo-500" strokeWidth={2} />
+                  <History className="h-4 w-4 text-[var(--student-accent)]" strokeWidth={2} />
                   Scan history
                 </button>
                 <button
@@ -202,7 +202,7 @@ export function StudentPastQuestionsSolverInputView({
             onClick={() => onInputTabChange(tab)}
             className={`flex flex-1 items-center justify-center gap-2 border-b-2 pb-3 pt-1 text-[14px] font-semibold transition-colors ${
               inputTab === tab
-                ? "border-indigo-600 text-indigo-600"
+                ? "border-[var(--student-accent)] text-[var(--student-accent)]"
                 : "border-transparent text-slate-400"
             }`}
           >
@@ -228,7 +228,7 @@ export function StudentPastQuestionsSolverInputView({
                   value={courseCode}
                   onChange={(event) => onCourseCodeChange(event.target.value)}
                   placeholder="CSC 203"
-                  className="h-11 w-full rounded-[14px] border border-[#e2e8f0] bg-slate-50 px-3.5 text-[14px] text-slate-900 outline-none placeholder:text-slate-400 transition focus:border-indigo-400 focus:bg-white"
+                  className="h-11 w-full rounded-[14px] border border-[#e2e8f0] bg-slate-50 px-3.5 text-[14px] text-slate-900 outline-none placeholder:text-slate-400 transition focus:border-[var(--student-accent-border)] focus:bg-white"
                 />
               </label>
               <label className="block">
@@ -239,7 +239,7 @@ export function StudentPastQuestionsSolverInputView({
                   value={examYear}
                   onChange={(event) => onExamYearChange(event.target.value)}
                   placeholder="2023"
-                  className="h-11 w-full rounded-[14px] border border-[#e2e8f0] bg-slate-50 px-3.5 text-[14px] text-slate-900 outline-none placeholder:text-slate-400 transition focus:border-indigo-400 focus:bg-white"
+                  className="h-11 w-full rounded-[14px] border border-[#e2e8f0] bg-slate-50 px-3.5 text-[14px] text-slate-900 outline-none placeholder:text-slate-400 transition focus:border-[var(--student-accent-border)] focus:bg-white"
                 />
               </label>
             </div>
@@ -261,7 +261,7 @@ export function StudentPastQuestionsSolverInputView({
               }
               rows={8}
               placeholder="Paste a full past question paper or multiple questions..."
-              className="w-full resize-none rounded-[14px] border border-[#e2e8f0] bg-slate-50 p-4 text-[14px] leading-relaxed text-slate-700 outline-none placeholder:text-slate-400 transition focus:border-indigo-400 focus:bg-white"
+              className="w-full resize-none rounded-[14px] border border-[#e2e8f0] bg-slate-50 p-4 text-[14px] leading-relaxed text-slate-700 outline-none placeholder:text-slate-400 transition focus:border-[var(--student-accent-border)] focus:bg-white"
             />
           </>
         ) : (
@@ -282,12 +282,12 @@ export function StudentPastQuestionsSolverInputView({
                 onClick={() => fileInputRef.current?.click()}
                 className={`cursor-pointer rounded-[16px] border-[1.5px] border-dashed p-8 text-center transition-colors ${
                   isDragging
-                    ? "border-indigo-400 bg-indigo-50"
-                    : "border-[#e2e8f0] hover:border-indigo-300 hover:bg-slate-50"
+                    ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)]"
+                    : "border-[#e2e8f0] hover:border-[var(--student-accent-border)] hover:bg-slate-50"
                 }`}
               >
-                <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-[14px] border border-indigo-100 bg-indigo-50">
-                  <Upload className="h-6 w-6 text-indigo-600" strokeWidth={1.8} />
+                <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-[14px] border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)]">
+                  <Upload className="h-6 w-6 text-[var(--student-accent)]" strokeWidth={1.8} />
                 </div>
                 <p className="mb-1.5 text-[15px] font-semibold text-slate-900">
                   Drop your past question PDF here
@@ -301,7 +301,7 @@ export function StudentPastQuestionsSolverInputView({
                     event.stopPropagation();
                     fileInputRef.current?.click();
                   }}
-                  className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-4 py-2 text-[13px] font-medium text-indigo-600 transition-colors hover:bg-indigo-100"
+                  className="inline-flex items-center gap-2 rounded-full border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-4 py-2 text-[13px] font-medium text-[var(--student-accent)] transition-colors hover:bg-[var(--student-accent-soft)]"
                 >
                   <FileStack className="h-3.5 w-3.5" strokeWidth={2} />
                   Choose file
@@ -309,8 +309,8 @@ export function StudentPastQuestionsSolverInputView({
               </div>
             ) : (
               <div className="flex items-center gap-3.5 rounded-[14px] border border-[#e2e8f0] bg-slate-50 px-4 py-3.5">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] border border-indigo-100 bg-indigo-50">
-                  <FileText className="h-5 w-5 text-indigo-600" strokeWidth={2} />
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)]">
+                  <FileText className="h-5 w-5 text-[var(--student-accent)]" strokeWidth={2} />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[14px] font-medium text-slate-900">
@@ -345,7 +345,7 @@ export function StudentPastQuestionsSolverInputView({
           type="button"
           onClick={onScan}
           disabled={scanDisabled}
-          className="mt-4 flex w-full items-center justify-center gap-2 rounded-[14px] bg-indigo-600 py-3 text-[14px] font-bold text-white shadow-[0_8px_20px_rgba(79,70,229,0.22)] transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className="mt-4 flex w-full items-center justify-center gap-2 rounded-[14px] bg-[var(--student-accent)] py-3 text-[14px] font-bold text-white shadow-[0_8px_20px_rgba(29,155,240,0.22)] transition hover:bg-[var(--student-accent-strong)] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Sparkles className="h-4 w-4" strokeWidth={2} />
           {isScanning ? "Scanning..." : "Scan for questions"}
@@ -354,7 +354,7 @@ export function StudentPastQuestionsSolverInputView({
 
       <div className="rounded-[24px] border border-[#e2e8f0] bg-white p-5 shadow-[0_4px_14px_rgba(15,23,42,0.05)]">
         <div className="mb-4 flex items-center gap-2.5">
-          <Info className="h-[18px] w-[18px] text-indigo-500" strokeWidth={2} />
+          <Info className="h-[18px] w-[18px] text-[var(--student-accent)]" strokeWidth={2} />
           <span className="text-[14px] font-semibold text-slate-900">
             Quick tips
           </span>
@@ -366,7 +366,7 @@ export function StudentPastQuestionsSolverInputView({
               className="flex items-start gap-3 py-3 first:pt-0 last:pb-0"
             >
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border border-[#e2e8f0] bg-slate-50">
-                <Icon className="h-[15px] w-[15px] text-indigo-500" strokeWidth={2} />
+                <Icon className="h-[15px] w-[15px] text-[var(--student-accent)]" strokeWidth={2} />
               </div>
               <p className="pt-1 text-[13px] leading-relaxed text-slate-500">
                 {text}

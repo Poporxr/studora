@@ -46,7 +46,7 @@ export function StudentPastQuestionsSolverResultsView({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-500 transition hover:border-indigo-200 hover:text-indigo-600"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-500 transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
         >
           <ArrowLeft className="h-4 w-4" strokeWidth={2} />
         </button>
@@ -59,15 +59,15 @@ export function StudentPastQuestionsSolverResultsView({
         <button
           type="button"
           onClick={onReset}
-          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-500 transition hover:border-indigo-200 hover:text-indigo-600"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-500 transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
         >
           <RotateCcw className="h-4 w-4" strokeWidth={2} />
         </button>
       </header>
 
       <div className="flex items-center gap-3.5 rounded-[18px] border border-[#e2e8f0] bg-white px-4 py-4 shadow-[0_4px_14px_rgba(15,23,42,0.05)]">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] border border-indigo-100 bg-indigo-50">
-          <FileText className="h-5 w-5 text-indigo-600" strokeWidth={2} />
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)]">
+          <FileText className="h-5 w-5 text-[var(--student-accent)]" strokeWidth={2} />
         </div>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[14px] font-semibold text-slate-900">
@@ -115,7 +115,7 @@ export function StudentPastQuestionsSolverResultsView({
                   onClick={() => onFilterChange(tab.id)}
                   className={`rounded-[8px] px-2 py-2 text-[13px] font-semibold transition ${
                     resultFilter === tab.id
-                      ? "bg-indigo-600 text-white shadow-[0_2px_8px_rgba(79,70,229,0.2)]"
+                      ? "bg-[var(--student-accent)] text-white shadow-[0_2px_8px_rgba(29,155,240,0.2)]"
                       : "text-slate-500 hover:text-slate-700"
                   }`}
                 >

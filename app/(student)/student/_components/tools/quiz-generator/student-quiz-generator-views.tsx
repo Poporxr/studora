@@ -71,7 +71,7 @@ export function QuizSettingsSheet({
                 <button
                   type="button"
                   onClick={() => onCountChange(Math.max(5, count - 5))}
-                  className="inline-flex h-11 items-center justify-center border-r border-[#e2e8f0] text-indigo-600 transition hover:bg-indigo-50"
+                  className="inline-flex h-11 items-center justify-center border-r border-[#e2e8f0] text-[var(--student-accent)] transition hover:bg-[var(--student-accent-soft)]"
                 >
                   <Minus className="h-4 w-4" strokeWidth={2.4} />
                 </button>
@@ -81,7 +81,7 @@ export function QuizSettingsSheet({
                 <button
                   type="button"
                   onClick={() => onCountChange(Math.min(50, count + 5))}
-                  className="inline-flex h-11 items-center justify-center border-l border-[#e2e8f0] text-indigo-600 transition hover:bg-indigo-50"
+                  className="inline-flex h-11 items-center justify-center border-l border-[#e2e8f0] text-[var(--student-accent)] transition hover:bg-[var(--student-accent-soft)]"
                 >
                   <Plus className="h-4 w-4" strokeWidth={2.4} />
                 </button>
@@ -104,8 +104,8 @@ export function QuizSettingsSheet({
                       onClick={() => onTimeLimitChange(option)}
                       className={`h-11 rounded-[12px] border text-[13px] font-semibold transition ${
                         active
-                          ? "border-indigo-600 bg-indigo-600 text-white shadow-[0_12px_24px_rgba(79,70,229,0.24)]"
-                          : "border-[#e2e8f0] bg-slate-50 text-slate-600 hover:border-indigo-200 hover:text-indigo-600"
+                          ? "border-[var(--student-accent)] bg-[var(--student-accent)] text-white shadow-[0_12px_24px_rgba(29,155,240,0.24)]"
+                          : "border-[#e2e8f0] bg-slate-50 text-slate-600 hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
                       }`}
                     >
                       {option}
@@ -116,10 +116,10 @@ export function QuizSettingsSheet({
             </div>
           </div>
 
-          <div className="mt-4 rounded-[16px] border border-indigo-100 bg-indigo-50 px-4 py-3.5">
+          <div className="mt-4 rounded-[16px] border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-4 py-3.5">
             <div className="flex items-start gap-3">
-              <Info className="mt-0.5 h-4.5 w-4.5 shrink-0 text-indigo-600" />
-              <p className="text-[13px] leading-6 text-indigo-900">
+              <Info className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[var(--student-accent)]" />
+              <p className="text-[13px] leading-6 text-[var(--student-text)]">
                 The quiz will include multiple choice questions with explanations
                 for better understanding.
               </p>
@@ -129,7 +129,7 @@ export function QuizSettingsSheet({
           <button
             type="button"
             onClick={onStart}
-            className="mt-4 inline-flex w-full items-center justify-center gap-3 rounded-[14px] bg-indigo-600 px-5 py-3.5 text-[16px] font-bold text-white shadow-[0_16px_30px_rgba(79,70,229,0.28)] transition hover:bg-indigo-700"
+            className="mt-4 inline-flex w-full items-center justify-center gap-3 rounded-[14px] bg-[var(--student-accent)] px-5 py-3.5 text-[16px] font-bold text-white shadow-[0_16px_30px_rgba(29,155,240,0.28)] transition hover:bg-[var(--student-accent-strong)]"
           >
             <Play className="h-4.5 w-4.5 fill-current" strokeWidth={2} />
             Start Quiz
@@ -176,7 +176,7 @@ export function QuizSessionView({
           type="button"
           onClick={onExit}
           aria-label="Back to quiz setup"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-500 shadow-[0_4px_12px_rgba(15,23,42,0.05)] transition hover:border-indigo-200 hover:text-indigo-600"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-500 shadow-[0_4px_12px_rgba(15,23,42,0.05)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
         >
           <ArrowLeft className="h-4.5 w-4.5" strokeWidth={2} />
         </button>
@@ -184,7 +184,7 @@ export function QuizSessionView({
         <button
           type="button"
           onClick={onSubmitRequest}
-          className="inline-flex h-10 items-center justify-center rounded-full bg-indigo-600 px-4 text-[13px] font-bold text-white shadow-[0_8px_18px_rgba(79,70,229,0.22)] transition hover:bg-indigo-700"
+          className="inline-flex h-10 items-center justify-center rounded-full bg-[var(--student-accent)] px-4 text-[13px] font-bold text-white shadow-[0_8px_18px_rgba(29,155,240,0.22)] transition hover:bg-[var(--student-accent-strong)]"
         >
           Submit
         </button>
@@ -197,7 +197,7 @@ export function QuizSessionView({
             {questions.length}
           </span>
           <span className="text-center">{answeredCount} Answered</span>
-          <span className="text-right text-indigo-600">
+          <span className="text-right text-[var(--student-accent)]">
             <span className="inline-flex items-center gap-1.5 font-bold">
               <Timer className="h-4 w-4" strokeWidth={2} />
               {formatTimeLeft(timeLimit)}
@@ -210,14 +210,14 @@ export function QuizSessionView({
 
         <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100 ring-1 ring-slate-200/80">
           <div
-            className="h-full rounded-full bg-indigo-600 transition-all duration-300"
+            className="h-full rounded-full bg-[var(--student-accent)] transition-all duration-300"
             style={{ width: `${progress}%` }}
           />
         </div>
       </section>
 
       <section className="rounded-[24px] border border-[#e2e8f0] bg-white p-4 shadow-[0_8px_24px_rgba(15,23,42,0.06)] sm:p-5">
-        <span className="inline-flex rounded-full bg-indigo-50 px-3 py-1 text-[12px] font-semibold text-indigo-600 ring-1 ring-indigo-100">
+        <span className="inline-flex rounded-full bg-[var(--student-accent-soft)] px-3 py-1 text-[12px] font-semibold text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
           Multiple Choice
         </span>
 
@@ -237,14 +237,14 @@ export function QuizSessionView({
                 onClick={() => onSelectAnswer(currentQuestionIndex, index)}
                 className={`flex min-h-[66px] w-full items-center gap-4 rounded-[14px] border px-4 text-left transition ${
                   isSelected
-                    ? "border-indigo-300 bg-indigo-50"
-                    : "border-[#e2e8f0] bg-slate-50 hover:border-indigo-200 hover:bg-indigo-50/50"
+                    ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)]"
+                    : "border-[#e2e8f0] bg-slate-50 hover:border-[var(--student-accent-border)] hover:bg-[var(--student-accent-soft)]/50"
                 }`}
               >
                 <span
                   className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${
                     isSelected
-                      ? "border-indigo-600 bg-indigo-600 text-white"
+                      ? "border-[var(--student-accent)] bg-[var(--student-accent)] text-white"
                       : "border-slate-300 bg-white text-transparent"
                   }`}
                 >
@@ -264,7 +264,7 @@ export function QuizSessionView({
           type="button"
           onClick={onPrevQuestion}
           disabled={questions.length <= 1}
-          className="inline-flex min-w-0 items-center justify-center gap-2 rounded-[14px] border border-[#e2e8f0] bg-white px-4 py-3.5 text-[15px] font-semibold text-slate-700 shadow-[0_4px_14px_rgba(15,23,42,0.04)] transition hover:border-indigo-200 hover:text-indigo-600 disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex min-w-0 items-center justify-center gap-2 rounded-[14px] border border-[#e2e8f0] bg-white px-4 py-3.5 text-[15px] font-semibold text-slate-700 shadow-[0_4px_14px_rgba(15,23,42,0.04)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)] disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ArrowLeft className="h-4 w-4" strokeWidth={2.2} />
           Previous
@@ -273,7 +273,7 @@ export function QuizSessionView({
           type="button"
           onClick={isLastQuestion ? onSubmitRequest : onNextQuestion}
           disabled={!isLastQuestion && questions.length <= 1}
-          className="inline-flex min-w-0 items-center justify-center gap-2 rounded-[14px] bg-indigo-600 px-4 py-3.5 text-[15px] font-semibold text-white shadow-[0_12px_24px_rgba(79,70,229,0.24)] transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex min-w-0 items-center justify-center gap-2 rounded-[14px] bg-[var(--student-accent)] px-4 py-3.5 text-[15px] font-semibold text-white shadow-[0_12px_24px_rgba(29,155,240,0.24)] transition hover:bg-[var(--student-accent-strong)] disabled:cursor-not-allowed disabled:opacity-40"
         >
           {isLastQuestion ? "Submit" : "Next"}
           {isLastQuestion ? null : (
@@ -318,7 +318,7 @@ export function QuizSubmitConfirmationSheet({
         <div className="mx-auto mt-3 h-1.5 w-10 rounded-full bg-slate-300" />
 
         <div className="px-4 pb-5 pt-5 sm:px-6 sm:pb-6">
-          <div className="mx-auto flex h-13 w-13 items-center justify-center rounded-[18px] bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
+          <div className="mx-auto flex h-13 w-13 items-center justify-center rounded-[18px] bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
             <CheckSquare className="h-6 w-6" strokeWidth={2} />
           </div>
 
@@ -353,14 +353,14 @@ export function QuizSubmitConfirmationSheet({
             <button
               type="button"
               onClick={onCancel}
-              className="inline-flex items-center justify-center rounded-[14px] border border-[#e2e8f0] bg-white px-4 py-3.5 text-[14px] font-semibold text-slate-700 transition hover:border-indigo-200 hover:text-indigo-600"
+              className="inline-flex items-center justify-center rounded-[14px] border border-[#e2e8f0] bg-white px-4 py-3.5 text-[14px] font-semibold text-slate-700 transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
             >
               Keep Going
             </button>
             <button
               type="button"
               onClick={onConfirm}
-              className="inline-flex items-center justify-center rounded-[14px] bg-indigo-600 px-4 py-3.5 text-[14px] font-bold text-white shadow-[0_12px_24px_rgba(79,70,229,0.24)] transition hover:bg-indigo-700"
+              className="inline-flex items-center justify-center rounded-[14px] bg-[var(--student-accent)] px-4 py-3.5 text-[14px] font-bold text-white shadow-[0_12px_24px_rgba(29,155,240,0.24)] transition hover:bg-[var(--student-accent-strong)]"
             >
               Submit Quiz
             </button>
@@ -400,21 +400,21 @@ export function QuizResultsView({
           type="button"
           onClick={onBack}
           aria-label="Back to quiz setup"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-500 shadow-[0_4px_12px_rgba(15,23,42,0.05)] transition hover:border-indigo-200 hover:text-indigo-600"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-500 shadow-[0_4px_12px_rgba(15,23,42,0.05)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
         >
           <ArrowLeft className="h-4.5 w-4.5" strokeWidth={2} />
         </button>
         <button
           type="button"
           aria-label="Share results"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-500 shadow-[0_4px_12px_rgba(15,23,42,0.05)] transition hover:border-indigo-200 hover:text-indigo-600"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-500 shadow-[0_4px_12px_rgba(15,23,42,0.05)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
         >
           <Share2 className="h-4.5 w-4.5" strokeWidth={2} />
         </button>
       </div>
 
       <section className="rounded-[24px] border border-[#e2e8f0] bg-white p-5 text-center shadow-[0_8px_24px_rgba(15,23,42,0.06)]">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
           <Trophy className="h-8 w-8" strokeWidth={2} />
         </div>
         <h1 className="mt-4 text-[22px] font-bold text-slate-950">
@@ -512,7 +512,7 @@ export function QuizResultsView({
                       <span className="text-emerald-600">{correctAnswer}</span>
                     </span>
                   </div>
-                  <p className="mt-3 rounded-[14px] border border-indigo-100 bg-indigo-50 px-3 py-2.5 text-[13px] leading-6 text-slate-600">
+                  <p className="mt-3 rounded-[14px] border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-3 py-2.5 text-[13px] leading-6 text-slate-600">
                     {question.explanation}
                   </p>
                 </div>
@@ -525,7 +525,7 @@ export function QuizResultsView({
       <button
         type="button"
         onClick={onReviewAll}
-        className="inline-flex w-full items-center justify-center rounded-[14px] bg-indigo-600 px-5 py-3.5 text-[15px] font-bold text-white shadow-[0_12px_24px_rgba(79,70,229,0.24)] transition hover:bg-indigo-700"
+        className="inline-flex w-full items-center justify-center rounded-[14px] bg-[var(--student-accent)] px-5 py-3.5 text-[15px] font-bold text-white shadow-[0_12px_24px_rgba(29,155,240,0.24)] transition hover:bg-[var(--student-accent-strong)]"
       >
         Review All Answers
       </button>

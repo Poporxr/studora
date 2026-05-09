@@ -16,7 +16,7 @@ export function StudentPastQuestionsSolverDetailHeader({
         type="button"
         onClick={onBack}
         aria-label="Back"
-        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-500 transition hover:border-indigo-200 hover:text-indigo-600"
+        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-500 transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
       >
         <ArrowLeft className="h-4 w-4" strokeWidth={2} />
       </button>

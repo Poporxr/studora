@@ -46,17 +46,11 @@ export function StudentShellClient({
   return (
     <StudentNotificationsProvider>
       <div className="h-dvh overflow-hidden bg-[var(--student-app-bg)] text-[var(--student-text)] transition-colors duration-300">
-        <div className="pointer-events-none fixed inset-0 overflow-hidden">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(99,102,241,0.08),transparent_24%),radial-gradient(circle_at_84%_18%,rgba(79,70,229,0.05),transparent_22%)] dark:bg-[radial-gradient(circle_at_top,rgba(99,102,241,0.12),transparent_28%),radial-gradient(circle_at_84%_18%,rgba(59,130,246,0.08),transparent_24%)]" />
-          <div className="absolute left-[-8rem] top-[-10rem] h-80 w-80 rounded-full bg-indigo-500/8 blur-[130px] dark:bg-indigo-500/12" />
-          <div className="absolute right-[-7rem] top-[14%] h-72 w-72 rounded-full bg-sky-400/5 blur-[120px] dark:bg-sky-500/10" />
-        </div>
-
         <StudentDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
         <StudentNotificationsPanel />
 
         <div className="relative flex h-full w-full">
-          <div className="relative flex h-full w-full flex-1 overflow-hidden border border-[var(--student-border)] bg-[var(--student-shell)] shadow-[0_0_0_1px_rgba(255,255,255,0.9),0_24px_64px_rgba(15,23,42,0.08)] backdrop-blur-2xl transition-colors duration-300 dark:shadow-[0_0_0_1px_rgba(255,255,255,0.03),0_28px_72px_rgba(0,0,0,0.28)]">
+          <div className="relative flex h-full w-full flex-1 overflow-hidden border border-[var(--student-border)] bg-[var(--student-shell)] backdrop-blur-2xl transition-colors duration-300">
             <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[var(--student-border-strong)] to-transparent" />
 
             <StudentSidebar user={user} />

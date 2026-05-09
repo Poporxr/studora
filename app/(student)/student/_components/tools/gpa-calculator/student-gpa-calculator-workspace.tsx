@@ -76,7 +76,7 @@ export function StudentGpaCalculatorWorkspace() {
       />
       <div className="rounded-[24px] border border-[#e2e8f0] bg-white px-5 py-4 shadow-[0_10px_24px_rgba(15,23,42,0.05)]">
         <div className="flex items-start gap-3.5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-indigo-600 ring-1 ring-indigo-200">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
             <Lightbulb className="h-5 w-5" strokeWidth={2} />
           </div>
           <div>

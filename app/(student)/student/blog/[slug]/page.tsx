@@ -41,7 +41,7 @@ export default async function BlogPostPage({
       <div className="pb-2">
         <Link
           href="/student/courses"
-          className="inline-flex w-full items-center justify-center rounded-[18px] bg-[var(--student-accent)] px-4 py-3.5 text-sm font-semibold text-white shadow-[0_14px_30px_rgba(79,70,229,0.22)] transition hover:bg-indigo-700"
+          className="inline-flex w-full items-center justify-center rounded-[18px] bg-[var(--student-accent)] px-4 py-3.5 text-sm font-semibold text-white shadow-[0_14px_30px_rgba(29,155,240,0.22)] transition hover:bg-[var(--student-accent-strong)]"
         >
           Continue Reading
         </Link>

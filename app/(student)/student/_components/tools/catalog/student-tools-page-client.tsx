@@ -55,9 +55,9 @@ export function StudentToolsPageClient() {
 
           <div className="flex items-center gap-2.5">
             <StudentNotificationsTrigger
-              className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:border-indigo-200 hover:text-[var(--student-accent)]"
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
               iconClassName="h-[18px] w-[18px]"
-              dotClassName="absolute right-[7px] top-[7px] h-2 w-2 rounded-full bg-indigo-500"
+              dotClassName="absolute right-[7px] top-[7px] h-2 w-2 rounded-full bg-[var(--student-accent-soft)]0"
               srLabel="Open notifications"
             />
             <DefaultImage
@@ -70,7 +70,7 @@ export function StudentToolsPageClient() {
           </div>
         </div>
 
-        <label className="group flex items-center gap-3 rounded-[18px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-3 shadow-[var(--student-shadow)] transition focus-within:border-indigo-400">
+        <label className="group flex items-center gap-3 rounded-[18px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-3 shadow-[var(--student-shadow)] transition focus-within:border-[var(--student-accent-border)]">
           <Search className="h-[19px] w-[19px] text-[var(--student-text-soft)] transition group-focus-within:text-[var(--student-accent)]" />
           <input
             type="text"
@@ -124,7 +124,7 @@ export function StudentToolsPageClient() {
               onClick={() => setActiveFilter(filter)}
               className={`shrink-0 rounded-full border px-4 py-3 text-[13px] font-medium transition ${
                 activeFilter === filter
-                  ? "border-[var(--student-accent-border)] bg-[var(--student-accent)] text-white shadow-[0_10px_22px_rgba(79,70,229,0.22)]"
+                  ? "border-[var(--student-accent-border)] bg-[var(--student-accent)] text-white shadow-[0_10px_22px_rgba(29,155,240,0.22)]"
                   : "border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] hover:bg-[var(--student-surface-alt)]"
               }`}
             >
@@ -151,7 +151,7 @@ export function StudentToolsPageClient() {
         )}
       </section>
 
-      <section className="rounded-[24px] border border-[var(--student-accent-border)] bg-[linear-gradient(180deg,var(--student-accent-soft)_0%,rgba(79,70,229,0.10)_100%)] px-5 py-5 shadow-[0_16px_32px_rgba(79,70,229,0.1)]">
+      <section className="rounded-[24px] border border-[var(--student-accent-border)] bg-[linear-gradient(180deg,var(--student-accent-soft)_0%,rgba(29,155,240,0.10)_100%)] px-5 py-5 shadow-[0_16px_32px_rgba(29,155,240,0.1)]">
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
             <p className="text-[22px]">Crown</p>
@@ -165,7 +165,7 @@ export function StudentToolsPageClient() {
 
           <button
             type="button"
-            className="inline-flex shrink-0 rounded-full bg-[var(--student-accent)] px-5 py-3 text-[15px] font-semibold text-white shadow-[0_10px_22px_rgba(79,70,229,0.24)] transition hover:bg-indigo-700"
+            className="inline-flex shrink-0 rounded-full bg-[var(--student-accent)] px-5 py-3 text-[15px] font-semibold text-white shadow-[0_10px_22px_rgba(29,155,240,0.24)] transition hover:bg-[var(--student-accent-strong)]"
           >
             Go Pro
           </button>

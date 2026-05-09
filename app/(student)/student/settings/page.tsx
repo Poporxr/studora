@@ -142,7 +142,7 @@ export default async function SettingsPage() {
         </p>
       </section>
 
-      <section className="rounded-[24px] border border-[var(--student-accent-border)] bg-[linear-gradient(180deg,var(--student-accent-soft)_0%,rgba(79,70,229,0.10)_100%)] px-5 py-5 shadow-[0_16px_32px_rgba(79,70,229,0.08)]">
+      <section className="rounded-[24px] border border-[var(--student-accent-border)] bg-[linear-gradient(180deg,var(--student-accent-soft)_0%,rgba(29,155,240,0.10)_100%)] px-5 py-5 shadow-[0_16px_32px_rgba(29,155,240,0.08)]">
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
             <h2 className="text-[20px] font-semibold tracking-tight text-[var(--student-text)]">
@@ -156,7 +156,7 @@ export default async function SettingsPage() {
           </div>
           <button
             type="button"
-            className="inline-flex shrink-0 rounded-full bg-[var(--student-accent)] px-5 py-3 text-[14px] font-semibold text-white shadow-[0_10px_22px_rgba(79,70,229,0.22)] transition hover:bg-indigo-700"
+            className="inline-flex shrink-0 rounded-full bg-[var(--student-accent)] px-5 py-3 text-[14px] font-semibold text-white shadow-[0_10px_22px_rgba(29,155,240,0.22)] transition hover:bg-[var(--student-accent-strong)]"
           >
             Upgrade
           </button>

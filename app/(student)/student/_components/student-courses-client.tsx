@@ -187,7 +187,7 @@ export function StudentCoursesClient({
             <StudentNotificationsTrigger
               className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--student-text)] transition hover:bg-[var(--student-surface-alt)]"
               iconClassName="h-[22px] w-[22px]"
-              dotClassName="absolute right-[7px] top-[7px] h-2 w-2 rounded-full bg-indigo-500"
+              dotClassName="absolute right-[7px] top-[7px] h-2 w-2 rounded-full bg-[var(--student-accent-soft)]0"
               srLabel="Open notifications"
             />
           </div>

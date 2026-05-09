@@ -86,7 +86,7 @@ function PrimaryAction({
 }) {
   const className =
     variant === "primary"
-      ? "inline-flex h-11 min-w-0 items-center justify-center gap-2 rounded-[12px] bg-[var(--student-accent)] px-4 text-[13px] font-semibold text-white shadow-[0_14px_30px_rgba(79,70,229,0.22)] transition hover:bg-[var(--student-accent-strong)]"
+      ? "inline-flex h-11 min-w-0 items-center justify-center gap-2 rounded-[12px] bg-[var(--student-accent)] px-4 text-[13px] font-semibold text-white shadow-[0_14px_30px_rgba(29,155,240,0.2)] transition hover:bg-[var(--student-accent-strong)]"
       : "inline-flex h-11 min-w-0 items-center justify-center gap-2 rounded-[12px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 text-[13px] font-semibold text-[var(--student-text)] transition hover:bg-[var(--student-surface-alt)]";
 
   if (href) {
@@ -119,7 +119,7 @@ function ResourceProfileSummary({
   return (
     <div className="flex min-w-0 items-center justify-between gap-3 rounded-[18px] border border-[var(--student-border)] bg-[var(--student-surface)] p-2.5 shadow-[var(--student-shadow)] sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none">
       <div className="flex min-w-0 items-center gap-2.5">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,var(--student-accent),#8b5cf6)] text-[13px] font-bold text-white shadow-[0_10px_24px_rgba(79,70,229,0.24)] ring-2 ring-[var(--student-surface)]">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-[13px] font-bold text-white shadow-[0_10px_24px_rgba(29,155,240,0.22)] ring-2 ring-[var(--student-surface)]">
           {initials || "SL"}
         </div>
         <div className="min-w-0">
@@ -189,24 +189,24 @@ function PdfPreviewCard({ resource }: { resource: StudentResourceDetail }) {
 
       <div
         ref={containerRef}
-        className="overflow-hidden rounded-[16px] border border-[var(--student-border)] bg-white p-2"
+        className="overflow-hidden rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface)] p-2"
       >
         {canPreviewPdf ? (
           <Document
             file={resource.fileUrl}
             loading={
-              <div className="flex min-h-[300px] items-center justify-center text-[13px] text-slate-500">
+              <div className="flex min-h-[300px] items-center justify-center text-[13px] text-[var(--student-text-muted)]">
                 Loading PDF preview...
               </div>
             }
             error={
-              <div className="flex min-h-[300px] items-center justify-center px-5 text-center text-[13px] text-slate-500">
+              <div className="flex min-h-[300px] items-center justify-center px-5 text-center text-[13px] text-[var(--student-text-muted)]">
                 PDF preview is unavailable for this resource.
               </div>
             }
             onLoadSuccess={({ numPages }) => setPageCount(numPages)}
           >
-            <div className="mx-auto w-fit overflow-hidden rounded-[10px] bg-white">
+            <div className="mx-auto w-fit overflow-hidden rounded-[10px] bg-[var(--student-surface)]">
               <PdfPage
                 pageNumber={1}
                 width={previewWidth}
@@ -218,7 +218,7 @@ function PdfPreviewCard({ resource }: { resource: StudentResourceDetail }) {
         ) : (
           <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 px-5 text-center">
             <ResourceFileIcon fileType={resource.fileType} />
-            <p className="max-w-sm text-[13px] leading-6 text-slate-500">
+            <p className="max-w-sm text-[13px] leading-6 text-[var(--student-text-muted)]">
               Inline preview is available for PDFs. Use the action buttons to
               open or download this file.
             </p>

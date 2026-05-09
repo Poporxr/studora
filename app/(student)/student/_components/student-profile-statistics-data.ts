@@ -43,7 +43,7 @@ export const studentStatisticMetrics: StudentStatisticMetric[] = [
     value: "32.4",
     detail: "this week",
     icon: Clock3,
-    tone: "bg-indigo-50 text-indigo-600 ring-indigo-100",
+    tone: "bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-[var(--student-accent-border)]",
   },
   {
     label: "Quiz average",

@@ -16,7 +16,7 @@ export function StudentSectionHeader({
       </h2>
       <Link
         href={href}
-        className="text-[14px] font-semibold text-[var(--student-accent)] transition hover:text-indigo-400"
+        className="text-[14px] font-semibold text-[var(--student-accent)] transition hover:text-[var(--student-accent)]"
       >
         {action}
       </Link>

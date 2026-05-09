@@ -14,7 +14,7 @@ export function StudentPastQuestionsSolverQuestionCard({
     <button
       type="button"
       onClick={onOpen}
-      className="group flex w-full items-center gap-3 rounded-[16px] border border-[#e2e8f0] bg-white px-4 py-3.5 text-left shadow-[0_4px_12px_rgba(15,23,42,0.04)] transition hover:border-indigo-200 hover:shadow-[0_6px_18px_rgba(79,70,229,0.08)]"
+      className="group flex w-full items-center gap-3 rounded-[16px] border border-[#e2e8f0] bg-white px-4 py-3.5 text-left shadow-[0_4px_12px_rgba(15,23,42,0.04)] transition hover:border-[var(--student-accent-border)] hover:shadow-[0_6px_18px_rgba(29,155,240,0.08)]"
     >
       <StudentPastQuestionsSolverQuestionTypeBadge type={question.type} />
 
@@ -40,7 +40,7 @@ export function StudentPastQuestionsSolverQuestionCard({
       </div>
 
       <ChevronRight
-        className="h-4 w-4 shrink-0 text-slate-300 transition group-hover:text-indigo-400"
+        className="h-4 w-4 shrink-0 text-slate-300 transition group-hover:text-[var(--student-accent)]"
         strokeWidth={2.5}
       />
     </button>

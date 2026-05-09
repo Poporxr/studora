@@ -23,7 +23,7 @@ export function FlashcardPreview({
   const card = cards[activeIndex] ?? null;
 
   return (
-    <div className="rounded-[22px] border border-[#d7def0] bg-[linear-gradient(180deg,#f8fafc_0%,#eef2ff_100%)] p-4 shadow-[0_16px_34px_rgba(79,70,229,0.10)] sm:p-5">
+    <div className="rounded-[22px] border border-[#d7def0] bg-[linear-gradient(180deg,#f8fafc_0%,#eef2ff_100%)] p-4 shadow-[0_16px_34px_rgba(29,155,240,0.10)] sm:p-5">
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h3 className="text-[15px] font-semibold text-slate-900">Preview</h3>
@@ -40,7 +40,7 @@ export function FlashcardPreview({
               onClick={onPrev}
               disabled={cards.length <= 1}
               aria-label="Previous card"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-500 transition hover:border-indigo-200 hover:text-indigo-600 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-500 transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)] disabled:cursor-not-allowed disabled:opacity-40"
             >
               <ChevronLeft className="h-4 w-4" strokeWidth={2.4} />
             </button>
@@ -49,7 +49,7 @@ export function FlashcardPreview({
               onClick={onNext}
               disabled={cards.length <= 1}
               aria-label="Next card"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-500 transition hover:border-indigo-200 hover:text-indigo-600 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-500 transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)] disabled:cursor-not-allowed disabled:opacity-40"
             >
               <ChevronRight className="h-4 w-4" strokeWidth={2.4} />
             </button>
@@ -76,7 +76,7 @@ export function FlashcardPreview({
           onClick={() => setShowBack(!showBack)}
           disabled={!card}
           aria-label="Flip flashcard preview"
-          className="mx-auto inline-flex h-11 w-11 items-center justify-center rounded-[14px] border border-indigo-200 bg-white text-indigo-600 shadow-[0_10px_22px_rgba(79,70,229,0.12)] transition hover:border-indigo-300 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-40"
+          className="mx-auto inline-flex h-11 w-11 items-center justify-center rounded-[14px] border border-[var(--student-accent-border)] bg-white text-[var(--student-accent)] shadow-[0_10px_22px_rgba(29,155,240,0.12)] transition hover:border-[var(--student-accent-border)] hover:bg-[var(--student-accent-soft)] disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ArrowLeftRight className="h-4.5 w-4.5" strokeWidth={2.2} />
         </button>

@@ -11,7 +11,7 @@ const labelStyles: Record<string, string> = {
   "Lecture Notes": "bg-violet-50 text-violet-700",
   "Past Question": "bg-emerald-50 text-emerald-700",
   "Past Questions": "bg-emerald-50 text-emerald-700",
-  "Study Material": "bg-indigo-50 text-indigo-700",
+  "Study Material": "bg-[var(--student-accent-soft)] text-[var(--student-accent)]",
   "Student Note": "bg-sky-50 text-sky-700",
   "Student Notes": "bg-sky-50 text-sky-700",
 };
@@ -101,7 +101,7 @@ export function StudentCourseResourceCard({
 
           <div className="mt-2.5 flex items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#4f46e5,#111827)] text-[8px] font-semibold text-white">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#1d9bf0,#111827)] text-[8px] font-semibold text-white">
                 {getInitials(resource.author)}
               </span>
 

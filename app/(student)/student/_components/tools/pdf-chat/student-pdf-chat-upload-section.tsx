@@ -47,12 +47,12 @@ export function PdfUploadSection({
           onClick={() => fileInputRef.current?.click()}
           className={`flex cursor-pointer flex-col items-center justify-center rounded-[16px] border-[1.5px] border-dashed px-6 py-10 text-center transition-colors ${
             isDragging
-              ? "border-indigo-400 bg-indigo-50"
-              : "border-[#e2e8f0] bg-slate-50 hover:border-indigo-300 hover:bg-indigo-50/40"
+              ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)]"
+              : "border-[#e2e8f0] bg-slate-50 hover:border-[var(--student-accent-border)] hover:bg-[var(--student-accent-soft)]/40"
           }`}
         >
-          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-[18px] border border-indigo-100 bg-indigo-50">
-            <Upload className="h-7 w-7 text-indigo-600" strokeWidth={1.8} />
+          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-[18px] border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)]">
+            <Upload className="h-7 w-7 text-[var(--student-accent)]" strokeWidth={1.8} />
           </div>
           <p className="mb-1 text-[15px] font-semibold text-slate-900">
             Drag and drop your PDF here
@@ -64,7 +64,7 @@ export function PdfUploadSection({
               event.stopPropagation();
               fileInputRef.current?.click();
             }}
-            className="inline-flex items-center gap-2 rounded-full bg-indigo-600 px-5 py-2.5 text-[14px] font-semibold text-white shadow-[0_8px_18px_rgba(79,70,229,0.22)] transition hover:bg-indigo-700"
+            className="inline-flex items-center gap-2 rounded-full bg-[var(--student-accent)] px-5 py-2.5 text-[14px] font-semibold text-white shadow-[0_8px_18px_rgba(29,155,240,0.22)] transition hover:bg-[var(--student-accent-strong)]"
           >
             <Upload className="h-4 w-4" strokeWidth={2} />
             Choose File
@@ -72,8 +72,8 @@ export function PdfUploadSection({
         </div>
       ) : (
         <div className="flex items-center gap-3 rounded-[14px] border border-[#e2e8f0] bg-slate-50 px-4 py-3.5">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] border border-indigo-100 bg-indigo-50">
-            <FileText className="h-5 w-5 text-indigo-600" strokeWidth={2} />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)]">
+            <FileText className="h-5 w-5 text-[var(--student-accent)]" strokeWidth={2} />
           </div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[14px] font-medium text-slate-900">

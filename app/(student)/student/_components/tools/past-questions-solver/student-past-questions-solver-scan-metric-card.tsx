@@ -15,8 +15,8 @@ export function StudentPastQuestionsSolverScanMetricCard({
         <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
           {label}
         </p>
-        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border border-indigo-100 bg-indigo-50">
-          <Icon className="h-[14px] w-[14px] text-indigo-600" strokeWidth={2.1} />
+        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)]">
+          <Icon className="h-[14px] w-[14px] text-[var(--student-accent)]" strokeWidth={2.1} />
         </div>
       </div>
       <p className="mb-1.5 text-[28px] font-bold leading-none tracking-tight text-slate-900">

@@ -33,9 +33,9 @@ export const HOURS_OPTIONS = ["6 Hours", "8 Hours", "10 Hours", "12 Hours"];
 export const ACTIVITY_COLORS = [
   {
     label: "Indigo",
-    value: "#6366f1",
-    bg: "bg-indigo-100",
-    text: "text-indigo-700",
+    value: "#1d9bf0",
+    bg: "bg-[var(--student-accent-soft)]",
+    text: "text-[var(--student-accent)]",
   },
   {
     label: "Emerald",
@@ -76,7 +76,7 @@ export const SAMPLE_ACTIVITIES: Activity[] = [
     days: ["Mon", "Wed"],
     startTime: "08:00",
     endTime: "10:00",
-    color: "#6366f1",
+    color: "#1d9bf0",
   },
   {
     id: "2",

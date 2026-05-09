@@ -182,7 +182,7 @@ export function StudentNotificationsPanel() {
             type="button"
             onClick={close}
             aria-label="Close notifications"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)]"
           >
             <X className="h-4.5 w-4.5" strokeWidth={2} />
           </button>
@@ -227,7 +227,7 @@ export function StudentNotificationsPanel() {
         <div className="border-t border-[var(--student-border)] px-4 py-3">
           <button
             type="button"
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-2.5 text-sm font-medium text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-2.5 text-sm font-medium text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)]"
           >
             <CheckCheck className="h-4 w-4" strokeWidth={2} />
             Mark all as read

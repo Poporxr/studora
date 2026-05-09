@@ -26,7 +26,7 @@ export function GpaScaleSection({
         </div>
         <button
           type="button"
-          className="text-[13px] font-medium text-indigo-600 transition hover:text-indigo-700"
+          className="text-[13px] font-medium text-[var(--student-accent)] transition hover:text-[var(--student-accent)]"
         >
           What&apos;s this?
         </button>
@@ -43,12 +43,12 @@ export function GpaScaleSection({
               onClick={() => setScale(option.scale)}
               className={`relative rounded-[16px] border px-4 py-5 text-center transition ${
                 active
-                  ? "border-indigo-500 bg-indigo-50 shadow-[0_8px_18px_rgba(79,70,229,0.10)]"
-                  : "border-[#e2e8f0] bg-slate-50 text-slate-700 hover:border-indigo-200"
+                  ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] shadow-[0_8px_18px_rgba(29,155,240,0.10)]"
+                  : "border-[#e2e8f0] bg-slate-50 text-slate-700 hover:border-[var(--student-accent-border)]"
               }`}
             >
               {active ? (
-                <span className="absolute right-0 top-0 flex h-7 w-7 items-center justify-center rounded-bl-[12px] rounded-tr-[15px] bg-indigo-600 text-white">
+                <span className="absolute right-0 top-0 flex h-7 w-7 items-center justify-center rounded-bl-[12px] rounded-tr-[15px] bg-[var(--student-accent)] text-white">
                   <svg
                     viewBox="0 0 20 20"
                     fill="currentColor"

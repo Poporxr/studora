@@ -45,7 +45,7 @@ export function BlogMobileTopbar({
         <Link
           href={backHref}
           aria-label="Go back"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:border-indigo-200 hover:text-[var(--student-accent)]"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
         >
           <ArrowLeft className="h-[18px] w-[18px]" strokeWidth={2.35} />
         </Link>
@@ -63,7 +63,7 @@ export function BlogMobileTopbar({
           <Link
             href={searchHref}
             aria-label="Search blog"
-            className="mt-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:border-indigo-200 hover:text-[var(--student-accent)]"
+            className="mt-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
           >
             <Search className="h-[18px] w-[18px]" strokeWidth={2.3} />
           </Link>
@@ -84,10 +84,10 @@ export function BlogCategoryPill({
     <button
       type="button"
       aria-pressed={active}
-      className={`relative shrink-0 rounded-full px-3.5 py-2 text-[11px] font-medium leading-none tracking-[-0.01em] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${
+      className={`relative shrink-0 rounded-full px-3.5 py-2 text-[11px] font-medium leading-none tracking-[-0.01em] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)] ${
         active
-          ? "border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] text-[var(--student-accent)] shadow-[0_8px_18px_rgba(79,70,229,0.14)]"
-          : "border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] hover:border-indigo-200 hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-accent)]"
+          ? "border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] text-[var(--student-accent)] shadow-[0_8px_18px_rgba(29,155,240,0.14)]"
+          : "border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] hover:border-[var(--student-accent-border)] hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-accent)]"
       }`}
     >
       <span className="relative z-[1]">{label}</span>
@@ -169,7 +169,7 @@ export function BlogArticleHeader({
       <div className="flex items-center justify-between gap-3">
         <Link
           href="/student/blog"
-          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:border-indigo-200 hover:text-[var(--student-accent)]"
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
           aria-label="Back to blog"
         >
           <ArrowLeft className="h-[18px] w-[18px]" strokeWidth={2.3} />
@@ -178,7 +178,7 @@ export function BlogArticleHeader({
         <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:border-indigo-200 hover:text-[var(--student-accent)]"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
             aria-label="Save article"
           >
             <Bookmark className="h-[17px] w-[17px]" strokeWidth={2.15} />
@@ -186,7 +186,7 @@ export function BlogArticleHeader({
 
           <button
             type="button"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:border-indigo-200 hover:text-[var(--student-accent)]"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
             aria-label="Share article"
           >
             <Share2 className="h-[17px] w-[17px]" strokeWidth={2.15} />

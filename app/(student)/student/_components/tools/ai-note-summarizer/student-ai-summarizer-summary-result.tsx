@@ -8,7 +8,7 @@ export function StudentAiSummarizerSummaryResult({
   return (
     <div>
       <div className="mb-3 flex items-center gap-2.5">
-        <span className="flex h-9 w-9 items-center justify-center rounded-[12px] bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)] dark:text-indigo-200">
+        <span className="flex h-9 w-9 items-center justify-center rounded-[12px] bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)] dark:text-[var(--student-accent)]">
           <Sparkles className="h-4 w-4" strokeWidth={2.05} />
         </span>
         <p className="text-[13px] font-semibold text-[var(--student-text)]">

@@ -106,7 +106,7 @@ export function StudentProfileSecurityClient() {
           <button
             type="submit"
             form="student-password-form"
-            className="inline-flex h-[38px] items-center justify-center gap-2 rounded-full bg-[var(--student-accent)] px-4 text-[13px] font-semibold text-white shadow-[0_10px_22px_rgba(79,70,229,0.22)] transition hover:bg-[var(--student-accent-strong)]"
+            className="inline-flex h-[38px] items-center justify-center gap-2 rounded-full bg-[var(--student-accent)] px-4 text-[13px] font-semibold text-white shadow-[0_10px_22px_rgba(29,155,240,0.22)] transition hover:bg-[var(--student-accent-strong)]"
           >
             <Save className="h-4 w-4" strokeWidth={2} />
             Update

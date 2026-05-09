@@ -6,6 +6,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   ArrowUpFromLine,
   BarChart3,
+  BookOpenText,
   Bookmark,
   Check,
   Heart,
@@ -14,10 +15,15 @@ import {
   Plus,
   Eye,
   Repeat2,
-  Search,
-  X,
   Clock,
   Sparkles,
+  TrendingUp,
+  UsersRound,
+  FileImage,
+  Link2,
+  ListChecks,
+  Type,
+  CalendarDays,
 } from "lucide-react";
 
 import { DefaultImage } from "../_components/default-image";
@@ -109,7 +115,7 @@ const fallbackFeedItems: StudentDashboardFeedItem[] = [
     previewTitle: "2021/2024 Mathematics",
     reposts: "203",
     time: "5h ago",
-    title: "Past Questions 2021 – 2024.pdf",
+    title: "Past Questions 2021 - 2024.pdf",
     views: "24K",
   },
   {
@@ -197,6 +203,68 @@ const toneConfig: Record<
   },
 };
 
+const campusTrends = [
+  {
+    title: "Data Structures",
+    context: "Trending in Computer Science",
+    posts: "2,845",
+  },
+  {
+    title: "Exam Timetable",
+    context: "Trending in My University",
+    posts: "2,102",
+  },
+  {
+    title: "Past Questions",
+    context: "Trending in Study Resources",
+    posts: "1,732",
+  },
+  {
+    title: "Final Year Project",
+    context: "Trending in Engineering",
+    posts: "1,284",
+  },
+  {
+    title: "GST 101",
+    context: "Trending in Accounting",
+    posts: "978",
+  },
+];
+
+const topContributors = [
+  {
+    name: "Sarah O.",
+    handle: "@sarah_okoro",
+    meta: "Computer Science",
+    initials: "SO",
+    tone: "rose" as const,
+    topContributor: true,
+  },
+  {
+    name: "Computer Science Dept.",
+    handle: "@cs_dept",
+    meta: "",
+    initials: "CS",
+    tone: "violet" as const,
+    topContributor: false,
+  },
+  {
+    name: "Michael T.",
+    handle: "@michael_tunde",
+    meta: "Mechanical Engineering",
+    initials: "MT",
+    tone: "blue" as const,
+    topContributor: true,
+  },
+];
+
+const trendingCourses = [
+  { code: "CSC 203", title: "Data Structures", resources: "2.8K" },
+  { code: "MTH 201", title: "Calculus II", resources: "2.1K" },
+  { code: "PHY 101", title: "Mechanics", resources: "1.9K" },
+  { code: "GST 101", title: "Principles of Accounting", resources: "1.6K" },
+];
+
 function FeedAction({
   icon: Icon,
   label,
@@ -210,8 +278,8 @@ function FeedAction({
 }) {
   const className = `group inline-flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12px] font-semibold transition-all duration-150 ${
     accent
-      ? "text-indigo-500 hover:bg-indigo-50 hover:text-indigo-700 dark:text-indigo-400 dark:hover:bg-indigo-500/10 dark:hover:text-indigo-300"
-      : "text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-slate-800/60 dark:hover:text-slate-300"
+      ? "text-[var(--student-accent)] hover:bg-[var(--student-accent-soft)] hover:text-[var(--student-accent-strong)]"
+      : "text-[var(--student-text-soft)] hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
   }`;
   const content = (
     <>
@@ -244,7 +312,7 @@ function DeptAvatar({ item }: { item: StudentDashboardFeedItem }) {
     <Link
       href={item.authorProfileHref}
       aria-label={`Open ${item.author} profile`}
-      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-[12px] font-black ring-2 ring-offset-2 ring-offset-white transition-transform duration-150 hover:scale-105 dark:ring-offset-slate-950 sm:h-11 sm:w-11 sm:rounded-[14px] md:h-9 md:w-9 md:text-[11px] ${tone.avatar} ${tone.ring}`}
+      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[12px] font-black ring-2 ring-offset-2 ring-offset-[var(--student-app-bg)] transition-transform duration-150 hover:scale-105 sm:h-11 sm:w-11 md:h-9 md:w-9 md:text-[11px] ${tone.avatar} ${tone.ring}`}
     >
       {item.departmentInitials}
     </Link>
@@ -253,10 +321,10 @@ function DeptAvatar({ item }: { item: StudentDashboardFeedItem }) {
 
 function PdfPreview({ item }: { item: StudentDashboardFeedItem }) {
   return (
-    <div className="mt-3 overflow-hidden rounded-2xl border border-slate-100 bg-slate-50/80 dark:border-slate-800/80 dark:bg-slate-900/50">
+    <div className="mt-3 overflow-hidden rounded-2xl border border-[var(--student-border)] bg-[var(--student-surface-alt)] md:rounded-xl">
       <div className="flex items-stretch">
         {/* PDF icon column */}
-        <div className="flex w-14 shrink-0 flex-col items-center justify-center border-r border-slate-100 bg-white py-4 dark:border-slate-800 dark:bg-slate-900/80">
+        <div className="flex w-14 shrink-0 flex-col items-center justify-center border-r border-[var(--student-border)] bg-[var(--student-surface)] py-4">
           <span className="relative flex h-9 w-7 flex-col items-center justify-center rounded-[6px] bg-red-500 text-[9px] font-black leading-none text-white shadow-sm">
             <span className="absolute -right-0 top-0 h-2.5 w-2.5 rounded-bl-[4px] rounded-tr-[6px] bg-red-300" />
             PDF
@@ -265,16 +333,16 @@ function PdfPreview({ item }: { item: StudentDashboardFeedItem }) {
 
         {/* Content */}
         <div className="min-w-0 flex-1 px-4 py-3">
-          <p className="truncate text-[12px] font-bold text-slate-800 dark:text-slate-100">
+          <p className="truncate text-[12px] font-bold text-[var(--student-text)]">
             {item.previewTitle}
           </p>
-          <p className="mt-1 line-clamp-2 text-[11px] leading-[1.6] text-slate-500 dark:text-slate-400">
+          <p className="mt-1 line-clamp-2 text-[11px] leading-[1.6] text-[var(--student-text-muted)]">
             {item.previewBody}
           </p>
         </div>
 
         {/* Meta column */}
-        <div className="flex shrink-0 flex-col items-end justify-center gap-1 border-l border-slate-100 px-4 py-3 text-[11px] font-medium text-slate-400 dark:border-slate-800 dark:text-slate-500">
+        <div className="flex shrink-0 flex-col items-end justify-center gap-1 border-l border-[var(--student-border)] px-4 py-3 text-[11px] font-medium text-[var(--student-text-soft)]">
           <span>{item.fileSize}</span>
           <span>{item.pages}</span>
         </div>
@@ -300,6 +368,245 @@ function BadgePill({
   );
 }
 
+function DesktopComposer() {
+  const composerTools = [
+    { icon: FileImage, label: "Attach media" },
+    { icon: Link2, label: "Attach link" },
+    { icon: ListChecks, label: "Add list" },
+    { icon: Type, label: "Format text" },
+    { icon: CalendarDays, label: "Schedule post" },
+  ];
+
+  return (
+    <div className="hidden border-b border-[var(--student-border)] px-5 py-4 md:block">
+      <div className="flex gap-4">
+        <DefaultImage
+          alt="Student profile image"
+          variant="avatar"
+          initials="SA"
+          tone="violet"
+          className="h-11 w-11 rounded-full ring-1 ring-[var(--student-accent-border)]"
+        />
+        <div className="min-w-0 flex-1 rounded-2xl border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-4 py-3">
+          <button
+            type="button"
+            className="block w-full truncate text-left text-[15px] font-medium text-[var(--student-text-muted)]"
+          >
+            Share a note, handout, or past question
+          </button>
+          <div className="mt-5 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-1.5">
+              {composerTools.map((tool) => {
+                const Icon = tool.icon;
+                return (
+                  <button
+                    key={tool.label}
+                    type="button"
+                    aria-label={tool.label}
+                    title={tool.label}
+                    className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--student-text-muted)] transition hover:bg-[var(--student-accent-soft)] hover:text-[var(--student-accent)]"
+                  >
+                    <Icon className="h-4 w-4" strokeWidth={2} />
+                  </button>
+                );
+              })}
+            </div>
+            <Link
+              href="/student/home/upload"
+              className="rounded-full bg-[var(--student-accent)] px-5 py-2 text-[13px] font-extrabold text-white shadow-[var(--student-shadow)] transition hover:bg-[var(--student-accent-strong)]"
+            >
+              Post
+            </Link>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DesktopFeedTabs({
+  activeFeedTab,
+  onFeedTabChange,
+}: {
+  activeFeedTab: FeedTab["id"];
+  onFeedTabChange: (tab: FeedTab["id"]) => void;
+}) {
+  return (
+    <nav
+      className="sticky top-0 z-30 hidden h-16 grid-cols-2 border-b border-[var(--student-border)] bg-[var(--student-shell-strong)] backdrop-blur-xl md:grid"
+      aria-label="Feed filters"
+    >
+      {feedTabs.map((tab) => {
+        const Icon = tab.icon;
+        const active = activeFeedTab === tab.id;
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => onFeedTabChange(tab.id)}
+            aria-current={active ? "page" : undefined}
+            className={`relative flex items-center justify-center gap-2 px-4 text-[14px] font-extrabold transition-colors duration-150 ${
+              active
+                ? "text-[var(--student-accent)]"
+                : "text-[var(--student-text-muted)] hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
+            }`}
+          >
+            <Icon className="h-4 w-4" strokeWidth={2.5} />
+            {tab.label}
+            {active ? (
+              <span className="absolute inset-x-9 bottom-0 h-[3px] rounded-t-full bg-[var(--student-accent)]" />
+            ) : null}
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
+
+function DesktopRightRail() {
+  return (
+    /*
+     * RIGHT RAIL — independent scroll, stops at content end.
+     *
+     * `self-start`  → the aside doesn't stretch to match the feed column height.
+     * `sticky top-0` → it sticks to the top of the viewport as the feed scrolls.
+     * `max-h-[calc(100dvh-3.5rem)]` → caps height to the visible area so it
+     *   gets its own scroll bar when content is taller than the viewport,
+     *   but stops naturally at content bottom when it's shorter.
+     * `overflow-y-auto` → enables that independent scroll.
+     * Adjust the 3.5rem offset to match your shell's fixed header height.
+     */
+    <aside className="hidden w-[320px] shrink-0 self-start overflow-y-auto overscroll-contain border-l border-[var(--student-border)] px-4 py-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:sticky lg:top-0 lg:block lg:max-h-dvh xl:w-[360px]">
+      <div className="space-y-3">
+        {/* Campus Trends */}
+        <section className="rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4 shadow-[var(--student-shadow)]">
+          <div className="mb-3 flex items-center gap-2">
+            <TrendingUp className="h-4 w-4 text-[var(--student-accent)]" strokeWidth={2.4} />
+            <h2 className="text-[13px] font-extrabold text-[var(--student-text)]">
+              Trending on campus
+            </h2>
+          </div>
+          <div className="space-y-3">
+            {campusTrends.map((trend) => (
+              <div key={trend.title} className="flex items-center gap-2">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[12px] font-bold text-[var(--student-text)]">
+                    {trend.title}
+                  </p>
+                  <p className="truncate text-[10.5px] text-[var(--student-text-muted)]">
+                    {trend.context}
+                  </p>
+                </div>
+                <span className="shrink-0 text-[10.5px] font-semibold tabular-nums text-[var(--student-text-soft)]">
+                  {trend.posts}
+                </span>
+                <button
+                  type="button"
+                  aria-label={`More options for ${trend.title}`}
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
+                >
+                  <MoreHorizontal className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+          <Link
+            href="/student/search"
+            className="mt-3 inline-flex text-[11.5px] font-semibold text-[var(--student-accent)] transition hover:text-[var(--student-accent-strong)]"
+          >
+            Show more
+          </Link>
+        </section>
+
+        {/* Top Contributors */}
+        <section className="rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4 shadow-[var(--student-shadow)]">
+          <div className="mb-3 flex items-center gap-2">
+            <UsersRound className="h-4 w-4 text-[var(--student-accent)]" strokeWidth={2.4} />
+            <h2 className="text-[13px] font-extrabold text-[var(--student-text)]">
+              Top contributors
+            </h2>
+          </div>
+          <div className="space-y-3">
+            {topContributors.map((contributor) => {
+              const tone = toneConfig[contributor.tone];
+              return (
+                <div key={contributor.handle} className="flex items-center gap-2.5">
+                  <span
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[10px] font-black ring-1 ring-[var(--student-border)] ${tone.avatar}`}
+                  >
+                    {contributor.initials}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex min-w-0 items-center gap-1">
+                      <p className="truncate text-[12px] font-bold text-[var(--student-text)]">
+                        {contributor.name}
+                      </p>
+                      {contributor.topContributor ? (
+                        <span className="shrink-0 rounded-full bg-[var(--student-accent-soft)] px-1.5 py-px text-[9px] font-bold text-[var(--student-accent)]">
+                          Top
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="truncate text-[10.5px] text-[var(--student-text-muted)]">
+                      {contributor.meta || contributor.handle}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="shrink-0 rounded-full border border-[var(--student-accent)] px-3 py-1 text-[11px] font-bold text-[var(--student-accent)] transition hover:bg-[var(--student-accent)] hover:text-white"
+                  >
+                    Follow
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+          <Link
+            href="/student/search"
+            className="mt-3 inline-flex text-[11.5px] font-semibold text-[var(--student-accent)] transition hover:text-[var(--student-accent-strong)]"
+          >
+            Show more
+          </Link>
+        </section>
+
+        {/* Trending Courses */}
+        <section className="rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4 shadow-[var(--student-shadow)]">
+          <div className="mb-3 flex items-center gap-2">
+            <BookOpenText className="h-4 w-4 text-[var(--student-accent)]" strokeWidth={2.4} />
+            <h2 className="text-[13px] font-extrabold text-[var(--student-text)]">
+              Trending courses
+            </h2>
+          </div>
+          <div className="space-y-1">
+            {trendingCourses.map((course) => (
+              <Link
+                key={course.code}
+                href={`/student/courses/${course.code.replace(" ", "")}`}
+                className="flex items-center gap-2.5 rounded-lg px-1.5 py-1.5 transition hover:bg-[var(--student-surface-alt)]"
+              >
+                <span className="w-[58px] shrink-0 rounded-md border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-1.5 py-0.5 text-center text-[10px] font-extrabold text-[var(--student-accent)]">
+                  {course.code}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-[var(--student-text-muted)]">
+                  {course.title}
+                </span>
+                <span className="shrink-0 text-[10.5px] font-semibold text-[var(--student-text-soft)]">
+                  {course.resources}
+                </span>
+              </Link>
+            ))}
+          </div>
+          <Link
+            href="/student/courses"
+            className="mt-3 inline-flex text-[11.5px] font-semibold text-[var(--student-accent)] transition hover:text-[var(--student-accent-strong)]"
+          >
+            View all courses
+          </Link>
+        </section>
+      </div>
+    </aside>
+  );
+}
 function FeedCard({ item }: { item: StudentDashboardFeedItem }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -327,7 +634,7 @@ function FeedCard({ item }: { item: StudentDashboardFeedItem }) {
   }, []);
 
   return (
-    <article className="group relative border-b border-slate-100 px-4 py-4 transition-colors hover:bg-slate-50/60 sm:px-6 dark:border-slate-800/60 dark:hover:bg-slate-900/40 md:px-0 md:py-4">
+    <article className="group relative border-b border-[var(--student-border)] px-4 py-4 transition-colors hover:bg-[var(--student-surface-alt)] sm:px-6 md:px-5 md:py-4">
       <div className="flex gap-3 md:gap-4">
         <div className="flex flex-col items-center gap-2 pt-0.5">
           <DeptAvatar item={item} />
@@ -340,18 +647,18 @@ function FeedCard({ item }: { item: StudentDashboardFeedItem }) {
               <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
                 <Link
                   href={item.authorProfileHref}
-                  className="truncate text-[13.5px] font-extrabold text-slate-900 transition hover:text-indigo-600 sm:text-[14px] md:text-[13px] dark:text-white dark:hover:text-indigo-300"
+                  className="truncate text-[13.5px] font-extrabold text-[var(--student-text)] transition hover:text-[var(--student-accent)] sm:text-[14px] md:text-[13px]"
                 >
                   {item.author}
                 </Link>
-                <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white">
+                <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-white">
                   <Check className="h-2.5 w-2.5" strokeWidth={3} />
                 </span>
-                <span className="text-[12px] text-slate-400 dark:text-slate-500">
+                <span className="text-[12px] text-[var(--student-text-muted)]">
                   {item.authorHandle}
                 </span>
-                <span className="text-slate-300 dark:text-slate-600">·</span>
-                <span className="text-[12px] text-slate-400 dark:text-slate-500">
+                <span className="text-[var(--student-text-soft)]">.</span>
+                <span className="text-[12px] text-[var(--student-text-muted)]">
                   {item.time}
                 </span>
               </div>
@@ -361,7 +668,7 @@ function FeedCard({ item }: { item: StudentDashboardFeedItem }) {
                 {[item.category, item.meta].map((tag) => (
                   <span
                     key={tag}
-                    className="rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-bold text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300"
+                    className="rounded-md bg-[var(--student-accent-soft)] px-2 py-0.5 text-[11px] font-bold text-[var(--student-accent)]"
                   >
                     {tag}
                   </span>
@@ -376,19 +683,19 @@ function FeedCard({ item }: { item: StudentDashboardFeedItem }) {
                 aria-expanded={menuOpen}
                 aria-label="More options"
                 onClick={() => setMenuOpen((current) => !current)}
-                className="flex h-7 w-7 items-center justify-center rounded-full text-slate-400 opacity-100 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-white md:opacity-0 md:group-hover:opacity-100"
+                className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--student-text-soft)] opacity-100 transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)] md:opacity-0 md:group-hover:opacity-100"
               >
                 <MoreHorizontal className="h-4 w-4" />
               </button>
               {menuOpen ? (
                 <div
                   role="menu"
-                  className="absolute right-0 top-8 z-40 w-44 rounded-xl border border-slate-200 bg-white p-1.5 shadow-[0_18px_48px_rgba(15,23,42,0.16)] dark:border-slate-800 dark:bg-slate-950"
+                  className="absolute right-0 top-8 z-40 w-44 rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] p-1.5 shadow-[var(--student-shadow-lg)]"
                 >
                   <Link
                     href={item.previewHref}
                     role="menuitem"
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] font-semibold text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-900"
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] font-semibold text-[var(--student-text)] transition hover:bg-[var(--student-surface-alt)]"
                     onClick={() => setMenuOpen(false)}
                   >
                     <Eye className="h-3.5 w-3.5" strokeWidth={2.2} />
@@ -401,10 +708,10 @@ function FeedCard({ item }: { item: StudentDashboardFeedItem }) {
 
           {/* Content */}
           <Link href={item.href} className="mt-2.5 block">
-            <h2 className="text-[15px] font-extrabold leading-snug tracking-tight text-slate-900 sm:text-[17px] md:text-[14px] dark:text-white">
+            <h2 className="text-[15px] font-extrabold leading-snug tracking-tight text-[var(--student-text)] sm:text-[17px] md:text-[14px]">
               {item.title}
             </h2>
-            <p className="mt-1.5 text-[13px] leading-[1.65] text-slate-500 md:text-[12px] md:leading-[1.6] dark:text-slate-400">
+            <p className="mt-1.5 text-[13px] leading-[1.65] text-[var(--student-text-muted)] md:text-[12px] md:leading-[1.6]">
               {item.description}
             </p>
             <PdfPreview item={item} />
@@ -440,29 +747,23 @@ export function StudentDashboardFeedClient({
 }) {
   const [activeFeedTab, setActiveFeedTab] = useState<FeedTab["id"]>("for-you");
   const activeFeedItems =
-    activeFeedTab === "for-you" ? feedItems : universityFeedItems;
+    activeFeedTab === "university" ? universityFeedItems : feedItems;
   const resolvedFeedItems =
     activeFeedItems.length > 0 ? activeFeedItems : fallbackFeedItems;
+
   const feedRef = useRef<HTMLDivElement>(null);
   const accumulatedDeltaRef = useRef(0);
   const chromeHiddenRef = useRef(false);
   const lastScrollTopRef = useRef(0);
   const [chromeHidden, setChromeHidden] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
 
   useEffect(() => {
     const feedElement = feedRef.current;
-    let scrollElement: HTMLElement | Window = window;
+    if (!feedElement) return;
 
-    if (feedElement) {
-      const shellMain = feedElement.closest("main");
-      if (shellMain) scrollElement = shellMain as HTMLElement;
-    }
-
+    const isMd = () => window.innerWidth >= 768;
     const getScrollTop = () =>
-      scrollElement === window
-        ? window.scrollY
-        : (scrollElement as HTMLElement).scrollTop;
+      isMd() ? feedElement.scrollTop : window.scrollY;
 
     const syncMobileNav = (hidden: boolean) => {
       if (chromeHiddenRef.current === hidden) return;
@@ -500,25 +801,38 @@ export function StudentDashboardFeedClient({
     };
 
     lastScrollTopRef.current = getScrollTop();
-    scrollElement.addEventListener("scroll", handleScroll, { passive: true });
+    feedElement.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("scroll", handleScroll, { passive: true });
+
     return () => {
-      scrollElement.removeEventListener("scroll", handleScroll);
+      feedElement.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("scroll", handleScroll);
       syncMobileNav(false);
     };
   }, []);
 
   return (
-    <div
-      ref={feedRef}
-      className="min-h-[calc(100dvh-7rem)] bg-white md:min-h-dvh dark:bg-slate-950"
-    >
-      {/* ─── HEADER ─── */}
+    /*
+     * LAYOUT STRATEGY
+     * ───────────────
+     * Mobile  : normal document flow; window scrolls everything.
+     * Desktop : a fixed-height flex row fills the shell's remaining viewport height.
+     *   • Feed column  : overflow-y-auto — scrolls independently.
+     *   • Right rail   : overflow-y-visible, self-start, sticky top — never scrolls;
+     *                    its sticky card stack stops exactly where content ends.
+     *
+     * The outer wrapper on md+ is `h-[calc(100dvh-<header-height>)]` so it fills
+     * the shell without touching the window scroll. Adjust the offset to match
+     * your shell's fixed header height (here assumed 56 px / 3.5 rem).
+     */
+    <div className="bg-[var(--student-app-bg)] pb-[7rem] md:flex md:h-full md:pb-0 md:flex-col md:overflow-hidden">
+      {/* ── MOBILE HEADER ─────────────────────────────────────────────── */}
       <header
-        className={`fixed inset-x-0 top-0 z-40 border-b border-slate-100/80 bg-white/90 backdrop-blur-xl transition-transform duration-300 ease-out will-change-transform dark:border-slate-800/70 dark:bg-slate-950/90 md:sticky md:inset-auto md:translate-y-0 ${
+        className={`fixed inset-x-0 top-0 z-40 border-b border-[var(--student-border)] bg-[var(--student-shell)] backdrop-blur-xl transition-transform duration-300 ease-out will-change-transform md:hidden ${
           chromeHidden ? "-translate-y-full" : "translate-y-0"
         }`}
       >
-        {/* ── Mobile top bar ── */}
+        {/* Mobile top bar */}
         <div className="flex h-12 items-center justify-between gap-3 px-4 md:hidden">
           <Link href="/student/profile" className="relative shrink-0">
             <DefaultImage
@@ -526,99 +840,23 @@ export function StudentDashboardFeedClient({
               variant="avatar"
               initials="SA"
               tone="violet"
-              className="h-9 w-9 rounded-full ring-2 ring-indigo-200 ring-offset-1 dark:ring-indigo-500/30"
+              className="h-9 w-9 rounded-full ring-2 ring-[var(--student-accent-border)] ring-offset-1 ring-offset-[var(--student-app-bg)]"
             />
-            <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-indigo-500 dark:border-slate-950" />
+            <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-[var(--student-app-bg)] bg-[var(--student-accent)]" />
           </Link>
 
-          <Link href="/student/home" className="text-slate-950 dark:text-white">
+          <Link href="/student/home" className="text-[var(--student-text)]">
             <StudoraLogo compact className="h-8 w-auto" />
           </Link>
 
           <StudentNotificationsTrigger
-            className="relative flex h-9 w-9 items-center justify-center rounded-full text-slate-600 transition hover:bg-slate-100 focus-visible:outline-none dark:text-slate-300 dark:hover:bg-slate-800"
+            className="relative flex h-9 w-9 items-center justify-center rounded-full text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)] focus-visible:outline-none"
             iconClassName="h-5 w-5"
-            dotClassName="absolute right-1.5 top-1.5 h-2 w-2 rounded-full border-2 border-white bg-indigo-500 dark:border-slate-950"
+            dotClassName="absolute right-1.5 top-1.5 h-2 w-2 rounded-full border-2 border-[var(--student-app-bg)] bg-[var(--student-accent)]"
           />
         </div>
 
-        {/* ── Desktop header bar ── */}
-        <div className="relative hidden h-14 items-center border-b border-slate-100/80 px-6 dark:border-slate-800/70 md:flex lg:px-10 lg:h-16 ">
-          {/* Spacer */}
-          <div className="flex-1" />
-
-          {/* Tab nav — centered */}
-          <nav
-            className="absolute inset-x-0 mx-auto grid h-14 w-[420px] max-w-[48vw] grid-cols-2"
-            aria-label="Feed filters"
-          >
-            {feedTabs.map((tab) => {
-              const Icon = tab.icon;
-              const active = activeFeedTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveFeedTab(tab.id)}
-                  aria-current={active ? "page" : undefined}
-                  className={`relative flex items-center justify-center gap-1.5 px-4 text-[12.5px] font-bold transition-colors duration-150 ${
-                    active
-                      ? "text-indigo-600 dark:text-indigo-400"
-                      : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" strokeWidth={2.5} />
-                  {tab.label}
-                  {active && (
-                    <span className="absolute inset-x-3 bottom-0 h-[2px] rounded-t-full bg-indigo-600 dark:bg-indigo-400" />
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-
-          {/* Right controls */}
-          <div className="flex flex-1 items-center justify-end gap-2">
-            {searchOpen ? (
-              <div className="absolute inset-x-4 inset-y-2 z-30 flex items-center gap-3 rounded-xl border border-indigo-200 bg-white px-4 shadow-lg dark:border-indigo-500/25 dark:bg-slate-950">
-                <Search
-                  className="h-4 w-4 shrink-0 text-indigo-500 dark:text-indigo-400"
-                  strokeWidth={2.5}
-                />
-                <input
-                  autoFocus
-                  type="search"
-                  placeholder="Search resources, departments, notes…"
-                  className="min-w-0 flex-1 bg-transparent text-[13px] font-semibold text-slate-900 outline-none placeholder:font-normal placeholder:text-slate-400 dark:text-white"
-                />
-                <button
-                  type="button"
-                  onClick={() => setSearchOpen(false)}
-                  aria-label="Close search"
-                  className="flex h-7 w-7 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-white"
-                >
-                  <X className="h-4 w-4" strokeWidth={2} />
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setSearchOpen(true)}
-                aria-label="Search resources"
-                className="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
-              >
-                <Search className="h-4 w-4" strokeWidth={2.5} />
-              </button>
-            )}
-            <StudentNotificationsTrigger
-              className="relative flex h-8 w-8 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
-              iconClassName="h-4 w-4"
-              dotClassName="absolute right-1.5 top-1.5 h-2 w-2 rounded-full border-2 border-white bg-indigo-500 dark:border-slate-950"
-            />
-          </div>
-        </div>
-
-        {/* ── Mobile tab nav ── */}
+        {/* Mobile tab nav */}
         <nav
           className="grid h-10 grid-cols-2 items-stretch px-2 md:hidden"
           aria-label="Feed filters"
@@ -634,14 +872,14 @@ export function StudentDashboardFeedClient({
                 aria-current={active ? "page" : undefined}
                 className={`relative flex items-center justify-center gap-1.5 text-[12.5px] font-bold transition-colors ${
                   active
-                    ? "text-indigo-600 dark:text-indigo-400"
-                    : "text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                    ? "text-[var(--student-accent)]"
+                    : "text-[var(--student-text-muted)] hover:text-[var(--student-text)]"
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" strokeWidth={2.5} />
                 {tab.label}
                 {active && (
-                  <span className="absolute inset-x-4 bottom-0 h-[2px] rounded-t-full bg-indigo-600 dark:bg-indigo-400" />
+                  <span className="absolute inset-x-4 bottom-0 h-[2px] rounded-t-full bg-[var(--student-accent)]" />
                 )}
               </button>
             );
@@ -649,20 +887,50 @@ export function StudentDashboardFeedClient({
         </nav>
       </header>
 
-      {/* ─── FEED ─── */}
-      <main className="pt-[88px] md:pt-0">
-        <div className="md:mx-auto md:max-w-[680px] lg:max-w-[780px]">
-          {resolvedFeedItems.map((item) => (
-            <FeedCard key={item.title} item={item} />
-          ))}
-        </div>
-      </main>
+      {/* ── BODY ──────────────────────────────────────────────────────── */}
+      {/*
+       * On mobile: pt-[88px] clears the fixed header (h-12 + h-10).
+       * On desktop: pt-0, the outer wrapper is h-[calc(100dvh-3.5rem)]
+       * so the two columns fill the viewport with their own scroll.
+       * No extra wrapper div — the flex row is direct to avoid phantom height.
+       */}
+      <div className="pt-[88px] md:flex md:min-h-0 md:flex-1 md:overflow-hidden md:pt-0">
+        <div className="md:mx-auto md:flex md:h-full md:w-full md:max-w-[1180px] xl:max-w-[1280px]">
 
-      {/* ─── FAB ─── */}
+          {/*
+           * FEED COLUMN — its own scroll container on desktop.
+           * The outer wrapper is overflow-hidden so the shell's main
+           * does NOT scroll; only this column scrolls.
+           */}
+          <section
+            ref={feedRef}
+            className="min-w-0 flex-1 md:h-full md:overflow-y-auto md:border-x md:border-[var(--student-border)] md:[-ms-overflow-style:none] md:[scrollbar-width:none] md:[&::-webkit-scrollbar]:hidden"
+          >
+            <DesktopFeedTabs
+              activeFeedTab={activeFeedTab}
+              onFeedTabChange={setActiveFeedTab}
+            />
+            <DesktopComposer />
+            {resolvedFeedItems.map((item) => (
+              <FeedCard key={item.title} item={item} />
+            ))}
+          </section>
+
+          {/*
+           * RIGHT RAIL
+           * `self-start` + `sticky top-0` keeps the rail anchored at the
+           * top of the flex row, never stretching or scrolling. Content
+           * ends where the last card ends — no phantom scroll space.
+           */}
+          <DesktopRightRail />
+        </div>
+      </div>
+
+      {/* ── FAB (mobile) ──────────────────────────────────────────────── */}
       <Link
         href="/student/home/upload"
         aria-label="Create or upload resource"
-        className="fixed bottom-[5.5rem] right-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-indigo-600 text-white shadow-[0_12px_32px_rgba(79,70,229,0.35)] transition-all duration-200 hover:scale-105 hover:bg-indigo-500 active:scale-95 md:hidden"
+        className="fixed bottom-[5.5rem] right-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--student-accent)] text-white shadow-[0_12px_32px_rgba(29,155,240,0.35)] transition-all duration-200 hover:scale-105 hover:bg-[var(--student-accent-strong)] active:scale-95 md:hidden"
       >
         <Plus className="h-7 w-7" strokeWidth={2.5} />
       </Link>

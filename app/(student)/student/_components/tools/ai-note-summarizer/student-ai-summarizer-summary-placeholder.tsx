@@ -4,7 +4,7 @@ export function StudentAiSummarizerSummaryPlaceholder() {
   return (
     <div className="flex gap-4">
       <div className="min-w-0 flex-1">
-        <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-[14px] bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)] dark:text-indigo-200">
+        <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-[14px] bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)] dark:text-[var(--student-accent)]">
           <Sparkles className="h-5 w-5" strokeWidth={2.05} />
         </div>
         <h3 className="mb-1.5 text-[15px] font-semibold text-[var(--student-text)]">

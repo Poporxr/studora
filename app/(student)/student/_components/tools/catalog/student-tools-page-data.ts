@@ -45,7 +45,7 @@ export const quickPicks: StudentToolsQuickPick[] = [
     label: "Assignment",
     sub: "Plan answers",
     color:
-      "bg-[linear-gradient(180deg,#f5f3ff_0%,#ddd6fe_100%)] dark:bg-[linear-gradient(180deg,rgba(124,58,237,0.18)_0%,rgba(99,102,241,0.08)_100%)]",
+      "bg-[linear-gradient(180deg,#f5f3ff_0%,#ddd6fe_100%)] dark:bg-[linear-gradient(180deg,rgba(124,58,237,0.18)_0%,rgba(29,155,240,0.08)_100%)]",
     iconColor: "text-violet-600 dark:text-violet-200",
     icon: ClipboardPen,
   },
@@ -54,8 +54,8 @@ export const quickPicks: StudentToolsQuickPick[] = [
     label: "AI Summarizer",
     sub: "Summarize notes",
     color:
-      "bg-[linear-gradient(180deg,#ede9fe_0%,#ddd6fe_100%)] dark:bg-[linear-gradient(180deg,rgba(99,102,241,0.2)_0%,rgba(99,102,241,0.1)_100%)]",
-    iconColor: "text-violet-600 dark:text-indigo-200",
+      "bg-[linear-gradient(180deg,#ede9fe_0%,#ddd6fe_100%)] dark:bg-[linear-gradient(180deg,rgba(29,155,240,0.2)_0%,rgba(29,155,240,0.1)_100%)]",
+    iconColor: "text-violet-600 dark:text-[var(--student-accent)]",
     icon: Sparkles,
   },
   {
@@ -63,8 +63,8 @@ export const quickPicks: StudentToolsQuickPick[] = [
     label: "Quiz",
     sub: "Create quizzes",
     color:
-      "bg-[linear-gradient(180deg,#e0e7ff_0%,#c7d2fe_100%)] dark:bg-[linear-gradient(180deg,rgba(99,102,241,0.2)_0%,rgba(99,102,241,0.1)_100%)]",
-    iconColor: "text-indigo-600 dark:text-indigo-200",
+      "bg-[linear-gradient(180deg,#e0e7ff_0%,#c7d2fe_100%)] dark:bg-[linear-gradient(180deg,rgba(29,155,240,0.2)_0%,rgba(29,155,240,0.1)_100%)]",
+    iconColor: "text-[var(--student-accent)] dark:text-[var(--student-accent)]",
     icon: ClipboardCheck,
   },
 ];
@@ -91,7 +91,7 @@ export const allTools: StudentToolsTool[] = [
     tier: "pro",
     categories: ["AI Tools", "Study", "Academic"],
     accent:
-      "bg-[linear-gradient(180deg,#f5f3ff_0%,#ddd6fe_100%)] dark:bg-[linear-gradient(180deg,rgba(124,58,237,0.18)_0%,rgba(99,102,241,0.08)_100%)]",
+      "bg-[linear-gradient(180deg,#f5f3ff_0%,#ddd6fe_100%)] dark:bg-[linear-gradient(180deg,rgba(124,58,237,0.18)_0%,rgba(29,155,240,0.08)_100%)]",
     iconColor: "text-violet-600 dark:text-violet-200",
     border: "border-violet-100 dark:border-violet-500/15",
     icon: ClipboardPen,
@@ -103,9 +103,9 @@ export const allTools: StudentToolsTool[] = [
     tier: "pro",
     categories: ["AI Tools", "Study"],
     accent:
-      "bg-[linear-gradient(180deg,#ede9fe_0%,#ddd6fe_100%)] dark:bg-[linear-gradient(180deg,rgba(99,102,241,0.2)_0%,rgba(99,102,241,0.1)_100%)]",
-    iconColor: "text-violet-600 dark:text-indigo-200",
-    border: "border-violet-100 dark:border-indigo-500/15",
+      "bg-[linear-gradient(180deg,#ede9fe_0%,#ddd6fe_100%)] dark:bg-[linear-gradient(180deg,rgba(29,155,240,0.2)_0%,rgba(29,155,240,0.1)_100%)]",
+    iconColor: "text-violet-600 dark:text-[var(--student-accent)]",
+    border: "border-violet-100 dark:border-[var(--student-accent-border)]/15",
     icon: Sparkles,
   },
   {
@@ -115,9 +115,9 @@ export const allTools: StudentToolsTool[] = [
     tier: "pro",
     categories: ["AI Tools", "Study", "Academic"],
     accent:
-      "bg-[linear-gradient(180deg,#e0e7ff_0%,#c7d2fe_100%)] dark:bg-[linear-gradient(180deg,rgba(99,102,241,0.2)_0%,rgba(99,102,241,0.1)_100%)]",
-    iconColor: "text-indigo-600 dark:text-indigo-200",
-    border: "border-indigo-100 dark:border-indigo-500/15",
+      "bg-[linear-gradient(180deg,#e0e7ff_0%,#c7d2fe_100%)] dark:bg-[linear-gradient(180deg,rgba(29,155,240,0.2)_0%,rgba(29,155,240,0.1)_100%)]",
+    iconColor: "text-[var(--student-accent)] dark:text-[var(--student-accent)]",
+    border: "border-[var(--student-accent-border)] dark:border-[var(--student-accent-border)]/15",
     icon: ClipboardCheck,
   },
   {
@@ -163,9 +163,9 @@ export const allTools: StudentToolsTool[] = [
     tier: "free",
     categories: ["Planner", "Academic"],
     accent:
-      "bg-[linear-gradient(180deg,#dbeafe_0%,#c7d2fe_100%)] dark:bg-[linear-gradient(180deg,rgba(59,130,246,0.18)_0%,rgba(99,102,241,0.12)_100%)]",
-    iconColor: "text-blue-600 dark:text-indigo-200",
-    border: "border-blue-100 dark:border-indigo-500/15",
+      "bg-[linear-gradient(180deg,#dbeafe_0%,#c7d2fe_100%)] dark:bg-[linear-gradient(180deg,rgba(59,130,246,0.18)_0%,rgba(29,155,240,0.12)_100%)]",
+    iconColor: "text-blue-600 dark:text-[var(--student-accent)]",
+    border: "border-blue-100 dark:border-[var(--student-accent-border)]/15",
     icon: CalendarDays,
   },
 ];

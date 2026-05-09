@@ -31,7 +31,7 @@ function TimetableSectionHeading() {
       </h2>
       <Link
         href="/student/tools/timetable-planner"
-        className="inline-flex items-center gap-1 text-[13px] font-semibold text-[var(--student-accent)] transition hover:text-indigo-400"
+        className="inline-flex items-center gap-1 text-[13px] font-semibold text-[var(--student-accent)] transition hover:text-[var(--student-accent)]"
       >
         Open Timetable
         <ChevronRight className="h-3.5 w-3.5" />
@@ -114,7 +114,7 @@ export function StudentDashboardTimetableMobile({
           </p>
           <Link
             href="/student/tools/timetable-planner"
-            className="inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--student-accent)] transition hover:text-indigo-400"
+            className="inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--student-accent)] transition hover:text-[var(--student-accent)]"
           >
             View full day
             <ChevronRight className="h-3.5 w-3.5" />
@@ -235,7 +235,7 @@ export function StudentDashboardTimetableDesktop({
             <div className="mt-4 border-t border-[var(--student-border)] pt-3">
               <Link
                 href="/student/tools/timetable-planner"
-                className="inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--student-accent)] transition hover:text-indigo-400"
+                className="inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--student-accent)] transition hover:text-[var(--student-accent)]"
               >
                 Open full timetable
                 <ChevronRight className="h-3.5 w-3.5" />

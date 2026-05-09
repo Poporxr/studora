@@ -104,7 +104,7 @@ function DailyView({
           type="button"
           onClick={() => setDayIndex((currentIndex) => Math.max(0, currentIndex - 1))}
           disabled={dayIndex === 0}
-          className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-400 transition-colors hover:border-indigo-200 hover:text-indigo-600 disabled:opacity-30"
+          className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-400 transition-colors hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)] disabled:opacity-30"
         >
           <ChevronLeft className="h-3.5 w-3.5" strokeWidth={2.5} />
         </button>
@@ -118,7 +118,7 @@ function DailyView({
           type="button"
           onClick={() => setDayIndex((currentIndex) => Math.min(6, currentIndex + 1))}
           disabled={dayIndex === 6}
-          className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-400 transition-colors hover:border-indigo-200 hover:text-indigo-600 disabled:opacity-30"
+          className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-400 transition-colors hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)] disabled:opacity-30"
         >
           <ChevronRight className="h-3.5 w-3.5" strokeWidth={2.5} />
         </button>
@@ -194,7 +194,7 @@ export function StudentTimetablePlannerCalendar({
             onClick={() => onViewModeChange(mode)}
             className={`flex items-center justify-center gap-2 rounded-[10px] py-2.5 text-[13px] font-semibold transition-all ${
               viewMode === mode
-                ? "bg-indigo-600 text-white shadow-[0_4px_12px_rgba(79,70,229,0.22)]"
+                ? "bg-[var(--student-accent)] text-white shadow-[0_4px_12px_rgba(29,155,240,0.22)]"
                 : "text-slate-500 hover:text-slate-700"
             }`}
           >
@@ -213,7 +213,7 @@ export function StudentTimetablePlannerCalendar({
           <button
             type="button"
             onClick={onPreviousWeek}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-400 transition-colors hover:border-indigo-200 hover:text-indigo-600"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-400 transition-colors hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
           >
             <ChevronLeft className="h-3.5 w-3.5" strokeWidth={2.5} />
           </button>
@@ -225,7 +225,7 @@ export function StudentTimetablePlannerCalendar({
           <button
             type="button"
             onClick={onNextWeek}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-400 transition-colors hover:border-indigo-200 hover:text-indigo-600"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-400 transition-colors hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
           >
             <ChevronRight className="h-3.5 w-3.5" strokeWidth={2.5} />
           </button>

@@ -130,7 +130,7 @@ export function StudentAiSummarizer() {
               }
               rows={8}
               placeholder="Paste your lecture notes, textbook content, or study materials here..."
-              className="w-full resize-none rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-4 text-[14px] leading-relaxed text-[var(--student-text-muted)] outline-none transition focus:border-indigo-400"
+              className="w-full resize-none rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-4 text-[14px] leading-relaxed text-[var(--student-text-muted)] outline-none transition focus:border-[var(--student-accent-border)]"
             />
 
             <div className="mt-3.5 flex gap-2.5">
@@ -153,7 +153,7 @@ export function StudentAiSummarizer() {
                   isSummarizing ||
                   usage >= AI_SUMMARIZER_MAX_USAGE
                 }
-                className="flex flex-1 items-center justify-center gap-2 rounded-[14px] bg-[var(--student-accent)] py-3 text-[14px] font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex flex-1 items-center justify-center gap-2 rounded-[14px] bg-[var(--student-accent)] py-3 text-[14px] font-semibold text-white transition hover:bg-[var(--student-accent-strong)] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Sparkles className="h-4 w-4" strokeWidth={2} />
                 {isSummarizing ? "Summarizing..." : "Summarize notes"}
@@ -170,7 +170,7 @@ export function StudentAiSummarizer() {
                 type="button"
                 onClick={() => handleCopy(textSummary)}
                 className="flex items-center gap-1.5 text-[13px] font-semibold"
-                style={{ color: copied ? "#059669" : "#4f46e5" }}
+                style={{ color: copied ? "#059669" : "#1d9bf0" }}
               >
                 <Copy className="h-3.5 w-3.5" strokeWidth={2} />
                 {copied ? "Copied!" : "Copy"}
@@ -203,8 +203,8 @@ export function StudentAiSummarizer() {
                 }}
                 onClick={() => fileInputRef.current?.click()}
                 className={`mb-3.5 cursor-pointer rounded-[18px] border-[1.5px] border-dashed p-8 text-center transition-colors ${isDragging
-                    ? "border-indigo-400 bg-[var(--student-accent-soft)]"
-                    : "border-[var(--student-border-strong)] hover:border-indigo-300 hover:bg-[var(--student-surface-alt)]"
+                    ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)]"
+                    : "border-[var(--student-border-strong)] hover:border-[var(--student-accent-border)] hover:bg-[var(--student-surface-alt)]"
                   }`}
               >
                 <div className="mx-auto mb-3.5 flex h-[52px] w-[52px] items-center justify-center rounded-[16px] bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
@@ -270,7 +270,7 @@ export function StudentAiSummarizer() {
               disabled={
                 !pdfFile || isSummarizing || usage >= AI_SUMMARIZER_MAX_USAGE
               }
-              className="flex w-full items-center justify-center gap-2 rounded-[14px] bg-[var(--student-accent)] py-3 text-[14px] font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-2 rounded-[14px] bg-[var(--student-accent)] py-3 text-[14px] font-semibold text-white transition hover:bg-[var(--student-accent-strong)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Sparkles className="h-4 w-4" strokeWidth={2} />
               {isSummarizing ? "Summarizing..." : "Summarize PDF"}

@@ -75,7 +75,7 @@ export function StudentTimetablePlannerModal({
               value={name}
               onChange={(event) => setName(event.target.value)}
               placeholder="e.g. Mathematics Study"
-              className="w-full rounded-[12px] border border-[#e2e8f0] bg-slate-50 px-3.5 py-2.5 text-[14px] text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-indigo-400 focus:bg-white"
+              className="w-full rounded-[12px] border border-[#e2e8f0] bg-slate-50 px-3.5 py-2.5 text-[14px] text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-[var(--student-accent-border)] focus:bg-white"
             />
           </div>
 
@@ -94,7 +94,7 @@ export function StudentTimetablePlannerModal({
                     onClick={() => toggleDay(day)}
                     className={`rounded-full px-3 py-1.5 text-[12px] font-semibold transition-colors ${
                       isSelected
-                        ? "bg-indigo-600 text-white shadow-[0_4px_10px_rgba(79,70,229,0.22)]"
+                        ? "bg-[var(--student-accent)] text-white shadow-[0_4px_10px_rgba(29,155,240,0.22)]"
                         : "border border-[#e2e8f0] bg-slate-50 text-slate-600"
                     }`}
                   >
@@ -114,7 +114,7 @@ export function StudentTimetablePlannerModal({
       type="time"
       value={startTime}
       onChange={(event) => setStartTime(event.target.value)}
-      className="block h-[44px] w-full min-w-0 appearance-none rounded-[12px] border border-[#e2e8f0] bg-slate-50 px-2.5 py-2.5 text-[13px] text-slate-800 outline-none transition-colors focus:border-indigo-400 focus:bg-white"
+      className="block h-[44px] w-full min-w-0 appearance-none rounded-[12px] border border-[#e2e8f0] bg-slate-50 px-2.5 py-2.5 text-[13px] text-slate-800 outline-none transition-colors focus:border-[var(--student-accent-border)] focus:bg-white"
     />
   </div>
 
@@ -126,7 +126,7 @@ export function StudentTimetablePlannerModal({
       type="time"
       value={endTime}
       onChange={(event) => setEndTime(event.target.value)}
-      className="block h-[44px] w-full min-w-0 appearance-none rounded-[12px] border border-[#e2e8f0] bg-slate-50 px-2.5 py-2.5 text-[13px] text-slate-800 outline-none transition-colors focus:border-indigo-400 focus:bg-white"
+      className="block h-[44px] w-full min-w-0 appearance-none rounded-[12px] border border-[#e2e8f0] bg-slate-50 px-2.5 py-2.5 text-[13px] text-slate-800 outline-none transition-colors focus:border-[var(--student-accent-border)] focus:bg-white"
     />
   </div>
 </div>
@@ -168,7 +168,7 @@ export function StudentTimetablePlannerModal({
             type="button"
             disabled={!isValid}
             onClick={handleAdd}
-            className="flex-1 rounded-[14px] bg-indigo-600 py-2.5 text-[14px] font-semibold text-white shadow-[0_8px_18px_rgba(79,70,229,0.22)] transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex-1 rounded-[14px] bg-[var(--student-accent)] py-2.5 text-[14px] font-semibold text-white shadow-[0_8px_18px_rgba(29,155,240,0.22)] transition-colors hover:bg-[var(--student-accent-strong)] disabled:cursor-not-allowed disabled:opacity-40"
           >
             Add activity
           </button>

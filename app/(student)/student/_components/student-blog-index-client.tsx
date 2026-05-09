@@ -86,7 +86,7 @@ export function StudentBlogIndexClient({
             <Link
               href="/student/blog"
               aria-label="Search blog"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:border-indigo-200 hover:text-[var(--student-accent)]"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
             >
               <span className="sr-only">Search blog</span>
               <svg
