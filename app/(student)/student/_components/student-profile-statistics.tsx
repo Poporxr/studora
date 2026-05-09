@@ -138,7 +138,7 @@ export function StudentProfileStatistics() {
       <section className="space-y-5">
         <div className="flex items-center justify-between gap-3">
           <Link
-            href="/student/profile"
+            href="/student/settings"
             aria-label="Back to profile"
             className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
           >

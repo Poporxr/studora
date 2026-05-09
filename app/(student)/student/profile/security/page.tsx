@@ -1,5 +1,5 @@
-import { StudentProfileSecurityClient } from "../../_components/student-profile-security-client";
+import { redirect } from "next/navigation";
 
 export default function ProfileSecurityPage() {
-  return <StudentProfileSecurityClient />;
+  redirect("/student/settings/security");
 }

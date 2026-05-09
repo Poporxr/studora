@@ -9,25 +9,25 @@ import {
 
 export const accountItems = [
   {
-    href: "/student/profile/edit",
+    href: "/student/settings/edit",
     title: "Edit Profile",
     description: "Update your personal information",
     icon: UserRound,
   },
   {
-    href: "/student/profile/security",
+    href: "/student/settings/security",
     title: "Change Password",
     description: "Keep your account secure",
     icon: LockKeyhole,
   },
   {
-    href: "/student/profile/notifications",
+    href: "/student/settings/notifications",
     title: "Notification Settings",
     description: "Manage your preferences",
     icon: Bell,
   },
   {
-    href: "/student/profile/privacy",
+    href: "/student/settings/privacy",
     title: "Privacy & Security",
     description: "Control your data",
     icon: ShieldCheck,
@@ -36,19 +36,19 @@ export const accountItems = [
 
 export const studyItems = [
   {
-    href: "/student/profile/downloads",
+    href: "/student/settings/downloads",
     title: "Download History",
     description: "View your downloaded materials",
     icon: Download,
   },
   {
-    href: "/student/profile/saved",
+    href: "/student/settings/saved",
     title: "Saved Items",
     description: "View your bookmarks and favorites",
     icon: Bookmark,
   },
   {
-    href: "/student/profile/statistics",
+    href: "/student/settings/statistics",
     title: "Study Statistics",
     description: "Track your learning progress",
     icon: UserRound,

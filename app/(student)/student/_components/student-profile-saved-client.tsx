@@ -114,7 +114,7 @@ export function StudentProfileSavedClient() {
       <section className="space-y-5 pt-1">
         <div className="flex items-center justify-between">
           <Link
-            href="/student/profile"
+            href="/student/settings"
             aria-label="Back to profile"
             className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
           >
@@ -295,12 +295,7 @@ export function StudentProfileSavedClient() {
 
           <button
             type="button"
-            onClick={() => {
-              const currentIndex = sortOptions.indexOf(sortBy);
-              const nextIndex = (currentIndex + 1) % sortOptions.length;
-              setSortBy(sortOptions[nextIndex]);
-              setCurrentPage(1);
-            }}
+            onClick={cycleSort}
             className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--student-border)] bg-[var(--student-surface)] px-3 py-1.5 text-[12px] font-medium text-[var(--student-text-muted)]"
           >
             <ArrowUpDown className="h-[13px] w-[13px]" strokeWidth={2} />

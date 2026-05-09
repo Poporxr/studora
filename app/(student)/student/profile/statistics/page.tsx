@@ -1,5 +1,5 @@
-import { StudentProfileStatistics } from "../../_components/student-profile-statistics";
+import { redirect } from "next/navigation";
 
 export default function ProfileStatisticsPage() {
-  return <StudentProfileStatistics />;
+  redirect("/student/settings/statistics");
 }

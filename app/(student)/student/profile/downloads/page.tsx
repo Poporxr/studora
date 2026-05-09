@@ -1,5 +1,5 @@
-import { StudentProfileDownloadsClient } from "../../_components/student-profile-downloads-client";
+import { redirect } from "next/navigation";
 
 export default function ProfileDownloadsPage() {
-  return <StudentProfileDownloadsClient />;
+  redirect("/student/settings/downloads");
 }

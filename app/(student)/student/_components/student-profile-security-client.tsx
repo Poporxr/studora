@@ -96,7 +96,7 @@ export function StudentProfileSecurityClient() {
       <section className="space-y-5 pt-1">
         <div className="flex items-center justify-between">
           <Link
-            href="/student/profile"
+            href="/student/settings"
             aria-label="Back to profile"
             className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
           >

@@ -10,6 +10,7 @@ import {
   Mail,
   MessageCircle,
   MoreHorizontal,
+  Settings,
   Repeat2,
   ShieldCheck,
   Star,
@@ -588,14 +589,16 @@ function EmptyTab({ tab }: { tab: ProfileTab }) {
   );
 }
 
-export default async function PublicStudentProfilePage({
-  params,
+export async function StudentPublicProfileView({
+  profileId,
   searchParams,
+  isOwnProfile = false,
 }: {
-  params: Promise<{ profileId: string }>;
+  profileId: string;
   searchParams: Promise<{ tab?: string | string[] }>;
+  isOwnProfile?: boolean;
 }) {
-  const [{ profileId }, query] = await Promise.all([params, searchParams]);
+  const query = await searchParams;
   const profile = await getPublicProfile(profileId);
   const selectedTab = Array.isArray(query.tab) ? query.tab[0] : query.tab;
   const activeTab = tabs.find((tab) => tab.toLowerCase() === selectedTab) ?? "Uploads";
@@ -676,13 +679,23 @@ export default async function PublicStudentProfilePage({
                 {profile.stats.uploads} uploads
               </p>
             </div>
-            <button
-              type="button"
-              aria-label="More options"
-              className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
-            >
-              <MoreHorizontal className="h-5 w-5" strokeWidth={2} />
-            </button>
+            {isOwnProfile ? (
+              <Link
+                href="/student/settings"
+                aria-label="Open settings"
+                className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+              >
+                <Settings className="h-5 w-5" strokeWidth={2} />
+              </Link>
+            ) : (
+              <button
+                type="button"
+                aria-label="More options"
+                className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+              >
+                <MoreHorizontal className="h-5 w-5" strokeWidth={2} />
+              </button>
+            )}
           </div>
         </header>
 
@@ -702,19 +715,39 @@ export default async function PublicStudentProfilePage({
               />
 
               <div className="mb-1 flex items-center gap-2">
-                <button
-                  type="button"
-                  aria-label={`Message ${profile.name}`}
-                  className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-800"
-                >
-                  <Mail className="h-4 w-4" strokeWidth={2} />
-                </button>
-                <button
-                  type="button"
-                  className="h-9 rounded-full bg-slate-900 px-5 text-[13px] font-bold text-white transition hover:opacity-90 dark:bg-white dark:text-slate-900"
-                >
-                  Follow
-                </button>
+                {isOwnProfile ? (
+                  <>
+                    <Link
+                      href="/student/settings"
+                      aria-label="Open settings"
+                      className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-800"
+                    >
+                      <Settings className="h-4 w-4" strokeWidth={2} />
+                    </Link>
+                    <Link
+                      href="/student/settings/edit"
+                      className="inline-flex h-9 items-center rounded-full bg-slate-900 px-5 text-[13px] font-bold text-white transition hover:opacity-90 dark:bg-white dark:text-slate-900"
+                    >
+                      Edit profile
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      aria-label={`Message ${profile.name}`}
+                      className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-800"
+                    >
+                      <Mail className="h-4 w-4" strokeWidth={2} />
+                    </button>
+                    <button
+                      type="button"
+                      className="h-9 rounded-full bg-slate-900 px-5 text-[13px] font-bold text-white transition hover:opacity-90 dark:bg-white dark:text-slate-900"
+                    >
+                      Follow
+                    </button>
+                  </>
+                )}
               </div>
             </div>
 
@@ -829,5 +862,22 @@ export default async function PublicStudentProfilePage({
         </div>
       </div>
     </div>
+  );
+}
+
+export default async function PublicStudentProfilePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ profileId: string }>;
+  searchParams: Promise<{ tab?: string | string[] }>;
+}) {
+  const { profileId } = await params;
+
+  return (
+    <StudentPublicProfileView
+      profileId={profileId}
+      searchParams={searchParams}
+    />
   );
 }

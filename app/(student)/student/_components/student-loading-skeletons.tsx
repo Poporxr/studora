@@ -256,6 +256,174 @@ export function StudentDashboardSkeleton() {
   );
 }
 
+function StudentPublicProfilePostSkeleton() {
+  return (
+    <article className="border-b border-slate-100 px-4 py-4 dark:border-slate-800/60 sm:px-6">
+      <div className="flex gap-3 sm:gap-4">
+        <SkeletonBlock className="h-10 w-10 shrink-0 rounded-2xl sm:h-11 sm:w-11 sm:rounded-[14px]" />
+
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <SkeletonBlock className="h-4 w-32 rounded-full" />
+                <SkeletonBlock className="h-4 w-16 rounded-full" />
+                <SkeletonBlock className="h-4 w-10 rounded-full" />
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                <SkeletonBlock className="h-5 w-20 rounded-md" />
+                <SkeletonBlock className="h-5 w-24 rounded-md" />
+              </div>
+            </div>
+            <SkeletonBlock className="h-7 w-7 rounded-full" />
+          </div>
+
+          <div className="mt-3 space-y-2">
+            <SkeletonBlock className="h-5 w-4/5 rounded-full" />
+            <SkeletonBlock className="h-4 w-full rounded-full" />
+            <SkeletonBlock className="h-4 w-2/3 rounded-full" />
+          </div>
+
+          <div className="mt-3 flex overflow-hidden rounded-2xl border border-slate-100 bg-slate-50/80 dark:border-slate-800/80 dark:bg-slate-900/50">
+            <div className="flex w-14 shrink-0 items-center justify-center border-r border-slate-100 bg-white py-4 dark:border-slate-800 dark:bg-slate-900/80">
+              <SkeletonBlock className="h-9 w-7 rounded-[6px]" />
+            </div>
+            <div className="min-w-0 flex-1 space-y-2 px-4 py-3">
+              <SkeletonBlock className="h-4 w-2/3 rounded-full" />
+              <SkeletonBlock className="h-3 w-full rounded-full" />
+              <SkeletonBlock className="h-3 w-4/5 rounded-full" />
+            </div>
+            <div className="hidden w-24 shrink-0 flex-col items-end justify-center gap-2 border-l border-slate-100 px-4 py-3 dark:border-slate-800 sm:flex">
+              <SkeletonBlock className="h-3 w-12 rounded-full" />
+              <SkeletonBlock className="h-3 w-14 rounded-full" />
+            </div>
+          </div>
+
+          <div className="mt-3 flex items-center gap-1">
+            <SkeletonBlock className="h-6 w-14 rounded-full" />
+            <SkeletonBlock className="h-6 w-14 rounded-full" />
+            <SkeletonBlock className="h-6 w-14 rounded-full" />
+            <SkeletonBlock className="h-6 w-14 rounded-full" />
+            <div className="flex-1" />
+            <SkeletonBlock className="h-6 w-8 rounded-full" />
+            <SkeletonBlock className="h-6 w-8 rounded-full" />
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export function StudentPublicProfileSkeleton() {
+  return (
+    <div className="min-h-[100dvh] bg-white dark:bg-slate-950">
+      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/95">
+        <div className="mx-auto flex h-14 w-full max-w-[760px] items-center gap-3 px-3 sm:px-4">
+          <SkeletonBlock className="h-9 w-9 rounded-full" />
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <SkeletonBlock className="h-4 w-36 rounded-full" />
+            <SkeletonBlock className="h-3 w-20 rounded-full" />
+          </div>
+          <SkeletonBlock className="h-9 w-9 rounded-full" />
+        </div>
+      </header>
+
+      <section className="mx-auto w-full max-w-[760px]">
+        <SkeletonBlock className="h-[132px] w-full rounded-none sm:h-[164px]" />
+
+        <div className="relative px-4 pb-4 sm:px-6">
+          <div className="relative -mt-[46px] mb-3 flex items-end justify-between">
+            <SkeletonBlock className="h-[92px] w-[92px] rounded-full border-4 border-white dark:border-slate-950" />
+            <div className="mb-1 flex items-center gap-2">
+              <SkeletonBlock className="h-9 w-9 rounded-full" />
+              <SkeletonBlock className="h-9 w-28 rounded-full" />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <SkeletonBlock className="h-6 w-44 rounded-full" />
+              <SkeletonBlock className="h-5 w-5 rounded-full" />
+            </div>
+            <SkeletonBlock className="h-4 w-28 rounded-full" />
+            <SkeletonBlock className="h-4 w-72 max-w-full rounded-full" />
+            <SkeletonBlock className="h-4 w-full max-w-[520px] rounded-full" />
+            <div className="flex flex-wrap gap-4 pt-1">
+              <SkeletonBlock className="h-4 w-20 rounded-full" />
+              <SkeletonBlock className="h-4 w-24 rounded-full" />
+              <SkeletonBlock className="h-4 w-16 rounded-full" />
+            </div>
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              <SkeletonBlock className="h-6 w-36 rounded-full" />
+              <SkeletonBlock className="h-6 w-32 rounded-full" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <nav className="sticky top-14 z-30 grid grid-cols-3 border-b border-slate-200 bg-white/95 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/95">
+        {Array.from({ length: 3 }).map((_, index) => (
+          <div key={index} className="flex justify-center py-3.5">
+            <SkeletonBlock className="h-5 w-20 rounded-full" />
+          </div>
+        ))}
+      </nav>
+
+      <div className="mx-auto w-full max-w-[760px]">
+        {Array.from({ length: 3 }).map((_, index) => (
+          <StudentPublicProfilePostSkeleton key={index} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function StudentSettingsRowSkeleton() {
+  return (
+    <div className="flex items-center gap-3 px-4 py-4">
+      <SkeletonBlock className="h-10 w-10 shrink-0 rounded-[14px]" />
+      <div className="min-w-0 flex-1 space-y-2">
+        <SkeletonBlock className="h-4 w-32 rounded-full" />
+        <SkeletonBlock className="h-3 w-48 max-w-full rounded-full" />
+      </div>
+      <SkeletonBlock className="h-8 w-8 shrink-0 rounded-full" />
+    </div>
+  );
+}
+
+export function StudentSettingsSkeleton() {
+  return (
+    <div className="space-y-7 pb-4 sm:space-y-8">
+      <section className="space-y-2">
+        <SkeletonBlock className="h-6 w-20 rounded-[6px]" />
+        <SkeletonBlock className="h-8 w-36 rounded-full" />
+        <SkeletonBlock className="h-4 w-full max-w-[420px] rounded-full" />
+      </section>
+
+      <section className="rounded-[24px] border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-5 py-5 shadow-[0_16px_32px_rgba(79,70,229,0.08)]">
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0 flex-1 space-y-3">
+            <SkeletonBlock className="h-6 w-44 rounded-full" />
+            <SkeletonBlock className="h-4 w-full max-w-[440px] rounded-full" />
+          </div>
+          <SkeletonBlock className="h-11 w-24 shrink-0 rounded-full" />
+        </div>
+      </section>
+
+      {["Account", "Appearance", "Study"].map((section, index) => (
+        <section key={section} className="space-y-3.5">
+          <SkeletonBlock className="h-6 w-28 rounded-full" />
+          <div className="divide-y divide-[var(--student-border)] overflow-hidden rounded-[24px] border border-[var(--student-border)] bg-[var(--student-surface)] shadow-[var(--student-shadow)]">
+            {Array.from({ length: index === 1 ? 1 : 3 }).map((_, rowIndex) => (
+              <StudentSettingsRowSkeleton key={rowIndex} />
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
 export function StudentCoursesSkeleton() {
   return (
     <div className="space-y-7 pb-3 sm:space-y-8">
