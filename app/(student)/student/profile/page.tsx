@@ -1,4 +1,5 @@
 import { requireStudentUser } from "@/lib/auth/current-user";
+import {ProfileTwoColumnLayout} from "./ProfileLayout";
 
 import { StudentPublicProfileView } from "../user-profile/[profileId]/page";
 
