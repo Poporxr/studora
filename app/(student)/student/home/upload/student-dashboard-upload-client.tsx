@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import {
   CheckCircle2,
@@ -57,7 +57,7 @@ function StepIndicator({ currentStep }: { currentStep: UploadStep }) {
                     ? "bg-[var(--student-accent)] text-white"
                     : active
                     ? "bg-[var(--student-accent)] text-white shadow-[0_0_0_3px_rgba(29,155,240,0.18)]"
-                    : "bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500"
+                    : "bg-slate-100 text-slate-400 dark:bg-[var(--student-surface-muted)] dark:text-[var(--student-text-soft)]"
                 }`}
               >
                 {done ? <CheckCircle2 className="h-3.5 w-3.5" /> : step.number}
@@ -68,7 +68,7 @@ function StepIndicator({ currentStep }: { currentStep: UploadStep }) {
                     ? "text-[var(--student-accent)] dark:text-[var(--student-accent)]"
                     : done
                     ? "text-slate-500 dark:text-slate-400"
-                    : "text-slate-300 dark:text-slate-600"
+                    : "text-slate-300 dark:text-[var(--student-text-soft)]"
                 }`}
               >
                 {step.label}
@@ -77,7 +77,7 @@ function StepIndicator({ currentStep }: { currentStep: UploadStep }) {
             {index < STEPS.length - 1 && (
               <div
                 className={`mx-2 mb-4 h-px w-12 transition-colors duration-300 sm:w-16 ${
-                  done ? "bg-[var(--student-accent)]" : "bg-slate-100 dark:bg-slate-800"
+                  done ? "bg-[var(--student-accent)]" : "bg-slate-100 dark:bg-[var(--student-surface-muted)]"
                 }`}
               />
             )}
@@ -110,7 +110,7 @@ function FieldLabel({
 function InputBase({ className = "", ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
-      className={`h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-900 outline-none transition-all duration-150 placeholder:font-normal placeholder:text-slate-400 focus:border-[var(--student-accent-border)] focus:ring-3 focus:ring-[var(--student-accent-soft)] dark:border-slate-700/70 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[var(--student-accent-border)] dark:focus:ring-[var(--student-accent-soft)] ${className}`}
+      className={`h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-900 outline-none transition-all duration-150 placeholder:font-normal placeholder:text-slate-400 focus:border-[var(--student-accent-border)] focus:ring-3 focus:ring-[var(--student-accent-soft)] dark:border-[var(--student-border)] dark:bg-[var(--student-surface)] dark:text-[var(--student-text)] dark:placeholder:text-[var(--student-text-soft)] dark:focus:border-[var(--student-accent-border)] dark:focus:ring-[var(--student-accent-soft)] ${className}`}
       {...props}
     />
   );
@@ -136,7 +136,7 @@ function SelectField({
         <select
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="h-10 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-8 text-[13px] font-semibold text-slate-900 outline-none transition-all duration-150 focus:border-[var(--student-accent-border)] focus:ring-3 focus:ring-[var(--student-accent-soft)] dark:border-slate-700/70 dark:bg-slate-900 dark:text-white dark:focus:border-[var(--student-accent-border)] dark:focus:ring-[var(--student-accent-soft)]"
+          className="h-10 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-8 text-[13px] font-semibold text-slate-900 outline-none transition-all duration-150 focus:border-[var(--student-accent-border)] focus:ring-3 focus:ring-[var(--student-accent-soft)] dark:border-[var(--student-border)] dark:bg-[var(--student-surface)] dark:text-[var(--student-text)] dark:focus:border-[var(--student-accent-border)] dark:focus:ring-[var(--student-accent-soft)]"
         >
           {options.map((o) => (
             <option key={o} value={o}>{o}</option>
@@ -150,7 +150,7 @@ function SelectField({
 
 function PdfChip({ name, size, onRemove }: { name: string; size: string; onRemove?: () => void }) {
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900/60">
+    <div className="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5 dark:border-[var(--student-border)] dark:bg-[var(--student-surface-alt)]">
       <span className="relative flex h-9 w-7 shrink-0 items-center justify-center rounded-[6px] bg-red-500 text-[9px] font-black text-white">
         <span className="absolute right-0 top-0 h-2 w-2 rounded-bl-[4px] rounded-tr-[6px] bg-red-300" />
         PDF
@@ -164,7 +164,7 @@ function PdfChip({ name, size, onRemove }: { name: string; size: string; onRemov
           type="button"
           onClick={onRemove}
           aria-label="Remove file"
-          className="flex h-6 w-6 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-200 hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-white"
+          className="flex h-6 w-6 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-200 hover:text-slate-700 dark:hover:bg-[var(--student-surface-muted)] dark:hover:text-[var(--student-text)]"
         >
           <X className="h-3.5 w-3.5" />
         </button>
@@ -174,6 +174,7 @@ function PdfChip({ name, size, onRemove }: { name: string; size: string; onRemov
 }
 
 export function StudentDashboardUploadClient() {
+  const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState<UploadStep>(1);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -201,18 +202,33 @@ export function StudentDashboardUploadClient() {
 
   const goNext = () => { if (step < 3) setStep((step + 1) as UploadStep); };
   const goBack = () => { if (step > 1) setStep((step - 1) as UploadStep); };
+  const closeUpload = () => {
+    const canReturnInApp =
+      typeof window !== "undefined" &&
+      window.history.length > 1 &&
+      (window.history.state?.idx > 0 ||
+        document.referrer.startsWith(window.location.origin));
+
+    if (canReturnInApp) {
+      router.back();
+      return;
+    }
+
+    router.replace("/student/home");
+  };
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-white dark:bg-slate-950">
+    <div className="fixed inset-0 z-50 flex flex-col bg-[var(--student-app-bg)]">
       {/* ── Header ── */}
-      <header className="flex h-13 shrink-0 items-center justify-between border-b border-slate-100 px-4 dark:border-slate-800/70 md:px-6">
-        <Link
-          href="/student/home"
+      <header className="flex h-13 shrink-0 items-center justify-between border-b border-slate-100 px-4 dark:border-[var(--student-border)] md:px-6">
+        <button
+          type="button"
+          onClick={closeUpload}
           aria-label="Close upload"
-          className="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+          className="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-[var(--student-text-muted)] dark:hover:bg-[var(--student-surface-alt)] dark:hover:text-[var(--student-text)]"
         >
           <X className="h-4 w-4" strokeWidth={2.5} />
-        </Link>
+        </button>
 
         <div className="flex flex-col items-center gap-0.5">
           <h1 className="text-[13px] font-black tracking-tight text-slate-900 dark:text-white">
@@ -225,7 +241,7 @@ export function StudentDashboardUploadClient() {
       </header>
 
       {/* ── Step indicator ── */}
-      <div className="flex shrink-0 justify-center border-b border-slate-100 py-3 dark:border-slate-800/70">
+      <div className="flex shrink-0 justify-center border-b border-slate-100 py-3 dark:border-[var(--student-border)]">
         <StepIndicator currentStep={step} />
       </div>
 
@@ -251,12 +267,12 @@ export function StudentDashboardUploadClient() {
                 className={`flex w-full flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed px-6 py-10 text-center transition-all duration-200 ${
                   dragging
                     ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] dark:bg-[var(--student-accent-soft)]"
-                    : "border-slate-200 bg-slate-50/60 hover:border-[var(--student-accent-border)] hover:bg-[var(--student-accent-soft)]/50 dark:border-slate-800 dark:bg-slate-900/40 dark:hover:border-[var(--student-accent-border)]/40 dark:hover:bg-[var(--student-accent-soft)]0/5"
+                    : "border-slate-200 bg-slate-50/60 hover:border-[var(--student-accent-border)] hover:bg-[var(--student-accent-soft)]/50 dark:border-[var(--student-border)] dark:bg-[var(--student-surface-alt)] dark:hover:border-[var(--student-accent-border)]/40 dark:hover:bg-[var(--student-accent-soft)]"
                 }`}
               >
                 <span
                   className={`flex h-12 w-12 items-center justify-center rounded-2xl transition-colors ${
-                    dragging ? "bg-[var(--student-accent-soft)] text-[var(--student-accent)] dark:bg-[var(--student-accent-soft)]" : "bg-white text-slate-400 shadow-sm dark:bg-slate-800 dark:text-slate-500"
+                    dragging ? "bg-[var(--student-accent-soft)] text-[var(--student-accent)] dark:bg-[var(--student-accent-soft)]" : "bg-white text-slate-400 shadow-sm dark:bg-[var(--student-surface)] dark:text-[var(--student-text-soft)]"
                   }`}
                 >
                   <CloudUpload className="h-6 w-6" strokeWidth={1.75} />
@@ -316,7 +332,7 @@ export function StudentDashboardUploadClient() {
                   onChange={(e) => setDescription(e.target.value.slice(0, 300))}
                   rows={5}
                   placeholder="Briefly describe what this resource covers…"
-                  className="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[13px] font-semibold leading-[1.65] text-slate-900 outline-none transition-all placeholder:font-normal placeholder:text-slate-400 focus:border-[var(--student-accent-border)] focus:ring-3 focus:ring-[var(--student-accent-soft)] dark:border-slate-700/70 dark:bg-slate-900 dark:text-white dark:focus:border-[var(--student-accent-border)] dark:focus:ring-[var(--student-accent-soft)]"
+                  className="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[13px] font-semibold leading-[1.65] text-slate-900 outline-none transition-all placeholder:font-normal placeholder:text-slate-400 focus:border-[var(--student-accent-border)] focus:ring-3 focus:ring-[var(--student-accent-soft)] dark:border-[var(--student-border)] dark:bg-[var(--student-surface)] dark:text-[var(--student-text)] dark:focus:border-[var(--student-accent-border)] dark:focus:ring-[var(--student-accent-soft)]"
                 />
                 <p className="text-right text-[11px] font-semibold text-slate-400">
                   {description.length}<span className="text-slate-300">/300</span>
@@ -329,8 +345,8 @@ export function StudentDashboardUploadClient() {
           {step === 3 && (
             <div className="space-y-3">
               {/* File */}
-              <div className="rounded-xl border border-slate-100 dark:border-slate-800">
-                <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800">
+              <div className="rounded-xl border border-slate-100 dark:border-[var(--student-border)]">
+                <div className="px-4 py-3 border-b border-slate-100 dark:border-[var(--student-border)]">
                   <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">File</p>
                 </div>
                 <div className="px-4 py-3">
@@ -339,11 +355,11 @@ export function StudentDashboardUploadClient() {
               </div>
 
               {/* Metadata */}
-              <div className="rounded-xl border border-slate-100 dark:border-slate-800 overflow-hidden">
-                <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800">
+              <div className="rounded-xl border border-slate-100 dark:border-[var(--student-border)] overflow-hidden">
+                <div className="px-4 py-3 border-b border-slate-100 dark:border-[var(--student-border)]">
                   <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Details</p>
                 </div>
-                <dl className="divide-y divide-slate-50 dark:divide-slate-800/70">
+                <dl className="divide-y divide-slate-50 dark:divide-[var(--student-border)]">
                   {[
                     { label: "Title", value: title },
                     { label: "Course", value: course },
@@ -357,13 +373,13 @@ export function StudentDashboardUploadClient() {
                   ))}
                   <div className="grid grid-cols-[100px_1fr] items-start gap-3 px-4 py-2.5">
                     <dt className="text-[12px] font-semibold text-slate-400">Description</dt>
-                    <dd className="text-[12px] font-medium leading-[1.6] text-slate-600 dark:text-slate-300">{description}</dd>
+                    <dd className="text-[12px] font-medium leading-[1.6] text-slate-600 dark:text-[var(--student-text-muted)]">{description}</dd>
                   </div>
                 </dl>
               </div>
 
               {/* Visibility */}
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 px-4 py-3 dark:border-slate-800">
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 px-4 py-3 dark:border-[var(--student-border)]">
                 <div className="flex items-center gap-3">
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--student-accent-soft)] text-[var(--student-accent)] dark:bg-[var(--student-accent-soft)] dark:text-[var(--student-accent)]">
                     <Globe2 className="h-4 w-4" />
@@ -394,13 +410,13 @@ export function StudentDashboardUploadClient() {
       </main>
 
       {/* ── Footer ── */}
-      <footer className="shrink-0 border-t border-slate-100 bg-white px-4 py-3 dark:border-slate-800/70 dark:bg-slate-950">
+      <footer className="shrink-0 border-t border-slate-100 bg-white px-4 py-3 dark:border-[var(--student-border)] dark:bg-[var(--student-shell)]">
         <div className="mx-auto flex w-full max-w-[600px] gap-3">
           {step > 1 && (
             <button
               type="button"
               onClick={goBack}
-              className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white text-[13px] font-bold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white text-[13px] font-bold text-slate-700 transition hover:bg-slate-50 dark:border-[var(--student-border)] dark:bg-[var(--student-surface)] dark:text-[var(--student-text)] dark:hover:bg-[var(--student-surface-alt)]"
             >
               <ChevronLeft className="h-4 w-4" />
               Back

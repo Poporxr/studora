@@ -466,17 +466,11 @@ function DesktopFeedTabs({
 function DesktopRightRail() {
   return (
     /*
-     * RIGHT RAIL — independent scroll, stops at content end.
-     *
-     * `self-start`  → the aside doesn't stretch to match the feed column height.
-     * `sticky top-0` → it sticks to the top of the viewport as the feed scrolls.
-     * `max-h-[calc(100dvh-3.5rem)]` → caps height to the visible area so it
-     *   gets its own scroll bar when content is taller than the viewport,
-     *   but stops naturally at content bottom when it's shorter.
-     * `overflow-y-auto` → enables that independent scroll.
-     * Adjust the 3.5rem offset to match your shell's fixed header height.
+     * RIGHT RAIL — full height, independent scroll like a sidebar.
+     * h-full + overflow-y-auto gives it its own scroll container.
+     * Scrollbar is hidden visually but still functional.
      */
-    <aside className="hidden w-[320px] shrink-0 self-start overflow-y-auto overscroll-contain border-l border-[var(--student-border)] px-4 py-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:sticky lg:top-0 lg:block lg:max-h-dvh xl:w-[360px]">
+    <aside className="hidden h-full w-[320px] shrink-0 overflow-y-auto border-l border-[var(--student-border)] px-4 py-4 lg:block xl:w-[360px] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       <div className="space-y-3">
         {/* Campus Trends */}
         <section className="rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4 shadow-[var(--student-shadow)]">
@@ -607,6 +601,7 @@ function DesktopRightRail() {
     </aside>
   );
 }
+
 function FeedCard({ item }: { item: StudentDashboardFeedItem }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -762,8 +757,17 @@ export function StudentDashboardFeedClient({
     if (!feedElement) return;
 
     const isMd = () => window.innerWidth >= 768;
-    const getScrollTop = () =>
-      isMd() ? feedElement.scrollTop : window.scrollY;
+    const getMobileScrollTarget = () =>
+      feedElement.closest("main") ?? window;
+    const getActiveScrollTarget = () =>
+      isMd() ? feedElement : getMobileScrollTarget();
+    const getScrollTop = () => {
+      const scrollTarget = getActiveScrollTarget();
+
+      return scrollTarget instanceof Window
+        ? scrollTarget.scrollY
+        : scrollTarget.scrollTop;
+    };
 
     const syncMobileNav = (hidden: boolean) => {
       if (chromeHiddenRef.current === hidden) return;
@@ -800,35 +804,26 @@ export function StudentDashboardFeedClient({
       lastScrollTopRef.current = Math.max(currentScrollTop, 0);
     };
 
+    const mobileScrollTarget = getMobileScrollTarget();
+
     lastScrollTopRef.current = getScrollTop();
     feedElement.addEventListener("scroll", handleScroll, { passive: true });
-    window.addEventListener("scroll", handleScroll, { passive: true });
+    mobileScrollTarget.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("resize", handleScroll);
 
     return () => {
       feedElement.removeEventListener("scroll", handleScroll);
-      window.removeEventListener("scroll", handleScroll);
+      mobileScrollTarget.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("resize", handleScroll);
       syncMobileNav(false);
     };
   }, []);
 
   return (
-    /*
-     * LAYOUT STRATEGY
-     * ───────────────
-     * Mobile  : normal document flow; window scrolls everything.
-     * Desktop : a fixed-height flex row fills the shell's remaining viewport height.
-     *   • Feed column  : overflow-y-auto — scrolls independently.
-     *   • Right rail   : overflow-y-visible, self-start, sticky top — never scrolls;
-     *                    its sticky card stack stops exactly where content ends.
-     *
-     * The outer wrapper on md+ is `h-[calc(100dvh-<header-height>)]` so it fills
-     * the shell without touching the window scroll. Adjust the offset to match
-     * your shell's fixed header height (here assumed 56 px / 3.5 rem).
-     */
     <div className="bg-[var(--student-app-bg)] pb-[7rem] md:flex md:h-full md:pb-0 md:flex-col md:overflow-hidden">
       {/* ── MOBILE HEADER ─────────────────────────────────────────────── */}
       <header
-        className={`fixed inset-x-0 top-0 z-40 border-b border-[var(--student-border)] bg-[var(--student-shell)] backdrop-blur-xl transition-transform duration-300 ease-out will-change-transform md:hidden ${
+        className={`fixed inset-x-0 top-0 z-40 bg-[var(--student-shell)] backdrop-blur-xl transition-transform duration-300 ease-out will-change-transform md:hidden ${
           chromeHidden ? "-translate-y-full" : "translate-y-0"
         }`}
       >
@@ -888,20 +883,10 @@ export function StudentDashboardFeedClient({
       </header>
 
       {/* ── BODY ──────────────────────────────────────────────────────── */}
-      {/*
-       * On mobile: pt-[88px] clears the fixed header (h-12 + h-10).
-       * On desktop: pt-0, the outer wrapper is h-[calc(100dvh-3.5rem)]
-       * so the two columns fill the viewport with their own scroll.
-       * No extra wrapper div — the flex row is direct to avoid phantom height.
-       */}
       <div className="pt-[88px] md:flex md:min-h-0 md:flex-1 md:overflow-hidden md:pt-0">
         <div className="md:mx-auto md:flex md:h-full md:w-full md:max-w-[1180px] xl:max-w-[1280px]">
 
-          {/*
-           * FEED COLUMN — its own scroll container on desktop.
-           * The outer wrapper is overflow-hidden so the shell's main
-           * does NOT scroll; only this column scrolls.
-           */}
+          {/* FEED COLUMN */}
           <section
             ref={feedRef}
             className="min-w-0 flex-1 md:h-full md:overflow-y-auto md:border-x md:border-[var(--student-border)] md:[-ms-overflow-style:none] md:[scrollbar-width:none] md:[&::-webkit-scrollbar]:hidden"
@@ -916,12 +901,7 @@ export function StudentDashboardFeedClient({
             ))}
           </section>
 
-          {/*
-           * RIGHT RAIL
-           * `self-start` + `sticky top-0` keeps the rail anchored at the
-           * top of the flex row, never stretching or scrolling. Content
-           * ends where the last card ends — no phantom scroll space.
-           */}
+          {/* RIGHT RAIL */}
           <DesktopRightRail />
         </div>
       </div>

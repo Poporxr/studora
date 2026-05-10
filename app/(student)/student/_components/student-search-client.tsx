@@ -304,7 +304,7 @@ function SearchChrome({
   inputRef: RefObject<HTMLInputElement | null>;
 }) {
   return (
-    <header className="fixed inset-x-0 top-0 z-40 border-b border-[var(--student-border)] bg-[var(--student-shell)]/95 px-4 backdrop-blur-xl sm:px-6 md:static md:inset-auto md:z-30 md:-mx-6 md:px-6 lg:-mx-8 lg:px-8">
+    <header className="fixed inset-x-0 top-0 z-40 bg-[var(--student-shell)]/95 px-4 backdrop-blur-xl sm:px-6 md:static md:inset-auto md:z-30 md:-mx-6 md:border-b md:border-[var(--student-border)] md:px-6 lg:-mx-8 lg:px-8">
       <div className="flex h-16 items-center gap-2.5">
         {searchActive ? (
           <button

@@ -1,7 +1,7 @@
 export default function StudentSinglePostLoading() {
   return (
     <div className="min-h-[100dvh] bg-[var(--student-app-bg)]">
-      <div className="sticky top-0 z-30 border-b border-[var(--student-border)] bg-[var(--student-shell)]">
+      <div className="sticky top-0 z-30 bg-[var(--student-shell)] md:border-b md:border-[var(--student-border)]">
         <div className="mx-auto flex h-14 max-w-[680px] items-center justify-between px-4 sm:px-6 md:px-0">
           <div className="h-9 w-9 rounded-full bg-[var(--student-surface-muted)]" />
           <div className="h-4 w-16 rounded-full bg-[var(--student-surface-muted)]" />

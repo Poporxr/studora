@@ -30,10 +30,15 @@ export function StudentMobileBottomNav() {
     };
   }, []);
 
-  if (hiddenByTool) return null;
-
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 md:hidden">
+    <div
+      className={`pointer-events-none fixed inset-x-0 bottom-0 z-40 transition duration-300 ease-out md:hidden ${
+        hiddenByTool
+          ? "translate-y-full opacity-0"
+          : "translate-y-0 opacity-100"
+      }`}
+      aria-hidden={hiddenByTool}
+    >
       <nav
         aria-label="Student mobile navigation"
         className="pointer-events-auto flex w-full items-end justify-between border-t border-[var(--student-border)] bg-[var(--student-shell-strong)] px-2 pb-[calc(env(safe-area-inset-bottom,0px)+1rem)] pt-1 shadow-[0_-10px_30px_rgba(15,23,42,0.05)] backdrop-blur-xl dark:shadow-[0_-10px_30px_rgba(0,0,0,0.22)]"

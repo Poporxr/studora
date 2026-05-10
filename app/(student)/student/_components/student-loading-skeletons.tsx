@@ -156,7 +156,7 @@ export function StudentGenericPageSkeleton() {
 export function StudentDashboardSkeleton() {
   return (
     <div className="-mx-4 -mt-4 min-h-[calc(100dvh-7rem)] bg-[var(--student-app-bg)] sm:-mx-5 md:mx-0 md:mt-0 md:min-h-dvh">
-      <header className="fixed inset-x-0 top-0 z-40 border-b border-[var(--student-border)] bg-[var(--student-shell)] backdrop-blur-xl md:sticky md:inset-auto">
+      <header className="fixed inset-x-0 top-0 z-40 bg-[var(--student-shell)] backdrop-blur-xl md:sticky md:inset-auto md:border-b md:border-[var(--student-border)]">
         <div className="flex h-12 items-center justify-between gap-3 px-4 md:hidden">
           <SkeletonBlock className="h-9 w-9 rounded-full" />
           <SkeletonBlock className="h-8 w-32 rounded-[12px]" />
@@ -317,7 +317,7 @@ function StudentPublicProfilePostSkeleton() {
 export function StudentPublicProfileSkeleton() {
   return (
     <div className="min-h-[100dvh] bg-[var(--student-app-bg)]">
-      <header className="sticky top-0 z-40 border-b border-[var(--student-border)] bg-[var(--student-shell)] backdrop-blur-xl">
+      <header className="sticky top-0 z-40 bg-[var(--student-shell)] backdrop-blur-xl md:border-b md:border-[var(--student-border)]">
         <div className="mx-auto flex h-14 w-full max-w-[760px] items-center gap-3 px-3 sm:px-4">
           <SkeletonBlock className="h-9 w-9 rounded-full" />
           <div className="min-w-0 flex-1 space-y-1.5">
@@ -361,7 +361,7 @@ export function StudentPublicProfileSkeleton() {
         </div>
       </section>
 
-      <nav className="sticky top-14 z-30 grid grid-cols-3 border-b border-[var(--student-border)] bg-[var(--student-shell)] backdrop-blur-xl">
+      <nav className="sticky top-14 z-30 grid grid-cols-3 bg-[var(--student-shell)] backdrop-blur-xl md:border-b md:border-[var(--student-border)]">
         {Array.from({ length: 3 }).map((_, index) => (
           <div key={index} className="flex justify-center py-3.5">
             <SkeletonBlock className="h-5 w-20 rounded-full" />
@@ -504,7 +504,7 @@ export function StudentUpdatesSkeleton() {
 export function StudentSearchSkeleton() {
   return (
     <div className="-mx-4 min-h-[calc(100dvh-5rem)] bg-[var(--student-shell)] pb-6 sm:-mx-5 md:mx-0 md:min-h-0 md:bg-transparent">
-      <header className="fixed inset-x-0 top-0 z-40 border-b border-[var(--student-border)] bg-[var(--student-shell)]/95 px-4 backdrop-blur-xl sm:px-6 md:static md:inset-auto md:z-30 md:-mx-6 md:px-6 lg:-mx-8 lg:px-8">
+      <header className="fixed inset-x-0 top-0 z-40 bg-[var(--student-shell)]/95 px-4 backdrop-blur-xl sm:px-6 md:static md:inset-auto md:z-30 md:-mx-6 md:border-b md:border-[var(--student-border)] md:px-6 lg:-mx-8 lg:px-8">
         <div className="flex h-16 items-center gap-2.5">
           <div className="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-[var(--student-surface-alt)] px-4">
             <SkeletonBlock className="h-4.5 w-4.5 shrink-0 rounded-full" />

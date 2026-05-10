@@ -421,9 +421,9 @@ function ResourceFilePreview({
   resource: StudentPublicProfileResource;
 }) {
   return (
-    <div className="mt-3 overflow-hidden rounded-2xl border border-slate-100 bg-slate-50/80 dark:border-slate-800/80 dark:bg-slate-900/50">
+    <div className="mt-3 overflow-hidden rounded-2xl border border-slate-100 bg-slate-50/80 dark:border-[var(--student-border)] dark:bg-[var(--student-surface-alt)]">
       <div className="flex items-stretch">
-        <div className="flex w-14 shrink-0 flex-col items-center justify-center border-r border-slate-100 bg-white py-4 dark:border-slate-800 dark:bg-slate-900/80">
+        <div className="flex w-14 shrink-0 flex-col items-center justify-center border-r border-slate-100 bg-white py-4 dark:border-[var(--student-border)] dark:bg-[var(--student-surface)]">
           <span className="relative flex h-9 w-7 flex-col items-center justify-center rounded-[6px] bg-red-500 text-[8px] font-black leading-none text-white shadow-sm">
             <span className="absolute right-0 top-0 h-2.5 w-2.5 rounded-bl-[4px] rounded-tr-[6px] bg-red-300" />
             {resource.fileType.slice(0, 4)}
@@ -439,7 +439,7 @@ function ResourceFilePreview({
           </p>
         </div>
 
-        <div className="flex shrink-0 flex-col items-end justify-center gap-1 border-l border-slate-100 px-4 py-3 text-[11px] font-medium text-slate-400 dark:border-slate-800 dark:text-slate-500">
+        <div className="flex shrink-0 flex-col items-end justify-center gap-1 border-l border-slate-100 px-4 py-3 text-[11px] font-medium text-slate-400 dark:border-[var(--student-border)] dark:text-[var(--student-text-soft)]">
           <span>{resource.fileSize}</span>
           <span>{resource.pages}</span>
         </div>
@@ -462,7 +462,7 @@ function FeedAction({
   const className = `group inline-flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12px] font-semibold transition-all duration-150 ${
     accent
       ? "text-[var(--student-accent)] hover:bg-[var(--student-accent-soft)] hover:text-[var(--student-accent)] dark:text-[var(--student-accent)] dark:hover:bg-[var(--student-accent-soft)]0/10 dark:hover:text-[var(--student-accent)]"
-      : "text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-slate-800/60 dark:hover:text-slate-300"
+      : "text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:text-[var(--student-text-soft)] dark:hover:bg-[var(--student-surface-alt)] dark:hover:text-[var(--student-text-muted)]"
   }`;
   const content = (
     <>
@@ -497,10 +497,10 @@ function ProfileUploadCard({
   resource: StudentPublicProfileResource;
 }) {
   return (
-    <article className="group relative border-b border-slate-100 px-4 py-4 transition-colors hover:bg-slate-50/60 dark:border-slate-800/60 dark:hover:bg-slate-900/40 sm:px-6">
+    <article className="group relative border-b border-slate-100 px-4 py-4 transition-colors hover:bg-slate-50/60 dark:border-[var(--student-border)] dark:hover:bg-[var(--student-surface-alt)] sm:px-6">
       <div className="flex gap-3 sm:gap-4">
         <div
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-violet-600 text-[12px] font-black text-white ring-2 ring-violet-200 ring-offset-2 ring-offset-white transition-transform duration-150 hover:scale-105 dark:ring-violet-500/20 dark:ring-offset-slate-950 sm:h-11 sm:w-11 sm:rounded-[14px]"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--student-accent)] text-[12px] font-black text-white ring-2 ring-[var(--student-accent-border)] ring-offset-2 ring-offset-white transition-transform duration-150 hover:scale-105 dark:ring-[var(--student-accent-border)] dark:ring-offset-[var(--student-app-bg)] sm:h-11 sm:w-11 sm:rounded-[14px]"
         >
           {profile.initials}
         </div>
@@ -539,7 +539,7 @@ function ProfileUploadCard({
             <Link
               href={resource.previewHref}
               aria-label="Preview resource"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-white"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:text-[var(--student-text-soft)] dark:hover:bg-[var(--student-surface-alt)] dark:hover:text-[var(--student-text)]"
             >
               <MoreHorizontal className="h-4 w-4" />
             </Link>
@@ -556,7 +556,7 @@ function ProfileUploadCard({
           </Link>
 
           <div className="mt-3">
-            <span className="inline-flex items-center rounded-full bg-violet-50 px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-wide text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
+            <span className="inline-flex items-center rounded-full bg-violet-50 px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-wide text-violet-700 dark:bg-[var(--student-accent-soft)] dark:text-[var(--student-accent)]">
               {resource.badge}
             </span>
           </div>
@@ -605,7 +605,7 @@ export async function StudentPublicProfileView({
   const visibleResources = activeTab === "Uploads" ? profile.resources : [];
 
   return (
-    <div className="min-h-[100dvh] bg-white dark:bg-slate-950">
+    <div className="min-h-[100dvh] bg-[var(--student-app-bg)]">
       <Script id="student-public-profile-scroll-chrome" strategy="afterInteractive">
         {`
           (() => {
@@ -658,17 +658,17 @@ export async function StudentPublicProfileView({
 
       <div
         id="student-public-profile-root"
-        className="min-h-[100dvh] bg-white dark:bg-slate-950"
+        className="min-h-[100dvh] bg-[var(--student-app-bg)]"
       >
         <header
           id="student-public-profile-topbar"
-          className="sticky top-0 z-40 translate-y-0 border-b border-slate-200 bg-white/95 backdrop-blur-xl transition-transform duration-300 ease-out dark:border-slate-800 dark:bg-slate-950/95"
+          className="sticky top-0 z-40 translate-y-0 bg-white/95 backdrop-blur-xl transition-transform duration-300 ease-out dark:bg-[var(--student-shell)] md:border-b md:border-slate-200 md:dark:border-[var(--student-border)]"
         >
           <div className="mx-auto flex h-14 w-full max-w-[760px] items-center gap-2 px-3 sm:px-4">
             <StudentBackButton
               fallbackHref="/student/home"
               label="Back"
-              className="flex h-9 w-9 items-center justify-center rounded-full text-slate-700 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-slate-700 transition hover:bg-slate-100 dark:text-[var(--student-text-muted)] dark:hover:bg-[var(--student-surface-alt)]"
             />
 
             <div className="min-w-0 flex-1">
@@ -683,7 +683,7 @@ export async function StudentPublicProfileView({
               <Link
                 href="/student/settings"
                 aria-label="Open settings"
-                className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+                className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-[var(--student-text-muted)] dark:hover:bg-[var(--student-surface-alt)] dark:hover:text-[var(--student-text)]"
               >
                 <Settings className="h-5 w-5" strokeWidth={2} />
               </Link>
@@ -691,7 +691,7 @@ export async function StudentPublicProfileView({
               <button
                 type="button"
                 aria-label="More options"
-                className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+                className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-[var(--student-text-muted)] dark:hover:bg-[var(--student-surface-alt)] dark:hover:text-[var(--student-text)]"
               >
                 <MoreHorizontal className="h-5 w-5" strokeWidth={2} />
               </button>
@@ -700,7 +700,7 @@ export async function StudentPublicProfileView({
         </header>
 
         <section className="mx-auto w-full max-w-[760px]">
-          <div className="relative h-[132px] w-full overflow-hidden bg-[linear-gradient(135deg,#e0e7ff_0%,#c7d2fe_42%,#ddd6fe_100%)] dark:bg-[linear-gradient(135deg,#1e1b4b_0%,#312e81_48%,#0f172a_100%)] sm:h-[164px]">
+          <div className="relative h-[132px] w-full overflow-hidden bg-[linear-gradient(135deg,#e0e7ff_0%,#c7d2fe_42%,#ddd6fe_100%)] dark:bg-[linear-gradient(135deg,var(--student-surface-alt)_0%,var(--student-surface)_58%,var(--student-app-bg)_100%)] sm:h-[164px]">
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_24%,rgba(255,255,255,0.55),transparent_24%),radial-gradient(circle_at_88%_18%,rgba(255,255,255,0.35),transparent_20%)]" />
           </div>
 
@@ -711,7 +711,7 @@ export async function StudentPublicProfileView({
                 variant="avatar"
                 initials={profile.initials}
                 tone="violet"
-                className="h-[92px] w-[92px] rounded-full border-4 border-white bg-[var(--student-accent-soft)] shadow-sm dark:border-slate-950 dark:bg-slate-900 [&>div>span]:text-[24px] [&>div>span]:font-black"
+                className="h-[92px] w-[92px] rounded-full border-4 border-white bg-[var(--student-accent-soft)] shadow-sm dark:border-[var(--student-app-bg)] dark:bg-[var(--student-surface)] [&>div>span]:text-[24px] [&>div>span]:font-black"
               />
 
               <div className="mb-1 flex items-center gap-2">
@@ -720,7 +720,7 @@ export async function StudentPublicProfileView({
                     <Link
                       href="/student/settings"
                       aria-label="Open settings"
-                      className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-800"
+                      className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 transition hover:bg-slate-50 dark:border-[var(--student-border)] dark:bg-[var(--student-surface)] dark:text-[var(--student-text-muted)] dark:hover:bg-[var(--student-surface-alt)]"
                     >
                       <Settings className="h-4 w-4" strokeWidth={2} />
                     </Link>
@@ -736,7 +736,7 @@ export async function StudentPublicProfileView({
                     <button
                       type="button"
                       aria-label={`Message ${profile.name}`}
-                      className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-800"
+                      className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 transition hover:bg-slate-50 dark:border-[var(--student-border)] dark:bg-[var(--student-surface)] dark:text-[var(--student-text-muted)] dark:hover:bg-[var(--student-surface-alt)]"
                     >
                       <Mail className="h-4 w-4" strokeWidth={2} />
                     </button>
@@ -824,7 +824,7 @@ export async function StudentPublicProfileView({
 
         <nav
           id="student-public-profile-tabs"
-          className="sticky top-14 z-30 grid grid-cols-3 border-b border-slate-200 bg-white/95 backdrop-blur-xl transition-[top] duration-300 ease-out dark:border-slate-800 dark:bg-slate-950/95"
+          className="sticky top-14 z-30 grid grid-cols-3 bg-white/95 backdrop-blur-xl transition-[top] duration-300 ease-out dark:bg-[var(--student-shell)] md:border-b md:border-slate-200 md:dark:border-[var(--student-border)]"
         >
           {tabs.map((tab) => {
             const active = activeTab === tab;
@@ -837,7 +837,7 @@ export async function StudentPublicProfileView({
                 className={`relative py-3.5 text-center text-[14px] font-semibold transition ${
                   active
                     ? "text-slate-900 dark:text-white"
-                    : "text-slate-500 hover:bg-slate-50 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-900/40 dark:hover:text-slate-200"
+                    : "text-slate-500 hover:bg-slate-50 hover:text-slate-700 dark:text-[var(--student-text-muted)] dark:hover:bg-[var(--student-surface-alt)] dark:hover:text-[var(--student-text)]"
                 }`}
               >
                 {tab}

@@ -252,8 +252,8 @@ export function StudentPostPage({ post }: { post: StudentPost }) {
   return (
     <div className="min-h-full bg-[var(--student-app-bg)]">
       <div className="mx-auto grid min-h-[100dvh] w-full max-w-[640px] xl:max-w-[1000px] xl:grid-cols-[minmax(0,640px)_320px]">
-        <div className="grid min-h-[100dvh] min-w-0 grid-rows-[auto_minmax(0,1fr)_auto] border-x border-[var(--student-border)] bg-[var(--student-surface)]">
-          <header className="sticky top-0 z-30 border-b border-[var(--student-border)] bg-[var(--student-shell)] backdrop-blur-xl">
+        <div className="grid min-h-[100dvh] min-w-0 grid-rows-[auto_minmax(0,1fr)_auto] bg-[var(--student-surface)] md:border-x md:border-[var(--student-border)]">
+          <header className="sticky top-0 z-30 bg-[var(--student-shell)] backdrop-blur-xl md:border-b md:border-[var(--student-border)]">
             <div className="flex h-14 items-center justify-between px-3 sm:px-4">
               <StudentBackButton
                 fallbackHref="/student/home"
