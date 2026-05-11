@@ -1,117 +1,133 @@
 import Link from "next/link";
 import {
   ArrowRight,
-  CalendarDays,
-  FolderKanban,
-  Sparkles,
+  Bookmark,
+  FileText,
+  Globe2,
+  MessageCircle,
+  School,
+  Search,
+  UploadCloud,
+  UserRoundCheck,
 } from "lucide-react";
 
 import Footer from "@/components/Footer";
 import NavBar from "@/components/NavBar";
 import PublicPageShell from "@/components/PublicPageShell";
-import { marketingConfig } from "@/lib/marketing-config";
+import { getPrimaryCta, marketingConfig } from "@/lib/marketing-config";
 
-const pillars = [
+const storyPoints = [
+  "Students already share notes, handouts, and past questions, but the useful files often get buried in chats, folders, and old links.",
+  "Studora turns those materials into a feed students can browse, discuss, save, preview, and download.",
+  "Your school, department, level, and semester help shape what appears first, while the across-universities feed keeps useful Nigerian campus resources within reach.",
+] as const;
+
+const usageSteps = [
   {
-    title: "Unified academic workspace",
+    title: "Set up your academic profile",
     description:
-      "Studora brings courses, notes, resources, deadlines, and study tools into one refined system so students no longer depend on scattered apps and disconnected folders.",
-    icon: FolderKanban,
-    tone: "bg-cyan-500/10 text-cyan-700",
+      "Choose your faculty, department, level, and semester so the app can personalize your feed.",
+    icon: School,
+    tone: "bg-blue-50 text-blue-700",
   },
   {
-    title: "Intelligent student tools",
+    title: "Browse resources like posts",
     description:
-      "From summaries and quizzes to flashcards, planning, and progress support, every tool is built around real student needs and everyday academic use.",
-    icon: Sparkles,
-    tone: "bg-[var(--student-accent-soft)] text-[var(--student-accent)]",
+      "Find lecture notes, past questions, handouts, lab guides, and course files in a familiar feed.",
+    icon: Search,
+    tone: "bg-violet-50 text-violet-700",
   },
   {
-    title: "Clearer planning, calmer execution",
+    title: "Save, discuss, and download",
     description:
-      "Studora helps students stay ahead with less stress by making weekly planning, task visibility, and revision flow feel simple and focused.",
-    icon: CalendarDays,
-    tone: "bg-emerald-500/10 text-emerald-700",
+      "Open comments, react, bookmark useful uploads, preview PDFs, and download what you need.",
+    icon: Bookmark,
+    tone: "bg-green-50 text-green-700",
   },
 ] as const;
 
-const principles = [
-  "Keep the student experience effortless enough for daily reliance",
-  "Build tools that feel native, connected, and premium",
-  "Design for real academic life, not generic productivity culture",
+const productAreas = [
+  {
+    title: "Resource feeds",
+    description:
+      "Separate views for your university and resources from other Nigerian universities.",
+    icon: Globe2,
+  },
+  {
+    title: "Uploader profiles",
+    description:
+      "Public profiles show uploads, saves, activity, badges, and contributor history.",
+    icon: UserRoundCheck,
+  },
+  {
+    title: "Resource posts",
+    description:
+      "Every material can become a post with context, comments, reactions, stats, and quick actions.",
+    icon: MessageCircle,
+  },
+  {
+    title: "Study tools",
+    description:
+      "AI tools, PDF chat, quizzes, flashcards, GPA tracking, and planning support the work after discovery.",
+    icon: FileText,
+  },
 ] as const;
 
 export default function AboutPage() {
+  const primaryCta = getPrimaryCta();
+
   return (
     <PublicPageShell className="min-h-screen bg-[radial-gradient(circle_at_top_left,rgba(79,70,229,0.08),transparent_24%),radial-gradient(circle_at_85%_12%,rgba(6,182,212,0.08),transparent_20%),linear-gradient(180deg,#f8fafc_0%,#f4f7fb_100%)]">
       <NavBar />
 
       <main className="mx-auto max-w-7xl px-4 pb-20 pt-6 sm:px-6 sm:pt-8 lg:px-8 lg:pt-10">
-        <section className="grid gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start">
-          <div className="max-w-[36rem]">
-            <p className="inline-flex items-center rounded-full border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--student-accent)]">
+        <section className="grid gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start lg:gap-14">
+          <div className="max-w-[600px]">
+            <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--student-accent)]">
               About Studora
             </p>
 
-            <h1 className="mt-4 text-[1.8rem] font-semibold tracking-[-0.06em] text-[var(--student-text)] sm:text-[2rem]">
-              Built for modern students who want structure, clarity, and better results.
+            <h1 className="text-[2.25rem] font-semibold leading-[1.02] tracking-[-0.055em] text-[var(--student-text)] sm:text-[3rem] lg:text-[3.2rem]">
+              A student resource network for Nigerian campuses.
             </h1>
 
-            <p className="mt-4 text-[15px] leading-7 text-[var(--student-text-muted)] sm:text-[16px]">
-              Studora is a premium student workspace designed to simplify academic life.
-              Instead of juggling multiple apps for notes, planning, materials,
-              and study sessions, students get one connected environment built
-              specifically for how university life actually works.
+            <p className="mt-4 max-w-[58ch] text-[14px] leading-7 text-[var(--student-text-muted)] sm:text-[15px]">
+              Studora helps students discover academic resources, follow useful
+              contributors, and study from materials shared across schools,
+              departments, and universities.
             </p>
 
-            <p className="mt-4 text-[15px] leading-7 text-[var(--student-text-muted)] sm:text-[16px]">
-              We believe student software should feel purposeful, elegant, and
-              genuinely useful. That means faster access to resources, smarter
-              study support, better organization, and a calmer way to stay on top
-              of coursework.
-            </p>
-
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
               <Link
-                href={
-                  marketingConfig.waitlistEnabled
-                    ? marketingConfig.waitlistHref
-                    : "/pricing"
-                }
-                className="inline-flex items-center justify-center gap-2 rounded-[14px] bg-[var(--student-accent)] px-5 py-3 text-[14px] font-semibold text-white transition hover:bg-[var(--student-accent-strong)]"
+                href={primaryCta.href}
+                className="inline-flex items-center justify-center gap-1.5 rounded-[11px] bg-[var(--student-accent)] px-4 py-2.5 text-[13px] font-medium text-white transition hover:bg-[var(--student-accent-strong)]"
               >
-                {marketingConfig.waitlistEnabled
-                  ? "Join waitlist"
-                  : "View pricing"}
-                <ArrowRight className="h-4 w-4" strokeWidth={2.2} />
+                {primaryCta.label}
+                <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} />
               </Link>
 
               <Link
-                href="/contact"
-                className="inline-flex items-center justify-center rounded-[14px] border border-[var(--student-border)] bg-white/88 px-5 py-3 text-[14px] font-semibold text-[var(--student-text)] transition hover:border-[var(--student-border-strong)] hover:bg-white"
+                href={marketingConfig.toolsHref}
+                className="inline-flex items-center justify-center rounded-[11px] border border-[var(--student-border)] bg-white/86 px-4 py-2.5 text-[13px] font-medium text-[var(--student-text)] transition hover:bg-white"
               >
-                Contact us
+                Explore tools
               </Link>
             </div>
           </div>
 
-          <div className="rounded-[24px] border border-[var(--student-border)] bg-white/90 p-5 shadow-[0_18px_40px_rgba(15,23,42,0.06)] sm:p-6">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--student-accent)]">
-              What We Focus On
+          <div className="rounded-[14px] border border-[var(--student-border)] bg-white/80 p-4">
+            <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--student-accent)]">
+              Why it exists
             </p>
 
-            <div className="mt-5 grid gap-3">
-              {principles.map((item, index) => (
-                <div
-                  key={item}
-                  className="rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface)]/80 px-4 py-4"
-                >
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--student-accent)]">
+            <div className="divide-y divide-[var(--student-border)]">
+              {storyPoints.map((point, index) => (
+                <div key={point} className="flex gap-3 py-3 first:pt-0 last:pb-0">
+                  <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] bg-[var(--student-accent-soft)] text-[11px] font-medium text-[var(--student-accent)]">
                     0{index + 1}
-                  </p>
-
-                  <p className="mt-2 text-[14px] leading-7 text-[var(--student-text-muted)]">
-                    {item}
+                  </span>
+                  <p className="text-[12.5px] leading-6 text-[var(--student-text-muted)]">
+                    {point}
                   </p>
                 </div>
               ))}
@@ -119,49 +135,98 @@ export default function AboutPage() {
           </div>
         </section>
 
-        <section className="mt-10 grid gap-4 md:grid-cols-3">
-          {pillars.map((pillar) => {
-            const Icon = pillar.icon;
-
-            return (
-              <article
-                key={pillar.title}
-                className="rounded-[22px] border border-[var(--student-border)] bg-white/86 p-5 shadow-[0_16px_36px_rgba(15,23,42,0.05)]"
-              >
-                <div
-                  className={`flex h-11 w-11 items-center justify-center rounded-[14px] ${pillar.tone}`}
-                >
-                  <Icon className="h-4.5 w-4.5" strokeWidth={2.1} />
-                </div>
-
-                <h2 className="mt-4 text-[17px] font-semibold tracking-tight text-[var(--student-text)]">
-                  {pillar.title}
-                </h2>
-
-                <p className="mt-2 text-[14px] leading-7 text-[var(--student-text-muted)]">
-                  {pillar.description}
-                </p>
-              </article>
-            );
-          })}
-        </section>
-
-        <section className="mt-10 rounded-[24px] border border-[var(--student-accent-border)] bg-[linear-gradient(180deg,rgba(99,102,241,0.1)_0%,rgba(255,255,255,0.92)_100%)] px-5 py-7 shadow-[0_16px_36px_rgba(15,23,42,0.05)] sm:px-7 sm:py-8">
-          <div className="max-w-[780px]">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--student-accent)]">
-              Why It Matters
+        <section className="mt-16 sm:mt-20">
+          <div className="mb-7 max-w-[560px]">
+            <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--student-accent)]">
+              How students use it
             </p>
-
-            <h2 className="mt-3 text-[1.4rem] font-semibold tracking-[-0.05em] text-[var(--student-text)] sm:text-[1.8rem]">
-              Students already carry enough pressure. Their tools should create momentum, not friction.
+            <h2 className="mb-3 text-[1.75rem] font-semibold leading-[1.1] tracking-[-0.04em] text-[var(--student-text)] sm:text-[2.2rem]">
+              From setup to the right material.
             </h2>
-
-            <p className="mt-3 text-[14px] leading-7 text-[var(--student-text-muted)] sm:text-[15px]">
-              Studora exists to give students a smarter digital foundation for
-              studying, planning, and progressing—through a cleaner experience,
-              stronger organization, and tools that truly support academic success.
+            <p className="text-[14px] leading-7 text-[var(--student-text-muted)]">
+              The product flow follows how students already look for help:
+              identify the course, find the material, check the discussion, then
+              save or download what is useful.
             </p>
           </div>
+
+          <div className="grid gap-2.5 md:grid-cols-3">
+            {usageSteps.map((step) => {
+              const Icon = step.icon;
+
+              return (
+                <article
+                  key={step.title}
+                  className="rounded-[14px] border border-[var(--student-border)] bg-white/80 p-4"
+                >
+                  <div className={`mb-3.5 flex h-8 w-8 items-center justify-center rounded-[9px] ${step.tone}`}>
+                    <Icon className="h-4 w-4" strokeWidth={2} />
+                  </div>
+                  <h3 className="mb-1.5 text-[13.5px] font-medium text-[var(--student-text)]">
+                    {step.title}
+                  </h3>
+                  <p className="text-[12.5px] leading-6 text-[var(--student-text-muted)]">
+                    {step.description}
+                  </p>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="mt-16 sm:mt-20">
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-14">
+            <div>
+              <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--student-accent)]">
+                What Studora supports
+              </p>
+              <h2 className="mb-3 text-[1.75rem] font-semibold leading-[1.1] tracking-[-0.04em] text-[var(--student-text)] sm:text-[2.2rem]">
+                Resources first, tools when they help.
+              </h2>
+              <p className="max-w-[48ch] text-[14px] leading-7 text-[var(--student-text-muted)]">
+                The main experience is academic resource discovery. Study tools
+                are still part of the platform, but they support what happens
+                after a student finds a note, PDF, handout, or past question.
+              </p>
+            </div>
+
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              {productAreas.map((area) => {
+                const Icon = area.icon;
+
+                return (
+                  <article
+                    key={area.title}
+                    className="rounded-[14px] border border-[var(--student-border)] bg-white/80 p-4"
+                  >
+                    <span className="mb-3 flex h-8 w-8 items-center justify-center rounded-[9px] bg-blue-50 text-blue-700">
+                      <Icon className="h-4 w-4" strokeWidth={2} />
+                    </span>
+                    <h3 className="mb-1.5 text-[13.5px] font-medium text-[var(--student-text)]">
+                      {area.title}
+                    </h3>
+                    <p className="text-[12.5px] leading-6 text-[var(--student-text-muted)]">
+                      {area.description}
+                    </p>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        <section className="mt-16 rounded-[14px] border border-[var(--student-border)] bg-white/80 p-5 text-center sm:mt-20 sm:p-7">
+          <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-[10px] bg-[var(--student-accent-soft)] text-[var(--student-accent)]">
+            <UploadCloud className="h-4.5 w-4.5" strokeWidth={2} />
+          </div>
+          <h2 className="mx-auto mt-4 max-w-[22ch] text-[1.55rem] font-semibold leading-[1.12] tracking-[-0.04em] text-[var(--student-text)] sm:text-[2rem]">
+            The goal is simple: make useful school materials easier to find.
+          </h2>
+          <p className="mx-auto mt-3 max-w-[58ch] text-[14px] leading-7 text-[var(--student-text-muted)]">
+            Students should not have to rely on scattered links or disappearing
+            chat messages to prepare for tests, assignments, labs, and exams.
+            Studora gives those materials a clearer home.
+          </p>
         </section>
       </main>
 

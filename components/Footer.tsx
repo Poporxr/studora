@@ -5,7 +5,9 @@ import { StudoraLogo } from "@/app/(student)/student/_components/studora-logo";
 import { marketingConfig } from "@/lib/marketing-config";
 
 const baseProductLinks: ReadonlyArray<{ label: string; href: string }> = [
-  { label: "Features", href: "/#features" },
+  { label: "Resources", href: "/#resources" },
+  { label: "How it helps", href: "/#about" },
+  { label: "FAQs", href: "/#faqs" },
   { label: "Tools", href: "/tools" },
 ] as const;
 
@@ -39,25 +41,24 @@ export default function Footer() {
   return (
     <footer
       id="contact"
-      className="border-t border-[var(--student-border)] bg-[linear-gradient(180deg,rgba(255,255,255,0.82)_0%,rgba(248,250,252,0.96)_100%)]"
+      className="mt-16 border-t border-[var(--student-border)] bg-white/70 sm:mt-20"
     >
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-14 lg:px-8">
-        <div className="grid gap-10 border-b border-[var(--student-border)] pb-10 lg:grid-cols-[minmax(0,1.25fr)_repeat(3,minmax(0,0.75fr))] lg:gap-8">
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+        <div className="grid gap-8 border-b border-[var(--student-border)] pb-8 lg:grid-cols-[minmax(0,1.1fr)_repeat(3,minmax(0,0.7fr))] lg:gap-8">
           <div className="max-w-[28rem]">
             <Link href="/" aria-label="Studora home" className="inline-flex">
               <StudoraLogo
                 compact
-                className="h-10 w-auto text-[var(--student-text)]"
+                className="h-9 w-auto text-[var(--student-text)]"
               />
             </Link>
 
-            <p className="mt-4 text-[14px] leading-7 text-[var(--student-text-muted)] sm:text-[15px]">
-              Studora helps students stay organized with smarter academic tools,
-              course resources, study workflows, and focused learning experiences
-              in one calm platform.
+            <p className="mt-3 max-w-[44ch] text-[13px] leading-6 text-[var(--student-text-muted)]">
+              Studora helps Nigerian students discover, discuss, save, preview,
+              and study from academic resources shared across campuses.
             </p>
 
-            <div className="mt-6 flex flex-wrap items-center gap-3">
+            <div className="mt-5 flex flex-wrap items-center gap-2.5">
               {socialLinks.map((social) => {
                 const Icon = social.icon;
 
@@ -66,7 +67,7 @@ export default function Footer() {
                     key={social.label}
                     href={social.href}
                     aria-label={social.label}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-[12px] border border-[var(--student-border)] bg-white/80 text-[var(--student-text-muted)] transition hover:border-[var(--student-border-strong)] hover:bg-white hover:text-[var(--student-text)]"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] border border-[var(--student-border)] bg-white/80 text-[var(--student-text-muted)] transition hover:bg-white hover:text-[var(--student-text)]"
                   >
                     <Icon />
                   </Link>
@@ -75,24 +76,24 @@ export default function Footer() {
 
               <Link
                 href="mailto:hello@studora.app"
-                className="inline-flex items-center gap-2 rounded-[12px] border border-[var(--student-border)] bg-white/80 px-3.5 py-2.5 text-[13px] font-medium text-[var(--student-text-muted)] transition hover:border-[var(--student-border-strong)] hover:bg-white hover:text-[var(--student-text)]"
+                className="inline-flex items-center gap-2 rounded-[10px] border border-[var(--student-border)] bg-white/80 px-3 py-2 text-[12.5px] font-medium text-[var(--student-text-muted)] transition hover:bg-white hover:text-[var(--student-text)]"
               >
-                <Mail className="h-4 w-4" strokeWidth={2} />
+                <Mail className="h-3.5 w-3.5" strokeWidth={2} />
                 hello@studora.app
               </Link>
             </div>
           </div>
 
           <div>
-            <h2 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[var(--student-accent)]">
+            <h2 className="text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--student-accent)]">
               Product
             </h2>
-            <div className="mt-4 flex flex-col gap-3">
+            <div className="mt-3 flex flex-col gap-2.5">
               {productLinks.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
-                  className="text-[14px] text-[var(--student-text-muted)] transition hover:text-[var(--student-text)]"
+                  className="text-[13px] text-[var(--student-text-muted)] transition hover:text-[var(--student-text)]"
                 >
                   {link.label}
                 </Link>
@@ -101,15 +102,15 @@ export default function Footer() {
           </div>
 
           <div>
-            <h2 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[var(--student-accent)]">
+            <h2 className="text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--student-accent)]">
               Company
             </h2>
-            <div className="mt-4 flex flex-col gap-3">
+            <div className="mt-3 flex flex-col gap-2.5">
               {companyLinks.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
-                  className="text-[14px] text-[var(--student-text-muted)] transition hover:text-[var(--student-text)]"
+                  className="text-[13px] text-[var(--student-text-muted)] transition hover:text-[var(--student-text)]"
                 >
                   {link.label}
                 </Link>
@@ -118,15 +119,15 @@ export default function Footer() {
           </div>
 
           <div>
-            <h2 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[var(--student-accent)]">
+            <h2 className="text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--student-accent)]">
               Legal
             </h2>
-            <div className="mt-4 flex flex-col gap-3">
+            <div className="mt-3 flex flex-col gap-2.5">
               {legalLinks.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
-                  className="text-[14px] text-[var(--student-text-muted)] transition hover:text-[var(--student-text)]"
+                  className="text-[13px] text-[var(--student-text-muted)] transition hover:text-[var(--student-text)]"
                 >
                   {link.label}
                 </Link>
@@ -135,10 +136,10 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-4 pt-5 text-[13px] text-[var(--student-text-muted)] sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 pt-5 text-[12.5px] text-[var(--student-text-muted)] sm:flex-row sm:items-center sm:justify-between">
           <p>&copy; 2026 Studora. All rights reserved.</p>
 
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <Link
               href="/privacy"
               className="transition hover:text-[var(--student-text)]"

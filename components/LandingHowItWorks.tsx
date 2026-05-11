@@ -1,57 +1,49 @@
 const steps = [
   {
     number: "01",
-    title: "Add your courses",
-    description:
-      "Start with the subjects you are taking so your materials and study flow stay organized from the beginning.",
+    title: "Set up your academic profile",
+    description: "Choose your faculty, department, level, and semester so Studora can personalise your resource feed.",
   },
   {
     number: "02",
-    title: "Open what you need",
-    description:
-      "Browse resources, notes, and saved materials quickly without jumping through different tools or pages.",
+    title: "Browse your resource feeds",
+    description: "Switch between resources from your university and materials from other Nigerian universities.",
   },
   {
     number: "03",
-    title: "Study with the right tool",
-    description:
-      "Turn notes into summaries, flashcards, quizzes, or a weekly plan depending on how you want to revise.",
+    title: "Discuss, save, and study",
+    description: "Open posts, comment, react, preview files, download resources, and use study tools when needed.",
   },
 ] as const;
 
 export default function LandingHowItWorks() {
   return (
     <section className="mt-16 sm:mt-20">
-      <div className="max-w-[680px]">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--student-accent)]">
-          How It Works
-        </p>
-        <h2 className="mt-3 text-[1.8rem] font-semibold tracking-[-0.05em] text-[var(--student-text)] sm:text-[2.2rem]">
-          A simple study flow from start to finish.
-        </h2>
-        <p className="mt-3 text-[14px] leading-7 text-[var(--student-text-muted)] sm:text-[15px]">
-          The product is built around a straightforward routine: set up your
-          courses, find what you need, and study with tools that match the task.
-        </p>
-      </div>
-
-      <div className="mt-7 grid gap-3 sm:mt-8 sm:gap-4 lg:grid-cols-3">
-        {steps.map((step) => (
-          <article
-            key={step.number}
-            className="rounded-[18px] border border-[var(--student-border)] bg-white/82 px-4 py-4 shadow-[0_10px_24px_rgba(15,23,42,0.04)]"
-          >
-            <p className="text-[12px] font-semibold tracking-[0.08em] text-[var(--student-accent)]">
-              {step.number}
-            </p>
-            <h3 className="mt-3 text-[16px] font-semibold tracking-tight text-[var(--student-text)]">
-              {step.title}
-            </h3>
-            <p className="mt-2 text-[13.5px] leading-6 text-[var(--student-text-muted)]">
-              {step.description}
-            </p>
-          </article>
-        ))}
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-14">
+        <div>
+          <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--student-accent)] mb-3">
+            How it works
+          </p>
+          <h2 className="text-[1.75rem] font-semibold leading-[1.1] tracking-[-0.04em] text-[var(--student-text)] sm:text-[2.2rem] mb-3">
+            From onboarding to the right material.
+          </h2>
+          <p className="text-[14px] leading-7 text-[var(--student-text-muted)] max-w-[48ch]">
+            Studora starts by understanding where you study, then turns academic resources into a searchable, social feed you keep coming back to.
+          </p>
+        </div>
+        <div className="rounded-[14px] border border-[var(--student-border)] bg-white/80 overflow-hidden divide-y divide-[var(--student-border)]">
+          {steps.map((step) => (
+            <div key={step.number} className="flex gap-3 p-4">
+              <div className="h-7 w-7 shrink-0 flex items-center justify-center rounded-[8px] bg-blue-50 text-blue-800 text-[11px] font-medium mt-0.5">
+                {step.number}
+              </div>
+              <div>
+                <p className="text-[13.5px] font-medium text-[var(--student-text)] mb-1">{step.title}</p>
+                <p className="text-[12.5px] leading-6 text-[var(--student-text-muted)]">{step.description}</p>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );

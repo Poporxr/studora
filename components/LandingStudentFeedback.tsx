@@ -1,78 +1,94 @@
-import { Quote, Star } from "lucide-react";
+import { MessageCircle, School, Star } from "lucide-react";
 
 const feedbackItems = [
   {
     quote:
-      "I stopped jumping between random apps. My course materials, quizzes, and weekly plan are finally in one place.",
+      "Finding notes in a feed makes more sense than digging through random group chats.",
     name: "Ada N.",
-    meta: "200 Level, Computer Science",
+    meta: "Computer Science, 200L",
+    school: "University of Lagos",
+    tone: "bg-blue-50 text-blue-700",
+    icon: School,
   },
   {
     quote:
-      "The flashcard and quiz tools make revision faster, especially when I only have a short window before class.",
+      "I like that I can open a resource, see who uploaded it, save it, and check the comments before downloading.",
     name: "Michael O.",
-    meta: "300 Level, Engineering",
+    meta: "Mechanical Engineering, 300L",
+    school: "FUTO",
+    tone: "bg-violet-50 text-violet-700",
+    icon: MessageCircle,
   },
   {
     quote:
-      "What I like most is how calm the app feels. It helps me focus instead of adding more clutter to my study routine.",
+      "The across-universities feed is useful when my department does not have enough past questions yet.",
     name: "Ruth E.",
-    meta: "100 Level, Social Sciences",
+    meta: "Social Sciences, 100L",
+    school: "University of Ibadan",
+    tone: "bg-green-50 text-green-700",
+    icon: School,
   },
 ] as const;
 
 export default function LandingStudentFeedback() {
   return (
     <section className="mt-16 sm:mt-20">
-      <div className="max-w-[700px]">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--student-accent)]">
-          Student Feedback
+      <div className="mb-7 max-w-[560px]">
+        <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--student-accent)]">
+          Student feedback
         </p>
-        <h2 className="mt-3 text-[1.8rem] font-semibold tracking-[-0.05em] text-[var(--student-text)] sm:text-[2.2rem]">
-          Positive signals from real study routines.
+        <h2 className="mb-3 text-[1.75rem] font-semibold leading-[1.1] tracking-[-0.04em] text-[var(--student-text)] sm:text-[2.2rem]">
+          Built for the way students already share materials.
         </h2>
-        <p className="mt-3 text-[14px] leading-7 text-[var(--student-text-muted)] sm:text-[15px]">
-          The goal is not to overwhelm students with more software. It is to
-          give them a calmer, more useful place to study every week.
+        <p className="text-[14px] leading-7 text-[var(--student-text-muted)]">
+          The product direction is simple: make academic uploads easier to find,
+          trust, discuss, save, and study from.
         </p>
       </div>
 
-      <div className="mt-7 grid gap-3 sm:mt-8 sm:gap-4 lg:grid-cols-3">
-        {feedbackItems.map((item) => (
-          <article
-            key={item.name}
-            className="rounded-[18px] border border-[var(--student-border)] bg-white/84 px-4 py-4 shadow-[0_10px_24px_rgba(15,23,42,0.04)]"
-          >
-            <div className="flex items-center justify-between gap-3">
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-[12px] bg-[var(--student-accent-soft)] text-[var(--student-accent)]">
-                <Quote className="h-4 w-4" strokeWidth={2.1} />
-              </span>
+      <div className="grid gap-2.5 md:grid-cols-3">
+        {feedbackItems.map((item) => {
+          const Icon = item.icon;
 
-              <div className="flex items-center gap-0.5 text-amber-500">
-                {Array.from({ length: 5 }).map((_, index) => (
-                  <Star
-                    key={index}
-                    className="h-3.5 w-3.5 fill-current"
-                    strokeWidth={1.8}
-                  />
-                ))}
+          return (
+            <article
+              key={item.name}
+              className="rounded-[14px] border border-[var(--student-border)] bg-white/80 p-4"
+            >
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <span className={`flex h-8 w-8 items-center justify-center rounded-[9px] ${item.tone}`}>
+                  <Icon className="h-4 w-4" strokeWidth={2} />
+                </span>
+
+                <div className="flex items-center gap-0.5 text-amber-500">
+                  {Array.from({ length: 5 }).map((_, index) => (
+                    <Star
+                      key={index}
+                      className="h-3 w-3 fill-current"
+                      strokeWidth={1.7}
+                    />
+                  ))}
+                </div>
               </div>
-            </div>
 
-            <p className="mt-4 text-[13.5px] leading-6 text-[var(--student-text-muted)]">
-              "{item.quote}"
-            </p>
+              <p className="text-[12.5px] leading-6 text-[var(--student-text-muted)]">
+                &quot;{item.quote}&quot;
+              </p>
 
-            <div className="mt-4 border-t border-[var(--student-border)] pt-3">
-              <p className="text-[14px] font-semibold text-[var(--student-text)]">
-                {item.name}
-              </p>
-              <p className="mt-1 text-[12.5px] text-[var(--student-text-muted)]">
-                {item.meta}
-              </p>
-            </div>
-          </article>
-        ))}
+              <div className="mt-4 border-t border-[var(--student-border)] pt-3">
+                <p className="text-[13.5px] font-medium text-[var(--student-text)]">
+                  {item.name}
+                </p>
+                <p className="mt-0.5 text-[11.5px] text-[var(--student-text-muted)]">
+                  {item.meta}
+                </p>
+                <p className="mt-0.5 text-[11.5px] text-[var(--student-text-soft)]">
+                  {item.school}
+                </p>
+              </div>
+            </article>
+          );
+        })}
       </div>
     </section>
   );

@@ -71,10 +71,10 @@
   --student-text: #0f1419;
   --student-text-muted: #536471;
   --student-text-soft: #71767b;
-  --student-accent: #1d9bf0;
-  --student-accent-strong: #1a8cd8;
-  --student-accent-soft: rgba(29, 155, 240, 0.1);
-  --student-accent-border: rgba(29, 155, 240, 0.28);
+  --student-accent: #4f46e5;
+  --student-accent-strong: #4338ca;
+  --student-accent-soft: rgba(79, 70, 229, 0.1);
+  --student-accent-border: rgba(79, 70, 229, 0.28);
   --student-shadow: none;
   --student-shadow-lg: 0 12px 32px rgba(15, 20, 25, 0.08);
 }

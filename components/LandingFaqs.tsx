@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Minus, Plus } from "lucide-react";
 
 const faqs = [
   {
@@ -9,24 +10,29 @@ const faqs = [
       "Yes. Students can start with the core experience for free and then upgrade later if they need more advanced tools or expanded access.",
   },
   {
-    question: "What tools are included?",
+    question: "Is Studora mainly for tools or resources?",
     answer:
-      "Studora includes tools for note summarizing, flashcard generation, quiz generation, GPA tracking, timetable planning, and PDF-based study help.",
+      "Studora is now centered on academic resources. Tools still exist, but the main experience is finding, uploading, discussing, saving, previewing, and downloading useful student materials.",
+  },
+  {
+    question: "Can I see resources from other universities?",
+    answer:
+      "Yes. The student feed supports resources from your university and an across-universities view for relevant materials from other Nigerian schools.",
   },
   {
     question: "Can I use Studora on mobile?",
     answer:
-      "Yes. The experience is designed to stay usable on mobile screens, especially for course browsing, quick revision, and study tools.",
+      "Yes. The feed, posts, comments, profile pages, resource previews, and quick actions are designed to stay usable on mobile screens.",
   },
   {
-    question: "Are my courses and materials organized in one place?",
+    question: "How does Studora personalize my feed?",
     answer:
-      "That is the main goal. Courses, resources, saved items, downloads, and study workflows are structured to live inside one consistent student workspace.",
+      "Onboarding asks for your faculty, department, level, and semester so the app can prioritize relevant resources and academic updates.",
   },
   {
     question: "Who is Studora built for?",
     answer:
-      "Studora is built for students who want a calmer way to manage classes, materials, and revision without switching between too many separate apps.",
+      "Studora is built for Nigerian students who want a better way to discover school materials, follow useful contributors, and study from resources shared across campuses.",
   },
 ] as const;
 
@@ -35,53 +41,54 @@ export default function LandingFaqs() {
 
   return (
     <section id="faqs" className="mt-16 scroll-mt-28 sm:mt-20">
-      <div className="max-w-[720px]">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--student-accent)]">
-          FAQs
-        </p>
-        <h2 className="mt-3 text-[1.8rem] font-semibold tracking-[-0.05em] text-[var(--student-text)] sm:text-[2.2rem]">
-          Common questions, answered clearly.
-        </h2>
-        <p className="mt-3 text-[14px] leading-7 text-[var(--student-text-muted)] sm:text-[15px]">
-          These are the main questions students usually ask before getting
-          started.
-        </p>
-      </div>
+      <div className="grid gap-10 lg:items-start lg:gap-14">
+        <div>
+          <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--student-accent)]">
+            FAQs
+          </p>
+          <h2 className="mb-3 text-[1.75rem] font-semibold leading-[1.1] tracking-[-0.04em] text-[var(--student-text)] sm:text-[2.2rem]">
+            Questions students ask before joining.
+          </h2>
+          <p className="max-w-[44ch] text-[14px] leading-7 text-[var(--student-text-muted)]">
+            Short answers about resources, university coverage, onboarding, and
+            the role of tools inside Studora.
+          </p>
+        </div>
 
-      <div className="mt-7 space-y-3 sm:mt-8">
-        {faqs.map((item, index) => {
-          const isOpen = openIndex === index;
+        <div className="overflow-hidden rounded-[14px] border border-[var(--student-border)] bg-white/80 divide-y divide-[var(--student-border)]">
+          {faqs.map((item, index) => {
+            const isOpen = openIndex === index;
+            const Icon = isOpen ? Minus : Plus;
 
-          return (
-            <article
-              key={item.question}
-              className="rounded-[18px] border border-[var(--student-border)] bg-white/84 px-4 py-2 shadow-[0_10px_24px_rgba(15,23,42,0.04)] sm:px-5"
-            >
-              <button
-                type="button"
-                onClick={() => setOpenIndex(isOpen ? null : index)}
-                className="flex w-full items-center justify-between gap-4 py-3 text-left"
-                aria-expanded={isOpen}
+            return (
+              <article
+                key={item.question}
+                className="px-4 py-3"
               >
-                <span className="text-[15px] font-semibold tracking-tight text-[var(--student-text)] sm:text-[16px]">
-                  {item.question}
-                </span>
+                <button
+                  type="button"
+                  onClick={() => setOpenIndex(isOpen ? null : index)}
+                  className="flex w-full items-center justify-between gap-4 text-left"
+                  aria-expanded={isOpen}
+                >
+                  <span className="text-[13.5px] font-medium leading-6 text-[var(--student-text)]">
+                    {item.question}
+                  </span>
 
-                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-accent)]">
-                  <span className="text-[18px] leading-none">{isOpen ? "-" : "+"}</span>
-                </span>
-              </button>
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] bg-[var(--student-accent-soft)] text-[var(--student-accent)]">
+                    <Icon className="h-3.5 w-3.5" strokeWidth={2.2} />
+                  </span>
+                </button>
 
-              {isOpen ? (
-                <div className="border-t border-[var(--student-border)] pb-4 pt-3">
-                  <p className="text-[13.5px] leading-6 text-[var(--student-text-muted)] sm:text-[14px]">
+                {isOpen ? (
+                  <p className="mt-2 max-w-[62ch] text-[12.5px] leading-6 text-[var(--student-text-muted)]">
                     {item.answer}
                   </p>
-                </div>
-              ) : null}
-            </article>
-          );
-        })}
+                ) : null}
+              </article>
+            );
+          })}
+        </div>
       </div>
     </section>
   );

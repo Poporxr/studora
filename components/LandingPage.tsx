@@ -4,6 +4,7 @@ import LandingFaqs from "@/components/LandingFaqs";
 import LandingFinalCta from "@/components/LandingFinalCta";
 import LandingHowItHelps from "@/components/LandingHowItHelps";
 import LandingHowItWorks from "@/components/LandingHowItWorks";
+import LandingResourceNetwork from "@/components/LandingResourceNetwork";
 import LandingStudentFeedback from "@/components/LandingStudentFeedback";
 import LandingTrustedBy from "@/components/LandingTrustedBy";
 import LandingToolsShowcase from "@/components/LandingToolsShowcase";
@@ -20,9 +21,10 @@ export default function LandingPage() {
       <main className="mx-auto max-w-7xl px-4 pb-20 pt-6 sm:px-6 sm:pt-8 lg:px-8 lg:pt-10">
         <HeroSection />
         <LandingTrustedBy />
-        <LandingToolsShowcase />
+        <LandingResourceNetwork />
         <LandingHowItHelps />
         <LandingHowItWorks />
+        <LandingToolsShowcase />
         <LandingStudentFeedback />
         {marketingConfig.waitlistEnabled ? <LandingWaitlistSection /> : null}
         <LandingFaqs />

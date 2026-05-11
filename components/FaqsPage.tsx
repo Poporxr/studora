@@ -1,160 +1,185 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Bookmark, Globe2, MessageCircle, School } from "lucide-react";
 
 import Footer from "@/components/Footer";
 import NavBar from "@/components/NavBar";
 import PublicPageShell from "@/components/PublicPageShell";
-import { marketingConfig } from "@/lib/marketing-config";
+import { getPrimaryCta, marketingConfig } from "@/lib/marketing-config";
 
 const faqSections = [
   {
-    title: "Getting Started",
+    title: "Resources",
     items: [
       {
-        question: "Is Studora free to use?",
+        question: "Is Studora mainly for tools or resources?",
         answer:
-          "Yes. Students can start with the core experience for free and then move up later if they need stronger tool access or a deeper study workflow.",
+          "Studora is resource-first. The main experience is discovering, uploading, discussing, saving, previewing, and downloading useful academic materials.",
       },
       {
-        question: "Who is Studora built for?",
+        question: "What kind of resources can students find?",
         answer:
-          "Studora is built for students who want a calmer way to organize courses, resources, and revision without relying on too many separate apps.",
+          "Students can find lecture notes, past questions, handouts, lab guides, PDFs, course materials, and other uploads that help with study.",
+      },
+      {
+        question: "Can I see resources from other universities?",
+        answer:
+          "Yes. Studora supports resources from your university and an across-universities feed for useful materials from other Nigerian schools.",
+      },
+    ],
+  },
+  {
+    title: "Accounts",
+    items: [
+      {
+        question: "How does Studora personalize my feed?",
+        answer:
+          "Onboarding asks for your faculty, department, level, and semester so the app can prioritize resources that match your academic context.",
+      },
+      {
+        question: "What are uploader profiles for?",
+        answer:
+          "Profiles help students understand who shared a material, see upload history, view activity, and follow useful contributors or departments.",
       },
       {
         question: "Can I use Studora on mobile?",
         answer:
-          "Yes. The product is designed to stay usable on mobile screens for course browsing, revision tools, saved items, and general study flow.",
+          "Yes. The feed, posts, comments, profiles, previews, and quick actions are designed to remain usable on mobile screens.",
       },
     ],
   },
   {
-    title: "Tools and Features",
+    title: "Tools",
     items: [
       {
-        question: "What tools are included?",
+        question: "Where do study tools fit?",
         answer:
-          "Studora includes note summarizing, flashcard generation, quiz generation, timetable planning, GPA tracking, and PDF-based study help.",
+          "Tools support what happens after resource discovery. Students can summarize notes, solve past questions, generate quizzes, create flashcards, chat with PDFs, calculate GPA, and plan study time.",
       },
       {
-        question: "Are my courses and materials organized in one place?",
+        question: "Do saved sessions and history matter?",
         answer:
-          "That is the main goal. Courses, resources, saved items, downloads, and study workflows are structured inside one consistent student workspace.",
+          "Yes. Useful outputs should stay reusable, so Studora is designed around saved sessions, history, and study continuity.",
       },
       {
-        question: "Do I need technical knowledge to use the tools?",
+        question: "Is Studora free to start?",
         answer:
-          "No. The tools are designed to feel straightforward for everyday student use rather than technical or complex.",
-      },
-    ],
-  },
-  {
-    title: "Plans and Support",
-    items: [
-      {
-        question: "What changes when I upgrade?",
-        answer:
-          "Higher plans give students stronger access to study tools, more revision support, and better access to premium material and workflow benefits.",
-      },
-      {
-        question: "How can I contact support?",
-        answer:
-          "You can use the contact page form to send product, support, pricing, or partnership questions directly to the Studora team.",
-      },
-      {
-        question: "Can Studora work for schools or student communities?",
-        answer:
-          "Yes. If you want to explore a broader use case for a school, campus, or student group, the contact page is the right place to start.",
+          "Yes. Students can start with the core experience and upgrade later if they need deeper access or expanded study support.",
       },
     ],
   },
 ] as const;
 
+const quickFacts = [
+  { label: "Resource-first experience", icon: Bookmark },
+  { label: "Across Nigerian universities", icon: Globe2 },
+  { label: "Profiles and discussions", icon: MessageCircle },
+  { label: "Personalized by school", icon: School },
+] as const;
+
 export default function FaqsPage() {
+  const primaryCta = getPrimaryCta();
+
   return (
     <PublicPageShell className="min-h-screen bg-[radial-gradient(circle_at_top_left,rgba(79,70,229,0.08),transparent_24%),radial-gradient(circle_at_85%_12%,rgba(6,182,212,0.08),transparent_20%),linear-gradient(180deg,#f8fafc_0%,#f4f7fb_100%)]">
       <NavBar />
 
       <main className="mx-auto max-w-7xl px-4 pb-20 pt-6 sm:px-6 sm:pt-8 lg:px-8 lg:pt-10">
-        <section className="mx-auto max-w-[760px] text-center">
-          <p className="inline-flex items-center rounded-full border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--student-accent)]">
-            FAQs
-          </p>
-          <h1 className="mt-4 text-[2.2rem] font-semibold tracking-[-0.06em] text-[var(--student-text)] sm:text-[3rem]">
-            Answers to the main questions students ask.
-          </h1>
-          <p className="mt-4 text-[15px] leading-7 text-[var(--student-text-muted)] sm:text-[16px]">
-            This page keeps the common questions in one place so students can
-            understand the product quickly before getting started.
-          </p>
+        <section className="grid gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-start lg:gap-14">
+          <div>
+            <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--student-accent)]">
+              FAQs
+            </p>
+            <h1 className="text-[2.25rem] font-semibold leading-[1.02] tracking-[-0.055em] text-[var(--student-text)] sm:text-[3rem] lg:text-[3.2rem]">
+              Clear answers about Studora.
+            </h1>
+            <p className="mt-4 max-w-[55ch] text-[14px] leading-7 text-[var(--student-text-muted)] sm:text-[15px]">
+              Questions about resources, university coverage, onboarding,
+              profiles, and how study tools fit into the app.
+            </p>
+
+            <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
+              <Link
+                href={primaryCta.href}
+                className="inline-flex items-center justify-center gap-1.5 rounded-[11px] bg-[var(--student-accent)] px-4 py-2.5 text-[13px] font-medium text-white transition hover:bg-[var(--student-accent-strong)]"
+              >
+                {primaryCta.label}
+                <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} />
+              </Link>
+              <Link
+                href="/contact"
+                className="inline-flex items-center justify-center rounded-[11px] border border-[var(--student-border)] bg-white/86 px-4 py-2.5 text-[13px] font-medium text-[var(--student-text)] transition hover:bg-white"
+              >
+                Contact support
+              </Link>
+            </div>
+          </div>
+
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {quickFacts.map((fact) => {
+              const Icon = fact.icon;
+
+              return (
+                <div
+                  key={fact.label}
+                  className="flex items-center gap-2.5 rounded-[12px] border border-[var(--student-border)] bg-white/80 px-3 py-2.5"
+                >
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[var(--student-accent-soft)] text-[var(--student-accent)]">
+                    <Icon className="h-4 w-4" strokeWidth={2} />
+                  </span>
+                  <p className="text-[12.5px] font-medium text-[var(--student-text)]">
+                    {fact.label}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
         </section>
 
-        <section className="mt-10 grid gap-6 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)]">
-          <div className="rounded-[22px] border border-[var(--student-border)] bg-white/84 p-5 shadow-[0_16px_36px_rgba(15,23,42,0.05)]">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[var(--student-accent)]">
-              Need help fast?
+        <section className="mt-16 grid gap-10 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)] lg:items-start lg:gap-14 sm:mt-20">
+          <aside className="rounded-[14px] border border-[var(--student-border)] bg-white/80 p-4 lg:sticky lg:top-24">
+            <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--student-accent)]">
+              Start here
             </p>
-            <h2 className="mt-3 text-[1.5rem] font-semibold tracking-[-0.05em] text-[var(--student-text)]">
-              Start with these core answers.
+            <h2 className="text-[1.35rem] font-semibold leading-[1.12] tracking-[-0.04em] text-[var(--student-text)]">
+              Most questions come back to resources.
             </h2>
-            <p className="mt-3 text-[14px] leading-7 text-[var(--student-text-muted)]">
-              Studora is built to feel clear and useful. The questions here
-              cover the essentials around pricing, features, support, and
-              student workflow.
+            <p className="mt-3 text-[13px] leading-6 text-[var(--student-text-muted)]">
+              Studora helps students find academic materials first, then use
+              comments, saves, previews, downloads, profiles, and tools to study
+              from them properly.
             </p>
 
-            <div className="mt-6 grid gap-3">
-              {[
-                "Free to start",
-                "Built for mobile use",
-                "Courses and resources in one place",
-                "Support available through contact form",
-              ].map((item) => (
+            <div className="mt-5 grid gap-2">
+              {[...faqSections.map((section) => section.title), "Support"].map((item) => (
                 <div
                   key={item}
-                  className="rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface)]/82 px-4 py-3 text-[14px] text-[var(--student-text-muted)]"
+                  className="rounded-[10px] border border-[var(--student-border)] bg-white/70 px-3 py-2 text-[12.5px] font-medium text-[var(--student-text-muted)]"
                 >
                   {item}
                 </div>
               ))}
             </div>
+          </aside>
 
-            <div className="mt-6 flex flex-col gap-3">
-              <Link
-                href="/contact"
-                className="inline-flex items-center justify-center gap-2 rounded-[14px] bg-[var(--student-accent)] px-4 py-3 text-[14px] font-semibold text-white transition hover:bg-[var(--student-accent-strong)]"
-              >
-                Contact support
-                <ArrowRight className="h-4 w-4" strokeWidth={2.2} />
-              </Link>
-              <Link
-                href={marketingConfig.waitlistEnabled ? marketingConfig.waitlistHref : "/pricing"}
-                className="inline-flex items-center justify-center rounded-[14px] border border-[var(--student-border)] bg-white px-4 py-3 text-[14px] font-semibold text-[var(--student-text)] transition hover:border-[var(--student-border-strong)]"
-              >
-                {marketingConfig.waitlistEnabled ? "Join waitlist" : "View pricing"}
-              </Link>
-            </div>
-          </div>
-
-          <div className="space-y-6">
+          <div className="grid gap-2.5">
             {faqSections.map((section) => (
               <section
                 key={section.title}
-                className="rounded-[22px] border border-[var(--student-border)] bg-white/88 p-5 shadow-[0_16px_36px_rgba(15,23,42,0.05)] sm:p-6"
+                className="overflow-hidden rounded-[14px] border border-[var(--student-border)] bg-white/80"
               >
-                <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[var(--student-accent)]">
-                  {section.title}
-                </p>
+                <div className="border-b border-[var(--student-border)] px-4 py-3">
+                  <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--student-accent)]">
+                    {section.title}
+                  </p>
+                </div>
 
-                <div className="mt-5 space-y-4">
+                <div className="divide-y divide-[var(--student-border)]">
                   {section.items.map((item) => (
-                    <article
-                      key={item.question}
-                      className="rounded-[18px] border border-[var(--student-border)] bg-[var(--student-surface)]/78 px-4 py-4"
-                    >
-                      <h2 className="text-[15px] font-semibold tracking-tight text-[var(--student-text)] sm:text-[16px]">
+                    <article key={item.question} className="px-4 py-3.5">
+                      <h2 className="text-[13.5px] font-medium leading-6 text-[var(--student-text)]">
                         {item.question}
                       </h2>
-                      <p className="mt-2 text-[13.5px] leading-6 text-[var(--student-text-muted)] sm:text-[14px]">
+                      <p className="mt-1.5 text-[12.5px] leading-6 text-[var(--student-text-muted)]">
                         {item.answer}
                       </p>
                     </article>
@@ -162,6 +187,34 @@ export default function FaqsPage() {
                 </div>
               </section>
             ))}
+
+            <section className="rounded-[14px] border border-[var(--student-border)] bg-white/80 p-4">
+              <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--student-accent)]">
+                Still unsure?
+              </p>
+              <h2 className="mt-2 text-[1.35rem] font-semibold leading-[1.12] tracking-[-0.04em] text-[var(--student-text)]">
+                Send a message and explain what you need.
+              </h2>
+              <p className="mt-2 max-w-[58ch] text-[13px] leading-6 text-[var(--student-text-muted)]">
+                Use the contact page for support, school/community questions,
+                resource coverage, partnerships, or feedback.
+              </p>
+              <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
+                <Link
+                  href="/contact"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-[11px] bg-[var(--student-accent)] px-4 py-2.5 text-[13px] font-medium text-white transition hover:bg-[var(--student-accent-strong)]"
+                >
+                  Contact us
+                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} />
+                </Link>
+                <Link
+                  href={marketingConfig.waitlistEnabled ? marketingConfig.waitlistHref : "/#resources"}
+                  className="inline-flex items-center justify-center rounded-[11px] border border-[var(--student-border)] bg-white/86 px-4 py-2.5 text-[13px] font-medium text-[var(--student-text)] transition hover:bg-white"
+                >
+                  {marketingConfig.waitlistEnabled ? "Join waitlist" : "Explore resources"}
+                </Link>
+              </div>
+            </section>
           </div>
         </section>
       </main>
