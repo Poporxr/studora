@@ -672,18 +672,19 @@ function FeedCard({
                 <span className="text-[12px] text-[var(--student-text-muted)]">
                   {item.time}
                 </span>
-                {showUniversity && item.universityName ? (
-                  <span
-                    title={item.universityName}
-                    className="inline-flex max-w-[9rem] items-center gap-1 truncate rounded-full bg-[var(--student-surface-alt)] px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.04em] text-[var(--student-text-muted)] ring-1 ring-[var(--student-border)] sm:max-w-[12rem]"
-                  >
-                    <School className="h-3 w-3 shrink-0 text-[var(--student-accent)]" />
-                    <span className="truncate">
-                      {item.universityAbbreviation ?? item.universityName}
-                    </span>
-                  </span>
-                ) : null}
               </div>
+
+              {showUniversity && item.universityName ? (
+                <div
+                  title={item.universityName}
+                  className="mt-1 flex min-w-0 items-center gap-1.5 text-[12px] font-semibold text-[var(--student-text-muted)]"
+                >
+                  <School className="h-3.5 w-3.5 shrink-0 text-[var(--student-text-soft)]" />
+                  <span className="min-w-0 truncate sm:whitespace-normal">
+                    {item.universityName}
+                  </span>
+                </div>
+              ) : null}
 
               {/* Course tags */}
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">

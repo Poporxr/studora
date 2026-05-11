@@ -117,6 +117,43 @@ function getInitials(value: string) {
     .toUpperCase();
 }
 
+function getStringField(value: unknown, keys: string[]) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return null;
+  }
+
+  const record = value as Record<string, unknown>;
+
+  for (const key of keys) {
+    const field = record[key];
+    if (typeof field === "string" && field.trim()) {
+      return field.trim();
+    }
+  }
+
+  return null;
+}
+
+function getRegisteredUniversityName(user: Awaited<ReturnType<typeof requireStudentUser>>) {
+  return (
+    getStringField(user.studentProfile?.privateMetadata, [
+      "university",
+      "institution",
+      "school",
+      "universityName",
+      "institutionName",
+    ]) ??
+    getStringField(user.metadata, [
+      "university",
+      "institution",
+      "school",
+      "universityName",
+      "institutionName",
+    ]) ??
+    "University of Lagos"
+  );
+}
+
 function getAuthorProfileHref({
   authorId,
   departmentCode,
@@ -175,6 +212,7 @@ export type StudentPost = {
   tags: string[];
   timestamp: string;
   title: string;
+  universityName: string;
   views: string;
   commentsList: StudentPostComment[];
 };
@@ -269,6 +307,7 @@ export async function getStudentPost(postId: string): Promise<StudentPost | null
           firstName: true,
           id: true,
           lastName: true,
+          username: true,
         },
       },
       course: {
@@ -287,6 +326,11 @@ export async function getStudentPost(postId: string): Promise<StudentPost | null
               name: true,
             },
           },
+        },
+      },
+      pastQuestion: {
+        select: {
+          institution: true,
         },
       },
       files: {
@@ -333,6 +377,10 @@ export async function getStudentPost(postId: string): Promise<StudentPost | null
   );
   const courseCode = resource.course?.code ?? formatResourceType(resource.type);
   const level = resource.course?.level?.code ?? resource.course?.level?.name;
+  const universityName =
+    resource.pastQuestion?.institution ||
+    resource.sourceName ||
+    getRegisteredUniversityName(user);
 
   return {
     id: resource.id,
@@ -357,7 +405,7 @@ export async function getStudentPost(postId: string): Promise<StudentPost | null
     fileType: firstFile?.mimeType?.includes("pdf")
       ? "PDF"
       : firstFile?.fileName?.split(".").pop()?.toUpperCase() || "FILE",
-    handle: "@unilag",
+    handle: resource.author?.username ? `@${resource.author.username}` : "@studora",
     likes: formatCompactNumber(resource.bookmarkCount || resource._count.bookmarks),
     pages: formatPages(firstFile?.pageCount),
     postedAt: formatRelativeTime(postedDate),
@@ -368,6 +416,7 @@ export async function getStudentPost(postId: string): Promise<StudentPost | null
       .slice(0, 5),
     timestamp: formatDateTime(postedDate),
     title: resource.title,
+    universityName,
     views: formatCompactNumber(resource.viewCount || resource._count.views),
     commentsList,
   };

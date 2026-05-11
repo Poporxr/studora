@@ -18,6 +18,7 @@ import {
   MoreHorizontal,
   Repeat2,
   SendHorizonal,
+  School,
 } from "lucide-react";
 
 import { StudentBackButton } from "./student-back-button";
@@ -297,8 +298,9 @@ export function StudentPostPage({ post }: { post: StudentPost }) {
                     </span>
                   </div>
 
-                  <p className="mt-1 text-[12px] font-medium text-[var(--student-text-muted)]">
-                    UNILAG | {post.courseTitle} | {post.postedAt}
+                  <p className="mt-1 flex items-start gap-1.5 text-[12px] font-semibold leading-5 text-[var(--student-text-muted)]">
+                    <School className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--student-text-soft)]" />
+                    <span>{post.universityName}</span>
                   </p>
                 </div>
               </div>
