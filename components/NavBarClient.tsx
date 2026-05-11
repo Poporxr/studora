@@ -11,7 +11,6 @@ import type { NavItem } from "@/components/nav-bar-data";
 function isNavItemActive(pathname: string, match: NavItem["match"]) {
   if (match === "home") return pathname === "/";
   if (match === "tools") return pathname === marketingConfig.toolsHref;
-  if (match === "resources") return false;
   return pathname === `/${match}`;
 }
 
