@@ -379,7 +379,6 @@ export async function getStudentPost(postId: string): Promise<StudentPost | null
   const level = resource.course?.level?.code ?? resource.course?.level?.name;
   const universityName =
     resource.pastQuestion?.institution ||
-    resource.sourceName ||
     getRegisteredUniversityName(user);
 
   return {

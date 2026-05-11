@@ -477,9 +477,8 @@ async function getStudentHomeFeedData() {
       const levelLabel =
         resource.course?.level?.code ?? resource.course?.level?.name ?? "General";
       const universityName =
-        (options?.forceUniversity
-          ? resource.pastQuestion?.institution || resource.sourceName
-          : null) || registeredUniversityName;
+        (options?.forceUniversity ? resource.pastQuestion?.institution : null) ||
+        registeredUniversityName;
       const universityAbbreviation = getUniversityAbbreviation(universityName);
 
       return {
