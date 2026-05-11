@@ -15,13 +15,13 @@ import {
   Plus,
   Eye,
   Repeat2,
-  Clock,
-  Sparkles,
   TrendingUp,
   UsersRound,
   FileImage,
+  Globe2,
   Link2,
   ListChecks,
+  School,
   Type,
   CalendarDays,
 } from "lucide-react";
@@ -31,7 +31,7 @@ import { StudentNotificationsTrigger } from "../_components/student-notification
 import { StudoraLogo } from "../_components/studora-logo";
 
 type FeedTab = {
-  id: "for-you" | "university";
+  id: "my-university" | "across-universities";
   label: string;
   icon: LucideIcon;
 };
@@ -58,12 +58,14 @@ export type StudentDashboardFeedItem = {
   reposts: string;
   time: string;
   title: string;
+  universityAbbreviation?: string;
+  universityName?: string;
   views: string;
 };
 
 const feedTabs: FeedTab[] = [
-  { id: "for-you", label: "For you", icon: Sparkles },
-  { id: "university", label: "My University", icon: Clock },
+  { id: "my-university", label: "My university", icon: School },
+  { id: "across-universities", label: "Across universities", icon: Globe2 },
 ];
 
 const fallbackFeedItems: StudentDashboardFeedItem[] = [
@@ -91,6 +93,8 @@ const fallbackFeedItems: StudentDashboardFeedItem[] = [
     reposts: "81",
     time: "2h ago",
     title: "Data Structures Lecture Notes.pdf",
+    universityAbbreviation: "UNILAG",
+    universityName: "University of Lagos",
     views: "12K",
   },
   {
@@ -116,6 +120,8 @@ const fallbackFeedItems: StudentDashboardFeedItem[] = [
     reposts: "203",
     time: "5h ago",
     title: "Past Questions 2021 - 2024.pdf",
+    universityAbbreviation: "UNILAG",
+    universityName: "University of Lagos",
     views: "24K",
   },
   {
@@ -142,6 +148,8 @@ const fallbackFeedItems: StudentDashboardFeedItem[] = [
     reposts: "96",
     time: "8h ago",
     title: "Mechanics Lecture 5: Forces.pdf",
+    universityAbbreviation: "UNILAG",
+    universityName: "University of Lagos",
     views: "18K",
   },
   {
@@ -168,6 +176,8 @@ const fallbackFeedItems: StudentDashboardFeedItem[] = [
     reposts: "44",
     time: "11h ago",
     title: "Enzyme Kinetics Lab Manual.pdf",
+    universityAbbreviation: "UNILAG",
+    universityName: "University of Lagos",
     views: "7K",
   },
 ];
@@ -602,7 +612,13 @@ function DesktopRightRail() {
   );
 }
 
-function FeedCard({ item }: { item: StudentDashboardFeedItem }) {
+function FeedCard({
+  item,
+  showUniversity,
+}: {
+  item: StudentDashboardFeedItem;
+  showUniversity: boolean;
+}) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
@@ -656,6 +672,17 @@ function FeedCard({ item }: { item: StudentDashboardFeedItem }) {
                 <span className="text-[12px] text-[var(--student-text-muted)]">
                   {item.time}
                 </span>
+                {showUniversity && item.universityName ? (
+                  <span
+                    title={item.universityName}
+                    className="inline-flex max-w-[9rem] items-center gap-1 truncate rounded-full bg-[var(--student-surface-alt)] px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.04em] text-[var(--student-text-muted)] ring-1 ring-[var(--student-border)] sm:max-w-[12rem]"
+                  >
+                    <School className="h-3 w-3 shrink-0 text-[var(--student-accent)]" />
+                    <span className="truncate">
+                      {item.universityAbbreviation ?? item.universityName}
+                    </span>
+                  </span>
+                ) : null}
               </div>
 
               {/* Course tags */}
@@ -735,16 +762,20 @@ function FeedCard({ item }: { item: StudentDashboardFeedItem }) {
 
 export function StudentDashboardFeedClient({
   feedItems,
-  universityFeedItems,
+  acrossUniversityFeedItems,
 }: {
   feedItems: StudentDashboardFeedItem[];
-  universityFeedItems: StudentDashboardFeedItem[];
+  acrossUniversityFeedItems: StudentDashboardFeedItem[];
 }) {
-  const [activeFeedTab, setActiveFeedTab] = useState<FeedTab["id"]>("for-you");
+  const [activeFeedTab, setActiveFeedTab] =
+    useState<FeedTab["id"]>("my-university");
   const activeFeedItems =
-    activeFeedTab === "university" ? universityFeedItems : feedItems;
+    activeFeedTab === "across-universities"
+      ? acrossUniversityFeedItems
+      : feedItems;
   const resolvedFeedItems =
     activeFeedItems.length > 0 ? activeFeedItems : fallbackFeedItems;
+  const showUniversity = activeFeedTab === "across-universities";
 
   const feedRef = useRef<HTMLDivElement>(null);
   const accumulatedDeltaRef = useRef(0);
@@ -897,7 +928,11 @@ export function StudentDashboardFeedClient({
             />
             <DesktopComposer />
             {resolvedFeedItems.map((item) => (
-              <FeedCard key={item.title} item={item} />
+              <FeedCard
+                key={`${activeFeedTab}-${item.href}`}
+                item={item}
+                showUniversity={showUniversity}
+              />
             ))}
           </section>
 

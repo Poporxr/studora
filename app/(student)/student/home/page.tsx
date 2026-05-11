@@ -178,23 +178,106 @@ function getPreviewBody(description: string | null, tags: string[]) {
   return "Open this resource to preview its files, save it, or download it for study.";
 }
 
+function getStringField(value: unknown, keys: string[]) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return null;
+  }
+
+  const record = value as Record<string, unknown>;
+
+  for (const key of keys) {
+    const field = record[key];
+    if (typeof field === "string" && field.trim()) {
+      return field.trim();
+    }
+  }
+
+  return null;
+}
+
+function getUniversityAbbreviation(value: string | null | undefined) {
+  if (!value) {
+    return undefined;
+  }
+
+  const normalized = value.trim();
+  const known: Record<string, string> = {
+    "university of lagos": "UNILAG",
+    "obafemi awolowo university": "OAU",
+    "university of ibadan": "UI",
+    "university of nigeria": "UNN",
+    "university of benin": "UNIBEN",
+    "ahmadu bello university": "ABU",
+    "covenant university": "CU",
+    "babcock university": "BU",
+  };
+  const knownValue = known[normalized.toLowerCase()];
+
+  if (knownValue) {
+    return knownValue;
+  }
+
+  if (normalized.length <= 12) {
+    return normalized.toUpperCase();
+  }
+
+  const acronym = normalized
+    .replace(/\b(university|college|polytechnic|federal|state|of|the|and)\b/gi, "")
+    .split(/[^a-z0-9]+/i)
+    .filter(Boolean)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
+
+  return acronym.length >= 2 ? acronym.slice(0, 8) : undefined;
+}
+
+function getRegisteredUniversityName(user: Awaited<ReturnType<typeof requireStudentUser>>) {
+  return (
+    getStringField(user.studentProfile?.privateMetadata, [
+      "university",
+      "institution",
+      "school",
+      "universityName",
+      "institutionName",
+    ]) ??
+    getStringField(user.metadata, [
+      "university",
+      "institution",
+      "school",
+      "universityName",
+      "institutionName",
+    ]) ??
+    "University of Lagos"
+  );
+}
+
 async function getStudentHomeFeedData() {
   const user = await requireStudentUser();
   const studentProfileId = user.studentProfile?.id;
   const departmentId = user.studentProfile?.departmentId;
 
-  const enrollments = studentProfileId
-    ? await prisma.courseEnrollment.findMany({
-        where: {
-          studentProfileId,
-          status: EnrollmentStatus.ACTIVE,
-        },
-        select: { courseId: true },
-      })
-    : [];
+  const [enrollments, department] = await Promise.all([
+    studentProfileId
+      ? prisma.courseEnrollment.findMany({
+          where: {
+            studentProfileId,
+            status: EnrollmentStatus.ACTIVE,
+          },
+          select: { courseId: true },
+        })
+      : Promise.resolve([]),
+    departmentId
+      ? prisma.department.findUnique({
+          where: { id: departmentId },
+          select: { code: true, name: true },
+        })
+      : Promise.resolve(null),
+  ]);
 
   const courseIds = enrollments.map((enrollment) => enrollment.courseId);
   const now = new Date();
+  const registeredUniversityName = getRegisteredUniversityName(user);
 
   const baseWhere = {
     deletedAt: null,
@@ -230,6 +313,12 @@ async function getStudentHomeFeedData() {
         },
       },
     },
+    pastQuestion: {
+      select: {
+        department: true,
+        institution: true,
+      },
+    },
     files: {
       orderBy: { sortOrder: "asc" as const },
       select: {
@@ -249,7 +338,49 @@ async function getStudentHomeFeedData() {
     },
   };
 
-  const [forYouResources, universityResources] = await Promise.all([
+  const sameDepartmentFilters = [
+    ...(departmentId
+      ? [
+          {
+            course: {
+              departmentId,
+              isActive: true,
+              deletedAt: null,
+            },
+          },
+        ]
+      : []),
+    ...(department?.code
+      ? [
+          {
+            pastQuestion: {
+              is: {
+                department: {
+                  contains: department.code,
+                  mode: "insensitive" as const,
+                },
+              },
+            },
+          },
+        ]
+      : []),
+    ...(department?.name
+      ? [
+          {
+            pastQuestion: {
+              is: {
+                department: {
+                  contains: department.name,
+                  mode: "insensitive" as const,
+                },
+              },
+            },
+          },
+        ]
+      : []),
+  ];
+
+  const [myUniversityResources, acrossUniversityResources] = await Promise.all([
     prisma.resource.findMany({
       where: {
         ...baseWhere,
@@ -296,49 +427,41 @@ async function getStudentHomeFeedData() {
       orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
       take: 20,
     }),
-    prisma.resource.findMany({
-      where: {
-        ...baseWhere,
-        AND: [
-          {
-            OR: [
-              {
-                visibility: {
-                  in: [
-                    ResourceVisibility.PUBLIC,
-                    ResourceVisibility.STUDENTS_ONLY,
-                  ],
-                },
-                OR: [
-                  { courseId: null },
-                  {
-                    course: {
-                      isActive: true,
-                      deletedAt: null,
+    sameDepartmentFilters.length > 0
+      ? prisma.resource.findMany({
+        where: {
+          ...baseWhere,
+          visibility: {
+            in: [ResourceVisibility.PUBLIC, ResourceVisibility.STUDENTS_ONLY],
+          },
+          AND: [
+            { OR: sameDepartmentFilters },
+            {
+              OR: [
+                { sourceName: { not: null } },
+                {
+                  pastQuestion: {
+                    is: {
+                      institution: { not: null },
                     },
                   },
-                ],
-              },
-              ...(courseIds.length > 0
-                ? [
-                    {
-                      visibility: ResourceVisibility.COURSE_ONLY,
-                      courseId: { in: courseIds },
-                    },
-                  ]
-                : []),
-            ],
-          },
-        ],
-      },
-      include,
-      orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
-      take: 20,
-    }),
+                },
+              ],
+            },
+          ],
+        },
+          include,
+          orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+          take: 20,
+        })
+      : Promise.resolve([]),
   ]);
 
   const mapResources = (
-    resources: typeof forYouResources,
+    resources: typeof myUniversityResources,
+    options?: {
+      forceUniversity?: boolean;
+    },
   ): StudentDashboardFeedItem[] =>
     resources.map((resource, index): StudentDashboardFeedItem => {
       const authorName =
@@ -353,6 +476,11 @@ async function getStudentHomeFeedData() {
       const courseTitle = resource.course?.title ?? formatResourceType(resource.type);
       const levelLabel =
         resource.course?.level?.code ?? resource.course?.level?.name ?? "General";
+      const universityName =
+        (options?.forceUniversity
+          ? resource.pastQuestion?.institution || resource.sourceName
+          : null) || registeredUniversityName;
+      const universityAbbreviation = getUniversityAbbreviation(universityName);
 
       return {
         author: authorName,
@@ -386,23 +514,27 @@ async function getStudentHomeFeedData() {
         ),
         time: formatRelativeTime(resource.publishedAt ?? resource.createdAt),
         title: resource.title,
+        universityAbbreviation,
+        universityName,
         views: formatCompactNumber(resource.viewCount || resource._count.views),
       };
     });
 
   return {
-    feedItems: mapResources(forYouResources),
-    universityFeedItems: mapResources(universityResources),
+    feedItems: mapResources(myUniversityResources),
+    acrossUniversityFeedItems: mapResources(acrossUniversityResources, {
+      forceUniversity: true,
+    }),
   };
 }
 
 export default async function HomePage() {
-  const { feedItems, universityFeedItems } = await getStudentHomeFeedData();
+  const { feedItems, acrossUniversityFeedItems } = await getStudentHomeFeedData();
 
   return (
     <StudentDashboardFeedClient
       feedItems={feedItems}
-      universityFeedItems={universityFeedItems}
+      acrossUniversityFeedItems={acrossUniversityFeedItems}
     />
   );
 }

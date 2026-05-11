@@ -63,7 +63,7 @@ export function StudentTimetablePlannerWorkspace() {
           </div>
 
 <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-  <div className="min-w-0 overflow-hidden rounded-[18px] border border-slate-200 bg-[linear-gradient(180deg,#ffffff_0%,#f8fafc_100%)] p-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] sm:p-4">
+  <div className="min-w-0 overflow-hidden rounded-[18px] border border-slate-200 bg-[linear-gradient(180deg,#ffffff_0%,#f8fafc_100%)] p-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] sm:p-4 dark:border-[var(--student-border)] dark:bg-[linear-gradient(180deg,var(--student-surface-alt)_0%,var(--student-surface)_100%)] dark:shadow-none">
     <label className="mb-1.5 block truncate text-[9px] font-medium uppercase tracking-[0.06em] text-slate-500 sm:text-[10px]">
       Start date
     </label>
@@ -82,7 +82,7 @@ export function StudentTimetablePlannerWorkspace() {
     </div>
   </div>
 
-  <div className="min-w-0 overflow-hidden rounded-[18px] border border-slate-200 bg-[linear-gradient(180deg,#eef2ff_0%,#ffffff_100%)] p-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] sm:p-4">
+  <div className="min-w-0 overflow-hidden rounded-[18px] border border-slate-200 bg-[linear-gradient(180deg,#eef2ff_0%,#ffffff_100%)] p-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] sm:p-4 dark:border-[var(--student-border)] dark:bg-[linear-gradient(180deg,var(--student-surface-muted)_0%,var(--student-surface)_100%)] dark:shadow-none">
     <label className="mb-1.5 block truncate text-[9px] font-medium uppercase tracking-[0.06em] text-slate-500 sm:text-[10px]">
       Study hours per day
     </label>

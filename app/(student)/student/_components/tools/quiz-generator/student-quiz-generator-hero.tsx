@@ -27,11 +27,11 @@ export function QuizHero({
   const usagePercent = Math.min((usage / maxUsage) * 100, 100);
 
   return (
-    <section className="relative overflow-hidden rounded-[24px] border border-slate-200/80 bg-[linear-gradient(180deg,#ffffff_0%,#f8fafc_100%)] p-4 shadow-[0_12px_30px_rgba(15,23,42,0.06)] sm:rounded-[28px] sm:p-5 lg:p-6">
+    <section className="relative overflow-hidden rounded-[24px] border border-slate-200/80 bg-[linear-gradient(180deg,#ffffff_0%,#f8fafc_100%)] p-4 shadow-[0_12px_30px_rgba(15,23,42,0.06)] sm:rounded-[28px] sm:p-5 lg:p-6 dark:border-[var(--student-border)] dark:bg-[linear-gradient(180deg,var(--student-surface-alt)_0%,var(--student-surface)_100%)] dark:shadow-none">
       <div className="pointer-events-none absolute inset-0">
-        <div className="absolute -right-10 top-0 h-28 w-28 rounded-full bg-violet-200/40 blur-3xl" />
-        <div className="absolute -left-10 bottom-0 h-28 w-28 rounded-full bg-[var(--student-accent-soft)]/80 blur-3xl" />
-        <div className="absolute inset-x-0 top-0 h-px bg-white/80" />
+        <div className="absolute -right-10 top-0 h-28 w-28 rounded-full bg-violet-200/40 blur-3xl dark:bg-violet-500/10" />
+        <div className="absolute -left-10 bottom-0 h-28 w-28 rounded-full bg-[var(--student-accent-soft)]/80 blur-3xl dark:bg-[var(--student-accent-soft)]" />
+        <div className="absolute inset-x-0 top-0 h-px bg-white/80 dark:bg-white/10" />
       </div>
 
       <div className="relative flex flex-col gap-4">
@@ -62,7 +62,7 @@ export function QuizHero({
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="inline-flex w-full items-center justify-between rounded-[16px] border border-slate-200 bg-white/80 px-3.5 py-2.5 text-[13px] font-semibold text-slate-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] sm:w-auto sm:min-w-[170px] sm:justify-start sm:rounded-full sm:bg-slate-50">
+          <div className="inline-flex w-full items-center justify-between rounded-[16px] border border-slate-200 bg-white/80 px-3.5 py-2.5 text-[13px] font-semibold text-slate-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] sm:w-auto sm:min-w-[170px] sm:justify-start sm:rounded-full sm:bg-slate-50 dark:border-[var(--student-border)] dark:bg-[var(--student-surface-muted)] dark:text-[var(--student-text-muted)] dark:shadow-none">
             <span className="text-slate-500">Usage</span>
             <span className="ml-2 text-slate-900">
               <span className="text-[var(--student-accent)]">{usage}</span> / {maxUsage}
@@ -76,7 +76,7 @@ export function QuizHero({
             <span>{Math.round(usagePercent)}%</span>
           </div>
 
-          <div className="h-2.5 overflow-hidden rounded-full bg-slate-100 ring-1 ring-slate-200/80">
+          <div className="h-2.5 overflow-hidden rounded-full bg-slate-100 ring-1 ring-slate-200/80 dark:bg-[var(--student-surface-muted)] dark:ring-[var(--student-border)]">
             <div
               className="h-full rounded-full bg-[linear-gradient(90deg,#8b5cf6_0%,#1d9bf0_60%,#38bdf8_100%)] transition-all duration-300"
               style={{ width: `${usagePercent}%` }}

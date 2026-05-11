@@ -41,12 +41,14 @@ function WeeklyGrid({
           })}
         </div>
 
-        <div className="overflow-hidden rounded-[16px] border border-[#e2e8f0]">
+        <div className="overflow-hidden rounded-[16px] border border-[#e2e8f0] dark:border-[var(--student-border)]">
           {HOURS.map((hour, hourIndex) => (
             <div
               key={hour}
               className={`grid grid-cols-[52px_repeat(7,1fr)] gap-px ${
-                hourIndex % 2 === 0 ? "bg-slate-50" : "bg-white"
+                hourIndex % 2 === 0
+                  ? "bg-slate-50 dark:bg-[var(--student-surface-alt)]"
+                  : "bg-white dark:bg-[var(--student-surface)]"
               }`}
             >
               <div className="flex items-center justify-end py-2 pr-3">
@@ -178,7 +180,7 @@ export function StudentTimetablePlannerCalendar({
   onNextWeek: () => void;
 }) {
   return (
-    <section className="rounded-[24px] border border-[#e2e8f0] bg-white p-5 shadow-[0_10px_24px_rgba(15,23,42,0.05)]">
+    <section className="rounded-[24px] border border-[#e2e8f0] bg-white p-5 shadow-[0_10px_24px_rgba(15,23,42,0.05)] dark:border-[var(--student-border)] dark:bg-[var(--student-surface)] dark:shadow-none">
       <div className="mb-4 flex items-center gap-2.5">
         <StepBadge n={3} />
         <h2 className="text-[15px] font-semibold tracking-tight text-slate-900">
@@ -186,7 +188,7 @@ export function StudentTimetablePlannerCalendar({
         </h2>
       </div>
 
-      <div className="mb-4 grid grid-cols-2 rounded-[14px] border border-[#e2e8f0] bg-slate-50 p-1">
+      <div className="mb-4 grid grid-cols-2 rounded-[14px] border border-[#e2e8f0] bg-slate-50 p-1 dark:border-[var(--student-border)] dark:bg-[var(--student-surface-muted)]">
         {(["weekly", "daily"] as ViewMode[]).map((mode) => (
           <button
             key={mode}

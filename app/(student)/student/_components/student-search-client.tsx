@@ -244,7 +244,7 @@ export function StudentSearchClient({
   }
 
   return (
-    <div className="-mx-4 min-h-[calc(100dvh-5rem)] bg-[var(--student-shell)] pb-6 sm:-mx-5 md:mx-0 md:min-h-0 md:bg-transparent">
+    <div className="student-search-theme -mx-4 min-h-[calc(100dvh-5rem)] bg-[var(--student-shell)] pb-6 sm:-mx-5 md:mx-0 md:min-h-0 md:bg-transparent">
       <SearchChrome
         query={query}
         activeTab={activeTab}

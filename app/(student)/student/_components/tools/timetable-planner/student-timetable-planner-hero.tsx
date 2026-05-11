@@ -2,7 +2,7 @@ import { CalendarDays } from "lucide-react";
 
 export function FreeBadge() {
   return (
-    <span className="inline-flex items-center rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-emerald-700 ring-1 ring-emerald-200">
+    <span className="inline-flex items-center rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20">
       Free Tool
     </span>
   );
@@ -18,16 +18,16 @@ export function StepBadge({ n }: { n: number }) {
 
 export function StudentTimetablePlannerHero() {
   return (
-    <section className="relative overflow-hidden rounded-[22px] border border-slate-200/80 bg-[linear-gradient(180deg,#ffffff_0%,#f8fbff_100%)] p-4 shadow-[0_12px_28px_rgba(15,23,42,0.05)] sm:rounded-[24px] sm:p-5 lg:p-6">
+    <section className="relative overflow-hidden rounded-[22px] border border-slate-200/80 bg-[linear-gradient(180deg,#ffffff_0%,#f8fbff_100%)] p-4 shadow-[0_12px_28px_rgba(15,23,42,0.05)] sm:rounded-[24px] sm:p-5 lg:p-6 dark:border-[var(--student-border)] dark:bg-[linear-gradient(180deg,var(--student-surface-alt)_0%,var(--student-surface)_100%)] dark:shadow-none">
       <div className="pointer-events-none absolute inset-0">
-        <div className="absolute -right-10 top-0 h-24 w-24 rounded-full bg-blue-100/70 blur-3xl" />
-        <div className="absolute -left-10 bottom-0 h-24 w-24 rounded-full bg-[var(--student-accent-soft)]/60 blur-3xl" />
+        <div className="absolute -right-10 top-0 h-24 w-24 rounded-full bg-blue-100/70 blur-3xl dark:bg-blue-500/10" />
+        <div className="absolute -left-10 bottom-0 h-24 w-24 rounded-full bg-[var(--student-accent-soft)]/60 blur-3xl dark:bg-[var(--student-accent-soft)]" />
       </div>
 
       <div className="relative flex flex-col gap-4">
         <div className="flex items-start gap-3 sm:gap-4">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[18px] border border-blue-100 bg-[linear-gradient(180deg,#dbeafe_0%,#93c5fd_100%)] shadow-[0_10px_20px_rgba(59,130,246,0.14)] sm:h-16 sm:w-16 sm:rounded-[20px] lg:h-[72px] lg:w-[72px]">
-            <CalendarDays className="h-6 w-6 text-blue-600 sm:h-7 sm:w-7 lg:h-8 lg:w-8" strokeWidth={1.8} />
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[18px] border border-blue-100 bg-[linear-gradient(180deg,#dbeafe_0%,#93c5fd_100%)] shadow-[0_10px_20px_rgba(59,130,246,0.14)] sm:h-16 sm:w-16 sm:rounded-[20px] lg:h-[72px] lg:w-[72px] dark:border-[var(--student-accent-border)] dark:bg-[linear-gradient(180deg,rgba(29,155,240,0.18)_0%,rgba(29,155,240,0.08)_100%)] dark:shadow-none">
+            <CalendarDays className="h-6 w-6 text-blue-600 sm:h-7 sm:w-7 lg:h-8 lg:w-8 dark:text-[var(--student-accent)]" strokeWidth={1.8} />
           </div>
 
           <div className="min-w-0 flex-1">
