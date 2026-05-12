@@ -316,7 +316,7 @@ async function getStudentHomeFeedData() {
     pastQuestion: {
       select: {
         department: true,
-        institution: true,
+        institutionName: true,
       },
     },
     files: {
@@ -442,7 +442,7 @@ async function getStudentHomeFeedData() {
                 {
                   pastQuestion: {
                     is: {
-                      institution: { not: null },
+                      institutionName: { not: null },
                     },
                   },
                 },
@@ -477,7 +477,7 @@ async function getStudentHomeFeedData() {
       const levelLabel =
         resource.course?.level?.code ?? resource.course?.level?.name ?? "General";
       const universityName =
-        (options?.forceUniversity ? resource.pastQuestion?.institution : null) ||
+        (options?.forceUniversity ? resource.pastQuestion?.institutionName : null) ||
         registeredUniversityName;
       const universityAbbreviation = getUniversityAbbreviation(universityName);
 

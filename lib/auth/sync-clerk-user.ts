@@ -141,6 +141,7 @@ export async function syncClerkWebhookUser(user: UserJSON) {
 
 export async function syncStudentProfile({
   userId,
+  universityId,
   matricNumber,
   faculty,
   facultyId,
@@ -153,6 +154,7 @@ export async function syncStudentProfile({
   currentTermId,
 }: {
   userId: string;
+  universityId?: string | null;
   matricNumber: string;
   faculty?: string;
   facultyId?: string | null;
@@ -164,8 +166,26 @@ export async function syncStudentProfile({
   semesterNumber?: number | null;
   currentTermId?: string | null;
 }) {
+  const universityRecord = universityId
+    ? await prisma.university.findUnique({
+        where: { id: universityId },
+        select: { id: true },
+      })
+    : await prisma.university.findFirst({
+        where: {
+          OR: [{ shortName: "UNILAG" }, { slug: "university-of-lagos" }],
+          deletedAt: null,
+        },
+        select: { id: true },
+      });
+
+  if (!universityRecord) {
+    throw new Error("A university record is required before creating a student profile.");
+  }
+
   const existingProfile = await prisma.studentProfile.findFirst({
     where: {
+      universityId: universityRecord.id,
       matricNumber,
       NOT: { userId },
     },
@@ -193,23 +213,24 @@ export async function syncStudentProfile({
       ? await Promise.all([
           facultyId
             ? prisma.faculty.findFirst({
-                where: { id: facultyId, deletedAt: null },
+                where: { id: facultyId, universityId: universityRecord.id, deletedAt: null },
                 select: { id: true },
               })
             : faculty
               ? prisma.faculty.findFirst({
-                  where: { name: { equals: faculty, mode: "insensitive" }, deletedAt: null },
+                  where: { universityId: universityRecord.id, name: { equals: faculty, mode: "insensitive" }, deletedAt: null },
                   select: { id: true },
                 })
               : null,
           departmentId
             ? prisma.department.findFirst({
-                where: { id: departmentId, deletedAt: null },
+                where: { id: departmentId, universityId: universityRecord.id, deletedAt: null },
                 select: { id: true },
               })
             : department
               ? prisma.department.findFirst({
                   where: {
+                    universityId: universityRecord.id,
                     name: { equals: department, mode: "insensitive" },
                   deletedAt: null,
                 },
@@ -217,23 +238,23 @@ export async function syncStudentProfile({
               })
             : null,
           levelId
-            ? prisma.academicLevel.findUnique({
-                where: { id: levelId },
+            ? prisma.academicLevel.findFirst({
+                where: { id: levelId, universityId: universityRecord.id },
                 select: { id: true },
               })
             : level
               ? prisma.academicLevel.findFirst({
-                  where: { name: { equals: level, mode: "insensitive" } },
+                  where: { universityId: universityRecord.id, name: { equals: level, mode: "insensitive" } },
                   select: { id: true },
                 })
               : null,
           currentTermId
-            ? prisma.academicTerm.findUnique({
-                where: { id: currentTermId },
+            ? prisma.academicTerm.findFirst({
+                where: { id: currentTermId, universityId: universityRecord.id },
                 select: { id: true },
               })
             : prisma.academicTerm.findFirst({
-                where: { isCurrent: true },
+                where: { universityId: universityRecord.id, isCurrent: true },
                 select: { id: true },
               }),
         ])
@@ -265,10 +286,12 @@ export async function syncStudentProfile({
     where: { userId },
     create: {
       userId,
+      universityId: universityRecord.id,
       matricNumber,
       ...academicData,
     },
     update: {
+      universityId: universityRecord.id,
       matricNumber,
       ...academicData,
     },

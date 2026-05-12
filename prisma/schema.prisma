@@ -226,6 +226,23 @@ enum AuditAction {
   OTHER
 }
 
+enum BadgeKind {
+  VERIFIED_CONTRIBUTOR
+  TOP_UPLOADER
+  CAMPUS_HELPER
+  EARLY_SUPPORTER
+  MODERATOR
+  CUSTOM
+}
+
+enum SavedItemType {
+  RESOURCE
+  BLOG_POST
+  TOOL_RESULT
+  UPDATE
+  EXTERNAL
+}
+
 model User {
   id             String     @id @default(uuid()) @db.Uuid
   clerkId        String     @unique
@@ -264,15 +281,55 @@ model User {
   subscriptions       Subscription[]
   payments            Payment[]
   auditLogs           AuditLog[]           @relation("AuditActor")
+  following           Follow[]             @relation("FollowFollower")
+  followers           Follow[]             @relation("FollowFollowing")
+  userBadges          UserBadge[]
+  savedItems          SavedItem[]
 
   @@index([role, status])
+  @@index([deletedAt])
+}
+
+model University {
+  id          String    @id @default(uuid()) @db.Uuid
+  name        String
+  slug        String    @unique
+  shortName   String
+  country     String    @default("Nigeria")
+  state       String?
+  city        String?
+  website     String?
+  logoUrl     String?
+  description String?
+  isActive    Boolean   @default(true)
+  metadata    Json?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  studentProfiles StudentProfile[]
+  faculties       Faculty[]
+  departments     Department[]
+  academicLevels  AcademicLevel[]
+  academicTerms   AcademicTerm[]
+  courses         Course[]
+  resources       Resource[]
+  submissions     ResourceSubmission[]
+  pastQuestions   PastQuestionMeta[]
+  blogPosts       BlogPost[]
+  updates         Update[]
+  badges          ContributorBadge[]
+
+  @@unique([country, shortName])
+  @@index([isActive])
   @@index([deletedAt])
 }
 
 model StudentProfile {
   id              String        @id @default(uuid()) @db.Uuid
   userId          String        @unique @db.Uuid
-  matricNumber    String        @unique
+  universityId    String        @db.Uuid
+  matricNumber    String
   facultyId       String?       @db.Uuid
   departmentId    String?       @db.Uuid
   levelId         String?       @db.Uuid
@@ -288,77 +345,97 @@ model StudentProfile {
   updatedAt       DateTime      @updatedAt
 
   user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  university        University         @relation(fields: [universityId], references: [id], onDelete: Restrict)
   faculty           Faculty?           @relation(fields: [facultyId], references: [id])
   department        Department?        @relation(fields: [departmentId], references: [id])
   level             AcademicLevel?     @relation(fields: [levelId], references: [id])
   currentTerm       AcademicTerm?      @relation(fields: [currentTermId], references: [id])
   courseEnrollments CourseEnrollment[]
 
+  @@unique([universityId, matricNumber])
+  @@index([universityId, status])
   @@index([departmentId, levelId])
   @@index([status])
 }
 
 model Faculty {
-  id          String    @id @default(uuid()) @db.Uuid
-  code        String    @unique
-  name        String    @unique
-  description String?
-  isActive    Boolean   @default(true)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  deletedAt   DateTime?
+  id           String    @id @default(uuid()) @db.Uuid
+  universityId String    @db.Uuid
+  code         String
+  name         String
+  description  String?
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
 
+  university      University       @relation(fields: [universityId], references: [id], onDelete: Restrict)
   departments     Department[]
   studentProfiles StudentProfile[]
   courses         Course[]
 
+  @@unique([universityId, code])
+  @@unique([universityId, name])
+  @@index([universityId, isActive])
   @@index([isActive])
   @@index([deletedAt])
 }
 
 model Department {
-  id          String    @id @default(uuid()) @db.Uuid
-  facultyId   String    @db.Uuid
-  code        String    @unique
-  name        String
-  description String?
-  isActive    Boolean   @default(true)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  deletedAt   DateTime?
+  id           String    @id @default(uuid()) @db.Uuid
+  universityId String    @db.Uuid
+  facultyId    String    @db.Uuid
+  code         String
+  name         String
+  description  String?
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
 
+  university      University       @relation(fields: [universityId], references: [id], onDelete: Restrict)
   faculty         Faculty          @relation(fields: [facultyId], references: [id], onDelete: Restrict)
   studentProfiles StudentProfile[]
   courses         Course[]
 
+  @@unique([universityId, code])
   @@unique([facultyId, name])
+  @@index([universityId, isActive])
   @@index([facultyId, isActive])
   @@index([deletedAt])
 }
 
 model AcademicLevel {
-  id        String   @id @default(uuid()) @db.Uuid
-  code      String   @unique
-  name      String
-  rank      Int      @unique
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id           String   @id @default(uuid()) @db.Uuid
+  universityId String   @db.Uuid
+  code         String
+  name         String
+  rank         Int
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
+  university      University       @relation(fields: [universityId], references: [id], onDelete: Restrict)
   studentProfiles StudentProfile[]
   courses         Course[]
+
+  @@unique([universityId, code])
+  @@unique([universityId, rank])
+  @@index([universityId])
 }
 
 model AcademicTerm {
-  id        String    @id @default(uuid()) @db.Uuid
-  name      String
-  session   String
-  semester  Int
-  startsAt  DateTime?
-  endsAt    DateTime?
-  isCurrent Boolean   @default(false)
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  id           String    @id @default(uuid()) @db.Uuid
+  universityId String    @db.Uuid
+  name         String
+  session      String
+  semester     Int
+  startsAt     DateTime?
+  endsAt       DateTime?
+  isCurrent    Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
+  university        University           @relation(fields: [universityId], references: [id], onDelete: Restrict)
   studentProfiles   StudentProfile[]
   courseEnrollments CourseEnrollment[]
   resources         Resource[]
@@ -366,16 +443,18 @@ model AcademicTerm {
   gpaSessions       GpaSession[]
   timetables        Timetable[]
 
-  @@unique([session, semester])
+  @@unique([universityId, session, semester])
+  @@index([universityId, isCurrent])
   @@index([isCurrent])
 }
 
 model Course {
   id           String    @id @default(uuid()) @db.Uuid
+  universityId String    @db.Uuid
   facultyId    String?   @db.Uuid
   departmentId String?   @db.Uuid
   levelId      String?   @db.Uuid
-  code         String    @unique
+  code         String
   title        String
   description  String?
   creditUnits  Int?
@@ -385,6 +464,7 @@ model Course {
   updatedAt    DateTime  @updatedAt
   deletedAt    DateTime?
 
+  university       University           @relation(fields: [universityId], references: [id], onDelete: Restrict)
   faculty          Faculty?             @relation(fields: [facultyId], references: [id])
   department       Department?          @relation(fields: [departmentId], references: [id])
   level            AcademicLevel?       @relation(fields: [levelId], references: [id])
@@ -395,6 +475,8 @@ model Course {
   gpaCourses       GpaCourse[]
   timetableEntries TimetableEntry[]
 
+  @@unique([universityId, code])
+  @@index([universityId, departmentId])
   @@index([departmentId, levelId, semester])
   @@index([isActive])
   @@index([deletedAt])
@@ -444,6 +526,7 @@ model UploadedDocument {
 
 model Resource {
   id             String             @id @default(uuid()) @db.Uuid
+  universityId   String             @db.Uuid
   courseId       String?            @db.Uuid
   termId         String?            @db.Uuid
   authorId       String?            @db.Uuid
@@ -463,11 +546,15 @@ model Resource {
   viewCount      Int                @default(0)
   downloadCount  Int                @default(0)
   bookmarkCount  Int                @default(0)
+  commentCount   Int                @default(0)
+  reactionCount  Int                @default(0)
+  repostCount    Int                @default(0)
   metadata       Json?
   createdAt      DateTime           @default(now())
   updatedAt      DateTime           @updatedAt
   deletedAt      DateTime?
 
+  university     University                @relation(fields: [universityId], references: [id], onDelete: Restrict)
   course         Course?                   @relation(fields: [courseId], references: [id], onDelete: SetNull)
   term           AcademicTerm?             @relation(fields: [termId], references: [id], onDelete: SetNull)
   author         User?                     @relation("ResourceAuthor", fields: [authorId], references: [id], onDelete: SetNull)
@@ -478,7 +565,9 @@ model Resource {
   downloads      ResourceDownload[]
   views          ResourceView[]
   moderationLogs ResourceModerationEvent[]
+  savedItems     SavedItem[]
 
+  @@index([universityId, status, publishedAt])
   @@index([courseId, type, status])
   @@index([status, visibility, publishedAt])
   @@index([authorId])
@@ -506,26 +595,30 @@ model ResourceFile {
 }
 
 model PastQuestionMeta {
-  id           String   @id @default(uuid()) @db.Uuid
-  resourceId   String   @unique @db.Uuid
-  examType     ExamType @default(EXAM)
-  examYear     Int?
-  institution  String?
-  department   String?
-  level        String?
-  semester     Int?
-  hasSolutions Boolean  @default(false)
-  questionMode String?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id              String   @id @default(uuid()) @db.Uuid
+  resourceId      String   @unique @db.Uuid
+  universityId    String   @db.Uuid
+  examType        ExamType @default(EXAM)
+  examYear        Int?
+  institutionName String?
+  department      String?
+  level           String?
+  semester        Int?
+  hasSolutions    Boolean  @default(false)
+  questionMode    String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
-  resource Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  resource   Resource   @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  university University @relation(fields: [universityId], references: [id], onDelete: Restrict)
 
+  @@index([universityId, examYear])
   @@index([examYear, examType])
 }
 
 model ResourceSubmission {
   id           String           @id @default(uuid()) @db.Uuid
+  universityId String           @db.Uuid
   submitterId  String           @db.Uuid
   reviewedById String?          @db.Uuid
   courseId     String?          @db.Uuid
@@ -541,12 +634,14 @@ model ResourceSubmission {
   updatedAt    DateTime         @updatedAt
   deletedAt    DateTime?
 
+  university University               @relation(fields: [universityId], references: [id], onDelete: Restrict)
   submitter  User                     @relation("ResourceSubmitter", fields: [submitterId], references: [id], onDelete: Cascade)
   reviewedBy User?                    @relation("ResourceSubmissionReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
   course     Course?                  @relation(fields: [courseId], references: [id], onDelete: SetNull)
   term       AcademicTerm?            @relation(fields: [termId], references: [id], onDelete: SetNull)
   files      ResourceSubmissionFile[]
 
+  @@index([universityId, status, createdAt])
   @@index([submitterId, status])
   @@index([courseId, type, status])
   @@index([deletedAt])
@@ -651,6 +746,7 @@ model BlogTag {
 
 model BlogPost {
   id            String        @id @default(uuid()) @db.Uuid
+  universityId  String?       @db.Uuid
   authorId      String?       @db.Uuid
   categoryId    String?       @db.Uuid
   courseId      String?       @db.Uuid
@@ -667,11 +763,15 @@ model BlogPost {
   updatedAt     DateTime      @updatedAt
   deletedAt     DateTime?
 
-  author   User?         @relation("BlogPostAuthor", fields: [authorId], references: [id], onDelete: SetNull)
-  category BlogCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  course   Course?       @relation(fields: [courseId], references: [id], onDelete: SetNull)
-  tags     BlogPostTag[]
+  university University?   @relation(fields: [universityId], references: [id], onDelete: SetNull)
+  author     User?         @relation("BlogPostAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  category   BlogCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  course     Course?       @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  tags       BlogPostTag[]
 
+  savedItems SavedItem[]
+
+  @@index([universityId, status, publishedAt])
   @@index([status, publishedAt])
   @@index([categoryId])
   @@index([deletedAt])
@@ -688,23 +788,27 @@ model BlogPostTag {
 }
 
 model Update {
-  id          String        @id @default(uuid()) @db.Uuid
-  authorId    String?       @db.Uuid
-  title       String
-  body        String
-  type        UpdateType    @default(GENERAL)
-  status      ContentStatus @default(DRAFT)
-  targetRole  UserRole?
-  targetScope Json?
-  publishedAt DateTime?
-  expiresAt   DateTime?
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
-  deletedAt   DateTime?
+  id           String        @id @default(uuid()) @db.Uuid
+  universityId String?       @db.Uuid
+  authorId     String?       @db.Uuid
+  title        String
+  body         String
+  type         UpdateType    @default(GENERAL)
+  status       ContentStatus @default(DRAFT)
+  targetRole   UserRole?
+  targetScope  Json?
+  publishedAt  DateTime?
+  expiresAt    DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  deletedAt    DateTime?
 
-  author User?        @relation("UpdateAuthor", fields: [authorId], references: [id], onDelete: SetNull)
-  reads  UpdateRead[]
+  university University?  @relation(fields: [universityId], references: [id], onDelete: SetNull)
+  author     User?        @relation("UpdateAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  reads      UpdateRead[]
+  savedItems SavedItem[]
 
+  @@index([universityId, status, publishedAt])
   @@index([status, type, publishedAt])
   @@index([targetRole])
   @@index([deletedAt])
@@ -738,6 +842,83 @@ model Notification {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, status, createdAt])
+}
+
+model Follow {
+  id          String   @id @default(uuid()) @db.Uuid
+  followerId  String   @db.Uuid
+  followingId String   @db.Uuid
+  createdAt   DateTime @default(now())
+
+  follower  User @relation("FollowFollower", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("FollowFollowing", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+  @@index([followingId, createdAt])
+}
+
+model ContributorBadge {
+  id           String    @id @default(uuid()) @db.Uuid
+  universityId String?   @db.Uuid
+  slug         String    @unique
+  name         String
+  description  String?
+  kind         BadgeKind @default(CUSTOM)
+  iconUrl      String?
+  color        String?
+  isActive     Boolean   @default(true)
+  criteria     Json?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  university University? @relation(fields: [universityId], references: [id], onDelete: SetNull)
+  userBadges UserBadge[]
+
+  @@index([universityId, isActive])
+}
+
+model UserBadge {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  badgeId   String   @db.Uuid
+  awardedBy String?  @db.Uuid
+  reason    String?
+  metadata  Json?
+  awardedAt DateTime @default(now())
+
+  user  User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badge ContributorBadge @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, badgeId])
+  @@index([badgeId, awardedAt])
+}
+
+model SavedItem {
+  id            String        @id @default(uuid()) @db.Uuid
+  userId        String        @db.Uuid
+  itemType      SavedItemType
+  resourceId    String?       @db.Uuid
+  blogPostId    String?       @db.Uuid
+  updateId      String?       @db.Uuid
+  toolSessionId String?       @db.Uuid
+  externalUrl   String?
+  title         String?
+  note          String?
+  metadata      Json?
+  createdAt     DateTime      @default(now())
+  deletedAt     DateTime?
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resource    Resource?    @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  blogPost    BlogPost?    @relation(fields: [blogPostId], references: [id], onDelete: Cascade)
+  update      Update?      @relation(fields: [updateId], references: [id], onDelete: Cascade)
+  toolSession ToolSession? @relation(fields: [toolSessionId], references: [id], onDelete: Cascade)
+
+  @@index([userId, itemType, createdAt])
+  @@index([resourceId])
+  @@index([blogPostId])
+  @@index([toolSessionId])
+  @@index([deletedAt])
 }
 
 model Tool {
@@ -781,6 +962,7 @@ model ToolSession {
   flashcardDeck    FlashcardDeck?
   assignment       AssignmentAnalysis?
   pastQuestionRun  PastQuestionSolverSession?
+  savedItems       SavedItem[]
 
   @@index([userId, toolId, createdAt])
   @@index([status, isSaved])

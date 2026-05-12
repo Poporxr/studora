@@ -40,6 +40,7 @@ import {
   ToolTier,
   Update,
   UpdateType,
+  University,
   UploadedDocumentPurpose,
   User,
   UserRole,
@@ -58,6 +59,7 @@ const prisma = new PrismaClient({
 });
 
 const institution = "University of Lagos";
+const primaryUniversityShortName = "UNILAG";
 const baseDate = new Date("2026-01-12T09:00:00.000Z");
 const minimumSeedRows = 20;
 const courseLevelsToSeed = ["100", "200", "300", "400"] as const;
@@ -83,6 +85,15 @@ type CourseSeed = {
   levelCode: string;
   creditUnits: number;
   semester: number;
+};
+
+type UniversitySeed = {
+  name: string;
+  slug: string;
+  shortName: string;
+  state: string;
+  city: string;
+  website: string;
 };
 
 function daysFromBase(days: number) {
@@ -146,6 +157,41 @@ function seedUuid(namespace: number, index: number) {
 function matric(index: number, departmentCode: string) {
   return `UNILAG/${String(2021 + (index % 4)).slice(2)}/${departmentCode}/${String(index + 1).padStart(4, "0")}`;
 }
+
+const universitySeeds: UniversitySeed[] = [
+  {
+    name: "University of Lagos",
+    slug: "university-of-lagos",
+    shortName: "UNILAG",
+    state: "Lagos",
+    city: "Akoka",
+    website: "https://unilag.edu.ng",
+  },
+  {
+    name: "Benue State University",
+    slug: "benue-state-university",
+    shortName: "BSU",
+    state: "Benue",
+    city: "Makurdi",
+    website: "https://bsu.edu.ng",
+  },
+  {
+    name: "Federal University of Technology Minna",
+    slug: "federal-university-of-technology-minna",
+    shortName: "FUTMINNA",
+    state: "Niger",
+    city: "Minna",
+    website: "https://futminna.edu.ng",
+  },
+  {
+    name: "Ahmadu Bello University",
+    slug: "ahmadu-bello-university",
+    shortName: "ABU",
+    state: "Kaduna",
+    city: "Zaria",
+    website: "https://abu.edu.ng",
+  },
+] satisfies UniversitySeed[];
 
 const facultySeeds: FacultySeed[] = [
   {
@@ -402,6 +448,10 @@ async function clearAllData() {
   await prisma.invoice.deleteMany();
   await prisma.payment.deleteMany();
   await prisma.subscription.deleteMany();
+  await prisma.savedItem.deleteMany();
+  await prisma.userBadge.deleteMany();
+  await prisma.contributorBadge.deleteMany();
+  await prisma.follow.deleteMany();
   await prisma.notification.deleteMany();
   await prisma.updateRead.deleteMany();
   await prisma.update.deleteMany();
@@ -431,22 +481,55 @@ async function clearAllData() {
   await prisma.academicLevel.deleteMany();
   await prisma.department.deleteMany();
   await prisma.faculty.deleteMany();
+  await prisma.university.deleteMany();
   await prisma.user.deleteMany();
 }
 
 async function seedAcademicStructure() {
+  const universities = new Map<string, University>();
   const faculties = new Map<string, Faculty>();
   const departments = new Map<string, Department>();
   const levels = new Map<string, AcademicLevel>();
   const terms = new Map<string, AcademicTerm>();
   const courses = new Map<string, Course>();
 
+  for (const university of universitySeeds) {
+    universities.set(
+      university.shortName,
+      await prisma.university.upsert({
+        where: { slug: university.slug },
+        create: {
+          ...university,
+          country: "Nigeria",
+          isActive: true,
+          metadata: { seed: true },
+        },
+        update: {
+          name: university.name,
+          shortName: university.shortName,
+          state: university.state,
+          city: university.city,
+          website: university.website,
+          isActive: true,
+          deletedAt: null,
+          metadata: { seed: true },
+        },
+      }),
+    );
+  }
+
+  const primaryUniversity = universities.get(primaryUniversityShortName);
+  if (!primaryUniversity) throw new Error(`Missing primary university ${primaryUniversityShortName}`);
+
   for (const faculty of facultySeeds) {
     faculties.set(
       faculty.code,
       await prisma.faculty.upsert({
-        where: { code: faculty.code },
-        create: faculty,
+        where: { universityId_code: { universityId: primaryUniversity.id, code: faculty.code } },
+        create: {
+          ...faculty,
+          universityId: primaryUniversity.id,
+        },
         update: { name: faculty.name, description: faculty.description, isActive: true, deletedAt: null },
       }),
     );
@@ -458,8 +541,9 @@ async function seedAcademicStructure() {
     departments.set(
       department.code,
       await prisma.department.upsert({
-        where: { code: department.code },
+        where: { universityId_code: { universityId: primaryUniversity.id, code: department.code } },
         create: {
+          universityId: primaryUniversity.id,
           code: department.code,
           name: department.name,
           description: `${department.name} at ${institution}.`,
@@ -468,6 +552,7 @@ async function seedAcademicStructure() {
         update: {
           name: department.name,
           description: `${department.name} at ${institution}.`,
+          universityId: primaryUniversity.id,
           facultyId: faculty.id,
           isActive: true,
           deletedAt: null,
@@ -480,21 +565,25 @@ async function seedAcademicStructure() {
     levels.set(
       level.code,
       await prisma.academicLevel.upsert({
-        where: { code: level.code },
-        create: level,
+        where: { universityId_code: { universityId: primaryUniversity.id, code: level.code } },
+        create: {
+          ...level,
+          universityId: primaryUniversity.id,
+        },
         update: { name: level.name, rank: level.rank },
       }),
     );
   }
 
-  await prisma.academicTerm.updateMany({ data: { isCurrent: false } });
+  await prisma.academicTerm.updateMany({ where: { universityId: primaryUniversity.id }, data: { isCurrent: false } });
   for (const term of termSeeds) {
     terms.set(
       `${term.session}-${term.semester}`,
       await prisma.academicTerm.upsert({
-        where: { session_semester: { session: term.session, semester: term.semester } },
+        where: { universityId_session_semester: { universityId: primaryUniversity.id, session: term.session, semester: term.semester } },
         create: {
           ...term,
+          universityId: primaryUniversity.id,
           startsAt: new Date(`${term.startsAt}T08:00:00.000Z`),
           endsAt: new Date(`${term.endsAt}T17:00:00.000Z`),
         },
@@ -516,8 +605,9 @@ async function seedAcademicStructure() {
     courses.set(
       code,
       await prisma.course.upsert({
-        where: { code },
+        where: { universityId_code: { universityId: primaryUniversity.id, code } },
         create: {
+          universityId: primaryUniversity.id,
           code,
           title,
           description: `${title} for ${department.name} students at ${institution}.`,
@@ -532,6 +622,7 @@ async function seedAcademicStructure() {
           description: `${title} for ${department.name} students at ${institution}.`,
           creditUnits,
           semester,
+          universityId: primaryUniversity.id,
           facultyId: department.facultyId,
           departmentId: department.id,
           levelId: level.id,
@@ -542,7 +633,7 @@ async function seedAcademicStructure() {
     );
   }
 
-  return { faculties, departments, levels, terms, courses };
+  return { universities, primaryUniversity, faculties, departments, levels, terms, courses };
 }
 
 async function seedUsers(context: Awaited<ReturnType<typeof seedAcademicStructure>>) {
@@ -626,6 +717,7 @@ async function seedUsers(context: Awaited<ReturnType<typeof seedAcademicStructur
         where: { userId: user.id },
         create: {
           userId: user.id,
+          universityId: context.primaryUniversity.id,
           matricNumber: matric(index, departmentCode),
           facultyId: faculty.id,
           departmentId: department.id,
@@ -639,6 +731,7 @@ async function seedUsers(context: Awaited<ReturnType<typeof seedAcademicStructur
           privateMetadata: { seed: true, adviser: pick(["Dr. Ogundipe", "Dr. Nwachukwu", "Prof. Musa"], index) },
         },
         update: {
+          universityId: context.primaryUniversity.id,
           matricNumber: matric(index, departmentCode),
           facultyId: faculty.id,
           departmentId: department.id,
@@ -743,6 +836,7 @@ async function seedDocumentsResources(context: Awaited<ReturnType<typeof seedAca
 
       resources.push({
         id: resourceId,
+        universityId: context.primaryUniversity.id,
         courseId: course.id,
         termId: currentTerm?.id,
         authorId: pick(students, resourceIndex).id,
@@ -788,9 +882,10 @@ async function seedDocumentsResources(context: Awaited<ReturnType<typeof seedAca
         pastQuestionMetas.push({
           id: seedUuid(0x4001, resourceIndex),
           resourceId,
+          universityId: context.primaryUniversity.id,
           examType: pick([ExamType.EXAM, ExamType.TEST, ExamType.MIDTERM], courseResourceIndex),
           examYear: 2018 + (courseResourceIndex % 8),
-          institution,
+          institutionName: institution,
           department: course.departmentId ? "Course department archive" : null,
           level: course.levelId ? "Department level" : null,
           semester: course.semester,
@@ -864,6 +959,7 @@ async function seedDocumentsResources(context: Awaited<ReturnType<typeof seedAca
     });
     submissions.push({
       id: submissionId,
+      universityId: context.primaryUniversity.id,
       submitterId: submitter.id,
       reviewedById: index % 2 === 0 ? pick(admins, index).id : null,
       courseId: course.id,
@@ -1032,6 +1128,7 @@ async function seedBlogAndUpdates(context: Awaited<ReturnType<typeof seedAcademi
     const post = await prisma.blogPost.upsert({
       where: { slug: `seed-${slugify(title)}` },
       create: {
+        universityId: context.primaryUniversity.id,
         authorId: pick(admins, index).id,
         categoryId: pick(categories, index).id,
         courseId: pick(courses, index).id,
@@ -1046,6 +1143,7 @@ async function seedBlogAndUpdates(context: Awaited<ReturnType<typeof seedAcademi
         metadata: { seed: true, readingMinutes: 4 + index, audience: "students" },
       },
       update: {
+        universityId: context.primaryUniversity.id,
         authorId: pick(admins, index).id,
         categoryId: pick(categories, index).id,
         status: ContentStatus.PUBLISHED,
@@ -1090,6 +1188,7 @@ async function seedBlogAndUpdates(context: Awaited<ReturnType<typeof seedAcademi
     updates.push(
       await prisma.update.create({
         data: {
+          universityId: context.primaryUniversity.id,
           authorId: pick(admins, index).id,
           title: `[Seed] ${updateTitles[index]}`,
           body: `Update for Studora users at ${institution}.`,
@@ -1128,7 +1227,7 @@ async function seedBlogAndUpdates(context: Awaited<ReturnType<typeof seedAcademi
   return { categories, tags, posts, updates };
 }
 
-async function seedTools(userContext: Awaited<ReturnType<typeof seedUsers>>) {
+async function seedTools(context: Awaited<ReturnType<typeof seedAcademicStructure>>, userContext: Awaited<ReturnType<typeof seedUsers>>) {
   const tools = new Map<ToolKey, Tool>();
   const students = userContext.students;
   const toolSessions: ToolSession[] = [];
@@ -1143,13 +1242,13 @@ async function seedTools(userContext: Awaited<ReturnType<typeof seedUsers>>) {
           name,
           tier,
           description: `${name} helps Nigerian students complete study workflows faster.`,
-          config: { seed: true, maxInputTokens: tier === ToolTier.PRO ? 16000 : 6000, enabledForCampus: ["UNILAG"] },
+          config: { seed: true, maxInputTokens: tier === ToolTier.PRO ? 16000 : 6000, enabledForUniversities: [context.primaryUniversity.id] },
         },
         update: {
           name,
           tier,
           isEnabled: true,
-          config: { seed: true, maxInputTokens: tier === ToolTier.PRO ? 16000 : 6000, enabledForCampus: ["UNILAG"] },
+          config: { seed: true, maxInputTokens: tier === ToolTier.PRO ? 16000 : 6000, enabledForUniversities: [context.primaryUniversity.id] },
         },
       }),
     );
@@ -1617,7 +1716,7 @@ async function seedData() {
   await seedEnrollments(academic, users);
   await seedDocumentsResources(academic, users);
   await seedBlogAndUpdates(academic, users);
-  await seedTools(users);
+  await seedTools(academic, users);
   await seedStudentUtilities(academic, users);
   await seedBilling(users);
   await seedOperations(users);

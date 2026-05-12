@@ -330,7 +330,7 @@ export async function getStudentPost(postId: string): Promise<StudentPost | null
       },
       pastQuestion: {
         select: {
-          institution: true,
+          institutionName: true,
         },
       },
       files: {
@@ -378,7 +378,7 @@ export async function getStudentPost(postId: string): Promise<StudentPost | null
   const courseCode = resource.course?.code ?? formatResourceType(resource.type);
   const level = resource.course?.level?.code ?? resource.course?.level?.name;
   const universityName =
-    resource.pastQuestion?.institution ||
+    resource.pastQuestion?.institutionName ||
     getRegisteredUniversityName(user);
 
   return {

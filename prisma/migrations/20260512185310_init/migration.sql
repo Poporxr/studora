@@ -79,6 +79,12 @@ CREATE TYPE "PaymentMethod" AS ENUM ('CARD', 'BANK_TRANSFER', 'USSD', 'WALLET', 
 -- CreateEnum
 CREATE TYPE "AuditAction" AS ENUM ('CREATE', 'UPDATE', 'DELETE', 'LOGIN', 'LOGOUT', 'APPROVE', 'REJECT', 'PUBLISH', 'ARCHIVE', 'RESTORE', 'EXPORT', 'OTHER');
 
+-- CreateEnum
+CREATE TYPE "BadgeKind" AS ENUM ('VERIFIED_CONTRIBUTOR', 'TOP_UPLOADER', 'CAMPUS_HELPER', 'EARLY_SUPPORTER', 'MODERATOR', 'CUSTOM');
+
+-- CreateEnum
+CREATE TYPE "SavedItemType" AS ENUM ('RESOURCE', 'BLOG_POST', 'TOOL_RESULT', 'UPDATE', 'EXTERNAL');
+
 -- CreateTable
 CREATE TABLE "User" (
     "id" UUID NOT NULL,
@@ -103,9 +109,31 @@ CREATE TABLE "User" (
 );
 
 -- CreateTable
+CREATE TABLE "University" (
+    "id" UUID NOT NULL,
+    "name" TEXT NOT NULL,
+    "slug" TEXT NOT NULL,
+    "shortName" TEXT NOT NULL,
+    "country" TEXT NOT NULL DEFAULT 'Nigeria',
+    "state" TEXT,
+    "city" TEXT,
+    "website" TEXT,
+    "logoUrl" TEXT,
+    "description" TEXT,
+    "isActive" BOOLEAN NOT NULL DEFAULT true,
+    "metadata" JSONB,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    "deletedAt" TIMESTAMP(3),
+
+    CONSTRAINT "University_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
 CREATE TABLE "StudentProfile" (
     "id" UUID NOT NULL,
     "userId" UUID NOT NULL,
+    "universityId" UUID NOT NULL,
     "matricNumber" TEXT NOT NULL,
     "facultyId" UUID,
     "departmentId" UUID,
@@ -127,6 +155,7 @@ CREATE TABLE "StudentProfile" (
 -- CreateTable
 CREATE TABLE "Faculty" (
     "id" UUID NOT NULL,
+    "universityId" UUID NOT NULL,
     "code" TEXT NOT NULL,
     "name" TEXT NOT NULL,
     "description" TEXT,
@@ -141,6 +170,7 @@ CREATE TABLE "Faculty" (
 -- CreateTable
 CREATE TABLE "Department" (
     "id" UUID NOT NULL,
+    "universityId" UUID NOT NULL,
     "facultyId" UUID NOT NULL,
     "code" TEXT NOT NULL,
     "name" TEXT NOT NULL,
@@ -156,6 +186,7 @@ CREATE TABLE "Department" (
 -- CreateTable
 CREATE TABLE "AcademicLevel" (
     "id" UUID NOT NULL,
+    "universityId" UUID NOT NULL,
     "code" TEXT NOT NULL,
     "name" TEXT NOT NULL,
     "rank" INTEGER NOT NULL,
@@ -168,6 +199,7 @@ CREATE TABLE "AcademicLevel" (
 -- CreateTable
 CREATE TABLE "AcademicTerm" (
     "id" UUID NOT NULL,
+    "universityId" UUID NOT NULL,
     "name" TEXT NOT NULL,
     "session" TEXT NOT NULL,
     "semester" INTEGER NOT NULL,
@@ -183,6 +215,7 @@ CREATE TABLE "AcademicTerm" (
 -- CreateTable
 CREATE TABLE "Course" (
     "id" UUID NOT NULL,
+    "universityId" UUID NOT NULL,
     "facultyId" UUID,
     "departmentId" UUID,
     "levelId" UUID,
@@ -234,6 +267,7 @@ CREATE TABLE "UploadedDocument" (
 -- CreateTable
 CREATE TABLE "Resource" (
     "id" UUID NOT NULL,
+    "universityId" UUID NOT NULL,
     "courseId" UUID,
     "termId" UUID,
     "authorId" UUID,
@@ -253,6 +287,9 @@ CREATE TABLE "Resource" (
     "viewCount" INTEGER NOT NULL DEFAULT 0,
     "downloadCount" INTEGER NOT NULL DEFAULT 0,
     "bookmarkCount" INTEGER NOT NULL DEFAULT 0,
+    "commentCount" INTEGER NOT NULL DEFAULT 0,
+    "reactionCount" INTEGER NOT NULL DEFAULT 0,
+    "repostCount" INTEGER NOT NULL DEFAULT 0,
     "metadata" JSONB,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
@@ -283,9 +320,10 @@ CREATE TABLE "ResourceFile" (
 CREATE TABLE "PastQuestionMeta" (
     "id" UUID NOT NULL,
     "resourceId" UUID NOT NULL,
+    "universityId" UUID NOT NULL,
     "examType" "ExamType" NOT NULL DEFAULT 'EXAM',
     "examYear" INTEGER,
-    "institution" TEXT,
+    "institutionName" TEXT,
     "department" TEXT,
     "level" TEXT,
     "semester" INTEGER,
@@ -300,6 +338,7 @@ CREATE TABLE "PastQuestionMeta" (
 -- CreateTable
 CREATE TABLE "ResourceSubmission" (
     "id" UUID NOT NULL,
+    "universityId" UUID NOT NULL,
     "submitterId" UUID NOT NULL,
     "reviewedById" UUID,
     "courseId" UUID,
@@ -407,6 +446,7 @@ CREATE TABLE "BlogTag" (
 -- CreateTable
 CREATE TABLE "BlogPost" (
     "id" UUID NOT NULL,
+    "universityId" UUID,
     "authorId" UUID,
     "categoryId" UUID,
     "courseId" UUID,
@@ -437,6 +477,7 @@ CREATE TABLE "BlogPostTag" (
 -- CreateTable
 CREATE TABLE "Update" (
     "id" UUID NOT NULL,
+    "universityId" UUID,
     "authorId" UUID,
     "title" TEXT NOT NULL,
     "body" TEXT NOT NULL,
@@ -477,6 +518,66 @@ CREATE TABLE "Notification" (
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "Notification_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Follow" (
+    "id" UUID NOT NULL,
+    "followerId" UUID NOT NULL,
+    "followingId" UUID NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "Follow_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "ContributorBadge" (
+    "id" UUID NOT NULL,
+    "universityId" UUID,
+    "slug" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "description" TEXT,
+    "kind" "BadgeKind" NOT NULL DEFAULT 'CUSTOM',
+    "iconUrl" TEXT,
+    "color" TEXT,
+    "isActive" BOOLEAN NOT NULL DEFAULT true,
+    "criteria" JSONB,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "ContributorBadge_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "UserBadge" (
+    "id" UUID NOT NULL,
+    "userId" UUID NOT NULL,
+    "badgeId" UUID NOT NULL,
+    "awardedBy" UUID,
+    "reason" TEXT,
+    "metadata" JSONB,
+    "awardedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "UserBadge_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "SavedItem" (
+    "id" UUID NOT NULL,
+    "userId" UUID NOT NULL,
+    "itemType" "SavedItemType" NOT NULL,
+    "resourceId" UUID,
+    "blogPostId" UUID,
+    "updateId" UUID,
+    "toolSessionId" UUID,
+    "externalUrl" TEXT,
+    "title" TEXT,
+    "note" TEXT,
+    "metadata" JSONB,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "deletedAt" TIMESTAMP(3),
+
+    CONSTRAINT "SavedItem_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -871,10 +972,22 @@ CREATE INDEX "User_role_status_idx" ON "User"("role", "status");
 CREATE INDEX "User_deletedAt_idx" ON "User"("deletedAt");
 
 -- CreateIndex
+CREATE UNIQUE INDEX "University_slug_key" ON "University"("slug");
+
+-- CreateIndex
+CREATE INDEX "University_isActive_idx" ON "University"("isActive");
+
+-- CreateIndex
+CREATE INDEX "University_deletedAt_idx" ON "University"("deletedAt");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "University_country_shortName_key" ON "University"("country", "shortName");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "StudentProfile_userId_key" ON "StudentProfile"("userId");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "StudentProfile_matricNumber_key" ON "StudentProfile"("matricNumber");
+CREATE INDEX "StudentProfile_universityId_status_idx" ON "StudentProfile"("universityId", "status");
 
 -- CreateIndex
 CREATE INDEX "StudentProfile_departmentId_levelId_idx" ON "StudentProfile"("departmentId", "levelId");
@@ -883,10 +996,10 @@ CREATE INDEX "StudentProfile_departmentId_levelId_idx" ON "StudentProfile"("depa
 CREATE INDEX "StudentProfile_status_idx" ON "StudentProfile"("status");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "Faculty_code_key" ON "Faculty"("code");
+CREATE UNIQUE INDEX "StudentProfile_universityId_matricNumber_key" ON "StudentProfile"("universityId", "matricNumber");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "Faculty_name_key" ON "Faculty"("name");
+CREATE INDEX "Faculty_universityId_isActive_idx" ON "Faculty"("universityId", "isActive");
 
 -- CreateIndex
 CREATE INDEX "Faculty_isActive_idx" ON "Faculty"("isActive");
@@ -895,7 +1008,13 @@ CREATE INDEX "Faculty_isActive_idx" ON "Faculty"("isActive");
 CREATE INDEX "Faculty_deletedAt_idx" ON "Faculty"("deletedAt");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "Department_code_key" ON "Department"("code");
+CREATE UNIQUE INDEX "Faculty_universityId_code_key" ON "Faculty"("universityId", "code");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Faculty_universityId_name_key" ON "Faculty"("universityId", "name");
+
+-- CreateIndex
+CREATE INDEX "Department_universityId_isActive_idx" ON "Department"("universityId", "isActive");
 
 -- CreateIndex
 CREATE INDEX "Department_facultyId_isActive_idx" ON "Department"("facultyId", "isActive");
@@ -904,22 +1023,31 @@ CREATE INDEX "Department_facultyId_isActive_idx" ON "Department"("facultyId", "i
 CREATE INDEX "Department_deletedAt_idx" ON "Department"("deletedAt");
 
 -- CreateIndex
+CREATE UNIQUE INDEX "Department_universityId_code_key" ON "Department"("universityId", "code");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "Department_facultyId_name_key" ON "Department"("facultyId", "name");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "AcademicLevel_code_key" ON "AcademicLevel"("code");
+CREATE INDEX "AcademicLevel_universityId_idx" ON "AcademicLevel"("universityId");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "AcademicLevel_rank_key" ON "AcademicLevel"("rank");
+CREATE UNIQUE INDEX "AcademicLevel_universityId_code_key" ON "AcademicLevel"("universityId", "code");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "AcademicLevel_universityId_rank_key" ON "AcademicLevel"("universityId", "rank");
+
+-- CreateIndex
+CREATE INDEX "AcademicTerm_universityId_isCurrent_idx" ON "AcademicTerm"("universityId", "isCurrent");
 
 -- CreateIndex
 CREATE INDEX "AcademicTerm_isCurrent_idx" ON "AcademicTerm"("isCurrent");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "AcademicTerm_session_semester_key" ON "AcademicTerm"("session", "semester");
+CREATE UNIQUE INDEX "AcademicTerm_universityId_session_semester_key" ON "AcademicTerm"("universityId", "session", "semester");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "Course_code_key" ON "Course"("code");
+CREATE INDEX "Course_universityId_departmentId_idx" ON "Course"("universityId", "departmentId");
 
 -- CreateIndex
 CREATE INDEX "Course_departmentId_levelId_semester_idx" ON "Course"("departmentId", "levelId", "semester");
@@ -929,6 +1057,9 @@ CREATE INDEX "Course_isActive_idx" ON "Course"("isActive");
 
 -- CreateIndex
 CREATE INDEX "Course_deletedAt_idx" ON "Course"("deletedAt");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Course_universityId_code_key" ON "Course"("universityId", "code");
 
 -- CreateIndex
 CREATE INDEX "CourseEnrollment_courseId_status_idx" ON "CourseEnrollment"("courseId", "status");
@@ -949,6 +1080,9 @@ CREATE INDEX "UploadedDocument_deletedAt_idx" ON "UploadedDocument"("deletedAt")
 CREATE UNIQUE INDEX "Resource_slug_key" ON "Resource"("slug");
 
 -- CreateIndex
+CREATE INDEX "Resource_universityId_status_publishedAt_idx" ON "Resource"("universityId", "status", "publishedAt");
+
+-- CreateIndex
 CREATE INDEX "Resource_courseId_type_status_idx" ON "Resource"("courseId", "type", "status");
 
 -- CreateIndex
@@ -967,7 +1101,13 @@ CREATE INDEX "ResourceFile_resourceId_sortOrder_idx" ON "ResourceFile"("resource
 CREATE UNIQUE INDEX "PastQuestionMeta_resourceId_key" ON "PastQuestionMeta"("resourceId");
 
 -- CreateIndex
+CREATE INDEX "PastQuestionMeta_universityId_examYear_idx" ON "PastQuestionMeta"("universityId", "examYear");
+
+-- CreateIndex
 CREATE INDEX "PastQuestionMeta_examYear_examType_idx" ON "PastQuestionMeta"("examYear", "examType");
+
+-- CreateIndex
+CREATE INDEX "ResourceSubmission_universityId_status_createdAt_idx" ON "ResourceSubmission"("universityId", "status", "createdAt");
 
 -- CreateIndex
 CREATE INDEX "ResourceSubmission_submitterId_status_idx" ON "ResourceSubmission"("submitterId", "status");
@@ -1021,6 +1161,9 @@ CREATE UNIQUE INDEX "BlogTag_slug_key" ON "BlogTag"("slug");
 CREATE UNIQUE INDEX "BlogPost_slug_key" ON "BlogPost"("slug");
 
 -- CreateIndex
+CREATE INDEX "BlogPost_universityId_status_publishedAt_idx" ON "BlogPost"("universityId", "status", "publishedAt");
+
+-- CreateIndex
 CREATE INDEX "BlogPost_status_publishedAt_idx" ON "BlogPost"("status", "publishedAt");
 
 -- CreateIndex
@@ -1028,6 +1171,9 @@ CREATE INDEX "BlogPost_categoryId_idx" ON "BlogPost"("categoryId");
 
 -- CreateIndex
 CREATE INDEX "BlogPost_deletedAt_idx" ON "BlogPost"("deletedAt");
+
+-- CreateIndex
+CREATE INDEX "Update_universityId_status_publishedAt_idx" ON "Update"("universityId", "status", "publishedAt");
 
 -- CreateIndex
 CREATE INDEX "Update_status_type_publishedAt_idx" ON "Update"("status", "type", "publishedAt");
@@ -1046,6 +1192,39 @@ CREATE UNIQUE INDEX "UpdateRead_updateId_userId_key" ON "UpdateRead"("updateId",
 
 -- CreateIndex
 CREATE INDEX "Notification_userId_status_createdAt_idx" ON "Notification"("userId", "status", "createdAt");
+
+-- CreateIndex
+CREATE INDEX "Follow_followingId_createdAt_idx" ON "Follow"("followingId", "createdAt");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Follow_followerId_followingId_key" ON "Follow"("followerId", "followingId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "ContributorBadge_slug_key" ON "ContributorBadge"("slug");
+
+-- CreateIndex
+CREATE INDEX "ContributorBadge_universityId_isActive_idx" ON "ContributorBadge"("universityId", "isActive");
+
+-- CreateIndex
+CREATE INDEX "UserBadge_badgeId_awardedAt_idx" ON "UserBadge"("badgeId", "awardedAt");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "UserBadge_userId_badgeId_key" ON "UserBadge"("userId", "badgeId");
+
+-- CreateIndex
+CREATE INDEX "SavedItem_userId_itemType_createdAt_idx" ON "SavedItem"("userId", "itemType", "createdAt");
+
+-- CreateIndex
+CREATE INDEX "SavedItem_resourceId_idx" ON "SavedItem"("resourceId");
+
+-- CreateIndex
+CREATE INDEX "SavedItem_blogPostId_idx" ON "SavedItem"("blogPostId");
+
+-- CreateIndex
+CREATE INDEX "SavedItem_toolSessionId_idx" ON "SavedItem"("toolSessionId");
+
+-- CreateIndex
+CREATE INDEX "SavedItem_deletedAt_idx" ON "SavedItem"("deletedAt");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "Tool_key_key" ON "Tool"("key");
@@ -1159,6 +1338,9 @@ CREATE UNIQUE INDEX "WebhookEvent_provider_externalId_key" ON "WebhookEvent"("pr
 ALTER TABLE "StudentProfile" ADD CONSTRAINT "StudentProfile_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "StudentProfile" ADD CONSTRAINT "StudentProfile_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "University"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "StudentProfile" ADD CONSTRAINT "StudentProfile_facultyId_fkey" FOREIGN KEY ("facultyId") REFERENCES "Faculty"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -1171,7 +1353,22 @@ ALTER TABLE "StudentProfile" ADD CONSTRAINT "StudentProfile_levelId_fkey" FOREIG
 ALTER TABLE "StudentProfile" ADD CONSTRAINT "StudentProfile_currentTermId_fkey" FOREIGN KEY ("currentTermId") REFERENCES "AcademicTerm"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "Faculty" ADD CONSTRAINT "Faculty_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "University"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Department" ADD CONSTRAINT "Department_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "University"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "Department" ADD CONSTRAINT "Department_facultyId_fkey" FOREIGN KEY ("facultyId") REFERENCES "Faculty"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "AcademicLevel" ADD CONSTRAINT "AcademicLevel_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "University"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "AcademicTerm" ADD CONSTRAINT "AcademicTerm_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "University"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Course" ADD CONSTRAINT "Course_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "University"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Course" ADD CONSTRAINT "Course_facultyId_fkey" FOREIGN KEY ("facultyId") REFERENCES "Faculty"("id") ON DELETE SET NULL ON UPDATE CASCADE;
@@ -1195,6 +1392,9 @@ ALTER TABLE "CourseEnrollment" ADD CONSTRAINT "CourseEnrollment_termId_fkey" FOR
 ALTER TABLE "UploadedDocument" ADD CONSTRAINT "UploadedDocument_ownerId_fkey" FOREIGN KEY ("ownerId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "Resource" ADD CONSTRAINT "Resource_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "University"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "Resource" ADD CONSTRAINT "Resource_courseId_fkey" FOREIGN KEY ("courseId") REFERENCES "Course"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -1214,6 +1414,12 @@ ALTER TABLE "ResourceFile" ADD CONSTRAINT "ResourceFile_uploadedDocumentId_fkey"
 
 -- AddForeignKey
 ALTER TABLE "PastQuestionMeta" ADD CONSTRAINT "PastQuestionMeta_resourceId_fkey" FOREIGN KEY ("resourceId") REFERENCES "Resource"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "PastQuestionMeta" ADD CONSTRAINT "PastQuestionMeta_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "University"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "ResourceSubmission" ADD CONSTRAINT "ResourceSubmission_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "University"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "ResourceSubmission" ADD CONSTRAINT "ResourceSubmission_submitterId_fkey" FOREIGN KEY ("submitterId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -1255,6 +1461,9 @@ ALTER TABLE "ResourceView" ADD CONSTRAINT "ResourceView_userId_fkey" FOREIGN KEY
 ALTER TABLE "ResourceView" ADD CONSTRAINT "ResourceView_resourceId_fkey" FOREIGN KEY ("resourceId") REFERENCES "Resource"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "BlogPost" ADD CONSTRAINT "BlogPost_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "University"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "BlogPost" ADD CONSTRAINT "BlogPost_authorId_fkey" FOREIGN KEY ("authorId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -1270,6 +1479,9 @@ ALTER TABLE "BlogPostTag" ADD CONSTRAINT "BlogPostTag_postId_fkey" FOREIGN KEY (
 ALTER TABLE "BlogPostTag" ADD CONSTRAINT "BlogPostTag_tagId_fkey" FOREIGN KEY ("tagId") REFERENCES "BlogTag"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "Update" ADD CONSTRAINT "Update_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "University"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "Update" ADD CONSTRAINT "Update_authorId_fkey" FOREIGN KEY ("authorId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -1280,6 +1492,36 @@ ALTER TABLE "UpdateRead" ADD CONSTRAINT "UpdateRead_userId_fkey" FOREIGN KEY ("u
 
 -- AddForeignKey
 ALTER TABLE "Notification" ADD CONSTRAINT "Notification_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Follow" ADD CONSTRAINT "Follow_followerId_fkey" FOREIGN KEY ("followerId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Follow" ADD CONSTRAINT "Follow_followingId_fkey" FOREIGN KEY ("followingId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "ContributorBadge" ADD CONSTRAINT "ContributorBadge_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "University"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "UserBadge" ADD CONSTRAINT "UserBadge_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "UserBadge" ADD CONSTRAINT "UserBadge_badgeId_fkey" FOREIGN KEY ("badgeId") REFERENCES "ContributorBadge"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "SavedItem" ADD CONSTRAINT "SavedItem_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "SavedItem" ADD CONSTRAINT "SavedItem_resourceId_fkey" FOREIGN KEY ("resourceId") REFERENCES "Resource"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "SavedItem" ADD CONSTRAINT "SavedItem_blogPostId_fkey" FOREIGN KEY ("blogPostId") REFERENCES "BlogPost"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "SavedItem" ADD CONSTRAINT "SavedItem_updateId_fkey" FOREIGN KEY ("updateId") REFERENCES "Update"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "SavedItem" ADD CONSTRAINT "SavedItem_toolSessionId_fkey" FOREIGN KEY ("toolSessionId") REFERENCES "ToolSession"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "ToolSession" ADD CONSTRAINT "ToolSession_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
