@@ -76,5 +76,14 @@ export async function requireStudentUser() {
 export function isStudentOnboardingComplete(
   user: Awaited<ReturnType<typeof requireStudentUser>>,
 ) {
-  return user.onboardingDone && Boolean(user.studentProfile);
+  const profile = user.studentProfile;
+
+  return Boolean(
+    user.onboardingDone &&
+      profile?.universityId &&
+      profile.facultyId &&
+      profile.departmentId &&
+      profile.levelId &&
+      profile.currentTermId,
+  );
 }

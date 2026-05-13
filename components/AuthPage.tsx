@@ -260,9 +260,8 @@ function AuthForm({ mode }: { mode: AuthMode }) {
   const [passwordVisible, setPasswordVisible] = useState(false);
 
   const isLoaded = authLoaded && Boolean(isSignup ? signUp : signIn);
-  const dashboardUrl = "/student/home";
   const onboardingUrl = "/student/onboarding";
-  const redirectTarget = isSignup ? onboardingUrl : dashboardUrl;
+  const redirectTarget = onboardingUrl;
 
   const fieldDisabled = isSubmitting || needsEmailCode;
   const hasLoginDetails = values.email.trim().length > 0 && values.password.trim().length > 0;
@@ -403,7 +402,7 @@ function AuthForm({ mode }: { mode: AuthMode }) {
     }
 
     if (signIn.status === "complete") {
-      await finalizeAuth(dashboardUrl);
+      await finalizeAuth(onboardingUrl);
       return;
     }
 
@@ -454,7 +453,7 @@ function AuthForm({ mode }: { mode: AuthMode }) {
       throw new Error(error.longMessage ?? error.message);
     }
 
-    await finalizeAuth(dashboardUrl);
+    await finalizeAuth(onboardingUrl);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
