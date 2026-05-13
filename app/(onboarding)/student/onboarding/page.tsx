@@ -6,77 +6,92 @@ import { StudentOnboardingClient } from "./onboarding-client";
 export const revalidate = 0;
 
 async function getOnboardingData() {
-  const institutions = await prisma.institution.findMany({
-    where: {
-      deletedAt: null,
-      isActive: true,
-    },
-    orderBy: [{ type: "asc" }, { name: "asc" }],
-    select: {
-      id: true,
-      name: true,
-      shortName: true,
-      type: true,
-      ownership: true,
-      state: true,
-      city: true,
-      faculties: {
-        where: {
-          deletedAt: null,
-          isActive: true,
-          departments: {
-            some: {
-              deletedAt: null,
-              isActive: true,
+  try {
+    const institutions = await prisma.institution.findMany({
+      where: {
+        deletedAt: null,
+        isActive: true,
+      },
+      orderBy: [{ type: "asc" }, { name: "asc" }],
+      select: {
+        id: true,
+        name: true,
+        shortName: true,
+        type: true,
+        ownership: true,
+        state: true,
+        city: true,
+        faculties: {
+          where: {
+            deletedAt: null,
+            isActive: true,
+            departments: {
+              some: {
+                deletedAt: null,
+                isActive: true,
+              },
+            },
+          },
+          orderBy: { name: "asc" },
+          select: {
+            id: true,
+            name: true,
+            departments: {
+              where: {
+                deletedAt: null,
+                isActive: true,
+              },
+              orderBy: { name: "asc" },
+              select: {
+                id: true,
+                name: true,
+              },
             },
           },
         },
-        orderBy: { name: "asc" },
-        select: {
-          id: true,
-          name: true,
-          departments: {
-            where: {
-              deletedAt: null,
-              isActive: true,
-            },
-            orderBy: { name: "asc" },
-            select: {
-              id: true,
-              name: true,
-            },
+        academicLevels: {
+          orderBy: { rank: "asc" },
+          select: {
+            id: true,
+            name: true,
+            rank: true,
+          },
+        },
+        academicTerms: {
+          orderBy: [{ isCurrent: "desc" }, { session: "desc" }, { semester: "asc" }],
+          select: {
+            id: true,
+            name: true,
+            session: true,
+            semester: true,
+            isCurrent: true,
           },
         },
       },
-      academicLevels: {
-        orderBy: { rank: "asc" },
-        select: {
-          id: true,
-          name: true,
-          rank: true,
-        },
-      },
-      academicTerms: {
-        orderBy: [{ isCurrent: "desc" }, { session: "desc" }, { semester: "asc" }],
-        select: {
-          id: true,
-          name: true,
-          session: true,
-          semester: true,
-          isCurrent: true,
-        },
-      },
-    },
-  });
+    });
 
-  return {
-    institutionTypes: [
-      { label: "Universities", value: InstitutionType.UNIVERSITY },
-      { label: "Polytechnics", value: InstitutionType.POLYTECHNIC },
-      { label: "Colleges of Education", value: InstitutionType.COLLEGE_OF_EDUCATION },
-    ],
-    institutions,
-  };
+    return {
+      error: null,
+      institutionTypes: [
+        { label: "Universities", value: InstitutionType.UNIVERSITY },
+        { label: "Polytechnics", value: InstitutionType.POLYTECHNIC },
+        { label: "Colleges of Education", value: InstitutionType.COLLEGE_OF_EDUCATION },
+      ],
+      institutions,
+    };
+  } catch (error) {
+    console.error("Failed to load onboarding academic catalog", error);
+
+    return {
+      error: "We could not load the academic catalog. Please check the production database configuration and migrations.",
+      institutionTypes: [
+        { label: "Universities", value: InstitutionType.UNIVERSITY },
+        { label: "Polytechnics", value: InstitutionType.POLYTECHNIC },
+        { label: "Colleges of Education", value: InstitutionType.COLLEGE_OF_EDUCATION },
+      ],
+      institutions: [],
+    };
+  }
 }
 
 export default async function StudentOnboardingPage() {

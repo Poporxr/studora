@@ -62,6 +62,7 @@ type OnboardingInstitution = {
 };
 
 export type StudentOnboardingData = {
+  error: string | null;
   institutionTypes: {
     label: string;
     value: InstitutionTypeValue;
@@ -461,6 +462,33 @@ export function StudentOnboardingClient({
   }
 
   const currentStep = step;
+
+  if (data.error) {
+    return (
+      <main className="min-h-dvh bg-slate-50 px-4 py-6 text-slate-950">
+        <section className="mx-auto flex min-h-[calc(100dvh-3rem)] w-full max-w-xl flex-col justify-center">
+          <div className="rounded-lg border border-rose-200 bg-white p-6 shadow-sm sm:p-8">
+            <OnboardingLogo />
+            <div className="mt-8 rounded-lg bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
+              {data.error}
+            </div>
+            <p className="mt-4 text-sm leading-6 text-slate-600">
+              The page loaded your session, but the institution list could not be
+              read from the server. After fixing the production database settings,
+              reload this page.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-md bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700"
+            >
+              Reload onboarding
+            </button>
+          </div>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main className="min-h-dvh bg-slate-50 text-slate-950">
