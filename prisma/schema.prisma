@@ -243,6 +243,25 @@ enum SavedItemType {
   EXTERNAL
 }
 
+enum InstitutionType {
+  UNIVERSITY
+  POLYTECHNIC
+  COLLEGE_OF_EDUCATION
+}
+
+enum InstitutionOwnership {
+  FEDERAL
+  STATE
+  PRIVATE
+}
+
+enum InstitutionRegulator {
+  NUC
+  NBTE
+  NCCE
+  OTHER
+}
+
 model User {
   id             String     @id @default(uuid()) @db.Uuid
   clerkId        String     @unique
@@ -290,22 +309,36 @@ model User {
   @@index([deletedAt])
 }
 
-model University {
-  id          String    @id @default(uuid()) @db.Uuid
-  name        String
-  slug        String    @unique
-  shortName   String
-  country     String    @default("Nigeria")
-  state       String?
-  city        String?
+model Institution {
+  id        String  @id @default(uuid()) @db.Uuid
+  name      String
+  slug      String  @unique
+  shortName String?
+  code      String?
+
+  type      InstitutionType
+  ownership InstitutionOwnership
+  regulator InstitutionRegulator?
+
+  country   String  @default("Nigeria")
+  state     String?
+  stateCode String?
+  city      String?
+
   website     String?
   logoUrl     String?
   description String?
-  isActive    Boolean   @default(true)
-  metadata    Json?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  deletedAt   DateTime?
+
+  isActive   Boolean @default(true)
+  isVerified Boolean @default(false)
+
+  source    String?
+  sourceUrl String?
+  metadata  Json?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
 
   studentProfiles StudentProfile[]
   faculties       Faculty[]
@@ -320,7 +353,10 @@ model University {
   updates         Update[]
   badges          ContributorBadge[]
 
-  @@unique([country, shortName])
+  @@unique([country, code])
+  @@index([type])
+  @@index([ownership])
+  @@index([country, state])
   @@index([isActive])
   @@index([deletedAt])
 }
@@ -345,7 +381,7 @@ model StudentProfile {
   updatedAt       DateTime      @updatedAt
 
   user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  university        University         @relation(fields: [universityId], references: [id], onDelete: Restrict)
+  university        Institution        @relation(fields: [universityId], references: [id], onDelete: Restrict)
   faculty           Faculty?           @relation(fields: [facultyId], references: [id])
   department        Department?        @relation(fields: [departmentId], references: [id])
   level             AcademicLevel?     @relation(fields: [levelId], references: [id])
@@ -369,7 +405,7 @@ model Faculty {
   updatedAt    DateTime  @updatedAt
   deletedAt    DateTime?
 
-  university      University       @relation(fields: [universityId], references: [id], onDelete: Restrict)
+  university      Institution      @relation(fields: [universityId], references: [id], onDelete: Restrict)
   departments     Department[]
   studentProfiles StudentProfile[]
   courses         Course[]
@@ -393,7 +429,7 @@ model Department {
   updatedAt    DateTime  @updatedAt
   deletedAt    DateTime?
 
-  university      University       @relation(fields: [universityId], references: [id], onDelete: Restrict)
+  university      Institution      @relation(fields: [universityId], references: [id], onDelete: Restrict)
   faculty         Faculty          @relation(fields: [facultyId], references: [id], onDelete: Restrict)
   studentProfiles StudentProfile[]
   courses         Course[]
@@ -414,7 +450,7 @@ model AcademicLevel {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  university      University       @relation(fields: [universityId], references: [id], onDelete: Restrict)
+  university      Institution      @relation(fields: [universityId], references: [id], onDelete: Restrict)
   studentProfiles StudentProfile[]
   courses         Course[]
 
@@ -435,7 +471,7 @@ model AcademicTerm {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  university        University           @relation(fields: [universityId], references: [id], onDelete: Restrict)
+  university        Institution          @relation(fields: [universityId], references: [id], onDelete: Restrict)
   studentProfiles   StudentProfile[]
   courseEnrollments CourseEnrollment[]
   resources         Resource[]
@@ -464,7 +500,7 @@ model Course {
   updatedAt    DateTime  @updatedAt
   deletedAt    DateTime?
 
-  university       University           @relation(fields: [universityId], references: [id], onDelete: Restrict)
+  university       Institution          @relation(fields: [universityId], references: [id], onDelete: Restrict)
   faculty          Faculty?             @relation(fields: [facultyId], references: [id])
   department       Department?          @relation(fields: [departmentId], references: [id])
   level            AcademicLevel?       @relation(fields: [levelId], references: [id])
@@ -554,7 +590,7 @@ model Resource {
   updatedAt      DateTime           @updatedAt
   deletedAt      DateTime?
 
-  university     University                @relation(fields: [universityId], references: [id], onDelete: Restrict)
+  university     Institution               @relation(fields: [universityId], references: [id], onDelete: Restrict)
   course         Course?                   @relation(fields: [courseId], references: [id], onDelete: SetNull)
   term           AcademicTerm?             @relation(fields: [termId], references: [id], onDelete: SetNull)
   author         User?                     @relation("ResourceAuthor", fields: [authorId], references: [id], onDelete: SetNull)
@@ -609,8 +645,8 @@ model PastQuestionMeta {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  resource   Resource   @relation(fields: [resourceId], references: [id], onDelete: Cascade)
-  university University @relation(fields: [universityId], references: [id], onDelete: Restrict)
+  resource   Resource    @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  university Institution @relation(fields: [universityId], references: [id], onDelete: Restrict)
 
   @@index([universityId, examYear])
   @@index([examYear, examType])
@@ -634,7 +670,7 @@ model ResourceSubmission {
   updatedAt    DateTime         @updatedAt
   deletedAt    DateTime?
 
-  university University               @relation(fields: [universityId], references: [id], onDelete: Restrict)
+  university Institution              @relation(fields: [universityId], references: [id], onDelete: Restrict)
   submitter  User                     @relation("ResourceSubmitter", fields: [submitterId], references: [id], onDelete: Cascade)
   reviewedBy User?                    @relation("ResourceSubmissionReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
   course     Course?                  @relation(fields: [courseId], references: [id], onDelete: SetNull)
@@ -763,7 +799,7 @@ model BlogPost {
   updatedAt     DateTime      @updatedAt
   deletedAt     DateTime?
 
-  university University?   @relation(fields: [universityId], references: [id], onDelete: SetNull)
+  university Institution?  @relation(fields: [universityId], references: [id], onDelete: SetNull)
   author     User?         @relation("BlogPostAuthor", fields: [authorId], references: [id], onDelete: SetNull)
   category   BlogCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   course     Course?       @relation(fields: [courseId], references: [id], onDelete: SetNull)
@@ -803,7 +839,7 @@ model Update {
   updatedAt    DateTime      @updatedAt
   deletedAt    DateTime?
 
-  university University?  @relation(fields: [universityId], references: [id], onDelete: SetNull)
+  university Institution? @relation(fields: [universityId], references: [id], onDelete: SetNull)
   author     User?        @relation("UpdateAuthor", fields: [authorId], references: [id], onDelete: SetNull)
   reads      UpdateRead[]
   savedItems SavedItem[]
@@ -871,7 +907,7 @@ model ContributorBadge {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  university University? @relation(fields: [universityId], references: [id], onDelete: SetNull)
+  university Institution? @relation(fields: [universityId], references: [id], onDelete: SetNull)
   userBadges UserBadge[]
 
   @@index([universityId, isActive])

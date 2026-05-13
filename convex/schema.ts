@@ -28,6 +28,7 @@ const messageStatus = v.union(
 
 export default defineSchema({
   comments: defineTable({
+    seedKey: v.optional(v.string()),
     resourceId: postgresId,
     universityId: postgresId,
     authorUserId: postgresId,
@@ -45,9 +46,11 @@ export default defineSchema({
     .index("by_resource_status_created", ["resourceId", "status", "createdAt"])
     .index("by_parent_created", ["parentCommentId", "createdAt"])
     .index("by_author_created", ["authorUserId", "createdAt"])
-    .index("by_university_created", ["universityId", "createdAt"]),
+    .index("by_university_created", ["universityId", "createdAt"])
+    .index("by_seed_key", ["seedKey"]),
 
   commentReactions: defineTable({
+    seedKey: v.optional(v.string()),
     commentId: v.id("comments"),
     resourceId: postgresId,
     userId: postgresId,
@@ -58,9 +61,11 @@ export default defineSchema({
     .index("by_comment", ["commentId"])
     .index("by_comment_user", ["commentId", "userId"])
     .index("by_resource_created", ["resourceId", "createdAt"])
-    .index("by_user_created", ["userId", "createdAt"]),
+    .index("by_user_created", ["userId", "createdAt"])
+    .index("by_seed_key", ["seedKey"]),
 
   resourceReactions: defineTable({
+    seedKey: v.optional(v.string()),
     resourceId: postgresId,
     universityId: postgresId,
     userId: postgresId,
@@ -71,9 +76,11 @@ export default defineSchema({
     .index("by_resource", ["resourceId"])
     .index("by_resource_user", ["resourceId", "userId"])
     .index("by_user_created", ["userId", "createdAt"])
-    .index("by_university_created", ["universityId", "createdAt"]),
+    .index("by_university_created", ["universityId", "createdAt"])
+    .index("by_seed_key", ["seedKey"]),
 
   resourceReposts: defineTable({
+    seedKey: v.optional(v.string()),
     resourceId: postgresId,
     universityId: postgresId,
     userId: postgresId,
@@ -85,7 +92,8 @@ export default defineSchema({
   })
     .index("by_resource_created", ["resourceId", "createdAt"])
     .index("by_user_created", ["userId", "createdAt"])
-    .index("by_university_created", ["universityId", "createdAt"]),
+    .index("by_university_created", ["universityId", "createdAt"])
+    .index("by_seed_key", ["seedKey"]),
 
   conversations: defineTable({
     type: v.union(v.literal("direct"), v.literal("group"), v.literal("support")),
@@ -130,6 +138,7 @@ export default defineSchema({
     .index("by_sender_created", ["senderUserId", "createdAt"]),
 
   aiChatSessions: defineTable({
+    seedKey: v.optional(v.string()),
     postgresToolSessionId: v.optional(postgresId),
     userId: postgresId,
     clerkUserId: v.optional(v.string()),
@@ -141,18 +150,23 @@ export default defineSchema({
     updatedAt: v.number(),
   })
     .index("by_user_updated", ["userId", "updatedAt"])
-    .index("by_tool_user", ["toolKey", "userId"]),
+    .index("by_tool_user", ["toolKey", "userId"])
+    .index("by_seed_key", ["seedKey"]),
 
   aiChatMessages: defineTable({
+    seedKey: v.optional(v.string()),
     sessionId: v.id("aiChatSessions"),
     role: v.union(v.literal("user"), v.literal("assistant"), v.literal("system")),
     content: v.string(),
     citations: v.optional(v.any()),
     tokenCount: v.optional(v.number()),
     createdAt: v.number(),
-  }).index("by_session_created", ["sessionId", "createdAt"]),
+  })
+    .index("by_session_created", ["sessionId", "createdAt"])
+    .index("by_seed_key", ["seedKey"]),
 
   toolProgress: defineTable({
+    seedKey: v.optional(v.string()),
     postgresToolSessionId: v.optional(postgresId),
     userId: postgresId,
     clerkUserId: v.optional(v.string()),
@@ -169,9 +183,11 @@ export default defineSchema({
   })
     .index("by_user_updated", ["userId", "updatedAt"])
     .index("by_tool_session", ["postgresToolSessionId"])
-    .index("by_expires", ["expiresAt"]),
+    .index("by_expires", ["expiresAt"])
+    .index("by_seed_key", ["seedKey"]),
 
   liveNotifications: defineTable({
+    seedKey: v.optional(v.string()),
     postgresNotificationId: v.optional(postgresId),
     userId: postgresId,
     clerkUserId: v.optional(v.string()),
@@ -184,9 +200,11 @@ export default defineSchema({
     createdAt: v.number(),
   })
     .index("by_user_created", ["userId", "createdAt"])
-    .index("by_user_read_created", ["userId", "readAt", "createdAt"]),
+    .index("by_user_read_created", ["userId", "readAt", "createdAt"])
+    .index("by_seed_key", ["seedKey"]),
 
   unreadCounts: defineTable({
+    seedKey: v.optional(v.string()),
     userId: postgresId,
     clerkUserId: v.optional(v.string()),
     scope: v.union(v.literal("notifications"), v.literal("chat"), v.literal("comments")),
@@ -195,7 +213,8 @@ export default defineSchema({
     updatedAt: v.number(),
   })
     .index("by_user_scope", ["userId", "scope"])
-    .index("by_user_scope_id", ["userId", "scope", "scopeId"]),
+    .index("by_user_scope_id", ["userId", "scope", "scopeId"])
+    .index("by_seed_key", ["seedKey"]),
 
   presence: defineTable({
     userId: postgresId,
@@ -210,6 +229,7 @@ export default defineSchema({
     .index("by_user_scope", ["userId", "scope", "scopeId"]),
 
   activityEvents: defineTable({
+    seedKey: v.optional(v.string()),
     userId: postgresId,
     clerkUserId: v.optional(v.string()),
     universityId: v.optional(postgresId),
@@ -221,5 +241,6 @@ export default defineSchema({
   })
     .index("by_user_created", ["userId", "createdAt"])
     .index("by_resource_created", ["resourceId", "createdAt"])
-    .index("by_university_created", ["universityId", "createdAt"]),
+    .index("by_university_created", ["universityId", "createdAt"])
+    .index("by_seed_key", ["seedKey"]),
 });

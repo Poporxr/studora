@@ -85,6 +85,15 @@ CREATE TYPE "BadgeKind" AS ENUM ('VERIFIED_CONTRIBUTOR', 'TOP_UPLOADER', 'CAMPUS
 -- CreateEnum
 CREATE TYPE "SavedItemType" AS ENUM ('RESOURCE', 'BLOG_POST', 'TOOL_RESULT', 'UPDATE', 'EXTERNAL');
 
+-- CreateEnum
+CREATE TYPE "InstitutionType" AS ENUM ('UNIVERSITY', 'POLYTECHNIC', 'COLLEGE_OF_EDUCATION');
+
+-- CreateEnum
+CREATE TYPE "InstitutionOwnership" AS ENUM ('FEDERAL', 'STATE', 'PRIVATE');
+
+-- CreateEnum
+CREATE TYPE "InstitutionRegulator" AS ENUM ('NUC', 'NBTE', 'NCCE', 'OTHER');
+
 -- CreateTable
 CREATE TABLE "User" (
     "id" UUID NOT NULL,
@@ -109,24 +118,32 @@ CREATE TABLE "User" (
 );
 
 -- CreateTable
-CREATE TABLE "University" (
+CREATE TABLE "Institution" (
     "id" UUID NOT NULL,
     "name" TEXT NOT NULL,
     "slug" TEXT NOT NULL,
-    "shortName" TEXT NOT NULL,
+    "shortName" TEXT,
+    "code" TEXT,
+    "type" "InstitutionType" NOT NULL,
+    "ownership" "InstitutionOwnership" NOT NULL,
+    "regulator" "InstitutionRegulator",
     "country" TEXT NOT NULL DEFAULT 'Nigeria',
     "state" TEXT,
+    "stateCode" TEXT,
     "city" TEXT,
     "website" TEXT,
     "logoUrl" TEXT,
     "description" TEXT,
     "isActive" BOOLEAN NOT NULL DEFAULT true,
+    "isVerified" BOOLEAN NOT NULL DEFAULT false,
+    "source" TEXT,
+    "sourceUrl" TEXT,
     "metadata" JSONB,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
     "deletedAt" TIMESTAMP(3),
 
-    CONSTRAINT "University_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "Institution_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -972,16 +989,25 @@ CREATE INDEX "User_role_status_idx" ON "User"("role", "status");
 CREATE INDEX "User_deletedAt_idx" ON "User"("deletedAt");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "University_slug_key" ON "University"("slug");
+CREATE UNIQUE INDEX "Institution_slug_key" ON "Institution"("slug");
 
 -- CreateIndex
-CREATE INDEX "University_isActive_idx" ON "University"("isActive");
+CREATE INDEX "Institution_type_idx" ON "Institution"("type");
 
 -- CreateIndex
-CREATE INDEX "University_deletedAt_idx" ON "University"("deletedAt");
+CREATE INDEX "Institution_ownership_idx" ON "Institution"("ownership");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "University_country_shortName_key" ON "University"("country", "shortName");
+CREATE INDEX "Institution_country_state_idx" ON "Institution"("country", "state");
+
+-- CreateIndex
+CREATE INDEX "Institution_isActive_idx" ON "Institution"("isActive");
+
+-- CreateIndex
+CREATE INDEX "Institution_deletedAt_idx" ON "Institution"("deletedAt");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Institution_country_code_key" ON "Institution"("country", "code");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "StudentProfile_userId_key" ON "StudentProfile"("userId");
@@ -1338,7 +1364,7 @@ CREATE UNIQUE INDEX "WebhookEvent_provider_externalId_key" ON "WebhookEvent"("pr
 ALTER TABLE "StudentProfile" ADD CONSTRAINT "StudentProfile_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "StudentProfile" ADD CONSTRAINT "StudentProfile_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "University"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "StudentProfile" ADD CONSTRAINT "StudentProfile_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "Institution"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "StudentProfile" ADD CONSTRAINT "StudentProfile_facultyId_fkey" FOREIGN KEY ("facultyId") REFERENCES "Faculty"("id") ON DELETE SET NULL ON UPDATE CASCADE;
@@ -1353,22 +1379,22 @@ ALTER TABLE "StudentProfile" ADD CONSTRAINT "StudentProfile_levelId_fkey" FOREIG
 ALTER TABLE "StudentProfile" ADD CONSTRAINT "StudentProfile_currentTermId_fkey" FOREIGN KEY ("currentTermId") REFERENCES "AcademicTerm"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Faculty" ADD CONSTRAINT "Faculty_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "University"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Faculty" ADD CONSTRAINT "Faculty_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "Institution"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Department" ADD CONSTRAINT "Department_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "University"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Department" ADD CONSTRAINT "Department_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "Institution"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Department" ADD CONSTRAINT "Department_facultyId_fkey" FOREIGN KEY ("facultyId") REFERENCES "Faculty"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "AcademicLevel" ADD CONSTRAINT "AcademicLevel_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "University"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "AcademicLevel" ADD CONSTRAINT "AcademicLevel_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "Institution"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "AcademicTerm" ADD CONSTRAINT "AcademicTerm_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "University"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "AcademicTerm" ADD CONSTRAINT "AcademicTerm_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "Institution"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Course" ADD CONSTRAINT "Course_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "University"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Course" ADD CONSTRAINT "Course_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "Institution"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Course" ADD CONSTRAINT "Course_facultyId_fkey" FOREIGN KEY ("facultyId") REFERENCES "Faculty"("id") ON DELETE SET NULL ON UPDATE CASCADE;
@@ -1392,7 +1418,7 @@ ALTER TABLE "CourseEnrollment" ADD CONSTRAINT "CourseEnrollment_termId_fkey" FOR
 ALTER TABLE "UploadedDocument" ADD CONSTRAINT "UploadedDocument_ownerId_fkey" FOREIGN KEY ("ownerId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Resource" ADD CONSTRAINT "Resource_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "University"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Resource" ADD CONSTRAINT "Resource_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "Institution"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Resource" ADD CONSTRAINT "Resource_courseId_fkey" FOREIGN KEY ("courseId") REFERENCES "Course"("id") ON DELETE SET NULL ON UPDATE CASCADE;
@@ -1416,10 +1442,10 @@ ALTER TABLE "ResourceFile" ADD CONSTRAINT "ResourceFile_uploadedDocumentId_fkey"
 ALTER TABLE "PastQuestionMeta" ADD CONSTRAINT "PastQuestionMeta_resourceId_fkey" FOREIGN KEY ("resourceId") REFERENCES "Resource"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "PastQuestionMeta" ADD CONSTRAINT "PastQuestionMeta_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "University"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "PastQuestionMeta" ADD CONSTRAINT "PastQuestionMeta_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "Institution"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "ResourceSubmission" ADD CONSTRAINT "ResourceSubmission_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "University"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "ResourceSubmission" ADD CONSTRAINT "ResourceSubmission_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "Institution"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "ResourceSubmission" ADD CONSTRAINT "ResourceSubmission_submitterId_fkey" FOREIGN KEY ("submitterId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -1461,7 +1487,7 @@ ALTER TABLE "ResourceView" ADD CONSTRAINT "ResourceView_userId_fkey" FOREIGN KEY
 ALTER TABLE "ResourceView" ADD CONSTRAINT "ResourceView_resourceId_fkey" FOREIGN KEY ("resourceId") REFERENCES "Resource"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "BlogPost" ADD CONSTRAINT "BlogPost_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "University"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "BlogPost" ADD CONSTRAINT "BlogPost_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "Institution"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "BlogPost" ADD CONSTRAINT "BlogPost_authorId_fkey" FOREIGN KEY ("authorId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
@@ -1479,7 +1505,7 @@ ALTER TABLE "BlogPostTag" ADD CONSTRAINT "BlogPostTag_postId_fkey" FOREIGN KEY (
 ALTER TABLE "BlogPostTag" ADD CONSTRAINT "BlogPostTag_tagId_fkey" FOREIGN KEY ("tagId") REFERENCES "BlogTag"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Update" ADD CONSTRAINT "Update_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "University"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "Update" ADD CONSTRAINT "Update_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "Institution"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Update" ADD CONSTRAINT "Update_authorId_fkey" FOREIGN KEY ("authorId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
@@ -1500,7 +1526,7 @@ ALTER TABLE "Follow" ADD CONSTRAINT "Follow_followerId_fkey" FOREIGN KEY ("follo
 ALTER TABLE "Follow" ADD CONSTRAINT "Follow_followingId_fkey" FOREIGN KEY ("followingId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "ContributorBadge" ADD CONSTRAINT "ContributorBadge_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "University"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "ContributorBadge" ADD CONSTRAINT "ContributorBadge_universityId_fkey" FOREIGN KEY ("universityId") REFERENCES "Institution"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "UserBadge" ADD CONSTRAINT "UserBadge_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;

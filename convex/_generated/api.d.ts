@@ -8,7 +8,9 @@
  * @module
  */
 
+import type * as comments from "../comments.js";
 import type * as myFunctions from "../myFunctions.js";
+import type * as seed from "../seed.js";
 
 import type {
   ApiFromModules,
@@ -17,7 +19,9 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  comments: typeof comments;
   myFunctions: typeof myFunctions;
+  seed: typeof seed;
 }>;
 
 /**

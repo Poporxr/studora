@@ -167,11 +167,11 @@ export async function syncStudentProfile({
   currentTermId?: string | null;
 }) {
   const universityRecord = universityId
-    ? await prisma.university.findUnique({
+    ? await prisma.institution.findUnique({
         where: { id: universityId },
         select: { id: true },
       })
-    : await prisma.university.findFirst({
+    : await prisma.institution.findFirst({
         where: {
           OR: [{ shortName: "UNILAG" }, { slug: "university-of-lagos" }],
           deletedAt: null,

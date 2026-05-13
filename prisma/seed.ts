@@ -18,6 +18,10 @@ import {
   EnrollmentStatus,
   ExamType,
   Faculty,
+  Institution,
+  InstitutionOwnership,
+  InstitutionRegulator,
+  InstitutionType,
   ModerationAction,
   NotificationStatus,
   PaymentMethod,
@@ -31,6 +35,7 @@ import {
   ResourceType,
   ResourceVisibility,
   StudentProfile,
+  StudentStatus,
   SubmissionStatus,
   SubscriptionStatus,
   Tool,
@@ -40,7 +45,6 @@ import {
   ToolTier,
   Update,
   UpdateType,
-  University,
   UploadedDocumentPurpose,
   User,
   UserRole,
@@ -63,8 +67,8 @@ const primaryUniversityShortName = "UNILAG";
 const baseDate = new Date("2026-01-12T09:00:00.000Z");
 const minimumSeedRows = 20;
 const courseLevelsToSeed = ["100", "200", "300", "400"] as const;
-const coursesPerLevelPerDepartment = 12;
-const resourcesPerCourse = 35;
+const coursesPerLevelPerDepartment = 10;
+const resourcesPerCourse = 2;
 
 type FacultySeed = {
   code: string;
@@ -82,15 +86,20 @@ type CourseSeed = {
   code: string;
   title: string;
   departmentCode: string;
+  facultyCode: string;
   levelCode: string;
   creditUnits: number;
   semester: number;
 };
 
-type UniversitySeed = {
+type InstitutionSeed = {
   name: string;
   slug: string;
   shortName: string;
+  code: string;
+  type: InstitutionType;
+  ownership: InstitutionOwnership;
+  regulator: InstitutionRegulator;
   state: string;
   city: string;
   website: string;
@@ -137,6 +146,10 @@ function pick<T>(items: readonly T[], index: number) {
   return items[index % items.length];
 }
 
+function scopedKey(institutionCode: string, itemCode: string) {
+  return `${institutionCode}:${itemCode}`;
+}
+
 function chunks<T>(items: T[], size: number) {
   const result: T[][] = [];
 
@@ -155,14 +168,18 @@ function seedUuid(namespace: number, index: number) {
 }
 
 function matric(index: number, departmentCode: string) {
-  return `UNILAG/${String(2021 + (index % 4)).slice(2)}/${departmentCode}/${String(index + 1).padStart(4, "0")}`;
+  return `${String(2021 + (index % 4)).slice(2)}/${departmentCode}/${String(index + 1).padStart(4, "0")}`;
 }
 
-const universitySeeds: UniversitySeed[] = [
+const institutionSeeds: InstitutionSeed[] = [
   {
     name: "University of Lagos",
     slug: "university-of-lagos",
     shortName: "UNILAG",
+    code: "UNILAG",
+    type: InstitutionType.UNIVERSITY,
+    ownership: InstitutionOwnership.FEDERAL,
+    regulator: InstitutionRegulator.NUC,
     state: "Lagos",
     city: "Akoka",
     website: "https://unilag.edu.ng",
@@ -171,27 +188,39 @@ const universitySeeds: UniversitySeed[] = [
     name: "Benue State University",
     slug: "benue-state-university",
     shortName: "BSU",
+    code: "BSU",
+    type: InstitutionType.UNIVERSITY,
+    ownership: InstitutionOwnership.STATE,
+    regulator: InstitutionRegulator.NUC,
     state: "Benue",
     city: "Makurdi",
     website: "https://bsu.edu.ng",
   },
   {
-    name: "Federal University of Technology Minna",
-    slug: "federal-university-of-technology-minna",
-    shortName: "FUTMINNA",
-    state: "Niger",
-    city: "Minna",
-    website: "https://futminna.edu.ng",
+    name: "Yaba College of Technology",
+    slug: "yaba-college-of-technology",
+    shortName: "YABATECH",
+    code: "YABATECH",
+    type: InstitutionType.POLYTECHNIC,
+    ownership: InstitutionOwnership.FEDERAL,
+    regulator: InstitutionRegulator.NBTE,
+    state: "Lagos",
+    city: "Yaba",
+    website: "https://www.yabatech.edu.ng",
   },
   {
-    name: "Ahmadu Bello University",
-    slug: "ahmadu-bello-university",
-    shortName: "ABU",
-    state: "Kaduna",
-    city: "Zaria",
-    website: "https://abu.edu.ng",
+    name: "Federal College of Education (Technical), Akoka",
+    slug: "federal-college-of-education-technical-akoka",
+    shortName: "FCETAKOKA",
+    code: "FCETAKOKA",
+    type: InstitutionType.COLLEGE_OF_EDUCATION,
+    ownership: InstitutionOwnership.FEDERAL,
+    regulator: InstitutionRegulator.NCCE,
+    state: "Lagos",
+    city: "Akoka",
+    website: "https://fcet-akoka.edu.ng",
   },
-] satisfies UniversitySeed[];
+] satisfies InstitutionSeed[];
 
 const facultySeeds: FacultySeed[] = [
   {
@@ -291,36 +320,85 @@ const facultySeeds: FacultySeed[] = [
   },
 ] satisfies FacultySeed[];
 
-const departmentSeeds: DepartmentSeed[] = [
-  { facultyCode: "SCI", code: "CSC", name: "Computer Science" },
-  { facultyCode: "SCI", code: "MTH", name: "Mathematics" },
-  { facultyCode: "SCI", code: "PHY", name: "Physics" },
-  { facultyCode: "SCI", code: "CHM", name: "Chemistry" },
-  { facultyCode: "SCI", code: "BIO", name: "Biological Sciences" },
-  { facultyCode: "ENG", code: "EEE", name: "Electrical and Electronics Engineering" },
-  { facultyCode: "ENG", code: "CVE", name: "Civil and Environmental Engineering" },
-  { facultyCode: "ENG", code: "MEE", name: "Mechanical Engineering" },
-  { facultyCode: "ENG", code: "PET", name: "Petroleum and Gas Engineering" },
-  { facultyCode: "MGT", code: "ACC", name: "Accounting" },
-  { facultyCode: "MGT", code: "BUS", name: "Business Administration" },
-  { facultyCode: "MGT", code: "FIN", name: "Finance" },
-  { facultyCode: "MGT", code: "MKT", name: "Marketing" },
-  { facultyCode: "ART", code: "ENG-LIT", name: "English and Literary Studies" },
-  { facultyCode: "ART", code: "HIS", name: "History and Strategic Studies" },
-  { facultyCode: "ART", code: "PHI", name: "Philosophy" },
-  { facultyCode: "ART", code: "CRS", name: "Creative Arts" },
-  { facultyCode: "EDU", code: "EDM", name: "Educational Management" },
-  { facultyCode: "EDU", code: "CUR", name: "Curriculum Studies" },
-  { facultyCode: "EDU", code: "GCE", name: "Guidance and Counselling" },
-] satisfies DepartmentSeed[];
+const departmentCatalog = {
+  SCI: [
+    ["CSC", "Computer Science"],
+    ["MTH", "Mathematics"],
+    ["PHY", "Physics"],
+    ["CHM", "Chemistry"],
+    ["BIO", "Biological Sciences"],
+  ],
+  ENG: [
+    ["EEE", "Electrical and Electronics Engineering"],
+    ["CVE", "Civil and Environmental Engineering"],
+    ["MEE", "Mechanical Engineering"],
+    ["CHE", "Chemical Engineering"],
+    ["CPE", "Computer Engineering"],
+  ],
+  MGT: [
+    ["ACC", "Accounting"],
+    ["BUS", "Business Administration"],
+    ["FIN", "Finance"],
+    ["MKT", "Marketing"],
+    ["PAD", "Public Administration"],
+  ],
+  ART: [
+    ["ENG-LIT", "English and Literary Studies"],
+    ["HIS", "History and Strategic Studies"],
+    ["PHI", "Philosophy"],
+    ["CRS", "Creative Arts"],
+    ["LIN", "Linguistics"],
+  ],
+  EDU: [
+    ["EDM", "Educational Management"],
+    ["CUR", "Curriculum Studies"],
+    ["GCE", "Guidance and Counselling"],
+    ["TED", "Technology Education"],
+    ["SED", "Science Education"],
+  ],
+  LAW: [
+    ["PUL", "Public Law"],
+    ["PRL", "Private Law"],
+    ["CML", "Commercial and Industrial Law"],
+    ["JIL", "Jurisprudence and International Law"],
+    ["LCP", "Legal Practice"],
+  ],
+  SOC: [
+    ["ECO", "Economics"],
+    ["POL", "Political Science"],
+    ["PSY", "Psychology"],
+    ["SOCIO", "Sociology"],
+    ["GEO", "Geography"],
+  ],
+  ENV: [
+    ["ARC", "Architecture"],
+    ["ESM", "Estate Management"],
+    ["URP", "Urban and Regional Planning"],
+    ["QSV", "Quantity Surveying"],
+    ["BLD", "Building Technology"],
+  ],
+} satisfies Record<string, readonly (readonly [string, string])[]>;
 
-const levelSeeds = Array.from({ length: minimumSeedRows }, (_, index) => {
-  const level = (index + 1) * 100;
+const departmentSeeds: DepartmentSeed[] = Object.entries(departmentCatalog).flatMap(
+  ([facultyCode, departments]) =>
+    departments.map(([code, name]) => ({
+      facultyCode,
+      code,
+      name,
+    })),
+);
 
-  return { code: String(level), name: `${level} Level`, rank: index + 1 };
-});
+const majorFacultySeeds = facultySeeds.filter((faculty) =>
+  Object.keys(departmentCatalog).includes(faculty.code),
+);
 
-const termSeeds = Array.from({ length: minimumSeedRows }, (_, index) => {
+const levelSeeds = courseLevelsToSeed.map((level, index) => ({
+  code: level,
+  name: `${level} Level`,
+  rank: index + 1,
+}));
+
+const termSeeds = Array.from({ length: 10 }, (_, index) => {
   const sessionStartYear = 2021 + Math.floor(index / 2);
   const semester = index % 2 === 0 ? 1 : 2;
   const startsAt =
@@ -374,6 +452,7 @@ function buildCourseSeeds(): CourseSeed[] {
           code: `${coursePrefix(department.code)}${courseNumber}`,
           title,
           departmentCode: department.code,
+          facultyCode: department.facultyCode,
           levelCode,
           creditUnits: index % 5 === 0 ? 2 : 3,
           semester: index % 2 === 0 ? 1 : 2,
@@ -415,6 +494,12 @@ const studentSeeds = [
   ["Ruth", "Nnamdi", "r.nnamdi@students.unilag.edu.ng", "CSC"],
   ["Yusuf", "Garba", "y.garba@students.unilag.edu.ng", "EEE"],
   ["Esther", "Olowu", "e.olowu@students.unilag.edu.ng", "ACC"],
+  ["Moses", "Okeke", "m.okeke@students.unilag.edu.ng", "MEE"],
+  ["Fatima", "Aliyu", "f.aliyu@students.bsu.edu.ng", "CHM"],
+  ["Bamidele", "Afolayan", "b.afolayan@students.yabatech.edu.ng", "CPE"],
+  ["Uche", "Onyeka", "u.onyeka@students.fcetakoka.edu.ng", "TED"],
+  ["Maryam", "Yahaya", "m.yahaya@students.bsu.edu.ng", "ECO"],
+  ["Tobi", "Oladipo", "t.oladipo@students.yabatech.edu.ng", "ARC"],
 ] as const;
 
 const toolsSeed = [
@@ -481,36 +566,44 @@ async function clearAllData() {
   await prisma.academicLevel.deleteMany();
   await prisma.department.deleteMany();
   await prisma.faculty.deleteMany();
-  await prisma.university.deleteMany();
+  await prisma.institution.deleteMany();
   await prisma.user.deleteMany();
 }
 
 async function seedAcademicStructure() {
-  const universities = new Map<string, University>();
+  const universities = new Map<string, Institution>();
   const faculties = new Map<string, Faculty>();
   const departments = new Map<string, Department>();
   const levels = new Map<string, AcademicLevel>();
   const terms = new Map<string, AcademicTerm>();
   const courses = new Map<string, Course>();
 
-  for (const university of universitySeeds) {
+  for (const university of institutionSeeds) {
     universities.set(
       university.shortName,
-      await prisma.university.upsert({
+      await prisma.institution.upsert({
         where: { slug: university.slug },
         create: {
           ...university,
           country: "Nigeria",
           isActive: true,
+          isVerified: true,
+          source: "seed",
           metadata: { seed: true },
         },
         update: {
           name: university.name,
           shortName: university.shortName,
+          code: university.code,
+          type: university.type,
+          ownership: university.ownership,
+          regulator: university.regulator,
           state: university.state,
           city: university.city,
           website: university.website,
           isActive: true,
+          isVerified: true,
+          source: "seed",
           deletedAt: null,
           metadata: { seed: true },
         },
@@ -521,116 +614,121 @@ async function seedAcademicStructure() {
   const primaryUniversity = universities.get(primaryUniversityShortName);
   if (!primaryUniversity) throw new Error(`Missing primary university ${primaryUniversityShortName}`);
 
-  for (const faculty of facultySeeds) {
-    faculties.set(
-      faculty.code,
-      await prisma.faculty.upsert({
-        where: { universityId_code: { universityId: primaryUniversity.id, code: faculty.code } },
-        create: {
-          ...faculty,
-          universityId: primaryUniversity.id,
-        },
-        update: { name: faculty.name, description: faculty.description, isActive: true, deletedAt: null },
-      }),
-    );
-  }
+  for (const [institutionCode, currentInstitution] of universities.entries()) {
+    const institutionName = currentInstitution.name;
 
-  for (const department of departmentSeeds) {
-    const faculty = faculties.get(department.facultyCode);
-    if (!faculty) throw new Error(`Missing faculty ${department.facultyCode}`);
-    departments.set(
-      department.code,
-      await prisma.department.upsert({
-        where: { universityId_code: { universityId: primaryUniversity.id, code: department.code } },
-        create: {
-          universityId: primaryUniversity.id,
-          code: department.code,
-          name: department.name,
-          description: `${department.name} at ${institution}.`,
-          facultyId: faculty.id,
-        },
-        update: {
-          name: department.name,
-          description: `${department.name} at ${institution}.`,
-          universityId: primaryUniversity.id,
-          facultyId: faculty.id,
-          isActive: true,
-          deletedAt: null,
-        },
-      }),
-    );
-  }
+    for (const faculty of majorFacultySeeds) {
+      faculties.set(
+        scopedKey(institutionCode, faculty.code),
+        await prisma.faculty.upsert({
+          where: { universityId_code: { universityId: currentInstitution.id, code: faculty.code } },
+          create: {
+            ...faculty,
+            universityId: currentInstitution.id,
+          },
+          update: { name: faculty.name, description: faculty.description, isActive: true, deletedAt: null },
+        }),
+      );
+    }
 
-  for (const level of levelSeeds) {
-    levels.set(
-      level.code,
-      await prisma.academicLevel.upsert({
-        where: { universityId_code: { universityId: primaryUniversity.id, code: level.code } },
-        create: {
-          ...level,
-          universityId: primaryUniversity.id,
-        },
-        update: { name: level.name, rank: level.rank },
-      }),
-    );
-  }
+    for (const department of departmentSeeds) {
+      const faculty = faculties.get(scopedKey(institutionCode, department.facultyCode));
+      if (!faculty) throw new Error(`Missing faculty ${department.facultyCode} for ${institutionCode}`);
+      departments.set(
+        scopedKey(institutionCode, department.code),
+        await prisma.department.upsert({
+          where: { universityId_code: { universityId: currentInstitution.id, code: department.code } },
+          create: {
+            universityId: currentInstitution.id,
+            code: department.code,
+            name: department.name,
+            description: `${department.name} at ${institutionName}.`,
+            facultyId: faculty.id,
+          },
+          update: {
+            name: department.name,
+            description: `${department.name} at ${institutionName}.`,
+            universityId: currentInstitution.id,
+            facultyId: faculty.id,
+            isActive: true,
+            deletedAt: null,
+          },
+        }),
+      );
+    }
 
-  await prisma.academicTerm.updateMany({ where: { universityId: primaryUniversity.id }, data: { isCurrent: false } });
-  for (const term of termSeeds) {
-    terms.set(
-      `${term.session}-${term.semester}`,
-      await prisma.academicTerm.upsert({
-        where: { universityId_session_semester: { universityId: primaryUniversity.id, session: term.session, semester: term.semester } },
-        create: {
-          ...term,
-          universityId: primaryUniversity.id,
-          startsAt: new Date(`${term.startsAt}T08:00:00.000Z`),
-          endsAt: new Date(`${term.endsAt}T17:00:00.000Z`),
-        },
-        update: {
-          name: term.name,
-          startsAt: new Date(`${term.startsAt}T08:00:00.000Z`),
-          endsAt: new Date(`${term.endsAt}T17:00:00.000Z`),
-          isCurrent: term.isCurrent,
-        },
-      }),
-    );
-  }
+    for (const level of levelSeeds) {
+      levels.set(
+        scopedKey(institutionCode, level.code),
+        await prisma.academicLevel.upsert({
+          where: { universityId_code: { universityId: currentInstitution.id, code: level.code } },
+          create: {
+            ...level,
+            universityId: currentInstitution.id,
+          },
+          update: { name: level.name, rank: level.rank },
+        }),
+      );
+    }
 
-  for (const courseSeed of courseSeeds) {
-    const { code, title, departmentCode, levelCode, creditUnits, semester } = courseSeed;
-    const department = departments.get(departmentCode);
-    const level = levels.get(levelCode);
-    if (!department || !level) throw new Error(`Missing relation for course ${code}`);
-    courses.set(
-      code,
-      await prisma.course.upsert({
-        where: { universityId_code: { universityId: primaryUniversity.id, code } },
-        create: {
-          universityId: primaryUniversity.id,
-          code,
-          title,
-          description: `${title} for ${department.name} students at ${institution}.`,
-          creditUnits,
-          semester,
-          facultyId: department.facultyId,
-          departmentId: department.id,
-          levelId: level.id,
-        },
-        update: {
-          title,
-          description: `${title} for ${department.name} students at ${institution}.`,
-          creditUnits,
-          semester,
-          universityId: primaryUniversity.id,
-          facultyId: department.facultyId,
-          departmentId: department.id,
-          levelId: level.id,
-          isActive: true,
-          deletedAt: null,
-        },
-      }),
-    );
+    await prisma.academicTerm.updateMany({ where: { universityId: currentInstitution.id }, data: { isCurrent: false } });
+    for (const term of termSeeds) {
+      terms.set(
+        scopedKey(institutionCode, `${term.session}-${term.semester}`),
+        await prisma.academicTerm.upsert({
+          where: { universityId_session_semester: { universityId: currentInstitution.id, session: term.session, semester: term.semester } },
+          create: {
+            ...term,
+            universityId: currentInstitution.id,
+            startsAt: new Date(`${term.startsAt}T08:00:00.000Z`),
+            endsAt: new Date(`${term.endsAt}T17:00:00.000Z`),
+          },
+          update: {
+            name: term.name,
+            startsAt: new Date(`${term.startsAt}T08:00:00.000Z`),
+            endsAt: new Date(`${term.endsAt}T17:00:00.000Z`),
+            isCurrent: term.isCurrent,
+          },
+        }),
+      );
+    }
+
+    for (const courseSeed of courseSeeds) {
+      const { code, title, departmentCode, facultyCode, levelCode, creditUnits, semester } = courseSeed;
+      const department = departments.get(scopedKey(institutionCode, departmentCode));
+      const faculty = faculties.get(scopedKey(institutionCode, facultyCode));
+      const level = levels.get(scopedKey(institutionCode, levelCode));
+      if (!department || !faculty || !level) throw new Error(`Missing relation for course ${code} at ${institutionCode}`);
+      courses.set(
+        scopedKey(institutionCode, code),
+        await prisma.course.upsert({
+          where: { universityId_code: { universityId: currentInstitution.id, code } },
+          create: {
+            universityId: currentInstitution.id,
+            code,
+            title,
+            description: `${title} for ${department.name} students at ${institutionName}.`,
+            creditUnits,
+            semester,
+            facultyId: faculty.id,
+            departmentId: department.id,
+            levelId: level.id,
+          },
+          update: {
+            title,
+            description: `${title} for ${department.name} students at ${institutionName}.`,
+            creditUnits,
+            semester,
+            universityId: currentInstitution.id,
+            facultyId: faculty.id,
+            departmentId: department.id,
+            levelId: level.id,
+            isActive: true,
+            deletedAt: null,
+          },
+        }),
+      );
+    }
   }
 
   return { universities, primaryUniversity, faculties, departments, levels, terms, courses };
@@ -639,7 +737,7 @@ async function seedAcademicStructure() {
 async function seedUsers(context: Awaited<ReturnType<typeof seedAcademicStructure>>) {
   const users = new Map<string, User>();
   const profiles = new Map<string, StudentProfile>();
-  const currentTerm = context.terms.get("2025/2026-1");
+  const institutionCodes = Array.from(context.universities.keys());
 
   for (const [clerkId, email, firstName, lastName, username] of adminSeeds) {
     const user = await prisma.user.upsert({
@@ -674,10 +772,17 @@ async function seedUsers(context: Awaited<ReturnType<typeof seedAcademicStructur
   }
 
   for (const [index, [firstName, lastName, email, departmentCode]] of studentSeeds.entries()) {
-    const department = context.departments.get(departmentCode);
+    const institutionCode = pick(institutionCodes, index);
+    const institutionRecord = context.universities.get(institutionCode);
+    const department = context.departments.get(scopedKey(institutionCode, departmentCode));
     const faculty = department ? Array.from(context.faculties.values()).find((item) => item.id === department.facultyId) : null;
-    const level = context.levels.get(pick(levelSeeds, index).code);
-    if (!department || !faculty || !level || !currentTerm) throw new Error(`Missing student relation for ${email}`);
+    const level = context.levels.get(scopedKey(institutionCode, pick(levelSeeds, index).code));
+    const currentTerm = context.terms.get(scopedKey(institutionCode, "2025/2026-1"));
+    const studentStatus = pick(
+      [StudentStatus.ACTIVE, StudentStatus.ACTIVE, StudentStatus.ACTIVE, StudentStatus.GRADUATED, StudentStatus.SUSPENDED],
+      index,
+    );
+    if (!institutionRecord || !department || !faculty || !level || !currentTerm) throw new Error(`Missing student relation for ${email}`);
 
     const clerkId = `seed_student_${String(index + 1).padStart(3, "0")}`;
     const username = `seed.${slugify(firstName)}.${slugify(lastName)}.${index + 1}`;
@@ -717,8 +822,8 @@ async function seedUsers(context: Awaited<ReturnType<typeof seedAcademicStructur
         where: { userId: user.id },
         create: {
           userId: user.id,
-          universityId: context.primaryUniversity.id,
-          matricNumber: matric(index, departmentCode),
+          universityId: institutionRecord.id,
+          matricNumber: `${institutionCode}/${matric(index, departmentCode)}`,
           facultyId: faculty.id,
           departmentId: department.id,
           levelId: level.id,
@@ -726,19 +831,26 @@ async function seedUsers(context: Awaited<ReturnType<typeof seedAcademicStructur
           semester: currentTerm.semester,
           admissionYear: 2021 + (index % 4),
           graduationYear: 2025 + (index % 4),
-          bio: `${firstName} studies ${department.name} and uses Studora for notes, past questions, and study planning.`,
+          status: studentStatus,
+          bio: `${firstName} studies ${department.name} at ${institutionRecord.shortName ?? institutionRecord.name} and uses Studora for notes, past questions, and study planning.`,
           publicProfile: index % 3 === 0,
-          privateMetadata: { seed: true, adviser: pick(["Dr. Ogundipe", "Dr. Nwachukwu", "Prof. Musa"], index) },
+          privateMetadata: {
+            seed: true,
+            currentInstitution: institutionRecord.shortName,
+            previousInstitution: index % 5 === 0 ? pick(institutionCodes, index + 1) : null,
+            adviser: pick(["Dr. Ogundipe", "Dr. Nwachukwu", "Prof. Musa"], index),
+          },
         },
         update: {
-          universityId: context.primaryUniversity.id,
-          matricNumber: matric(index, departmentCode),
+          universityId: institutionRecord.id,
+          matricNumber: `${institutionCode}/${matric(index, departmentCode)}`,
           facultyId: faculty.id,
           departmentId: department.id,
           levelId: level.id,
           currentTermId: currentTerm.id,
           semester: currentTerm.semester,
-          bio: `${firstName} studies ${department.name} and uses Studora for notes, past questions, and study planning.`,
+          status: studentStatus,
+          bio: `${firstName} studies ${department.name} at ${institutionRecord.shortName ?? institutionRecord.name} and uses Studora for notes, past questions, and study planning.`,
         },
       }),
     );
@@ -748,12 +860,13 @@ async function seedUsers(context: Awaited<ReturnType<typeof seedAcademicStructur
 }
 
 async function seedEnrollments(context: Awaited<ReturnType<typeof seedAcademicStructure>>, userContext: Awaited<ReturnType<typeof seedUsers>>) {
-  const currentTerm = context.terms.get("2025/2026-1");
-  if (!currentTerm) throw new Error("Missing current term");
   const courses = Array.from(context.courses.values());
+  const currentTerms = Array.from(context.terms.values()).filter((term) => term.isCurrent);
   const profileList = Array.from(userContext.profiles.values());
 
   for (const [index, profile] of profileList.entries()) {
+    const currentTerm = currentTerms.find((term) => term.universityId === profile.universityId);
+    if (!currentTerm) throw new Error(`Missing current term for profile ${profile.id}`);
     const matchedCourses = courses
       .filter((course) => course.departmentId === profile.departmentId)
       .slice(0, 12);
@@ -777,7 +890,7 @@ async function seedEnrollments(context: Awaited<ReturnType<typeof seedAcademicSt
 }
 
 async function seedDocumentsResources(context: Awaited<ReturnType<typeof seedAcademicStructure>>, userContext: Awaited<ReturnType<typeof seedUsers>>) {
-  const currentTerm = context.terms.get("2025/2026-1");
+  const currentTerms = Array.from(context.terms.values()).filter((term) => term.isCurrent);
   const courses = Array.from(context.courses.values());
   const students = userContext.students;
   const admins = userContext.admins;
@@ -801,6 +914,10 @@ async function seedDocumentsResources(context: Awaited<ReturnType<typeof seedAca
   let resourceIndex = 0;
 
   for (const course of courses) {
+    const currentTerm = currentTerms.find((term) => term.universityId === course.universityId);
+    const courseInstitution = Array.from(context.universities.values()).find((item) => item.id === course.universityId);
+    if (!currentTerm) throw new Error(`Missing current term for course ${course.code}`);
+    if (!courseInstitution) throw new Error(`Missing institution for course ${course.code}`);
     for (let courseResourceIndex = 0; courseResourceIndex < resourcesPerCourse; courseResourceIndex += 1) {
       resourceIndex += 1;
       const type = pick(resourceTypes, courseResourceIndex);
@@ -836,14 +953,14 @@ async function seedDocumentsResources(context: Awaited<ReturnType<typeof seedAca
 
       resources.push({
         id: resourceId,
-        universityId: context.primaryUniversity.id,
+        universityId: course.universityId,
         courseId: course.id,
         termId: currentTerm?.id,
         authorId: pick(students, resourceIndex).id,
         verifiedById: pick(admins, resourceIndex).id,
         title,
-        slug: `seed-${slugify(title)}`,
-        description: `Curated ${title.toLowerCase()} for ${institution} students.`,
+        slug: `seed-${slugify(courseInstitution.shortName ?? courseInstitution.slug)}-${slugify(title)}`,
+        description: `Curated ${title.toLowerCase()} for ${courseInstitution.name} students.`,
         type,
         status: ResourceStatus.APPROVED,
         visibility: pick(
@@ -854,14 +971,14 @@ async function seedDocumentsResources(context: Awaited<ReturnType<typeof seedAca
           ],
           courseResourceIndex,
         ),
-        tags: [course.code.toLowerCase(), "unilag", pick(["exam-prep", "lecture", "tutorial", "akoka"], courseResourceIndex)],
-        sourceName: `${institution} ${course.code} class archive`,
+        tags: [course.code.toLowerCase(), slugify(courseInstitution.shortName ?? courseInstitution.slug), pick(["exam-prep", "lecture", "tutorial", "archive"], courseResourceIndex)],
+        sourceName: `${courseInstitution.name} ${course.code} class archive`,
         publishedAt: daysFromBase(-60 + (resourceIndex % 45)),
         verifiedAt: daysFromBase(-58 + (resourceIndex % 45)),
         viewCount: 120 + resourceIndex * 3,
         downloadCount: 24 + resourceIndex,
         bookmarkCount: 8 + (resourceIndex % 40),
-        metadata: { seed: true, campus: "Akoka", qualityScore: 72 + (resourceIndex % 25), language: "en-NG" },
+        metadata: { seed: true, institution: courseInstitution.shortName, qualityScore: 72 + (resourceIndex % 25), language: "en-NG" },
       });
 
       resourceFiles.push({
@@ -882,10 +999,10 @@ async function seedDocumentsResources(context: Awaited<ReturnType<typeof seedAca
         pastQuestionMetas.push({
           id: seedUuid(0x4001, resourceIndex),
           resourceId,
-          universityId: context.primaryUniversity.id,
+          universityId: course.universityId,
           examType: pick([ExamType.EXAM, ExamType.TEST, ExamType.MIDTERM], courseResourceIndex),
           examYear: 2018 + (courseResourceIndex % 8),
-          institutionName: institution,
+          institutionName: courseInstitution.name,
           department: course.departmentId ? "Course department archive" : null,
           level: course.levelId ? "Department level" : null,
           semester: course.semester,
@@ -940,10 +1057,13 @@ async function seedDocumentsResources(context: Awaited<ReturnType<typeof seedAca
 
   for (let index = 0; index < submissionCount; index += 1) {
     const course = pick(courses, index);
+    const submissionTerm = currentTerms.find((term) => term.universityId === course.universityId);
+    const courseInstitution = Array.from(context.universities.values()).find((item) => item.id === course.universityId);
     const submitter = pick(students, index + 4);
     const fileName = `${course.code.toLowerCase()}-student-submission-${index + 1}.pdf`;
     const documentId = seedUuid(0x6001, index + 1);
     const submissionId = seedUuid(0x7001, index + 1);
+    if (!submissionTerm || !courseInstitution) throw new Error(`Missing submission relation for ${course.code}`);
 
     submissionDocuments.push({
       id: documentId,
@@ -959,16 +1079,16 @@ async function seedDocumentsResources(context: Awaited<ReturnType<typeof seedAca
     });
     submissions.push({
       id: submissionId,
-      universityId: context.primaryUniversity.id,
+      universityId: course.universityId,
       submitterId: submitter.id,
       reviewedById: index % 2 === 0 ? pick(admins, index).id : null,
       courseId: course.id,
-      termId: currentTerm?.id,
+      termId: submissionTerm.id,
       title: `[Seed] ${course.code} Class Note Submission ${index + 1}`,
       description: `Student-contributed ${course.title} material pending content curation.`,
       type: pick([ResourceType.STUDENT_NOTE, ResourceType.ASSIGNMENT_SOLUTION, ResourceType.PAST_QUESTION_SOLUTION], index),
       status: pick([SubmissionStatus.SUBMITTED, SubmissionStatus.UNDER_REVIEW, SubmissionStatus.APPROVED, SubmissionStatus.CHANGES_REQUESTED], index),
-      tags: [course.code.toLowerCase(), "student-submission", "unilag"],
+      tags: [course.code.toLowerCase(), "student-submission", slugify(courseInstitution.shortName ?? courseInstitution.slug)],
       reviewerNote: index % 2 === 0 ? "Good quality. Confirmed course code and semester." : null,
       reviewedAt: index % 2 === 0 ? daysFromBase(-20 + (index % 30)) : null,
     });
@@ -1029,7 +1149,7 @@ async function seedDocumentsResources(context: Awaited<ReturnType<typeof seedAca
 async function seedBlogAndUpdates(context: Awaited<ReturnType<typeof seedAcademicStructure>>, userContext: Awaited<ReturnType<typeof seedUsers>>) {
   const admins = userContext.admins;
   const students = userContext.students;
-  const courses = Array.from(context.courses.values());
+  const courses = Array.from(context.courses.values()).filter((course) => course.universityId === context.primaryUniversity.id);
   const categories: BlogCategory[] = [];
   const tags: BlogTag[] = [];
   const posts: BlogPost[] = [];
@@ -1450,13 +1570,21 @@ async function seedTools(context: Awaited<ReturnType<typeof seedAcademicStructur
 async function seedStudentUtilities(context: Awaited<ReturnType<typeof seedAcademicStructure>>, userContext: Awaited<ReturnType<typeof seedUsers>>) {
   const students = userContext.students.slice(0, minimumSeedRows);
   const courses = Array.from(context.courses.values());
-  const currentTerm = context.terms.get("2025/2026-1");
+  const currentTerms = Array.from(context.terms.values()).filter((term) => term.isCurrent);
+  const profiles = Array.from(userContext.profiles.values());
 
   for (const [index, user] of students.entries()) {
+    const profile = profiles.find((item) => item.userId === user.id);
+    const currentTerm = profile ? currentTerms.find((term) => term.universityId === profile.universityId) : null;
+    const studentCourses = profile
+      ? courses.filter((course) => course.departmentId === profile.departmentId).slice(0, 8)
+      : courses.slice(0, 8);
+    if (!profile || !currentTerm || studentCourses.length === 0) throw new Error(`Missing utility relation for user ${user.id}`);
+
     const gpa = await prisma.gpaSession.create({
       data: {
         userId: user.id,
-        termId: currentTerm?.id,
+        termId: currentTerm.id,
         title: `[Seed] ${user.firstName}'s 2025/2026 GPA Planner`,
         scale: "5.00",
         gpa: (3.45 + (index % 5) * 0.18).toFixed(2),
@@ -1465,7 +1593,7 @@ async function seedStudentUtilities(context: Awaited<ReturnType<typeof seedAcade
     });
     await prisma.gpaCourse.createMany({
       data: Array.from({ length: 5 }, (_, courseIndex) => {
-        const course = pick(courses, index + courseIndex);
+        const course = pick(studentCourses, courseIndex);
         const grade = pick(["A", "B", "C", "B", "A"], courseIndex);
         return {
           gpaSessionId: gpa.id,
@@ -1483,14 +1611,14 @@ async function seedStudentUtilities(context: Awaited<ReturnType<typeof seedAcade
     const timetable = await prisma.timetable.create({
       data: {
         userId: user.id,
-        termId: currentTerm?.id,
+        termId: currentTerm.id,
         title: `[Seed] ${user.firstName}'s Weekly Lecture Timetable`,
         isDefault: true,
       },
     });
     await prisma.timetableEntry.createMany({
       data: Array.from({ length: 5 }, (_, entryIndex) => {
-        const course = pick(courses, index + entryIndex);
+        const course = pick(studentCourses, entryIndex);
         return {
           timetableId: timetable.id,
           courseId: course.id,
