@@ -11,6 +11,7 @@ import {
 import { getCurrentDbUser } from "@/lib/auth/current-user";
 import { sendResourceSubmissionReceivedEmail } from "@/lib/email/send-resource-submission-received-email";
 import prisma from "@/lib/prisma";
+import { resourceUploadTextSchema } from "@/lib/resource-upload-validation";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -128,18 +129,22 @@ export async function POST(request: Request) {
 
     const formData = await request.formData();
     const file = formData.get("file");
-    const title = getString(formData, "title");
-    const description = getString(formData, "description");
-    const category = getString(formData, "category");
-    const courseId = getString(formData, "courseId");
-    const semester = getString(formData, "semester");
+    const parsedFields = resourceUploadTextSchema.safeParse({
+      category: getString(formData, "category"),
+      courseId: getString(formData, "courseId"),
+      description: getString(formData, "description"),
+      semester: getString(formData, "semester"),
+      title: getString(formData, "title"),
+    });
 
-    if (!title || !description || !category) {
+    if (!parsedFields.success) {
       return NextResponse.json(
-        { error: "Title, description, and category are required." },
+        { error: parsedFields.error.issues[0]?.message ?? "Invalid upload details." },
         { status: 400 },
       );
     }
+
+    const { category, courseId, description, semester, title } = parsedFields.data;
 
     if (!(file instanceof File)) {
       return NextResponse.json({ error: "A file is required." }, { status: 400 });

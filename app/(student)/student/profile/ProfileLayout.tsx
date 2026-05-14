@@ -26,7 +26,7 @@ export function ProfileTwoColumnLayout({
 
       {/* RIGHT RAIL — independent scroll */}
       <aside className="hidden h-full w-[300px] shrink-0 overflow-y-auto border-l border-slate-200 dark:border-[var(--student-border)] lg:block xl:w-[340px] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {right}
+        <div className="pb-24">{right}</div>
       </aside>
     </div>
   );

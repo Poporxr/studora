@@ -18,6 +18,7 @@ import {
 
 import type { StudentResourceUploadCourseOption } from "@/lib/student-resource-upload-options";
 import { useToast } from "@/components/providers/toast-provider";
+import { resourceUploadTextSchema } from "@/lib/resource-upload-validation";
 
 import { useStudentMobileNavVisibility } from "../../_components/use-student-mobile-nav-visibility";
 
@@ -256,9 +257,13 @@ export function StudentDashboardUploadClient({
   const canContinueFromFile = Boolean(selectedFile);
   const canSubmit =
     Boolean(selectedFile) &&
-    title.trim().length > 0 &&
-    semester.trim().length > 0 &&
-    description.trim().length > 0;
+    resourceUploadTextSchema.safeParse({
+      category,
+      courseId,
+      description,
+      semester,
+      title,
+    }).success;
 
   function goNext() {
     if (step < 3) {
@@ -312,6 +317,22 @@ export function StudentDashboardUploadClient({
 
   async function submitResource() {
     if (!selectedFile || !canSubmit || isSubmitting) {
+      const parsedFields = resourceUploadTextSchema.safeParse({
+        category,
+        courseId,
+        description,
+        semester,
+        title,
+      });
+
+      if (!selectedFile) {
+        setErrorMessage("A file is required.");
+      } else if (!parsedFields.success) {
+        setErrorMessage(
+          parsedFields.error.issues[0]?.message ?? "Check your upload details.",
+        );
+      }
+
       return;
     }
 
@@ -499,14 +520,17 @@ export function StudentDashboardUploadClient({
                 <FieldLabel>Description</FieldLabel>
                 <textarea
                   value={description}
-                  onChange={(e) => setDescription(e.target.value.slice(0, 300))}
+                  onChange={(e) => setDescription(e.target.value.slice(0, 100))}
                   rows={5}
-                  placeholder="Briefly describe what this resource covers..."
+                  placeholder="Describe this resource in 50 to 100 characters..."
                   className="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[13px] font-semibold leading-[1.65] text-slate-900 outline-none transition-all placeholder:font-normal placeholder:text-slate-400 focus:border-[var(--student-accent-border)] focus:ring-3 focus:ring-[var(--student-accent-soft)] dark:border-[var(--student-border)] dark:bg-[var(--student-surface)] dark:text-[var(--student-text)] dark:focus:border-[var(--student-accent-border)] dark:focus:ring-[var(--student-accent-soft)]"
                 />
                 <p className="text-right text-[11px] font-semibold text-slate-400">
                   {description.length}
-                  <span className="text-slate-300">/300</span>
+                  <span className="text-slate-300">/100</span>
+                </p>
+                <p className="text-[11px] font-semibold text-slate-400">
+                  Minimum 50 characters.
                 </p>
               </div>
             </div>

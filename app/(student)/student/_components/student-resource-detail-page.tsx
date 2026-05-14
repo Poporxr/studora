@@ -10,9 +10,12 @@ import {
   File,
   Folder,
   Heart,
+  Minus,
+  RotateCcw,
   Share2,
   Tag,
   UserRound,
+  Plus,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -161,6 +164,8 @@ function PdfPreviewCard({ resource }: { resource: StudentResourceDetail }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [containerWidth, setContainerWidth] = useState(720);
   const [pageCount, setPageCount] = useState(0);
+  const [pageNumber, setPageNumber] = useState(1);
+  const [scale, setScale] = useState(1);
 
   useEffect(() => {
     const element = containerRef.current;
@@ -175,7 +180,10 @@ function PdfPreviewCard({ resource }: { resource: StudentResourceDetail }) {
     return () => observer.disconnect();
   }, []);
 
-  const previewWidth = Math.min(containerWidth - 24, 1040);
+  const previewWidth = Math.max(
+    240,
+    Math.min(containerWidth - 24, 1040) * scale,
+  );
   const canPreviewPdf =
     resource.fileUrl && resource.fileType.toLowerCase().includes("pdf");
 
@@ -186,13 +194,75 @@ function PdfPreviewCard({ resource }: { resource: StudentResourceDetail }) {
           Preview
         </h2>
         <p className="text-[12px] font-medium text-[var(--student-text-muted)]">
-          Page 1 of {pageCount || 1}
+          Page {pageNumber} of {pageCount || 1}
         </p>
       </div>
 
+      {canPreviewPdf ? (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
+          <div className="inline-flex min-w-0 items-center gap-1 rounded-full border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-1">
+            <button
+              type="button"
+              onClick={() => setPageNumber((current) => Math.max(1, current - 1))}
+              disabled={pageNumber <= 1}
+              aria-label="Previous PDF page"
+              className="inline-flex h-8 min-w-8 items-center justify-center rounded-full px-2 text-[12px] font-semibold text-[var(--student-text)] transition hover:bg-[var(--student-surface)] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Prev
+            </button>
+            <span className="min-w-14 text-center text-[12px] font-semibold text-[var(--student-text-muted)]">
+              {pageNumber}/{pageCount || 1}
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                setPageNumber((current) =>
+                  pageCount ? Math.min(pageCount, current + 1) : current,
+                )
+              }
+              disabled={!pageCount || pageNumber >= pageCount}
+              aria-label="Next PDF page"
+              className="inline-flex h-8 min-w-8 items-center justify-center rounded-full px-2 text-[12px] font-semibold text-[var(--student-text)] transition hover:bg-[var(--student-surface)] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Next
+            </button>
+          </div>
+
+          <div className="inline-flex items-center gap-1 rounded-full border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-1">
+            <button
+              type="button"
+              onClick={() => setScale((current) => Math.max(0.7, current - 0.1))}
+              aria-label="Zoom out"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--student-text)] transition hover:bg-[var(--student-surface)]"
+            >
+              <Minus className="h-3.5 w-3.5" strokeWidth={2.4} />
+            </button>
+            <span className="min-w-12 text-center text-[12px] font-semibold text-[var(--student-text-muted)]">
+              {Math.round(scale * 100)}%
+            </span>
+            <button
+              type="button"
+              onClick={() => setScale((current) => Math.min(1.6, current + 0.1))}
+              aria-label="Zoom in"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--student-text)] transition hover:bg-[var(--student-surface)]"
+            >
+              <Plus className="h-3.5 w-3.5" strokeWidth={2.4} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setScale(1)}
+              aria-label="Reset zoom"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface)] hover:text-[var(--student-text)]"
+            >
+              <RotateCcw className="h-3.5 w-3.5" strokeWidth={2.4} />
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       <div
         ref={containerRef}
-        className="overflow-hidden rounded-[18px] bg-[var(--student-surface-alt)] p-2 ring-1 ring-black/5 dark:ring-white/8"
+        className="overflow-x-auto overflow-y-hidden rounded-[18px] bg-[var(--student-surface-alt)] p-2 ring-1 ring-black/5 dark:ring-white/8"
       >
         {canPreviewPdf ? (
           <Document
@@ -207,11 +277,14 @@ function PdfPreviewCard({ resource }: { resource: StudentResourceDetail }) {
                 PDF preview is unavailable for this resource.
               </div>
             }
-            onLoadSuccess={({ numPages }) => setPageCount(numPages)}
+            onLoadSuccess={({ numPages }) => {
+              setPageCount(numPages);
+              setPageNumber((current) => Math.min(current, numPages));
+            }}
           >
             <div className="mx-auto w-fit overflow-hidden rounded-[10px] bg-[var(--student-surface)]">
               <PdfPage
-                pageNumber={1}
+                pageNumber={pageNumber}
                 width={previewWidth}
                 renderAnnotationLayer
                 renderTextLayer

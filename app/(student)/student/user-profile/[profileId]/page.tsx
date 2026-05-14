@@ -1366,7 +1366,7 @@ export async function StudentPublicProfileView({
             </nav>
 
             {/* Feed */}
-            <div className="mx-auto w-full max-w-[760px]">
+            <div className="mx-auto w-full max-w-[760px] pb-[8rem] md:pb-24">
               {activeTab === "Uploads"
                 ? visibleResources.map((resource) => (
                     <ProfileUploadCard
