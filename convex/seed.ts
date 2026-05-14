@@ -1,6 +1,5 @@
 import { v } from "convex/values";
 import { mutation } from "./_generated/server";
-import type { MutationCtx } from "./_generated/server";
 
 const seedKeyPrefix = "postgres:";
 
@@ -82,31 +81,11 @@ const toolProgressInput = v.object({
   createdAt: v.number(),
 });
 
-async function replaceBySeedKey(
-  ctx: MutationCtx,
-  table:
-    | "comments"
-    | "resourceReactions"
-    | "resourceReposts"
-    | "activityEvents"
-    | "liveNotifications"
-    | "toolProgress"
-    | "unreadCounts",
-  seedKey: string,
-) {
-  const existing = await ctx.db
-    .query(table)
-    .withIndex("by_seed_key", (q) => q.eq("seedKey", seedKey))
-    .collect();
-
-  for (const doc of existing) {
-    await ctx.db.delete(doc._id);
-  }
-}
-
 export const clearPostgresSeed = mutation({
-  args: {},
-  handler: async (ctx) => {
+  args: {
+    limitPerTable: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
     const tables = [
       "comments",
       "resourceReactions",
@@ -116,15 +95,20 @@ export const clearPostgresSeed = mutation({
       "toolProgress",
       "unreadCounts",
     ] as const;
+    const limit = Math.min(args.limitPerTable ?? 250, 500);
     let deleted = 0;
 
     for (const table of tables) {
-      const docs = await ctx.db.query(table).collect();
+      const docs = await ctx.db
+        .query(table)
+        .withIndex("by_seed_key", (q) =>
+          q.gte("seedKey", seedKeyPrefix).lt("seedKey", "postgres;"),
+        )
+        .take(limit);
+
       for (const doc of docs) {
-        if (typeof doc.seedKey === "string" && doc.seedKey.startsWith(seedKeyPrefix)) {
-          await ctx.db.delete(doc._id);
-          deleted += 1;
-        }
+        await ctx.db.delete(doc._id);
+        deleted += 1;
       }
     }
 
@@ -164,7 +148,6 @@ export const seedFromPostgres = mutation({
     };
 
     for (const comment of args.comments) {
-      await replaceBySeedKey(ctx, "comments", comment.seedKey);
       await ctx.db.insert("comments", {
         ...comment,
         status: "visible",
@@ -175,13 +158,11 @@ export const seedFromPostgres = mutation({
     }
 
     for (const reaction of args.resourceReactions) {
-      await replaceBySeedKey(ctx, "resourceReactions", reaction.seedKey);
       await ctx.db.insert("resourceReactions", reaction);
       inserted.resourceReactions += 1;
     }
 
     for (const repost of args.resourceReposts) {
-      await replaceBySeedKey(ctx, "resourceReposts", repost.seedKey);
       await ctx.db.insert("resourceReposts", {
         ...repost,
         status: "visible",
@@ -190,7 +171,6 @@ export const seedFromPostgres = mutation({
     }
 
     for (const event of args.activityEvents) {
-      await replaceBySeedKey(ctx, "activityEvents", event.seedKey);
       await ctx.db.insert("activityEvents", {
         ...event,
         metadata: { seedSource: "postgres" },
@@ -199,7 +179,6 @@ export const seedFromPostgres = mutation({
     }
 
     for (const notification of args.liveNotifications) {
-      await replaceBySeedKey(ctx, "liveNotifications", notification.seedKey);
       await ctx.db.insert("liveNotifications", {
         ...notification,
         metadata: { seedSource: "postgres" },
@@ -208,7 +187,6 @@ export const seedFromPostgres = mutation({
     }
 
     for (const progress of args.toolProgress) {
-      await replaceBySeedKey(ctx, "toolProgress", progress.seedKey);
       await ctx.db.insert("toolProgress", {
         ...progress,
         updatedAt: progress.createdAt,
@@ -217,7 +195,6 @@ export const seedFromPostgres = mutation({
     }
 
     for (const unreadCount of args.unreadCounts) {
-      await replaceBySeedKey(ctx, "unreadCounts", unreadCount.seedKey);
       await ctx.db.insert("unreadCounts", unreadCount);
       inserted.unreadCounts += 1;
     }

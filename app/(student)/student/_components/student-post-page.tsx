@@ -11,6 +11,7 @@ import {
   ChevronDown,
   Download,
   Eye,
+  FileText,
   Heart,
   Image as ImageIcon,
   MessageSquareText,
@@ -19,6 +20,9 @@ import {
   Repeat2,
   SendHorizonal,
   School,
+  Sparkles,
+  TrendingUp,
+  UsersRound,
 } from "lucide-react";
 
 import { StudentBackButton } from "./student-back-button";
@@ -188,7 +192,10 @@ function CommentCard({ comment }: { comment: StudentPostComment }) {
         </p>
 
         <div className="mt-2 flex items-center gap-6">
-          <ActionButton icon={MessageCircle} label="1" />
+          <ActionButton
+            icon={MessageCircle}
+            label={comment.replies.length > 0 ? String(comment.replies.length) : undefined}
+          />
           <ActionButton icon={Repeat2} />
           <ActionButton icon={Heart} label={comment.likes} />
         </div>
@@ -231,6 +238,174 @@ function CommentCard({ comment }: { comment: StudentPostComment }) {
   );
 }
 
+function PostRightRail({ post }: { post: StudentPost }) {
+  return (
+    <aside className="hidden h-full w-[320px] shrink-0 overflow-y-auto border-l border-[var(--student-border)] px-4 py-4 lg:block xl:w-[360px] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="space-y-3">
+        <section className="rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4 shadow-[var(--student-shadow)]">
+          <div className="flex items-center gap-2">
+            <MessageSquareText
+              className="h-4 w-4 text-[var(--student-accent)]"
+              strokeWidth={2.4}
+            />
+            <h2 className="text-[13px] font-extrabold text-[var(--student-text)]">
+              Post activity
+            </h2>
+          </div>
+
+          <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+            {[
+              ["Replies", post.comments],
+              ["Reactions", post.likes],
+              ["Views", post.views],
+            ].map(([label, value]) => (
+              <div
+                key={label}
+                className="rounded-xl bg-[var(--student-surface-alt)] px-2 py-3"
+              >
+                <p className="truncate text-[15px] font-extrabold text-[var(--student-text)]">
+                  {value}
+                </p>
+                <p className="mt-1 text-[10px] font-semibold uppercase text-[var(--student-text-soft)]">
+                  {label}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4 shadow-[var(--student-shadow)]">
+          <div className="mb-3 flex items-center gap-2">
+            <FileText className="h-4 w-4 text-[var(--student-accent)]" strokeWidth={2.4} />
+            <h2 className="text-[13px] font-extrabold text-[var(--student-text)]">
+              Resource
+            </h2>
+          </div>
+
+          <p className="line-clamp-2 text-[12px] font-bold leading-5 text-[var(--student-text)]">
+            {post.fileName}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2 text-[11px] font-semibold text-[var(--student-text-muted)]">
+            <span className="rounded-full bg-[var(--student-surface-alt)] px-2 py-1">
+              {post.fileSize}
+            </span>
+            <span className="rounded-full bg-[var(--student-surface-alt)] px-2 py-1">
+              {post.pages}
+            </span>
+            <span className="rounded-full bg-[var(--student-surface-alt)] px-2 py-1">
+              {post.fileType}
+            </span>
+          </div>
+          <Link
+            href={post.previewHref}
+            className="mt-4 inline-flex h-9 w-full items-center justify-center gap-2 rounded-full bg-[var(--student-text)] px-4 text-[12px] font-bold text-[var(--student-app-bg)] transition opacity-100 hover:opacity-90"
+          >
+            <Eye className="h-3.5 w-3.5" strokeWidth={2.2} />
+            Preview resource
+          </Link>
+        </section>
+
+        <section className="rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4 shadow-[var(--student-shadow)]">
+          <div className="mb-3 flex items-center gap-2">
+            <TrendingUp className="h-4 w-4 text-[var(--student-accent)]" strokeWidth={2.4} />
+            <h2 className="text-[13px] font-extrabold text-[var(--student-text)]">
+              Related materials
+            </h2>
+          </div>
+
+          <div className="space-y-1.5">
+            {post.relatedResources.length > 0 ? (
+              post.relatedResources.map((resource) => (
+                <Link
+                  key={resource.id}
+                  href={resource.href}
+                  className="block rounded-lg px-1.5 py-2 transition hover:bg-[var(--student-surface-alt)]"
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="w-[58px] shrink-0 rounded-md border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-1.5 py-0.5 text-center text-[10px] font-extrabold text-[var(--student-accent)]">
+                      {resource.category}
+                    </span>
+                    <p className="min-w-0 flex-1 truncate text-[12px] font-bold text-[var(--student-text)]">
+                      {resource.title}
+                    </p>
+                  </div>
+                  <p className="mt-1 truncate pl-[66px] text-[10.5px] font-medium text-[var(--student-text-muted)]">
+                    {resource.badge} / {resource.meta}
+                  </p>
+                </Link>
+              ))
+            ) : (
+              <p className="rounded-lg bg-[var(--student-surface-alt)] px-3 py-3 text-[12px] leading-5 text-[var(--student-text-muted)]">
+                No related materials are available yet.
+              </p>
+            )}
+          </div>
+        </section>
+
+        <section className="rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4 shadow-[var(--student-shadow)]">
+          <div className="mb-3 flex items-center gap-2">
+            <UsersRound className="h-4 w-4 text-[var(--student-accent)]" strokeWidth={2.4} />
+            <h2 className="text-[13px] font-extrabold text-[var(--student-text)]">
+              Contributors
+            </h2>
+          </div>
+
+          <div className="space-y-3">
+            {post.topContributors.length > 0 ? (
+              post.topContributors.map((contributor) => (
+                <Link
+                  key={contributor.id}
+                  href={contributor.href}
+                  className="flex items-center gap-2.5 rounded-lg transition hover:bg-[var(--student-surface-alt)]"
+                >
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-[10px] font-black text-white ring-1 ring-[var(--student-border)]">
+                    {contributor.initials}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[12px] font-bold text-[var(--student-text)]">
+                      {contributor.name}
+                    </span>
+                    <span className="block truncate text-[10.5px] text-[var(--student-text-muted)]">
+                      {contributor.meta}
+                    </span>
+                  </span>
+                  <span className="shrink-0 rounded-full border border-[var(--student-accent)] px-3 py-1 text-[11px] font-bold text-[var(--student-accent)]">
+                    View
+                  </span>
+                </Link>
+              ))
+            ) : (
+              <p className="rounded-lg bg-[var(--student-surface-alt)] px-3 py-3 text-[12px] leading-5 text-[var(--student-text-muted)]">
+                Contributor suggestions will appear as more uploads are added.
+              </p>
+            )}
+          </div>
+        </section>
+
+        <section className="rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4 shadow-[var(--student-shadow)]">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-[var(--student-accent)]" strokeWidth={2.4} />
+            <h2 className="text-[13px] font-extrabold text-[var(--student-text)]">
+              Context
+            </h2>
+          </div>
+          <div className="mt-3 space-y-2 text-[12px] leading-5 text-[var(--student-text-muted)]">
+            <p className="rounded-lg bg-[var(--student-surface-alt)] px-3 py-2">
+              {post.courseTitle}
+            </p>
+            <p className="rounded-lg bg-[var(--student-surface-alt)] px-3 py-2">
+              {post.universityName}
+            </p>
+            <p className="rounded-lg bg-[var(--student-surface-alt)] px-3 py-2">
+              Posted {post.postedAt} / {post.badge}
+            </p>
+          </div>
+        </section>
+      </div>
+    </aside>
+  );
+}
+
 export function StudentPostPage({ post }: { post: StudentPost }) {
   const [draftComment, setDraftComment] = useState("");
 
@@ -251,13 +426,14 @@ export function StudentPostPage({ post }: { post: StudentPost }) {
   }, []);
 
   return (
-    <div className="min-h-full bg-[var(--student-app-bg)]">
-      <div className="mx-auto grid min-h-[100dvh] w-full max-w-[640px] xl:max-w-[1000px] xl:grid-cols-[minmax(0,640px)_320px]">
-        <div className="grid min-h-[100dvh] min-w-0 grid-rows-[auto_minmax(0,1fr)_auto] bg-[var(--student-surface)] md:border-x md:border-[var(--student-border)]">
+    <div className="min-h-full overflow-x-hidden bg-[var(--student-app-bg)] pb-[5.5rem] md:flex md:h-full md:flex-col md:overflow-hidden md:pb-0">
+      <div className="md:flex md:min-h-0 md:flex-1 md:overflow-hidden">
+        <div className="mx-auto flex min-h-[100dvh] w-full max-w-[640px] min-w-0 md:h-full md:min-h-0 md:max-w-[1180px] xl:max-w-[1280px]">
+          <div className="grid min-h-[100dvh] min-w-0 flex-1 grid-rows-[auto_minmax(0,1fr)_auto] bg-[var(--student-surface)] md:h-full md:min-h-0 md:border-x md:border-[var(--student-border)]">
           <header className="sticky top-0 z-30 bg-[var(--student-shell)] backdrop-blur-xl md:border-b md:border-[var(--student-border)]">
-            <div className="flex h-14 items-center justify-between px-3 sm:px-4">
+            <div className="flex h-16 items-center justify-between px-3 sm:px-4">
               <StudentBackButton
-                fallbackHref="/student/home"
+                historyOnly
                 label="Go back"
                 className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
               />
@@ -275,7 +451,7 @@ export function StudentPostPage({ post }: { post: StudentPost }) {
             </div>
           </header>
 
-          <main className="min-h-0">
+          <main className="min-h-0 md:overflow-y-auto md:[-ms-overflow-style:none] md:[scrollbar-width:none] md:[&::-webkit-scrollbar]:hidden">
             <article className="border-b border-[var(--student-border)] px-4 py-5 sm:px-5">
               <div className="flex gap-3">
                 <Avatar initials={post.avatarInitials} href={post.authorProfileHref} />
@@ -295,6 +471,10 @@ export function StudentPostPage({ post }: { post: StudentPost }) {
 
                     <span className="truncate text-[12px] text-[var(--student-text-muted)]">
                       {post.handle}
+                    </span>
+                    <span className="text-[var(--student-text-soft)]">.</span>
+                    <span className="shrink-0 text-[12px] text-[var(--student-text-muted)]">
+                      {post.postedAt}
                     </span>
                   </div>
 
@@ -335,7 +515,7 @@ export function StudentPostPage({ post }: { post: StudentPost }) {
                 <span>{post.views} Views</span>
               </div>
 
-              <div className="mt-4 flex items-center justify-between border-y border-[var(--student-border)] py-2">
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-x-1 gap-y-1 border-y border-[var(--student-border)] py-2">
                 <ActionButton icon={MessageCircle} label={post.comments} />
                 <ActionButton icon={Repeat2} label={post.reposts} />
                 <ActionButton icon={Heart} label={post.likes} />
@@ -361,9 +541,24 @@ export function StudentPostPage({ post }: { post: StudentPost }) {
               </div>
 
               <div className="mt-4 space-y-1">
-                {post.commentsList.map((comment) => (
-                  <CommentCard key={comment.id} comment={comment} />
-                ))}
+                {post.commentsList.length > 0 ? (
+                  post.commentsList.map((comment) => (
+                    <CommentCard key={comment.id} comment={comment} />
+                  ))
+                ) : (
+                  <div className="rounded-2xl border border-dashed border-[var(--student-border)] bg-[var(--student-surface-alt)] px-4 py-6 text-center">
+                    <MessageCircle
+                      className="mx-auto h-5 w-5 text-[var(--student-text-soft)]"
+                      strokeWidth={2.2}
+                    />
+                    <p className="mt-2 text-[13px] font-bold text-[var(--student-text)]">
+                      No comments yet
+                    </p>
+                    <p className="mt-1 text-[12px] leading-5 text-[var(--student-text-muted)]">
+                      Start the discussion after reviewing the material.
+                    </p>
+                  </div>
+                )}
               </div>
             </section>
           </main>
@@ -372,7 +567,7 @@ export function StudentPostPage({ post }: { post: StudentPost }) {
             <div className="flex items-center gap-3">
               <Avatar initials="SA" compact />
 
-              <div className="flex min-w-0 flex-1 items-end rounded-[22px] bg-[var(--student-surface-alt)] px-4 py-2">
+              <div className="flex min-w-0 flex-1 items-end rounded-[22px] bg-[var(--student-surface-alt)] px-4 py-[9.5px]">
                 <textarea
                   value={draftComment}
                   onChange={(event) => setDraftComment(event.target.value)}
@@ -384,7 +579,7 @@ export function StudentPostPage({ post }: { post: StudentPost }) {
                 <button
                   type="button"
                   aria-label="Attach image"
-                  className="ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface)] hover:text-[var(--student-text)]"
+                  className="ml-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface)] hover:text-[var(--student-text)] sm:ml-2"
                 >
                   <ImageIcon className="h-4 w-4" strokeWidth={2.2} />
                 </button>
@@ -402,64 +597,9 @@ export function StudentPostPage({ post }: { post: StudentPost }) {
           </div>
         </div>
 
-        <aside className="hidden min-w-0 border-r border-[var(--student-border)] bg-[var(--student-surface)] xl:block">
-          <div className="sticky top-0 space-y-3 px-4 py-4">
-            <section className="rounded-2xl border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-4">
-              <div className="flex items-center gap-2">
-                <MessageSquareText
-                  className="h-4 w-4 text-[var(--student-accent)]"
-                  strokeWidth={2.3}
-                />
-                <h2 className="text-[14px] font-extrabold text-[var(--student-text)]">
-                  Discussion
-                </h2>
-              </div>
-              <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-                <div className="rounded-xl bg-[var(--student-surface)] px-2 py-3">
-                  <p className="text-[15px] font-extrabold text-[var(--student-text)]">
-                    {post.comments}
-                  </p>
-                  <p className="mt-1 text-[10px] font-semibold uppercase text-[var(--student-text-soft)]">
-                    Replies
-                  </p>
-                </div>
-                <div className="rounded-xl bg-[var(--student-surface)] px-2 py-3">
-                  <p className="text-[15px] font-extrabold text-[var(--student-text)]">
-                    {post.likes}
-                  </p>
-                  <p className="mt-1 text-[10px] font-semibold uppercase text-[var(--student-text-soft)]">
-                    Saves
-                  </p>
-                </div>
-                <div className="rounded-xl bg-[var(--student-surface)] px-2 py-3">
-                  <p className="text-[15px] font-extrabold text-[var(--student-text)]">
-                    {post.views}
-                  </p>
-                  <p className="mt-1 text-[10px] font-semibold uppercase text-[var(--student-text-soft)]">
-                    Views
-                  </p>
-                </div>
-              </div>
-            </section>
-
-            <section className="rounded-2xl border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-4">
-              <h2 className="text-[14px] font-extrabold text-[var(--student-text)]">
-                Resource
-              </h2>
-              <p className="mt-2 line-clamp-2 text-[12px] leading-5 text-[var(--student-text-muted)]">
-                {post.fileName}
-              </p>
-              <Link
-                href={post.previewHref}
-                className="mt-4 inline-flex h-9 w-full items-center justify-center gap-2 rounded-full bg-[var(--student-text)] px-4 text-[12px] font-bold text-[var(--student-app-bg)] transition opacity-100 hover:opacity-90"
-              >
-                <Eye className="h-3.5 w-3.5" strokeWidth={2.2} />
-                Preview resource
-              </Link>
-            </section>
-          </div>
-        </aside>
+        <PostRightRail post={post} />
       </div>
+    </div>
     </div>
   );
 }

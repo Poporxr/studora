@@ -63,6 +63,36 @@ export type StudentDashboardFeedItem = {
   views: string;
 };
 
+export type StudentDashboardTrend = {
+  title: string;
+  context: string;
+  posts: string;
+  href: string;
+};
+
+export type StudentDashboardContributor = {
+  name: string;
+  handle: string;
+  meta: string;
+  initials: string;
+  href: string;
+  tone: StudentDashboardFeedItem["departmentTone"];
+  topContributor: boolean;
+};
+
+export type StudentDashboardCourseTrend = {
+  code: string;
+  title: string;
+  resources: string;
+  href: string;
+};
+
+export type StudentDashboardRightRailData = {
+  campusTrends: StudentDashboardTrend[];
+  topContributors: StudentDashboardContributor[];
+  trendingCourses: StudentDashboardCourseTrend[];
+};
+
 const feedTabs: FeedTab[] = [
   { id: "my-university", label: "My university", icon: School },
   { id: "across-universities", label: "Across universities", icon: Globe2 },
@@ -213,40 +243,46 @@ const toneConfig: Record<
   },
 };
 
-const campusTrends = [
+const fallbackCampusTrends: StudentDashboardTrend[] = [
   {
     title: "Data Structures",
     context: "Trending in Computer Science",
     posts: "2,845",
+    href: "/student/search",
   },
   {
     title: "Exam Timetable",
     context: "Trending in My University",
     posts: "2,102",
+    href: "/student/search",
   },
   {
     title: "Past Questions",
     context: "Trending in Study Resources",
     posts: "1,732",
+    href: "/student/search",
   },
   {
     title: "Final Year Project",
     context: "Trending in Engineering",
     posts: "1,284",
+    href: "/student/search",
   },
   {
     title: "GST 101",
     context: "Trending in Accounting",
     posts: "978",
+    href: "/student/search",
   },
 ];
 
-const topContributors = [
+const fallbackTopContributors: StudentDashboardContributor[] = [
   {
     name: "Sarah O.",
     handle: "@sarah_okoro",
     meta: "Computer Science",
     initials: "SO",
+    href: "/student/search",
     tone: "rose" as const,
     topContributor: true,
   },
@@ -255,6 +291,7 @@ const topContributors = [
     handle: "@cs_dept",
     meta: "",
     initials: "CS",
+    href: "/student/search",
     tone: "violet" as const,
     topContributor: false,
   },
@@ -263,16 +300,17 @@ const topContributors = [
     handle: "@michael_tunde",
     meta: "Mechanical Engineering",
     initials: "MT",
+    href: "/student/search",
     tone: "blue" as const,
     topContributor: true,
   },
 ];
 
-const trendingCourses = [
-  { code: "CSC 203", title: "Data Structures", resources: "2.8K" },
-  { code: "MTH 201", title: "Calculus II", resources: "2.1K" },
-  { code: "PHY 101", title: "Mechanics", resources: "1.9K" },
-  { code: "GST 101", title: "Principles of Accounting", resources: "1.6K" },
+const fallbackTrendingCourses: StudentDashboardCourseTrend[] = [
+  { code: "CSC 203", title: "Data Structures", resources: "2.8K", href: "/student/courses/CSC203" },
+  { code: "MTH 201", title: "Calculus II", resources: "2.1K", href: "/student/courses/MTH201" },
+  { code: "PHY 101", title: "Mechanics", resources: "1.9K", href: "/student/courses/PHY101" },
+  { code: "GST 101", title: "Principles of Accounting", resources: "1.6K", href: "/student/courses/GST101" },
 ];
 
 function FeedAction({
@@ -473,7 +511,24 @@ function DesktopFeedTabs({
   );
 }
 
-function DesktopRightRail() {
+function DesktopRightRail({
+  rightRail,
+}: {
+  rightRail: StudentDashboardRightRailData;
+}) {
+  const campusTrends =
+    rightRail.campusTrends.length > 0
+      ? rightRail.campusTrends
+      : fallbackCampusTrends;
+  const topContributors =
+    rightRail.topContributors.length > 0
+      ? rightRail.topContributors
+      : fallbackTopContributors;
+  const trendingCourses =
+    rightRail.trendingCourses.length > 0
+      ? rightRail.trendingCourses
+      : fallbackTrendingCourses;
+
   return (
     /*
      * RIGHT RAIL — full height, independent scroll like a sidebar.
@@ -492,7 +547,11 @@ function DesktopRightRail() {
           </div>
           <div className="space-y-3">
             {campusTrends.map((trend) => (
-              <div key={trend.title} className="flex items-center gap-2">
+              <Link
+                key={`${trend.href}-${trend.title}`}
+                href={trend.href}
+                className="flex items-center gap-2 rounded-lg px-1 py-1 transition hover:bg-[var(--student-surface-alt)]"
+              >
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[12px] font-bold text-[var(--student-text)]">
                     {trend.title}
@@ -504,14 +563,8 @@ function DesktopRightRail() {
                 <span className="shrink-0 text-[10.5px] font-semibold tabular-nums text-[var(--student-text-soft)]">
                   {trend.posts}
                 </span>
-                <button
-                  type="button"
-                  aria-label={`More options for ${trend.title}`}
-                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
-                >
-                  <MoreHorizontal className="h-3.5 w-3.5" />
-                </button>
-              </div>
+                <MoreHorizontal className="h-3.5 w-3.5 shrink-0 text-[var(--student-text-muted)]" />
+              </Link>
             ))}
           </div>
           <Link
@@ -534,7 +587,11 @@ function DesktopRightRail() {
             {topContributors.map((contributor) => {
               const tone = toneConfig[contributor.tone];
               return (
-                <div key={contributor.handle} className="flex items-center gap-2.5">
+                <Link
+                  key={contributor.handle}
+                  href={contributor.href}
+                  className="group flex items-center gap-2.5 rounded-lg transition hover:bg-[var(--student-surface-alt)]"
+                >
                   <span
                     className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[10px] font-black ring-1 ring-[var(--student-border)] ${tone.avatar}`}
                   >
@@ -555,13 +612,10 @@ function DesktopRightRail() {
                       {contributor.meta || contributor.handle}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    className="shrink-0 rounded-full border border-[var(--student-accent)] px-3 py-1 text-[11px] font-bold text-[var(--student-accent)] transition hover:bg-[var(--student-accent)] hover:text-white"
-                  >
-                    Follow
-                  </button>
-                </div>
+                  <span className="shrink-0 rounded-full border border-[var(--student-accent)] px-3 py-1 text-[11px] font-bold text-[var(--student-accent)] transition group-hover:bg-[var(--student-accent)] group-hover:text-white">
+                    View
+                  </span>
+                </Link>
               );
             })}
           </div>
@@ -585,7 +639,7 @@ function DesktopRightRail() {
             {trendingCourses.map((course) => (
               <Link
                 key={course.code}
-                href={`/student/courses/${course.code.replace(" ", "")}`}
+                href={course.href}
                 className="flex items-center gap-2.5 rounded-lg px-1.5 py-1.5 transition hover:bg-[var(--student-surface-alt)]"
               >
                 <span className="w-[58px] shrink-0 rounded-md border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-1.5 py-0.5 text-center text-[10px] font-extrabold text-[var(--student-accent)]">
@@ -764,9 +818,11 @@ function FeedCard({
 export function StudentDashboardFeedClient({
   feedItems,
   acrossUniversityFeedItems,
+  rightRail,
 }: {
   feedItems: StudentDashboardFeedItem[];
   acrossUniversityFeedItems: StudentDashboardFeedItem[];
+  rightRail: StudentDashboardRightRailData;
 }) {
   const [activeFeedTab, setActiveFeedTab] =
     useState<FeedTab["id"]>("my-university");
@@ -938,7 +994,7 @@ export function StudentDashboardFeedClient({
           </section>
 
           {/* RIGHT RAIL */}
-          <DesktopRightRail />
+          <DesktopRightRail rightRail={rightRail} />
         </div>
       </div>
 

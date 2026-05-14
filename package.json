@@ -5,6 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "convex:deploy": "convex deploy --env-file .env",
+    "convex:dev": "convex dev --env-file .env",
     "postinstall": "prisma generate",
     "seed:convex": "tsx scripts/seed-convex.ts",
     "start": "next start",

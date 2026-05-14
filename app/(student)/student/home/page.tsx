@@ -1,5 +1,4 @@
 import {
-  EnrollmentStatus,
   ResourceStatus,
   ResourceType,
   ResourceVisibility,
@@ -9,7 +8,9 @@ import prisma from "@/lib/prisma";
 
 import {
   StudentDashboardFeedClient,
+  type StudentDashboardContributor,
   type StudentDashboardFeedItem,
+  type StudentDashboardRightRailData,
 } from "./student-dashboard-feed-client";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +21,14 @@ const feedTones: StudentDashboardFeedItem["departmentTone"][] = [
   "amber",
   "rose",
   "blue",
+];
+
+const contributorTones: StudentDashboardContributor["tone"][] = [
+  "rose",
+  "violet",
+  "blue",
+  "emerald",
+  "amber",
 ];
 
 function formatResourceType(type: ResourceType) {
@@ -166,6 +175,24 @@ function getAuthorHandle(author: {
   return emailHandle ? `@${emailHandle}` : "@studora";
 }
 
+function getResourceEngagement(resource: {
+  bookmarkCount: number;
+  commentCount: number;
+  downloadCount: number;
+  reactionCount: number;
+  repostCount: number;
+  viewCount: number;
+}) {
+  return (
+    resource.commentCount +
+    resource.reactionCount +
+    resource.repostCount +
+    resource.bookmarkCount +
+    resource.downloadCount +
+    resource.viewCount
+  );
+}
+
 function getPreviewBody(description: string | null, tags: string[]) {
   if (description?.trim()) {
     return description;
@@ -254,28 +281,17 @@ function getRegisteredUniversityName(user: Awaited<ReturnType<typeof requireStud
 
 async function getStudentHomeFeedData() {
   const user = await requireStudentUser();
-  const studentProfileId = user.studentProfile?.id;
   const departmentId = user.studentProfile?.departmentId;
+  const studentUniversityId = user.studentProfile?.universityId;
 
-  const [enrollments, department] = await Promise.all([
-    studentProfileId
-      ? prisma.courseEnrollment.findMany({
-          where: {
-            studentProfileId,
-            status: EnrollmentStatus.ACTIVE,
-          },
-          select: { courseId: true },
-        })
-      : Promise.resolve([]),
+  const department = await (
     departmentId
       ? prisma.department.findUnique({
           where: { id: departmentId },
           select: { code: true, name: true },
         })
-      : Promise.resolve(null),
-  ]);
-
-  const courseIds = enrollments.map((enrollment) => enrollment.courseId);
+      : Promise.resolve(null)
+  );
   const now = new Date();
   const registeredUniversityName = getRegisteredUniversityName(user);
 
@@ -380,82 +396,210 @@ async function getStudentHomeFeedData() {
       : []),
   ];
 
-  const [myUniversityResources, acrossUniversityResources] = await Promise.all([
-    prisma.resource.findMany({
-      where: {
-        ...baseWhere,
-        AND: [
+  const myUniversityDepartmentFilters = [
+    ...(departmentId && studentUniversityId
+      ? [
           {
-            OR: [
-              ...(departmentId
-                ? [
-                    {
-                      visibility: {
-                        in: [
-                          ResourceVisibility.PUBLIC,
-                          ResourceVisibility.STUDENTS_ONLY,
-                          ResourceVisibility.COURSE_ONLY,
-                        ],
-                      },
-                      course: {
-                        departmentId,
-                        isActive: true,
-                        deletedAt: null,
-                      },
-                    },
-                  ]
-                : []),
-              ...(courseIds.length > 0
-                ? [
-                    {
-                      visibility: {
-                        in: [
-                          ResourceVisibility.PUBLIC,
-                          ResourceVisibility.STUDENTS_ONLY,
-                          ResourceVisibility.COURSE_ONLY,
-                        ],
-                      },
-                      courseId: { in: courseIds },
-                    },
-                  ]
-                : []),
-            ],
+            course: {
+              departmentId,
+              universityId: studentUniversityId,
+              isActive: true,
+              deletedAt: null,
+            },
           },
-        ],
-      },
-      include,
-      orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
-      take: 20,
-    }),
-    sameDepartmentFilters.length > 0
-      ? prisma.resource.findMany({
+        ]
+      : []),
+    ...(studentUniversityId && department?.code
+      ? [
+          {
+            universityId: studentUniversityId,
+            pastQuestion: {
+              is: {
+                department: {
+                  contains: department.code,
+                  mode: "insensitive" as const,
+                },
+              },
+            },
+          },
+        ]
+      : []),
+    ...(studentUniversityId && department?.name
+      ? [
+          {
+            universityId: studentUniversityId,
+            pastQuestion: {
+              is: {
+                department: {
+                  contains: department.name,
+                  mode: "insensitive" as const,
+                },
+              },
+            },
+          },
+        ]
+      : []),
+  ];
+
+  const [myUniversityResources, acrossUniversityResources, topContributors] =
+    await Promise.all([
+      prisma.resource.findMany({
         where: {
           ...baseWhere,
           visibility: {
-            in: [ResourceVisibility.PUBLIC, ResourceVisibility.STUDENTS_ONLY],
+            in: [
+              ResourceVisibility.PUBLIC,
+              ResourceVisibility.STUDENTS_ONLY,
+              ResourceVisibility.COURSE_ONLY,
+            ],
           },
-          AND: [
-            { OR: sameDepartmentFilters },
-            {
-              OR: [
-                { sourceName: { not: null } },
+          AND: [{ OR: myUniversityDepartmentFilters }],
+        },
+        include,
+        orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+        take: 20,
+      }),
+      sameDepartmentFilters.length > 0
+        ? prisma.resource.findMany({
+            where: {
+              ...baseWhere,
+              visibility: {
+                in: [ResourceVisibility.PUBLIC, ResourceVisibility.STUDENTS_ONLY],
+              },
+              AND: [
+                { OR: sameDepartmentFilters },
+                ...(studentUniversityId
+                  ? [{ universityId: { not: studentUniversityId } }]
+                  : []),
                 {
-                  pastQuestion: {
-                    is: {
-                      institutionName: { not: null },
+                  OR: [
+                    { sourceName: { not: null } },
+                    {
+                      pastQuestion: {
+                        is: {
+                          institutionName: { not: null },
+                        },
+                      },
                     },
-                  },
+                  ],
                 },
               ],
             },
-          ],
+            include,
+            orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+            take: 20,
+          })
+        : Promise.resolve([]),
+      prisma.user.findMany({
+        where: {
+          deletedAt: null,
+          status: "ACTIVE",
+          authoredResources: {
+            some: {
+              ...baseWhere,
+              ...(studentUniversityId ? { universityId: studentUniversityId } : {}),
+              visibility: {
+                in: [ResourceVisibility.PUBLIC, ResourceVisibility.STUDENTS_ONLY],
+              },
+            },
+          },
         },
-          include,
-          orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
-          take: 20,
-        })
-      : Promise.resolve([]),
-  ]);
+        select: {
+          email: true,
+          firstName: true,
+          id: true,
+          lastName: true,
+          username: true,
+          studentProfile: {
+            select: {
+              department: {
+                select: {
+                  name: true,
+                },
+              },
+            },
+          },
+          _count: {
+            select: {
+              authoredResources: true,
+            },
+          },
+        },
+        orderBy: {
+          authoredResources: {
+            _count: "desc",
+          },
+        },
+        take: 4,
+      }),
+    ]);
+
+  const campusTrends = [...myUniversityResources]
+    .sort((left, right) => getResourceEngagement(right) - getResourceEngagement(left))
+    .slice(0, 5)
+    .map((resource) => ({
+      title: resource.course?.title ?? resource.title,
+      context: resource.course?.department?.name
+        ? `Trending in ${resource.course.department.name}`
+        : `Trending in ${formatResourceType(resource.type)}`,
+      posts: formatCompactNumber(getResourceEngagement(resource)),
+      href: `/student/post/${resource.id}`,
+    }));
+
+  const courseTrendMap = new Map<
+    string,
+    {
+      code: string;
+      title: string;
+      resources: number;
+      engagement: number;
+      href: string;
+    }
+  >();
+
+  for (const resource of myUniversityResources) {
+    if (!resource.course?.code) continue;
+
+    const courseKey = resource.course.code;
+    const existing = courseTrendMap.get(courseKey);
+    const engagement = getResourceEngagement(resource);
+
+    courseTrendMap.set(courseKey, {
+      code: resource.course.code,
+      title: resource.course.title,
+      resources: (existing?.resources ?? 0) + 1,
+      engagement: (existing?.engagement ?? 0) + engagement,
+      href: `/student/courses/${resource.course.code.replace(/\s+/g, "")}`,
+    });
+  }
+
+  const rightRail: StudentDashboardRightRailData = {
+    campusTrends,
+    topContributors: topContributors.map((contributor, index) => {
+      const name = getAuthorName(contributor);
+
+      return {
+        name,
+        handle: getAuthorHandle(contributor),
+        meta:
+          contributor.studentProfile?.department?.name ??
+          `${formatCompactNumber(contributor._count.authoredResources)} uploads`,
+        initials: getInitials(name),
+        href: `/student/user-profile/${contributor.id}`,
+        tone: contributorTones[index % contributorTones.length],
+        topContributor: index === 0,
+      };
+    }),
+    trendingCourses: [...courseTrendMap.values()]
+      .sort((left, right) => right.engagement - left.engagement)
+      .slice(0, 4)
+      .map((course) => ({
+        code: course.code,
+        title: course.title,
+        resources: formatCompactNumber(course.resources),
+        href: course.href,
+      })),
+  };
 
   const mapResources = (
     resources: typeof myUniversityResources,
@@ -492,7 +636,7 @@ async function getStudentHomeFeedData() {
         badge: formatResourceType(resource.type),
         category: courseCode,
         code: courseTitle,
-        comments: "0",
+        comments: formatCompactNumber(resource.commentCount),
         departmentInitials: getInitials(authorName),
         departmentTone: feedTones[index % feedTones.length],
         description:
@@ -500,17 +644,13 @@ async function getStudentHomeFeedData() {
           `A ${formatResourceType(resource.type).toLowerCase()} resource for ${courseCode}.`,
         fileSize: formatFileSize(firstFile?.sizeBytes),
         href: `/student/post/${resource.id}`,
-        likes: formatCompactNumber(
-          resource.bookmarkCount || resource._count.bookmarks,
-        ),
+        likes: formatCompactNumber(resource.reactionCount),
         meta: levelLabel,
         pages: formatPages(firstFile?.pageCount),
         previewHref: `/student/resource/${resource.id}`,
         previewBody: getPreviewBody(resource.description, resource.tags),
         previewTitle: firstFile?.label || firstFile?.fileName || resource.title,
-        reposts: formatCompactNumber(
-          resource.downloadCount || resource._count.downloads,
-        ),
+        reposts: formatCompactNumber(resource.repostCount),
         time: formatRelativeTime(resource.publishedAt ?? resource.createdAt),
         title: resource.title,
         universityAbbreviation,
@@ -524,16 +664,19 @@ async function getStudentHomeFeedData() {
     acrossUniversityFeedItems: mapResources(acrossUniversityResources, {
       forceUniversity: true,
     }),
+    rightRail,
   };
 }
 
 export default async function HomePage() {
-  const { feedItems, acrossUniversityFeedItems } = await getStudentHomeFeedData();
+  const { feedItems, acrossUniversityFeedItems, rightRail } =
+    await getStudentHomeFeedData();
 
   return (
     <StudentDashboardFeedClient
       feedItems={feedItems}
       acrossUniversityFeedItems={acrossUniversityFeedItems}
+      rightRail={rightRail}
     />
   );
 }

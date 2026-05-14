@@ -1,4 +1,6 @@
-import "dotenv/config";
+import { config } from "dotenv";
+
+config({ path: ".env", override: true });
 
 import { ConvexHttpClient } from "convex/browser";
 import { PrismaPg } from "@prisma/adapter-pg";
@@ -28,17 +30,37 @@ const prisma = new PrismaClient({
 const convex = new ConvexHttpClient(convexUrl);
 
 const commentBodies = [
-  "This helped me find the right revision angle before class.",
-  "The course code and semester match what we used in my department.",
-  "Useful material. I would pair this with the lecturer's examples.",
-  "The file is readable and the topics line up with the outline.",
-  "Good resource for quick exam prep.",
-  "I used this to compare past question patterns.",
-  "This should help anyone catching up before tests.",
-  "The notes are clearer than the copy circulating in my class group.",
+  "This matches the outline our lecturer gave us, especially the order of the topics.",
+  "The worked examples make the concept easier to revise before class.",
+  "I like that the definitions are short enough to scan before a test.",
+  "This should be useful when comparing past question patterns across sessions.",
+  "The diagrams and steps are clear enough for a quick group-study review.",
+  "I would still pair this with lecture slides, but it covers the main exam areas.",
+  "The section arrangement makes it easier to know what to read first.",
+  "This is helpful for checking the parts I missed during the last lecture.",
+  "The examples here are close to the kind of questions we usually get.",
+  "This gives enough context to revise without opening too many extra files.",
+  "I used this to confirm the difference between the similar terms in the topic.",
+  "The file is readable on mobile, which helps when revising between classes.",
 ] as const;
 
 const reactionTypes = ["like", "helpful", "thanks", "insightful", "love"] as const;
+
+async function clearPostgresSeedRows() {
+  let totalDeleted = 0;
+
+  while (true) {
+    const result = await convex.mutation(api.seed.clearPostgresSeed, {
+      limitPerTable: 250,
+    });
+
+    totalDeleted += result.deleted;
+
+    if (result.deleted === 0) {
+      return { deleted: totalDeleted };
+    }
+  }
+}
 
 function timestamp(value: Date | null | undefined, fallbackOffset = 0) {
   return (value?.getTime() ?? Date.now()) + fallbackOffset;
@@ -65,15 +87,141 @@ function compactUser(user: {
   };
 }
 
+function incrementCount(map: Map<string, number>, resourceId: string) {
+  map.set(resourceId, (map.get(resourceId) ?? 0) + 1);
+}
+
+function countByResource(items: { resourceId: string }[]) {
+  const counts = new Map<string, number>();
+
+  for (const item of items) {
+    incrementCount(counts, item.resourceId);
+  }
+
+  return counts;
+}
+
+function groupResourcesBySocialCounts(
+  resources: { id: string }[],
+  counts: {
+    comments: Map<string, number>;
+    reactions: Map<string, number>;
+    reposts: Map<string, number>;
+  },
+) {
+  const groups = new Map<
+    string,
+    {
+      commentCount: number;
+      reactionCount: number;
+      repostCount: number;
+      resourceIds: string[];
+    }
+  >();
+
+  for (const resource of resources) {
+    const commentCount = counts.comments.get(resource.id) ?? 0;
+    const reactionCount = counts.reactions.get(resource.id) ?? 0;
+    const repostCount = counts.reposts.get(resource.id) ?? 0;
+    const key = `${commentCount}:${reactionCount}:${repostCount}`;
+    const group =
+      groups.get(key) ??
+      {
+        commentCount,
+        reactionCount,
+        repostCount,
+        resourceIds: [],
+      };
+
+    group.resourceIds.push(resource.id);
+    groups.set(key, group);
+  }
+
+  return [...groups.values()];
+}
+
+function getResourceContext(resource: {
+  title: string;
+  course: {
+    code: string;
+    title: string;
+    level: { code: string; name: string } | null;
+  } | null;
+  pastQuestion: { department: string | null; level: string | null } | null;
+}) {
+  const courseLabel = resource.course
+    ? `${resource.course.code} ${resource.course.title}`
+    : resource.title;
+  const levelLabel =
+    resource.course?.level?.code ??
+    resource.course?.level?.name ??
+    resource.pastQuestion?.level ??
+    "general level";
+
+  return { courseLabel, levelLabel };
+}
+
+function makeCommentBody(
+  resource: {
+    title: string;
+    course: {
+      code: string;
+      title: string;
+      level: { code: string; name: string } | null;
+    } | null;
+    pastQuestion: { department: string | null; level: string | null } | null;
+  },
+  resourceIndex: number,
+  commentIndex: number,
+) {
+  const { courseLabel, levelLabel } = getResourceContext(resource);
+  const base = pick(commentBodies, resourceIndex * 5 + commentIndex);
+
+  if (commentIndex % 3 === 0) {
+    return `${base} For ${courseLabel}, this feels right for ${levelLabel} revision.`;
+  }
+
+  if (commentIndex % 3 === 1) {
+    return `${base} Has anyone compared this with the latest ${courseLabel} class note?`;
+  }
+
+  return `${base} I am saving this for ${levelLabel} exam prep.`;
+}
+
 async function main() {
-  const [resources, users, notifications, toolSessions] = await Promise.all([
+  const [resources, studentUsers, notifications, toolSessions] = await Promise.all([
     prisma.resource.findMany({
       where: {
         deletedAt: null,
         status: ResourceStatus.APPROVED,
+        OR: [
+          {
+            course: {
+              department: {
+                OR: [
+                  { code: { equals: "CSC", mode: "insensitive" } },
+                  { name: { contains: "Computer Science", mode: "insensitive" } },
+                ],
+              },
+            },
+          },
+          {
+            pastQuestion: {
+              is: {
+                department: { contains: "Computer Science", mode: "insensitive" },
+              },
+            },
+          },
+          {
+            pastQuestion: {
+              is: {
+                department: { contains: "CSC", mode: "insensitive" },
+              },
+            },
+          },
+        ],
       },
       orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
-      take: 40,
       select: {
         id: true,
         title: true,
@@ -83,21 +231,67 @@ async function main() {
         createdAt: true,
         bookmarkCount: true,
         downloadCount: true,
+        course: {
+          select: {
+            code: true,
+            title: true,
+            level: {
+              select: {
+                code: true,
+                name: true,
+              },
+            },
+          },
+        },
+        pastQuestion: {
+          select: {
+            department: true,
+            level: true,
+          },
+        },
       },
     }),
     prisma.user.findMany({
       where: {
         deletedAt: null,
         status: "ACTIVE",
+        studentProfile: {
+          isNot: null,
+        },
       },
-      orderBy: { createdAt: "asc" },
-      take: 80,
+      orderBy: [
+        {
+          studentProfile: {
+            departmentId: {
+              sort: "asc",
+              nulls: "last",
+            },
+          },
+        },
+        { createdAt: "asc" },
+      ],
       select: {
         id: true,
         clerkId: true,
         firstName: true,
         lastName: true,
         username: true,
+        studentProfile: {
+          select: {
+            department: {
+              select: {
+                code: true,
+                name: true,
+              },
+            },
+            level: {
+              select: {
+                code: true,
+                name: true,
+              },
+            },
+          },
+        },
       },
     }),
     prisma.notification.findMany({
@@ -157,14 +351,33 @@ async function main() {
     }),
   ]);
 
-  if (resources.length === 0 || users.length === 0) {
-    throw new Error("Seed Postgres first. Convex seed needs at least one approved resource and one user.");
+  if (resources.length === 0 || studentUsers.length === 0) {
+    throw new Error(
+      "Seed Postgres first. Convex seed needs Computer Science resources and student profiles.",
+    );
   }
 
+  const computerScienceUsers = studentUsers.filter((user) => {
+    const department = user.studentProfile?.department;
+
+    return (
+      department?.code?.toLowerCase() === "csc" ||
+      department?.name?.toLowerCase().includes("computer science")
+    );
+  });
+  const commentAuthors =
+    computerScienceUsers.length >= 5 ? computerScienceUsers : studentUsers;
+  const minimumCommentsPerResource = 5;
+
   const commentInputs = resources.flatMap((resource, resourceIndex) => {
-    const count = 2 + (resourceIndex % 3);
+    const count = Math.max(
+      minimumCommentsPerResource,
+      Math.min(commentAuthors.length, minimumCommentsPerResource + (resourceIndex % 3)),
+    );
     return Array.from({ length: count }, (_, commentIndex) => {
-      const user = compactUser(pick(users, resourceIndex + commentIndex + 1));
+      const user = compactUser(
+        pick(commentAuthors, resourceIndex * minimumCommentsPerResource + commentIndex),
+      );
       const createdAt = timestamp(resource.publishedAt ?? resource.createdAt, (commentIndex + 1) * 45 * 60 * 1000);
 
       return {
@@ -173,16 +386,16 @@ async function main() {
         universityId: resource.universityId,
         authorUserId: user.id,
         clerkUserId: user.clerkUserId,
-        body: `${pick(commentBodies, resourceIndex + commentIndex)} (${resource.title})`,
+        body: makeCommentBody(resource, resourceIndex, commentIndex),
         createdAt,
       };
     });
   });
 
   const resourceReactions = resources.flatMap((resource, resourceIndex) => {
-    const count = Math.min(5 + (resource.bookmarkCount % 5), users.length);
+    const count = Math.min(5 + (resource.bookmarkCount % 5), studentUsers.length);
     return Array.from({ length: count }, (_, reactionIndex) => {
-      const user = compactUser(pick(users, resourceIndex + reactionIndex + 2));
+      const user = compactUser(pick(studentUsers, resourceIndex + reactionIndex + 2));
       return {
         seedKey: `postgres:resourceReaction:${resource.id}:${user.id}`,
         resourceId: resource.id,
@@ -198,7 +411,7 @@ async function main() {
   const resourceReposts = resources
     .filter((resource, index) => index % 3 === 0 || resource.downloadCount > 30)
     .map((resource, index) => {
-      const user = compactUser(pick(users, index + 5));
+      const user = compactUser(pick(studentUsers, index + 5));
       return {
         seedKey: `postgres:resourceRepost:${resource.id}:${user.id}`,
         resourceId: resource.id,
@@ -210,12 +423,40 @@ async function main() {
       };
     });
 
+  const resourceIds = new Set(resources.map((resource) => resource.id));
+  const orphanedSeedRows = [
+    ...commentInputs.map((comment) => ({
+      table: "comments",
+      seedKey: comment.seedKey,
+      resourceId: comment.resourceId,
+    })),
+    ...resourceReactions.map((reaction) => ({
+      table: "resourceReactions",
+      seedKey: reaction.seedKey,
+      resourceId: reaction.resourceId,
+    })),
+    ...resourceReposts.map((repost) => ({
+      table: "resourceReposts",
+      seedKey: repost.seedKey,
+      resourceId: repost.resourceId,
+    })),
+  ].filter((row) => !resourceIds.has(row.resourceId));
+
+  if (orphanedSeedRows.length > 0) {
+    throw new Error(
+      `Convex seed generated ${orphanedSeedRows.length} rows for missing resources: ${orphanedSeedRows
+        .slice(0, 5)
+        .map((row) => `${row.table}:${row.seedKey}`)
+        .join(", ")}`,
+    );
+  }
+
   const activityEvents = resources.slice(0, 80).flatMap((resource, index) => {
-    const viewer = compactUser(pick(users, index + 8));
+    const viewer = compactUser(pick(studentUsers, index + 8));
     const uploader = resource.authorId
-      ? users.find((user) => user.id === resource.authorId)
+      ? studentUsers.find((user) => user.id === resource.authorId)
       : null;
-    const actor = compactUser(uploader ?? pick(users, index));
+    const actor = compactUser(uploader ?? pick(studentUsers, index));
 
     return [
       {
@@ -298,8 +539,8 @@ async function main() {
     updatedAt: Date.now(),
   }));
 
-  const clearResult = await convex.mutation((api as any).seed.clearPostgresSeed, {});
-  const seedResult = await convex.mutation((api as any).seed.seedFromPostgres, {
+  const clearResult = await clearPostgresSeedRows();
+  const seedResult = await convex.mutation(api.seed.seedFromPostgres, {
     comments: commentInputs,
     resourceReactions,
     resourceReposts,
@@ -309,8 +550,53 @@ async function main() {
     unreadCounts,
   });
 
+  const commentCounts = countByResource(commentInputs);
+  const reactionCounts = countByResource(resourceReactions);
+  const repostCounts = countByResource(resourceReposts);
+  const socialCounterGroups = groupResourcesBySocialCounts(resources, {
+    comments: commentCounts,
+    reactions: reactionCounts,
+    reposts: repostCounts,
+  });
+
+  await prisma.resource.updateMany({
+    where: {
+      OR: [
+        { commentCount: { not: 0 } },
+        { reactionCount: { not: 0 } },
+        { repostCount: { not: 0 } },
+      ],
+    },
+    data: {
+      commentCount: 0,
+      reactionCount: 0,
+      repostCount: 0,
+    },
+  });
+
+  for (const group of socialCounterGroups) {
+    await prisma.resource.updateMany({
+      where: {
+        id: { in: group.resourceIds },
+      },
+      data: {
+        commentCount: group.commentCount,
+        reactionCount: group.reactionCount,
+        repostCount: group.repostCount,
+      },
+    });
+  }
+
   console.log("Cleared previous Convex Postgres seed:", clearResult);
   console.log("Seeded Convex from Postgres:", seedResult);
+  console.log("Synced Postgres resource counters from Convex seed:", {
+    resources: resources.length,
+    uniqueCommentAuthors: new Set(commentInputs.map((comment) => comment.authorUserId))
+      .size,
+    comments: commentInputs.length,
+    resourceReactions: resourceReactions.length,
+    resourceReposts: resourceReposts.length,
+  });
 }
 
 main()

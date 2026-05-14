@@ -4,8 +4,10 @@ import {
   ResourceType,
   ResourceVisibility,
 } from "@/app/generated/prisma/client";
+import { ConvexHttpClient } from "convex/browser";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
+import { api } from "@/convex/_generated/api";
 
 const visibleResourceWhere = {
   deletedAt: null,
@@ -190,8 +192,27 @@ export type StudentPostComment = StudentPostReply & {
   replies: StudentPostReply[];
 };
 
+export type StudentPostRelatedResource = {
+  id: string;
+  badge: string;
+  category: string;
+  href: string;
+  meta: string;
+  title: string;
+};
+
+export type StudentPostContributor = {
+  id: string;
+  href: string;
+  name: string;
+  handle: string;
+  initials: string;
+  meta: string;
+};
+
 export type StudentPost = {
   id: string;
+  authorMeta: string;
   author: string;
   authorProfileHref: string;
   avatarInitials: string;
@@ -215,41 +236,113 @@ export type StudentPost = {
   universityName: string;
   views: string;
   commentsList: StudentPostComment[];
+  relatedResources: StudentPostRelatedResource[];
+  topContributors: StudentPostContributor[];
 };
 
-function makeComments(resourceTitle: string, author: string): StudentPostComment[] {
-  return [
-    {
-      id: "helpful-context",
-      author: "Tobi Lawrence",
-      handle: "@tobilaw",
-      avatarInitials: "TL",
-      body: "This is exactly what I needed. The structure makes revision easier.",
-      likes: "24",
-      time: "2d",
-      replies: [
-        {
-          id: "author-reply",
-          author,
-          handle: "@studora",
-          avatarInitials: getInitials(author),
-          body: "You are welcome. Check the preview first, then save it if it fits your plan.",
-          likes: "5",
-          time: "2d",
-        },
-      ],
-    },
-    {
-      id: "question-pages",
-      author: "Amara Okeke",
-      handle: "@amara_o",
-      avatarInitials: "AO",
-      body: `Has anyone used ${resourceTitle} for quick topic review before exams?`,
-      likes: "11",
-      time: "1d",
-      replies: [],
-    },
-  ];
+type ConvexResourceComment = {
+  _id: string;
+  authorUserId: string;
+  body: string;
+  createdAt: number;
+  parentCommentId?: string;
+};
+
+function getConvexClient() {
+  const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL ?? process.env.CONVEX_URL;
+
+  return convexUrl ? new ConvexHttpClient(convexUrl) : null;
+}
+
+function getAuthorName(author: {
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  username: string | null;
+} | null) {
+  return (
+    [author?.firstName, author?.lastName].filter(Boolean).join(" ") ||
+    author?.username ||
+    author?.email ||
+    "Studora user"
+  );
+}
+
+function getAuthorHandle(author: { email: string; username: string | null } | null) {
+  if (author?.username) {
+    return `@${author.username}`;
+  }
+
+  const emailHandle = author?.email.split("@")[0];
+
+  return emailHandle ? `@${emailHandle}` : "@studora";
+}
+
+async function getResourceComments(resourceId: string): Promise<StudentPostComment[]> {
+  const convex = getConvexClient();
+
+  if (!convex) {
+    return [];
+  }
+
+  try {
+    const comments = (await convex.query(api.comments.listByResource, {
+      resourceId,
+      limit: 80,
+    })) as ConvexResourceComment[];
+
+    if (comments.length === 0) {
+      return [];
+    }
+
+    const users = await prisma.user.findMany({
+      where: {
+        id: { in: [...new Set(comments.map((comment) => comment.authorUserId))] },
+      },
+      select: {
+        email: true,
+        firstName: true,
+        id: true,
+        lastName: true,
+        username: true,
+      },
+    });
+    const usersById = new Map(users.map((user) => [user.id, user]));
+    const repliesByParentId = new Map<string, StudentPostReply[]>();
+    const rootComments: StudentPostComment[] = [];
+
+    for (const comment of comments) {
+      const author = usersById.get(comment.authorUserId) ?? null;
+      const mappedComment = {
+        id: comment._id,
+        author: getAuthorName(author),
+        handle: getAuthorHandle(author),
+        avatarInitials: getInitials(getAuthorName(author)),
+        body: comment.body,
+        likes: "0",
+        time: formatRelativeTime(new Date(comment.createdAt)),
+      };
+
+      if (comment.parentCommentId) {
+        const replies = repliesByParentId.get(comment.parentCommentId) ?? [];
+        replies.push(mappedComment);
+        repliesByParentId.set(comment.parentCommentId, replies);
+      } else {
+        rootComments.push({
+          ...mappedComment,
+          replies: [],
+        });
+      }
+    }
+
+    return rootComments.map((comment) => ({
+      ...comment,
+      replies: repliesByParentId.get(comment.id) ?? [],
+    }));
+  } catch (error) {
+    console.error("Failed to load Convex comments for post", resourceId, error);
+    return [];
+  }
 }
 
 export async function getStudentPost(postId: string): Promise<StudentPost | null> {
@@ -312,7 +405,9 @@ export async function getStudentPost(postId: string): Promise<StudentPost | null
       },
       course: {
         select: {
+          departmentId: true,
           code: true,
+          id: true,
           title: true,
           department: {
             select: {
@@ -358,23 +453,94 @@ export async function getStudentPost(postId: string): Promise<StudentPost | null
     return null;
   }
 
+  const [commentsList, relatedResources, topContributors] = await Promise.all([
+    getResourceComments(resource.id),
+    prisma.resource.findMany({
+      where: {
+        ...visibleResourceWhere,
+        id: { not: resource.id },
+        OR: [
+          ...(resource.course?.departmentId
+            ? [{ course: { departmentId: resource.course.departmentId } }]
+            : []),
+          ...(resource.courseId ? [{ courseId: resource.courseId }] : []),
+          { universityId: resource.universityId },
+        ],
+      },
+      include: {
+        course: {
+          select: {
+            code: true,
+            level: {
+              select: {
+                code: true,
+                name: true,
+              },
+            },
+            title: true,
+          },
+        },
+      },
+      orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+      take: 5,
+    }),
+    prisma.user.findMany({
+      where: {
+        deletedAt: null,
+        status: "ACTIVE",
+        authoredResources: {
+          some: {
+            deletedAt: null,
+            status: ResourceStatus.APPROVED,
+          },
+        },
+      },
+      select: {
+        email: true,
+        firstName: true,
+        id: true,
+        lastName: true,
+        username: true,
+        studentProfile: {
+          select: {
+            department: {
+              select: {
+                name: true,
+              },
+            },
+          },
+        },
+        _count: {
+          select: {
+            authoredResources: true,
+          },
+        },
+      },
+      orderBy: {
+        authoredResources: {
+          _count: "desc",
+        },
+      },
+      take: 4,
+    }),
+  ]);
+
   const firstFile = resource.files[0];
   const author =
-    resource.course?.department?.name
-      ? `${resource.course.department.name} Dept.`
-      : [resource.author?.firstName, resource.author?.lastName]
-          .filter(Boolean)
-          .join(" ") ||
-        resource.sourceName ||
-        resource.author?.email ||
-        "Studora Library";
+    [resource.author?.firstName, resource.author?.lastName]
+      .filter(Boolean)
+      .join(" ") ||
+    resource.author?.username ||
+    resource.sourceName ||
+    resource.author?.email ||
+    "Studora Library";
   const postedDate = resource.publishedAt ?? resource.createdAt;
   const fileName = firstFile?.label || firstFile?.fileName || resource.title;
-  const commentsList = makeComments(resource.title, author);
-  const commentsCount = commentsList.reduce(
+  const loadedCommentsCount = commentsList.reduce(
     (count, comment) => count + 1 + comment.replies.length,
     0,
   );
+  const commentsCount = Math.max(resource.commentCount, loadedCommentsCount);
   const courseCode = resource.course?.code ?? formatResourceType(resource.type);
   const level = resource.course?.level?.code ?? resource.course?.level?.name;
   const universityName =
@@ -383,15 +549,16 @@ export async function getStudentPost(postId: string): Promise<StudentPost | null
 
   return {
     id: resource.id,
+    authorMeta:
+      resource.course?.department?.name ??
+      resource.course?.title ??
+      formatResourceType(resource.type),
     author,
     authorProfileHref: getAuthorProfileHref({
       authorId: resource.author?.id ?? null,
-      departmentCode: resource.course?.department?.code,
       fallback: author,
     }),
-    avatarInitials: resource.course?.department?.code
-      ? getInitials(resource.course.department.code)
-      : getInitials(author),
+    avatarInitials: getInitials(author),
     badge: formatResourceType(resource.type),
     category: courseCode,
     comments: formatCompactNumber(commentsCount),
@@ -404,12 +571,12 @@ export async function getStudentPost(postId: string): Promise<StudentPost | null
     fileType: firstFile?.mimeType?.includes("pdf")
       ? "PDF"
       : firstFile?.fileName?.split(".").pop()?.toUpperCase() || "FILE",
-    handle: resource.author?.username ? `@${resource.author.username}` : "@studora",
-    likes: formatCompactNumber(resource.bookmarkCount || resource._count.bookmarks),
+    handle: getAuthorHandle(resource.author),
+    likes: formatCompactNumber(resource.reactionCount),
     pages: formatPages(firstFile?.pageCount),
     postedAt: formatRelativeTime(postedDate),
     previewHref: `/student/resource/${resource.id}`,
-    reposts: formatCompactNumber(resource.downloadCount || resource._count.downloads),
+    reposts: formatCompactNumber(resource.repostCount),
     tags: [courseCode, resource.course?.title, level, ...resource.tags]
       .filter((tag): tag is string => Boolean(tag))
       .slice(0, 5),
@@ -418,5 +585,27 @@ export async function getStudentPost(postId: string): Promise<StudentPost | null
     universityName,
     views: formatCompactNumber(resource.viewCount || resource._count.views),
     commentsList,
+    relatedResources: relatedResources.map((item) => ({
+      id: item.id,
+      badge: formatResourceType(item.type),
+      category: item.course?.code ?? formatResourceType(item.type),
+      href: `/student/post/${item.id}`,
+      meta: item.course?.level?.code ?? item.course?.level?.name ?? "General",
+      title: item.title,
+    })),
+    topContributors: topContributors.map((contributor) => {
+      const name = getAuthorName(contributor);
+
+      return {
+        id: contributor.id,
+        href: `/student/user-profile/${contributor.id}`,
+        name,
+        handle: getAuthorHandle(contributor),
+        initials: getInitials(name),
+        meta:
+          contributor.studentProfile?.department?.name ??
+          `${contributor._count.authoredResources} uploads`,
+      };
+    }),
   };
 }
