@@ -1,5 +1,9 @@
+import { getStudentResourceUploadOptions } from "@/lib/student-resource-upload-options";
+
 import { StudentDashboardUploadClient } from "../../upload/student-dashboard-upload-client";
 
-export default function InterceptedDashboardUploadPage() {
-  return <StudentDashboardUploadClient />;
+export default async function InterceptedDashboardUploadPage() {
+  const { courses } = await getStudentResourceUploadOptions();
+
+  return <StudentDashboardUploadClient courses={courses} />;
 }

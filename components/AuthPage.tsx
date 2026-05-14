@@ -100,6 +100,28 @@ function getClerkErrorMessage(error: unknown) {
   return "Something went wrong.";
 }
 
+function normalizeMatricNumber(value: string) {
+  return value.replace(/\s+/g, "").trim().toUpperCase();
+}
+
+function isEmailLike(value: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+function validateMatricNumber(value: string) {
+  const matricNumber = normalizeMatricNumber(value);
+
+  if (!matricNumber) {
+    throw new Error("Matric number is required.");
+  }
+
+  if (isEmailLike(matricNumber)) {
+    throw new Error("Enter your matric number, not an email address.");
+  }
+
+  return matricNumber;
+}
+
 function Field({
   label,
   name,
@@ -302,12 +324,13 @@ function AuthForm({ mode }: { mode: AuthMode }) {
   }
 
   async function syncStudentMetadata(matno: string) {
+    const matricNumber = validateMatricNumber(matno);
     const response = await fetch("/api/auth/student-metadata", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ matno }),
+      body: JSON.stringify({ matno: matricNumber }),
     });
     const payload = (await response.json().catch(() => null)) as { error?: string } | null;
 
@@ -343,7 +366,7 @@ function AuthForm({ mode }: { mode: AuthMode }) {
     const firstName = values.firstName.trim();
     const lastName = values.lastName.trim();
     const emailAddress = values.email.trim().toLowerCase();
-    const matno = values.matricNumber.trim();
+    const matno = validateMatricNumber(values.matricNumber);
 
     if (!values.agreed) {
       setErrorMessage("Please agree to the terms and privacy policy to continue.");
@@ -540,6 +563,7 @@ function AuthForm({ mode }: { mode: AuthMode }) {
             icon={IdCard}
             value={values.matricNumber}
             onChange={handleChange}
+            autoComplete="off"
             disabled={fieldDisabled}
             required
           />

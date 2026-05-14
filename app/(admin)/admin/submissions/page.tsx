@@ -86,6 +86,12 @@ function formatEnumLabel(value: string) {
     .join(" ");
 }
 
+function submissionFileProxyUrl(submissionId: string) {
+  const params = new URLSearchParams({ submissionId });
+
+  return `/api/admin/pdf-preview?${params.toString()}`;
+}
+
 function formatNumber(value: number) {
   return new Intl.NumberFormat("en-US").format(value);
 }
@@ -475,7 +481,7 @@ async function getAdminSubmissionsPageData({
         ext: extension,
         extTone: getExtensionTone(extension),
         fileName,
-        fileUrl: file?.url ?? null,
+        fileUrl: file ? submissionFileProxyUrl(submission.id) : null,
         size: formatFileSize(file?.sizeBytes),
         rawStatus: submission.status,
         status: formatEnumLabel(submission.status),

@@ -2,7 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 
-import { SubmissionStatus, UpdateType } from "@/app/generated/prisma/client";
+import {
+  ModerationAction,
+  ResourceStatus,
+  ResourceVisibility,
+  SubmissionStatus,
+  UpdateType,
+} from "@/app/generated/prisma/client";
+import { requireAdminUser } from "@/lib/auth/current-user";
 import {
   sendSubmissionApprovedEmail,
   sendSubmissionRejectedEmail,
@@ -13,6 +20,17 @@ type SubmissionActionResult = {
   emailSent: boolean;
   message: string;
 };
+
+function slugify(value: string) {
+  const slug = value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 72);
+
+  return slug || "resource";
+}
 
 function formatUserName(user: {
   email: string;
@@ -32,8 +50,16 @@ async function getSubmissionForReview(submissionId: string) {
       course: { select: { code: true } },
       files: {
         orderBy: { sortOrder: "asc" },
-        take: 1,
-        select: { fileName: true },
+        select: {
+          fileKey: true,
+          fileName: true,
+          id: true,
+          mimeType: true,
+          sizeBytes: true,
+          sortOrder: true,
+          uploadedDocumentId: true,
+          url: true,
+        },
       },
       submitter: {
         select: {
@@ -57,6 +83,7 @@ async function getSubmissionForReview(submissionId: string) {
 export async function approveSubmission(
   submissionId: string,
 ): Promise<SubmissionActionResult> {
+  const admin = await requireAdminUser();
   const submission = await getSubmissionForReview(submissionId);
 
   if (submission.status === SubmissionStatus.REJECTED) {
@@ -69,21 +96,76 @@ export async function approveSubmission(
 
   const fileName = submission.files[0]?.fileName ?? submission.title;
   const uploaderName = formatUserName(submission.submitter);
+  const now = new Date();
+  const slug = `${slugify(submission.title)}-${submission.id.slice(0, 8)}`;
 
-  await prisma.$transaction([
-    prisma.resourceSubmission.update({
+  await prisma.$transaction(async (tx) => {
+    const resource = await tx.resource.create({
+      data: {
+        authorId: submission.submitter.id,
+        courseId: submission.courseId,
+        description: submission.description,
+        files: {
+          create: submission.files.map((file) => ({
+            fileKey: file.fileKey,
+            fileName: file.fileName,
+            label: file.fileName,
+            mimeType: file.mimeType,
+            sizeBytes: file.sizeBytes,
+            sortOrder: file.sortOrder,
+            uploadedDocumentId: file.uploadedDocumentId,
+            url: file.url,
+          })),
+        },
+        metadata: {
+          sourceSubmissionId: submission.id,
+        },
+        publishedAt: now,
+        slug,
+        status: ResourceStatus.APPROVED,
+        tags: submission.tags,
+        termId: submission.termId,
+        title: submission.title,
+        type: submission.type,
+        universityId: submission.universityId,
+        verifiedAt: now,
+        verifiedById: admin.id,
+        visibility: ResourceVisibility.STUDENTS_ONLY,
+      },
+      select: {
+        id: true,
+        slug: true,
+      },
+    });
+
+    await tx.resourceModerationEvent.create({
+      data: {
+        action: ModerationAction.APPROVED,
+        actorId: admin.id,
+        metadata: {
+          sourceSubmissionId: submission.id,
+        },
+        note: "Approved from student resource submission.",
+        resourceId: resource.id,
+      },
+    });
+
+    await tx.resourceSubmission.update({
       where: { id: submissionId },
       data: {
+        reviewedAt: now,
+        reviewedById: admin.id,
         reviewerNote: null,
-        reviewedAt: new Date(),
         status: SubmissionStatus.APPROVED,
       },
-    }),
-    prisma.notification.create({
+    });
+
+    await tx.notification.create({
       data: {
-        actionUrl: "/student/updates",
+        actionUrl: `/student/resource/${resource.slug}`,
         body: `${fileName} has been approved by an admin.`,
         metadata: {
+          resourceId: resource.id,
           submissionId,
           status: SubmissionStatus.APPROVED,
         },
@@ -91,11 +173,14 @@ export async function approveSubmission(
         type: UpdateType.RESOURCE,
         userId: submission.submitter.id,
       },
-    }),
-  ]);
+    });
+  });
 
   revalidatePath("/admin/submissions");
   revalidatePath(`/admin/submissions/${submissionId}`);
+  revalidatePath("/student/home");
+  revalidatePath("/student/resources");
+  revalidatePath("/student/courses");
 
   try {
     await sendSubmissionApprovedEmail({

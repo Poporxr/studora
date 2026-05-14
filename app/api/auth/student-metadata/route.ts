@@ -12,8 +12,14 @@ type StudentMetadataPayload = {
   matno?: string;
 };
 
-function normalize(value: unknown) {
-  return typeof value === "string" ? value.trim() : "";
+function normalizeMatricNumber(value: unknown) {
+  return typeof value === "string"
+    ? value.replace(/\s+/g, "").trim().toUpperCase()
+    : "";
+}
+
+function isEmailLike(value: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
 export async function POST(request: Request) {
@@ -34,11 +40,18 @@ export async function POST(request: Request) {
     );
   }
 
-  const matno = normalize(payload.matno);
+  const matno = normalizeMatricNumber(payload.matno);
 
   if (!matno) {
     return NextResponse.json(
       { error: "Matric number is required." },
+      { status: 400 },
+    );
+  }
+
+  if (isEmailLike(matno)) {
+    return NextResponse.json(
+      { error: "Enter your matric number, not an email address." },
       { status: 400 },
     );
   }
@@ -55,6 +68,7 @@ export async function POST(request: Request) {
       },
       unsafeMetadata: {
         ...user.unsafeMetadata,
+        matno,
         matricNumber: matno,
         onboardingComplete: false,
       },

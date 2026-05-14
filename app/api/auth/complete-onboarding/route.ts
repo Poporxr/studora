@@ -24,6 +24,16 @@ function normalize(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
 }
 
+function normalizeMatricNumber(value: unknown) {
+  return typeof value === "string"
+    ? value.replace(/\s+/g, "").trim().toUpperCase()
+    : "";
+}
+
+function isEmailLike(value: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
 export async function POST(request: Request) {
   const { userId } = await auth();
 
@@ -161,11 +171,18 @@ export async function POST(request: Request) {
       },
     });
     const dbUser = await syncClerkUser(updatedUser);
-    const matricNumber = normalize(
+    const matricNumber = normalizeMatricNumber(
       updatedUser.unsafeMetadata.matricNumber ?? updatedUser.unsafeMetadata.matno,
     );
 
     if (matricNumber) {
+      if (isEmailLike(matricNumber)) {
+        return NextResponse.json(
+          { error: "Enter your matric number, not an email address." },
+          { status: 400 },
+        );
+      }
+
       await syncStudentProfile({
         userId: dbUser.id,
         universityId: academicProfile.institutionId,

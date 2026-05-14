@@ -49,6 +49,14 @@ function stringOrNull(value: unknown) {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
+function normalizeMatricNumber(value: string) {
+  return value.replace(/\s+/g, "").trim().toUpperCase();
+}
+
+function isEmailLike(value: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
 export function toInputJson(value: unknown): Prisma.InputJsonValue {
   return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
 }
@@ -166,6 +174,12 @@ export async function syncStudentProfile({
   semesterNumber?: number | null;
   currentTermId?: string | null;
 }) {
+  const normalizedMatricNumber = normalizeMatricNumber(matricNumber);
+
+  if (!normalizedMatricNumber || isEmailLike(normalizedMatricNumber)) {
+    throw new Error("A valid matric number is required before creating a student profile.");
+  }
+
   const universityRecord = universityId
     ? await prisma.institution.findUnique({
         where: { id: universityId },
@@ -186,7 +200,7 @@ export async function syncStudentProfile({
   const existingProfile = await prisma.studentProfile.findFirst({
     where: {
       universityId: universityRecord.id,
-      matricNumber,
+      matricNumber: normalizedMatricNumber,
       NOT: { userId },
     },
     select: { id: true },
@@ -287,12 +301,12 @@ export async function syncStudentProfile({
     create: {
       userId,
       universityId: universityRecord.id,
-      matricNumber,
+      matricNumber: normalizedMatricNumber,
       ...academicData,
     },
     update: {
       universityId: universityRecord.id,
-      matricNumber,
+      matricNumber: normalizedMatricNumber,
       ...academicData,
     },
   });

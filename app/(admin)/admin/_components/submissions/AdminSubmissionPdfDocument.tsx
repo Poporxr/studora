@@ -6,14 +6,19 @@ import { Download, Maximize2, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css";
 
-pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.react-pdf-5.4.296.min.mjs";
+pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+  "react-pdf/node_modules/pdfjs-dist/build/pdf.worker.min.mjs",
+  import.meta.url,
+).toString();
 
 type AdminSubmissionPdfDocumentProps = {
+  downloadUrl: string;
   fileUrl: string;
   fileName: string;
 };
 
 export function AdminSubmissionPdfDocument({
+  downloadUrl,
   fileUrl,
   fileName,
 }: AdminSubmissionPdfDocumentProps) {
@@ -83,7 +88,7 @@ export function AdminSubmissionPdfDocument({
 
         <div className="flex items-center gap-3">
           <a
-            href={fileUrl}
+            href={downloadUrl}
             download={fileName}
             className="transition hover:text-indigo-300"
             aria-label="Download PDF"

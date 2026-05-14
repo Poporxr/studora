@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import {
+  AlertCircle,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
@@ -15,16 +16,17 @@ import {
   X,
 } from "lucide-react";
 
+import type { StudentResourceUploadCourseOption } from "@/lib/student-resource-upload-options";
+import { useToast } from "@/components/providers/toast-provider";
+
 import { useStudentMobileNavVisibility } from "../../_components/use-student-mobile-nav-visibility";
 
 type UploadStep = 1 | 2 | 3;
 
-const courseOptions = [
-  "CSC 203 - Data Structures",
-  "MTH 201 - Linear Algebra",
-  "PHY 101 - Mechanics",
-  "BCH 212 - Enzymology",
-];
+type SelectOption = {
+  label: string;
+  value: string;
+};
 
 const categoryOptions = [
   "Lecture Notes",
@@ -42,12 +44,28 @@ const STEPS = [
   { number: 3, label: "Review" },
 ];
 
+function formatSemester(value: number | null | undefined) {
+  if (!value) {
+    return "General";
+  }
+
+  const suffix =
+    value === 1 ? "st" : value === 2 ? "nd" : value === 3 ? "rd" : "th";
+
+  return `${value}${suffix} Semester`;
+}
+
+function getErrorMessage(error: unknown) {
+  return error instanceof Error ? error.message : "Could not submit this resource.";
+}
+
 function StepIndicator({ currentStep }: { currentStep: UploadStep }) {
   return (
     <div className="flex items-center gap-0">
       {STEPS.map((step, index) => {
         const done = currentStep > step.number;
         const active = currentStep === step.number;
+
         return (
           <div key={step.number} className="flex items-center">
             <div className="flex flex-col items-center gap-1">
@@ -56,8 +74,8 @@ function StepIndicator({ currentStep }: { currentStep: UploadStep }) {
                   done
                     ? "bg-[var(--student-accent)] text-white"
                     : active
-                    ? "bg-[var(--student-accent)] text-white shadow-[0_0_0_3px_rgba(29,155,240,0.18)]"
-                    : "bg-slate-100 text-slate-400 dark:bg-[var(--student-surface-muted)] dark:text-[var(--student-text-soft)]"
+                      ? "bg-[var(--student-accent)] text-white shadow-[0_0_0_3px_rgba(29,155,240,0.18)]"
+                      : "bg-slate-100 text-slate-400 dark:bg-[var(--student-surface-muted)] dark:text-[var(--student-text-soft)]"
                 }`}
               >
                 {done ? <CheckCircle2 className="h-3.5 w-3.5" /> : step.number}
@@ -67,20 +85,22 @@ function StepIndicator({ currentStep }: { currentStep: UploadStep }) {
                   active
                     ? "text-[var(--student-accent)] dark:text-[var(--student-accent)]"
                     : done
-                    ? "text-slate-500 dark:text-slate-400"
-                    : "text-slate-300 dark:text-[var(--student-text-soft)]"
+                      ? "text-slate-500 dark:text-slate-400"
+                      : "text-slate-300 dark:text-[var(--student-text-soft)]"
                 }`}
               >
                 {step.label}
               </span>
             </div>
-            {index < STEPS.length - 1 && (
+            {index < STEPS.length - 1 ? (
               <div
                 className={`mx-2 mb-4 h-px w-12 transition-colors duration-300 sm:w-16 ${
-                  done ? "bg-[var(--student-accent)]" : "bg-slate-100 dark:bg-[var(--student-surface-muted)]"
+                  done
+                    ? "bg-[var(--student-accent)]"
+                    : "bg-slate-100 dark:bg-[var(--student-surface-muted)]"
                 }`}
               />
-            )}
+            ) : null}
           </div>
         );
       })}
@@ -96,10 +116,10 @@ function FieldLabel({
   optional?: boolean;
 }) {
   return (
-    <label className="flex items-center gap-1 text-[11.5px] font-bold tracking-wide text-slate-500 uppercase dark:text-slate-400">
+    <label className="flex items-center gap-1 text-[11.5px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
       {children}
       {optional ? (
-        <span className="normal-case font-medium text-slate-400"> · optional</span>
+        <span className="font-medium normal-case text-slate-400"> optional</span>
       ) : (
         <span className="text-[var(--student-accent)]">*</span>
       )}
@@ -107,7 +127,10 @@ function FieldLabel({
   );
 }
 
-function InputBase({ className = "", ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
+function InputBase({
+  className = "",
+  ...props
+}: React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
       className={`h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-900 outline-none transition-all duration-150 placeholder:font-normal placeholder:text-slate-400 focus:border-[var(--student-accent-border)] focus:ring-3 focus:ring-[var(--student-accent-soft)] dark:border-[var(--student-border)] dark:bg-[var(--student-surface)] dark:text-[var(--student-text)] dark:placeholder:text-[var(--student-text-soft)] dark:focus:border-[var(--student-accent-border)] dark:focus:ring-[var(--student-accent-soft)] ${className}`}
@@ -127,7 +150,7 @@ function SelectField({
   optional?: boolean;
   value: string;
   onChange: (value: string) => void;
-  options: string[];
+  options: SelectOption[];
 }) {
   return (
     <div className="space-y-1.5">
@@ -138,8 +161,10 @@ function SelectField({
           onChange={(e) => onChange(e.target.value)}
           className="h-10 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-8 text-[13px] font-semibold text-slate-900 outline-none transition-all duration-150 focus:border-[var(--student-accent-border)] focus:ring-3 focus:ring-[var(--student-accent-soft)] dark:border-[var(--student-border)] dark:bg-[var(--student-surface)] dark:text-[var(--student-text)] dark:focus:border-[var(--student-accent-border)] dark:focus:ring-[var(--student-accent-soft)]"
         >
-          {options.map((o) => (
-            <option key={o} value={o}>{o}</option>
+          {options.map((option) => (
+            <option key={option.value || option.label} value={option.value}>
+              {option.label}
+            </option>
           ))}
         </select>
         <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
@@ -148,18 +173,28 @@ function SelectField({
   );
 }
 
-function PdfChip({ name, size, onRemove }: { name: string; size: string; onRemove?: () => void }) {
+function PdfChip({
+  name,
+  size,
+  onRemove,
+}: {
+  name: string;
+  size: string;
+  onRemove?: () => void;
+}) {
   return (
     <div className="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5 dark:border-[var(--student-border)] dark:bg-[var(--student-surface-alt)]">
       <span className="relative flex h-9 w-7 shrink-0 items-center justify-center rounded-[6px] bg-red-500 text-[9px] font-black text-white">
         <span className="absolute right-0 top-0 h-2 w-2 rounded-bl-[4px] rounded-tr-[6px] bg-red-300" />
-        PDF
+        FILE
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[12.5px] font-bold text-slate-900 dark:text-white">{name}</p>
+        <p className="truncate text-[12.5px] font-bold text-slate-900 dark:text-white">
+          {name}
+        </p>
         <p className="text-[11px] font-medium text-slate-400">{size}</p>
       </div>
-      {onRemove && (
+      {onRemove ? (
         <button
           type="button"
           onClick={onRemove}
@@ -168,41 +203,76 @@ function PdfChip({ name, size, onRemove }: { name: string; size: string; onRemov
         >
           <X className="h-3.5 w-3.5" />
         </button>
-      )}
+      ) : null}
     </div>
   );
 }
 
-export function StudentDashboardUploadClient() {
+export function StudentDashboardUploadClient({
+  courses,
+}: {
+  courses: StudentResourceUploadCourseOption[];
+}) {
   const router = useRouter();
+  const { showToast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState<UploadStep>(1);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [title, setTitle] = useState("Data Structures Notes");
-  const [course, setCourse] = useState(courseOptions[0]);
+  const [title, setTitle] = useState("");
+  const [courseId, setCourseId] = useState(courses[0]?.id ?? "");
   const [category, setCategory] = useState(categoryOptions[0]);
-  const [semester, setSemester] = useState("2nd Semester");
-  const [description, setDescription] = useState(
-    "Comprehensive lecture notes covering all key topics of Data Structures including arrays, linked lists, stacks, queues, trees, and graphs.",
-  );
+  const [semester, setSemester] = useState(formatSemester(courses[0]?.semester));
+  const [description, setDescription] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useStudentMobileNavVisibility(true);
 
-  const fileName = selectedFile?.name ?? "Data Structures Notes.pdf";
+  const courseOptions = useMemo<SelectOption[]>(() => {
+    if (courses.length === 0) {
+      return [{ label: "General resource", value: "" }];
+    }
+
+    return courses.map((course) => ({
+      label: course.label,
+      value: course.id,
+    }));
+  }, [courses]);
+
+  const selectedCourse = courses.find((course) => course.id === courseId);
+  const fileName = selectedFile?.name ?? "No file selected";
   const fileSize = useMemo(() => {
-    if (!selectedFile) return "2.4 MB";
+    if (!selectedFile) {
+      return "Select a file to continue";
+    }
+
     const mb = selectedFile.size / 1024 / 1024;
+
     return `${mb >= 10 ? mb.toFixed(0) : mb.toFixed(1)} MB`;
   }, [selectedFile]);
 
-  const canContinueFromFile = Boolean(selectedFile) || fileName.length > 0;
-  const canSubmit = title.trim().length > 0 && course.trim().length > 0 && semester.trim().length > 0 && description.trim().length > 0;
+  const canContinueFromFile = Boolean(selectedFile);
+  const canSubmit =
+    Boolean(selectedFile) &&
+    title.trim().length > 0 &&
+    semester.trim().length > 0 &&
+    description.trim().length > 0;
 
-  const goNext = () => { if (step < 3) setStep((step + 1) as UploadStep); };
-  const goBack = () => { if (step > 1) setStep((step - 1) as UploadStep); };
-  const closeUpload = () => {
+  function goNext() {
+    if (step < 3) {
+      setStep((step + 1) as UploadStep);
+    }
+  }
+
+  function goBack() {
+    if (step > 1) {
+      setStep((step - 1) as UploadStep);
+    }
+  }
+
+  function closeUpload() {
     const canReturnInApp =
       typeof window !== "undefined" &&
       window.history.length > 1 &&
@@ -215,11 +285,82 @@ export function StudentDashboardUploadClient() {
     }
 
     router.replace("/student/home");
-  };
+  }
+
+  function handleFile(file: File | null | undefined) {
+    if (!file) {
+      return;
+    }
+
+    setSelectedFile(file);
+    setErrorMessage("");
+
+    if (!title.trim()) {
+      setTitle(file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim());
+    }
+  }
+
+  function handleCourseChange(nextCourseId: string) {
+    setCourseId(nextCourseId);
+
+    const nextCourse = courses.find((course) => course.id === nextCourseId);
+
+    if (nextCourse) {
+      setSemester(formatSemester(nextCourse.semester));
+    }
+  }
+
+  async function submitResource() {
+    if (!selectedFile || !canSubmit || isSubmitting) {
+      return;
+    }
+
+    setIsSubmitting(true);
+    setErrorMessage("");
+
+    try {
+      const formData = new FormData();
+      formData.set("file", selectedFile);
+      formData.set("title", title.trim());
+      formData.set("description", description.trim());
+      formData.set("category", category);
+      formData.set("courseId", courseId);
+      formData.set("semester", semester);
+
+      const response = await fetch("/api/student/resource-submissions", {
+        body: formData,
+        method: "POST",
+      });
+      const payload = (await response.json().catch(() => ({}))) as {
+        emailSent?: boolean;
+        error?: string;
+      };
+
+      if (!response.ok) {
+        throw new Error(payload.error ?? "Could not submit this resource.");
+      }
+
+      setSubmitted(true);
+      router.refresh();
+      showToast({
+        description:
+          payload.emailSent === false
+            ? "Upload saved, but the confirmation email could not be sent."
+            : "We emailed you a confirmation and sent it to admin review.",
+        title: "Resource submitted",
+        variant: "success",
+      });
+      closeUpload();
+    } catch (error) {
+      setErrorMessage(getErrorMessage(error));
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-[var(--student-app-bg)]">
-      {/* ── Header ── */}
+    <div className="fixed inset-0 z-50 flex flex-col bg-[var(--student-app-bg)] md:items-center md:justify-center md:bg-slate-950/55 md:p-6 md:backdrop-blur-sm">
+      <div className="flex min-h-0 w-full flex-1 flex-col bg-[var(--student-app-bg)] md:max-h-[min(860px,calc(100vh-3rem))] md:max-w-[720px] md:flex-none md:overflow-hidden md:rounded-[28px] md:border md:border-white/15 md:shadow-[0_24px_80px_rgba(15,23,42,0.36)]">
       <header className="flex h-13 shrink-0 items-center justify-between border-b border-slate-100 px-4 dark:border-[var(--student-border)] md:px-6">
         <button
           type="button"
@@ -236,33 +377,29 @@ export function StudentDashboardUploadClient() {
           </h1>
         </div>
 
-        {/* Spacer mirror */}
         <span className="h-8 w-8" />
       </header>
 
-      {/* ── Step indicator ── */}
       <div className="flex shrink-0 justify-center border-b border-slate-100 py-3 dark:border-[var(--student-border)]">
         <StepIndicator currentStep={step} />
       </div>
 
-      {/* ── Main ── */}
       <main className="min-h-0 flex-1 overflow-y-auto px-4 py-5 md:px-6 md:py-6">
         <div className="mx-auto w-full max-w-[600px] space-y-4">
-
-          {/* ── Step 1: File ── */}
-          {step === 1 && (
+          {step === 1 ? (
             <>
-              {/* Drop zone */}
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragging(true);
+                }}
                 onDragLeave={() => setDragging(false)}
                 onDrop={(e) => {
                   e.preventDefault();
                   setDragging(false);
-                  const file = e.dataTransfer.files?.[0];
-                  if (file) setSelectedFile(file);
+                  handleFile(e.dataTransfer.files?.[0]);
                 }}
                 className={`flex w-full flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed px-6 py-10 text-center transition-all duration-200 ${
                   dragging
@@ -272,7 +409,9 @@ export function StudentDashboardUploadClient() {
               >
                 <span
                   className={`flex h-12 w-12 items-center justify-center rounded-2xl transition-colors ${
-                    dragging ? "bg-[var(--student-accent-soft)] text-[var(--student-accent)] dark:bg-[var(--student-accent-soft)]" : "bg-white text-slate-400 shadow-sm dark:bg-[var(--student-surface)] dark:text-[var(--student-text-soft)]"
+                    dragging
+                      ? "bg-[var(--student-accent-soft)] text-[var(--student-accent)] dark:bg-[var(--student-accent-soft)]"
+                      : "bg-white text-slate-400 shadow-sm dark:bg-[var(--student-surface)] dark:text-[var(--student-text-soft)]"
                   }`}
                 >
                   <CloudUpload className="h-6 w-6" strokeWidth={1.75} />
@@ -280,10 +419,12 @@ export function StudentDashboardUploadClient() {
                 <div>
                   <p className="text-[13.5px] font-bold text-slate-800 dark:text-slate-200">
                     Drop your file here, or{" "}
-                    <span className="text-[var(--student-accent)] dark:text-[var(--student-accent)]">browse</span>
+                    <span className="text-[var(--student-accent)] dark:text-[var(--student-accent)]">
+                      browse
+                    </span>
                   </p>
                   <p className="mt-1 text-[11.5px] font-medium text-slate-400">
-                    PDF, DOCX, PPTX, TXT · max 50 MB
+                    PDF, DOCX, PPTX, TXT, ZIP - max 50 MB
                   </p>
                 </div>
               </button>
@@ -293,24 +434,31 @@ export function StudentDashboardUploadClient() {
                 type="file"
                 className="hidden"
                 accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip"
-                onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
+                onChange={(e) => handleFile(e.target.files?.[0])}
               />
 
-              {/* Selected file */}
-              <PdfChip name={fileName} size={fileSize} onRemove={() => setSelectedFile(null)} />
+              {selectedFile ? (
+                <PdfChip
+                  name={fileName}
+                  size={fileSize}
+                  onRemove={() => setSelectedFile(null)}
+                />
+              ) : null}
 
-              {/* Info banner */}
               <div className="flex items-center gap-3 rounded-xl border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)]/70 px-4 py-3 dark:border-[var(--student-accent-border)]/15 dark:bg-[var(--student-accent-soft)]">
-                <Shield className="h-4 w-4 shrink-0 text-[var(--student-accent)]" strokeWidth={2} />
+                <Shield
+                  className="h-4 w-4 shrink-0 text-[var(--student-accent)]"
+                  strokeWidth={2}
+                />
                 <p className="text-[12px] font-semibold leading-5 text-[var(--student-accent)] dark:text-[var(--student-accent)]">
-                  Resources are reviewed before going public. Your upload helps the community.
+                  Resources are reviewed before going public. Your upload helps
+                  the community.
                 </p>
               </div>
             </>
-          )}
+          ) : null}
 
-          {/* ── Step 2: Details ── */}
-          {step === 2 && (
+          {step === 2 ? (
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5 sm:col-span-2">
                 <FieldLabel>Title</FieldLabel>
@@ -321,9 +469,31 @@ export function StudentDashboardUploadClient() {
                 />
               </div>
 
-              <SelectField label="Course / Subject" value={course} onChange={setCourse} options={courseOptions} />
-              <SelectField label="Category" value={category} onChange={setCategory} options={categoryOptions} />
-              <SelectField label="Semester" value={semester} onChange={setSemester} options={semesterOptions} />
+              <SelectField
+                label="Course / Subject"
+                optional={courses.length === 0}
+                value={courseId}
+                onChange={handleCourseChange}
+                options={courseOptions}
+              />
+              <SelectField
+                label="Category"
+                value={category}
+                onChange={setCategory}
+                options={categoryOptions.map((option) => ({
+                  label: option,
+                  value: option,
+                }))}
+              />
+              <SelectField
+                label="Semester"
+                value={semester}
+                onChange={setSemester}
+                options={semesterOptions.map((option) => ({
+                  label: option,
+                  value: option,
+                }))}
+              />
 
               <div className="space-y-1.5 sm:col-span-2">
                 <FieldLabel>Description</FieldLabel>
@@ -331,111 +501,147 @@ export function StudentDashboardUploadClient() {
                   value={description}
                   onChange={(e) => setDescription(e.target.value.slice(0, 300))}
                   rows={5}
-                  placeholder="Briefly describe what this resource covers…"
+                  placeholder="Briefly describe what this resource covers..."
                   className="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[13px] font-semibold leading-[1.65] text-slate-900 outline-none transition-all placeholder:font-normal placeholder:text-slate-400 focus:border-[var(--student-accent-border)] focus:ring-3 focus:ring-[var(--student-accent-soft)] dark:border-[var(--student-border)] dark:bg-[var(--student-surface)] dark:text-[var(--student-text)] dark:focus:border-[var(--student-accent-border)] dark:focus:ring-[var(--student-accent-soft)]"
                 />
                 <p className="text-right text-[11px] font-semibold text-slate-400">
-                  {description.length}<span className="text-slate-300">/300</span>
+                  {description.length}
+                  <span className="text-slate-300">/300</span>
                 </p>
               </div>
             </div>
-          )}
+          ) : null}
 
-          {/* ── Step 3: Review ── */}
-          {step === 3 && (
+          {step === 3 ? (
             <div className="space-y-3">
-              {/* File */}
               <div className="rounded-xl border border-slate-100 dark:border-[var(--student-border)]">
-                <div className="px-4 py-3 border-b border-slate-100 dark:border-[var(--student-border)]">
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">File</p>
+                <div className="border-b border-slate-100 px-4 py-3 dark:border-[var(--student-border)]">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
+                    File
+                  </p>
                 </div>
                 <div className="px-4 py-3">
                   <PdfChip name={fileName} size={fileSize} />
                 </div>
               </div>
 
-              {/* Metadata */}
-              <div className="rounded-xl border border-slate-100 dark:border-[var(--student-border)] overflow-hidden">
-                <div className="px-4 py-3 border-b border-slate-100 dark:border-[var(--student-border)]">
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Details</p>
+              <div className="overflow-hidden rounded-xl border border-slate-100 dark:border-[var(--student-border)]">
+                <div className="border-b border-slate-100 px-4 py-3 dark:border-[var(--student-border)]">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
+                    Details
+                  </p>
                 </div>
                 <dl className="divide-y divide-slate-50 dark:divide-[var(--student-border)]">
                   {[
                     { label: "Title", value: title },
-                    { label: "Course", value: course },
+                    {
+                      label: "Course",
+                      value: selectedCourse?.label ?? "General resource",
+                    },
                     { label: "Category", value: category },
                     { label: "Semester", value: semester },
                   ].map(({ label, value }) => (
-                    <div key={label} className="grid grid-cols-[100px_1fr] items-start gap-3 px-4 py-2.5">
-                      <dt className="text-[12px] font-semibold text-slate-400">{label}</dt>
-                      <dd className="text-[12.5px] font-bold text-slate-900 dark:text-white">{value}</dd>
+                    <div
+                      key={label}
+                      className="grid grid-cols-[100px_1fr] items-start gap-3 px-4 py-2.5"
+                    >
+                      <dt className="text-[12px] font-semibold text-slate-400">
+                        {label}
+                      </dt>
+                      <dd className="text-[12.5px] font-bold text-slate-900 dark:text-white">
+                        {value}
+                      </dd>
                     </div>
                   ))}
                   <div className="grid grid-cols-[100px_1fr] items-start gap-3 px-4 py-2.5">
-                    <dt className="text-[12px] font-semibold text-slate-400">Description</dt>
-                    <dd className="text-[12px] font-medium leading-[1.6] text-slate-600 dark:text-[var(--student-text-muted)]">{description}</dd>
+                    <dt className="text-[12px] font-semibold text-slate-400">
+                      Description
+                    </dt>
+                    <dd className="text-[12px] font-medium leading-[1.6] text-slate-600 dark:text-[var(--student-text-muted)]">
+                      {description}
+                    </dd>
                   </div>
                 </dl>
               </div>
 
-              {/* Visibility */}
               <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 px-4 py-3 dark:border-[var(--student-border)]">
                 <div className="flex items-center gap-3">
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--student-accent-soft)] text-[var(--student-accent)] dark:bg-[var(--student-accent-soft)] dark:text-[var(--student-accent)]">
                     <Globe2 className="h-4 w-4" />
                   </span>
                   <div>
-                    <p className="text-[12.5px] font-bold text-slate-900 dark:text-white">Public</p>
-                    <p className="text-[11px] font-medium text-slate-400">Visible to all campus students</p>
+                    <p className="text-[12.5px] font-bold text-slate-900 dark:text-white">
+                      Campus review
+                    </p>
+                    <p className="text-[11px] font-medium text-slate-400">
+                      Visible after admin approval
+                    </p>
                   </div>
                 </div>
-                <button type="button" className="flex items-center gap-1 text-[11.5px] font-bold text-[var(--student-accent)] dark:text-[var(--student-accent)]">
+                <span className="flex items-center gap-1 text-[11.5px] font-bold text-[var(--student-accent)] dark:text-[var(--student-accent)]">
                   <Lock className="h-3 w-3" />
-                  Change
-                </button>
+                  Pending
+                </span>
               </div>
 
-              {/* Success */}
-              {submitted && (
+              {errorMessage ? (
+                <div className="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 dark:border-red-500/25 dark:bg-red-500/10">
+                  <AlertCircle className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
+                  <p className="text-[12.5px] font-bold text-red-700 dark:text-red-300">
+                    {errorMessage}
+                  </p>
+                </div>
+              ) : null}
+
+              {submitted ? (
                 <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 dark:border-emerald-500/20 dark:bg-emerald-500/8">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                   <p className="text-[12.5px] font-bold text-emerald-700 dark:text-emerald-400">
                     Submitted for review. You will be notified once it is live.
                   </p>
                 </div>
-              )}
+              ) : null}
             </div>
-          )}
+          ) : null}
         </div>
       </main>
 
-      {/* ── Footer ── */}
       <footer className="shrink-0 border-t border-slate-100 bg-white px-4 py-3 dark:border-[var(--student-border)] dark:bg-[var(--student-shell)]">
         <div className="mx-auto flex w-full max-w-[600px] gap-3">
-          {step > 1 && (
+          {step > 1 ? (
             <button
               type="button"
               onClick={goBack}
-              className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white text-[13px] font-bold text-slate-700 transition hover:bg-slate-50 dark:border-[var(--student-border)] dark:bg-[var(--student-surface)] dark:text-[var(--student-text)] dark:hover:bg-[var(--student-surface-alt)]"
+              disabled={isSubmitting}
+              className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white text-[13px] font-bold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-[var(--student-border)] dark:bg-[var(--student-surface)] dark:text-[var(--student-text)] dark:hover:bg-[var(--student-surface-alt)]"
             >
               <ChevronLeft className="h-4 w-4" />
               Back
             </button>
-          )}
+          ) : null}
           <button
             type="button"
-            onClick={step === 3 ? () => setSubmitted(true) : goNext}
-            disabled={(step === 1 && !canContinueFromFile) || (step === 3 && !canSubmit)}
-            className="flex h-11 flex-[2] items-center justify-center gap-2 rounded-xl bg-[var(--student-accent)] text-[13px] font-black text-white shadow-[0_8px_24px_rgba(29,155,240,0.25)] transition hover:bg-[var(--student-accent-soft)]0 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+            onClick={step === 3 ? submitResource : goNext}
+            disabled={
+              (step === 1 && !canContinueFromFile) ||
+              (step === 3 && (!canSubmit || isSubmitting || submitted))
+            }
+            className="flex h-11 flex-[2] items-center justify-center gap-2 rounded-xl bg-[var(--student-accent)] text-[13px] font-black text-white shadow-[0_8px_24px_rgba(29,155,240,0.25)] transition hover:bg-[var(--student-accent-strong)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {step === 3 ? (
-              <><Upload className="h-4 w-4" /> Submit</>
+              <>
+                <Upload className="h-4 w-4" />
+                {isSubmitting ? "Submitting..." : submitted ? "Submitted" : "Submit"}
+              </>
             ) : (
-              <>Continue <ChevronRight className="h-4 w-4" /></>
+              <>
+                Continue <ChevronRight className="h-4 w-4" />
+              </>
             )}
           </button>
         </div>
       </footer>
+      </div>
     </div>
   );
 }

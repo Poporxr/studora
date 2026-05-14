@@ -130,6 +130,16 @@ function isUuid(value: string) {
   );
 }
 
+function resourceFileProxyUrl(resourceId: string, download = false) {
+  const params = new URLSearchParams({ resourceId });
+
+  if (download) {
+    params.set("download", "1");
+  }
+
+  return `/api/student/resource-file?${params.toString()}`;
+}
+
 export type StudentResourceDetailRelated = {
   id: string;
   title: string;
@@ -152,6 +162,7 @@ export type StudentResourceDetail = {
   fileType: string;
   fileSize: string;
   fileUrl?: string;
+  downloadUrl?: string;
   course: string;
   courseCode?: string;
   courseHref?: string;
@@ -304,7 +315,12 @@ const getCachedStudentResourceDetail = unstable_cache(
       views: formatCount(resource.viewCount, "View"),
       fileType: getFileType(primaryFile?.fileName, primaryFile?.mimeType),
       fileSize: formatFileSize(primaryFile?.sizeBytes),
-      fileUrl: primaryFile?.url ?? resource.sourceUrl ?? undefined,
+      fileUrl: primaryFile
+        ? resourceFileProxyUrl(resource.id)
+        : (resource.sourceUrl ?? undefined),
+      downloadUrl: primaryFile
+        ? resourceFileProxyUrl(resource.id, true)
+        : (resource.sourceUrl ?? undefined),
       course: resource.course
         ? `${resource.course.code} - ${resource.course.title}`
         : "Course Library",
@@ -331,7 +347,9 @@ const getCachedStudentResourceDetail = unstable_cache(
           author: relatedAuthor,
           size: formatFileSize(relatedFile?.sizeBytes),
           category: formatResourceType(relatedResource.type),
-          fileUrl: relatedFile?.url ?? relatedResource.sourceUrl ?? undefined,
+          fileUrl: relatedFile
+            ? resourceFileProxyUrl(relatedResource.id)
+            : (relatedResource.sourceUrl ?? undefined),
         };
       }),
     };

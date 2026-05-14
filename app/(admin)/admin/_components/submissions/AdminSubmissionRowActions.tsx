@@ -153,12 +153,14 @@ export function AdminSubmissionRowActions({
                 </Link>
               ) : null}
               {fileUrl ? (
-                <Link
+                <a
                   href={fileUrl}
+                  target="_blank"
+                  rel="noreferrer"
                   className="flex w-full items-center rounded-[8px] px-2.5 py-2 text-left text-[12px] text-slate-200 transition hover:bg-white/[0.04]"
                 >
                   Open file
-                </Link>
+                </a>
               ) : null}
               {canApprove ? (
                 <button

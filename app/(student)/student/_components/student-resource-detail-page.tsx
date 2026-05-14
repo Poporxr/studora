@@ -27,7 +27,10 @@ import type {
   StudentResourceDetailRelated,
 } from "./student-resource-detail-data";
 
-pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.react-pdf-5.4.296.min.mjs";
+pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+  "react-pdf/node_modules/pdfjs-dist/build/pdf.worker.min.mjs",
+  import.meta.url,
+).toString();
 
 function IconButton({
   children,
@@ -446,7 +449,7 @@ export function StudentResourceDetailPage({
         </section>
 
         <div className="grid grid-cols-[1fr_1fr_44px] gap-2">
-          <PrimaryAction href={resource.fileUrl}>
+          <PrimaryAction href={resource.downloadUrl ?? resource.fileUrl}>
             <Download className="h-4 w-4" strokeWidth={2.2} />
             Download
           </PrimaryAction>

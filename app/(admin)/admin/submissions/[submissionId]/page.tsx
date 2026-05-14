@@ -75,6 +75,16 @@ function pdfProxyUrl(sourceUrl: string, download = false) {
   return `/api/admin/pdf-preview?${params.toString()}`;
 }
 
+function submissionFileProxyUrl(submissionId: string, download = false) {
+  const params = new URLSearchParams({ submissionId });
+
+  if (download) {
+    params.set("download", "1");
+  }
+
+  return `/api/admin/pdf-preview?${params.toString()}`;
+}
+
 const submissions: SubmissionDetail[] = [
   {
     id: "SUB-201",
@@ -254,6 +264,12 @@ function normalizeSubmissionId(value: string) {
   return value.toLowerCase();
 }
 
+function isUuid(value: string) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    value,
+  );
+}
+
 function getSubmission(submissionId: string) {
   const normalizedSubmissionId = normalizeSubmissionId(submissionId);
 
@@ -320,10 +336,39 @@ function getExtension(fileName: string | null | undefined) {
   return extension ? extension.slice(0, 4).toUpperCase() : "FILE";
 }
 
+function isTransientDatabaseError(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error);
+
+  return [
+    "Server has closed the connection",
+    "Connection terminated",
+    "ECONNRESET",
+    "ECONNREFUSED",
+  ].some((pattern) => message.includes(pattern));
+}
+
+async function retryTransientDatabaseRead<T>(read: () => Promise<T>) {
+  try {
+    return await read();
+  } catch (error) {
+    if (!isTransientDatabaseError(error)) {
+      throw error;
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    return read();
+  }
+}
+
 async function getDatabaseSubmission(
   submissionId: string,
 ): Promise<SubmissionDetail | null> {
-  const submission = await prisma.resourceSubmission.findFirst({
+  if (!isUuid(submissionId)) {
+    return null;
+  }
+
+  const submission = await retryTransientDatabaseRead(() =>
+    prisma.resourceSubmission.findFirst({
     where: { id: submissionId, deletedAt: null },
     include: {
       course: {
@@ -360,7 +405,8 @@ async function getDatabaseSubmission(
         },
       },
     },
-  });
+    }),
+  );
 
   if (!submission) {
     return null;
@@ -368,7 +414,7 @@ async function getDatabaseSubmission(
 
   const file = submission.files[0];
   const fileName = file?.fileName ?? submission.title;
-  const sourceUrl = file?.url ?? "";
+  const sourceUrl = submissionFileProxyUrl(submission.id);
   const submittedAt = new Intl.DateTimeFormat("en-US", {
     dateStyle: "medium",
     timeStyle: "short",
@@ -385,7 +431,7 @@ async function getDatabaseSubmission(
     subtitle: "Student-uploaded material submitted for admin review",
     sourceUrl,
     fileUrl: sourceUrl,
-    downloadUrl: sourceUrl,
+    downloadUrl: submissionFileProxyUrl(submission.id, true),
     ext: getExtension(fileName),
     size: formatFileSize(file?.sizeBytes),
     pages: "N/A",
@@ -516,7 +562,8 @@ export default async function AdminSubmissionDetailPage({
 }) {
   const { submissionId } = await params;
   const submission =
-    (await getDatabaseSubmission(submissionId)) ?? getSubmission(submissionId);
+    (await getDatabaseSubmission(submissionId)) ??
+    (!isUuid(submissionId) ? getSubmission(submissionId) : null);
 
   if (!submission) {
     notFound();
@@ -570,6 +617,7 @@ export default async function AdminSubmissionDetailPage({
 
           <Panel title="File Preview">
             <AdminSubmissionPdfPreview
+              downloadUrl={submission.downloadUrl}
               fileUrl={submission.fileUrl}
               fileName={submission.title}
             />
