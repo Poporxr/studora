@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -11,7 +11,9 @@ import {
   Download,
   Eye,
   Flame,
+  GraduationCap,
   Search,
+  School,
   Sparkles,
   TrendingUp,
   X,
@@ -468,7 +470,7 @@ function SearchHomeView({
                   {item.label}
                 </span>
                 <span className="mt-1 block text-[12px] font-medium text-[var(--student-text-muted)]">
-                  #{index + 1} · {item.count}
+                  #{index + 1} Â· {item.count}
                 </span>
               </span>
             </button>
@@ -873,13 +875,13 @@ function SearchResultArticle({ resource }: { resource: StudentSearchResource }) 
 
             <span className="text-[11px] text-[var(--student-text-soft)]">
               {resource.size}
-              {resource.pages ? ` · ${resource.pages}` : ""}
+              {resource.pages ? ` Â· ${resource.pages}` : ""}
             </span>
           </div>
 
           <div className="mt-2.5 flex items-center justify-between gap-3">
             <div className="min-w-0 truncate text-[11.5px] font-medium text-[var(--student-text-muted)]">
-              {resource.author} · {resource.uploadedAt}
+              {resource.author} Â· {resource.uploadedAt}
             </div>
 
             <div className="flex shrink-0 items-center gap-3 text-[11.5px] font-semibold text-[var(--student-text-muted)]">
@@ -920,7 +922,7 @@ function CourseWideCard({ course }: { course: StudentSearchCourse }) {
         </span>
 
         <span className="mt-0.5 block text-[11.5px] font-semibold text-[var(--student-text-muted)]">
-          {formatCount(course.resources, "resource")} ·{" "}
+          {formatCount(course.resources, "resource")} Â·{" "}
           {formatCount(course.active, "active")}
         </span>
       </span>
@@ -930,25 +932,45 @@ function CourseWideCard({ course }: { course: StudentSearchCourse }) {
 
 function PersonRow({ person }: { person: StudentSearchPerson }) {
   return (
-    <article className="flex items-center gap-3 rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface)] px-3.5 py-3 shadow-sm">
-      <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-900 text-[12px] font-extrabold text-white">
-        {person.avatar}
-      </span>
-
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-[14px] font-bold text-[var(--student-text)]">
-          {person.name}
+    <Link
+      href={person.href}
+      className="block rounded-[18px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4 shadow-sm transition hover:border-[var(--student-accent)]/30 hover:bg-[var(--student-surface-alt)]"
+    >
+      <article className="flex items-start gap-3">
+        <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-[13px] font-extrabold text-white ring-2 ring-[var(--student-accent)]/15">
+          {person.avatar}
         </span>
 
-        <span className="mt-0.5 block truncate text-[12px] font-medium text-[var(--student-text-muted)]">
-          {person.handle} · {person.role}
-        </span>
-      </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="truncate text-[15px] font-bold text-[var(--student-text)]">
+              {person.name}
+            </span>
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--student-accent-soft)] px-2 py-0.5 text-[10.5px] font-bold text-[var(--student-accent)]">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              {person.meta}
+            </span>
+          </span>
 
-      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--student-accent-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--student-accent)]">
-        <CheckCircle2 className="h-3.5 w-3.5" />
-        {person.meta}
-      </span>
-    </article>
+          <span className="mt-1 block truncate text-[12px] font-medium text-[var(--student-text-muted)]">
+            {person.handle}
+          </span>
+
+          <span className="mt-3 flex flex-wrap gap-2 text-[11.5px] font-semibold text-[var(--student-text-muted)]">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--student-surface-alt)] px-2.5 py-1">
+              <GraduationCap className="h-3.5 w-3.5 text-[var(--student-accent)]" />
+              {person.department}
+              {person.level ? ` • ${person.level}` : ""}
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--student-surface-alt)] px-2.5 py-1">
+              <School className="h-3.5 w-3.5 text-[var(--student-accent)]" />
+              {person.university}
+            </span>
+          </span>
+        </span>
+      </article>
+    </Link>
   );
 }
+
+

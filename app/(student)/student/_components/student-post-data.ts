@@ -183,6 +183,7 @@ export type StudentPostReply = {
   author: string;
   handle: string;
   avatarInitials: string;
+  profileHref?: string;
   body: string;
   likes: string;
   time: string;
@@ -318,6 +319,7 @@ async function getResourceComments(resourceId: string): Promise<StudentPostComme
         author: getAuthorName(author),
         handle: getAuthorHandle(author),
         avatarInitials: getInitials(getAuthorName(author)),
+        profileHref: author ? `/student/user-profile/${author.id}` : undefined,
         body: comment.body,
         likes: "0",
         time: formatRelativeTime(new Date(comment.createdAt)),
@@ -488,6 +490,21 @@ export async function getStudentPost(postId: string): Promise<StudentPost | null
       where: {
         deletedAt: null,
         status: "ACTIVE",
+        ...(resource.author?.id ? { id: { not: resource.author.id } } : {}),
+        ...(resource.course?.departmentId || resource.universityId
+          ? {
+              studentProfile: {
+                is: {
+                  ...(resource.course?.departmentId
+                    ? { departmentId: resource.course.departmentId }
+                    : {}),
+                  ...(resource.universityId
+                    ? { universityId: resource.universityId }
+                    : {}),
+                },
+              },
+            }
+          : {}),
         authoredResources: {
           some: {
             deletedAt: null,

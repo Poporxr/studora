@@ -170,18 +170,27 @@ function CommentCard({ comment }: { comment: StudentPostComment }) {
   return (
     <article className="grid grid-cols-[36px_minmax(0,1fr)] gap-3">
       <div className="flex flex-col items-center">
-        <Avatar initials={comment.avatarInitials} compact />
+        <Avatar initials={comment.avatarInitials} href={comment.profileHref} compact />
 
         {comment.replies.length > 0 ? (
           <div className="mt-2 h-full w-px bg-[var(--student-border)]" />
         ) : null}
       </div>
 
-      <div className="min-w-0 pb-4">
+      <div className="min-w-0">
         <div className="flex min-w-0 items-center gap-1.5">
-          <p className="truncate text-[13px] font-bold text-[var(--student-text)]">
-            {comment.author}
-          </p>
+          {comment.profileHref ? (
+            <Link
+              href={comment.profileHref}
+              className="truncate text-[13px] font-bold text-[var(--student-text)] transition hover:text-[var(--student-accent)]"
+            >
+              {comment.author}
+            </Link>
+          ) : (
+            <p className="truncate text-[13px] font-bold text-[var(--student-text)]">
+              {comment.author}
+            </p>
+          )}
           <span className="text-[12px] text-[var(--student-text-muted)]">{comment.handle}</span>
           <span className="text-[12px] text-[var(--student-text-soft)]">.</span>
           <span className="text-[12px] text-[var(--student-text-muted)]">{comment.time}</span>
@@ -205,13 +214,22 @@ function CommentCard({ comment }: { comment: StudentPostComment }) {
             key={reply.id}
             className="mt-4 grid grid-cols-[36px_minmax(0,1fr)] gap-3"
           >
-            <Avatar initials={reply.avatarInitials} compact />
+            <Avatar initials={reply.avatarInitials} href={reply.profileHref} compact />
 
             <div className="min-w-0">
               <div className="flex min-w-0 items-center gap-1.5">
-                <p className="truncate text-[13px] font-bold text-[var(--student-text)]">
-                  {reply.author}
-                </p>
+                {reply.profileHref ? (
+                  <Link
+                    href={reply.profileHref}
+                    className="truncate text-[13px] font-bold text-[var(--student-text)] transition hover:text-[var(--student-accent)]"
+                  >
+                    {reply.author}
+                  </Link>
+                ) : (
+                  <p className="truncate text-[13px] font-bold text-[var(--student-text)]">
+                    {reply.author}
+                  </p>
+                )}
                 <span className="text-[12px] text-[var(--student-text-muted)]">
                   {reply.handle}
                 </span>
@@ -540,10 +558,15 @@ export function StudentPostPage({ post }: { post: StudentPost }) {
                 </button>
               </div>
 
-              <div className="mt-4 space-y-1">
+              <div className="mt-4 divide-y divide-[var(--student-border)]">
                 {post.commentsList.length > 0 ? (
-                  post.commentsList.map((comment) => (
-                    <CommentCard key={comment.id} comment={comment} />
+                  post.commentsList.map((comment, index) => (
+                    <div
+                      key={comment.id}
+                      className={index === 0 ? "pb-4" : "py-4"}
+                    >
+                      <CommentCard comment={comment} />
+                    </div>
                   ))
                 ) : (
                   <div className="rounded-2xl border border-dashed border-[var(--student-border)] bg-[var(--student-surface-alt)] px-4 py-6 text-center">

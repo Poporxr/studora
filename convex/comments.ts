@@ -25,6 +25,21 @@ export const listByResource = query({
   },
 });
 
+export const listByAuthor = query({
+  args: {
+    authorUserId: v.string(),
+    limit: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const limit = Math.min(args.limit ?? 100, 200);
+    return await ctx.db
+      .query("comments")
+      .withIndex("by_author_created", (q) => q.eq("authorUserId", args.authorUserId))
+      .order("desc")
+      .take(limit);
+  },
+});
+
 export const create = mutation({
   args: {
     resourceId: v.string(),

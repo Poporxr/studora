@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import Script from "next/script";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -8,7 +9,6 @@ import {
   Check,
   Download,
   FileText,
-  Flame,
   Heart,
   Mail,
   MessageCircle,
@@ -17,16 +17,16 @@ import {
   Repeat2,
   ShieldCheck,
   Star,
-  Trophy,
   UserPlus,
-  Zap,
 } from "lucide-react";
 
 import {
   ResourceStatus,
   ResourceVisibility,
 } from "@/app/generated/prisma/client";
+import { ConvexHttpClient } from "convex/browser";
 import prisma from "@/lib/prisma";
+import { api } from "@/convex/_generated/api";
 
 import { DefaultImage } from "../../_components/default-image";
 import { StudentBackButton } from "../../_components/student-back-button";
@@ -71,7 +71,19 @@ type StudentPublicProfileResource = {
   badge: string;
 };
 
+type StudentPublicProfileComment = {
+  id: string;
+  body: string;
+  likes: string;
+  postedAt: string;
+  replyCount: number;
+  resourceHref: string;
+  resourceMeta: string;
+  resourceTitle: string;
+};
+
 type StudentPublicProfileData = {
+  id: string;
   name: string;
   handle: string;
   initials: string;
@@ -86,6 +98,26 @@ type StudentPublicProfileData = {
   };
   badges: string[];
   resources: StudentPublicProfileResource[];
+  comments: StudentPublicProfileComment[];
+  suggestedPeople: {
+    id: string;
+    href: string;
+    name: string;
+    handle: string;
+    initials: string;
+    program: string;
+    tone: "emerald" | "blue" | "rose" | "violet" | "amber";
+  }[];
+};
+
+type ConvexProfileCommentRecord = {
+  _id: string;
+  authorUserId: string;
+  body: string;
+  createdAt: number;
+  parentCommentId?: string;
+  resourceId: string;
+  status?: string;
 };
 
 function isUuid(value: string) {
@@ -178,6 +210,11 @@ function getHandle(value: string) {
   return `@${handle || "studora"}`;
 }
 
+function getConvexClient() {
+  const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL ?? process.env.CONVEX_URL;
+  return convexUrl ? new ConvexHttpClient(convexUrl) : null;
+}
+
 function getFileType(fileName: string | undefined, mimeType: string | null | undefined) {
   if (mimeType?.includes("pdf")) return "PDF";
   return fileName?.split(".").pop()?.toUpperCase() || "FILE";
@@ -189,7 +226,6 @@ type ProfileResourceRecord = Awaited<
 
 function mapResource(
   resource: ProfileResourceRecord,
-  index: number,
 ): StudentPublicProfileResource {
   const file = resource.files[0];
   const courseCode = resource.course?.code ?? formatResourceType(resource.type);
@@ -216,9 +252,9 @@ function mapResource(
       resource.course?.level?.name ??
       "General",
     views: formatCompactNumber(resource.viewCount || resource._count.views),
-    likes: formatCompactNumber(resource.bookmarkCount || resource._count.bookmarks),
-    comments: String(Math.max(4, 12 - index)),
-    reposts: formatCompactNumber(resource.downloadCount || resource._count.downloads),
+    likes: formatCompactNumber(resource.reactionCount),
+    comments: formatCompactNumber(resource.commentCount),
+    reposts: formatCompactNumber(resource.repostCount),
     uploadedAt: formatRelativeTime(resource.publishedAt ?? resource.createdAt),
     badge: formatResourceType(resource.type),
   };
@@ -290,34 +326,139 @@ function getStats(resources: ProfileResourceRecord[]) {
   };
 }
 
-function getFallbackProfile(profileId: string): StudentPublicProfileData {
-  const name =
-    profileId
-      .replace(/^dept-/, "")
-      .split(/[-_]+/)
-      .filter(Boolean)
-      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-      .join(" ") || "Studora Contributor";
+async function getProfileComments(authorUserId: string): Promise<StudentPublicProfileComment[]> {
+  const convex = getConvexClient();
 
-  return {
-    name: name.toLowerCase().includes("dept") ? name : `${name} Dept.`,
-    handle: getHandle(name),
-    initials: getInitials(name),
-    university: "UNILAG",
-    program: "Shared Resources",
-    level: "All levels",
-    bio: "Passionate about learning and sharing. Helping students succeed together.",
-    stats: {
-      uploads: "0",
-      downloads: "0",
-      saved: "0",
-    },
-    badges: ["Verified Contributor", "Top Uploader"],
-    resources: [],
-  };
+  if (!convex) {
+    return [];
+  }
+
+  try {
+    const comments = (await convex.query(api.comments.listByAuthor, {
+      authorUserId,
+      limit: 60,
+    })) as ConvexProfileCommentRecord[];
+
+    const visibleComments = comments.filter(
+      (comment) => !comment.status || comment.status === "visible",
+    );
+
+    if (visibleComments.length === 0) {
+      return [];
+    }
+
+    const resources = await prisma.resource.findMany({
+      where: {
+        ...visibleResourceWhere,
+        id: {
+          in: [...new Set(visibleComments.map((comment) => comment.resourceId))],
+        },
+      },
+      include: {
+        course: {
+          select: {
+            code: true,
+            level: {
+              select: {
+                code: true,
+                name: true,
+              },
+            },
+            title: true,
+          },
+        },
+      },
+    });
+
+    const resourcesById = new Map(resources.map((resource) => [resource.id, resource]));
+
+    return visibleComments
+      .map((comment) => {
+        const resource = resourcesById.get(comment.resourceId);
+
+        if (!resource) {
+          return null;
+        }
+
+        return {
+          id: comment._id,
+          body: comment.body,
+          likes: "0",
+          postedAt: formatRelativeTime(new Date(comment.createdAt)),
+          replyCount: 0,
+          resourceHref: `/student/post/${resource.id}`,
+          resourceMeta:
+            resource.course?.code ??
+            resource.course?.title ??
+            formatResourceType(resource.type),
+          resourceTitle: resource.title,
+        };
+      })
+      .filter((comment): comment is StudentPublicProfileComment => Boolean(comment))
+      .slice(0, 24);
+  } catch (error) {
+    console.error("Failed to load profile comments", authorUserId, error);
+    return [];
+  }
 }
 
-async function getPublicProfile(profileId: string): Promise<StudentPublicProfileData> {
+async function getSuggestedPeople(args: {
+  excludeUserId?: string;
+  departmentId?: string;
+  universityId?: string;
+}) {
+  const users = await prisma.user.findMany({
+    where: {
+      deletedAt: null,
+      status: "ACTIVE",
+      ...(args.excludeUserId ? { id: { not: args.excludeUserId } } : {}),
+      studentProfile: {
+        is: {
+          ...(args.departmentId ? { departmentId: args.departmentId } : {}),
+          ...(args.universityId ? { universityId: args.universityId } : {}),
+        },
+      },
+    },
+    select: {
+      email: true,
+      firstName: true,
+      id: true,
+      lastName: true,
+      username: true,
+      studentProfile: {
+        select: {
+          department: {
+            select: {
+              name: true,
+            },
+          },
+        },
+      },
+    },
+    take: 3,
+  });
+
+  const tones = ["emerald", "blue", "rose"] as const;
+
+  return users.map((user, index) => {
+    const name =
+      [user.firstName, user.lastName].filter(Boolean).join(" ") ||
+      user.username ||
+      user.email;
+
+    return {
+      id: user.id,
+      href: `/student/user-profile/${user.id}`,
+      name,
+      handle: user.username ? `@${user.username}` : getHandle(name),
+      initials: getInitials(name),
+      program: user.studentProfile?.department?.name ?? "Student contributor",
+      tone: tones[index % tones.length],
+    };
+  });
+}
+
+async function getPublicProfile(profileId: string): Promise<StudentPublicProfileData | null> {
   const decodedProfileId = decodeURIComponent(profileId);
 
   if (decodedProfileId.startsWith("dept-")) {
@@ -329,29 +470,45 @@ async function getPublicProfile(profileId: string): Promise<StudentPublicProfile
       },
       select: {
         id: true,
+        universityId: true,
         code: true,
         name: true,
+        university: {
+          select: {
+            name: true,
+            shortName: true,
+          },
+        },
       },
     });
 
     if (department) {
-      const resources = await getProfileResources({ departmentId: department.id });
+      const [resources, suggestedPeople] = await Promise.all([
+        getProfileResources({ departmentId: department.id }),
+        getSuggestedPeople({
+          departmentId: department.id,
+          universityId: department.universityId,
+        }),
+      ]);
       const topLevel =
         resources.find((resource) => resource.course?.level)?.course?.level?.code ??
         resources.find((resource) => resource.course?.level)?.course?.level?.name ??
         "All levels";
 
       return {
+        id: department.id,
         name: `${department.name} Dept.`,
         handle: `@${department.code.toLowerCase()}`,
         initials: getInitials(department.code),
-        university: "UNILAG",
+        university: department.university.shortName ?? department.university.name,
         program: department.name,
         level: topLevel,
-        bio: "Passionate about learning and sharing. Helping students succeed together.",
+        bio: `${department.name} resources and uploads shared across levels.`,
         stats: getStats(resources),
         badges: ["Verified Contributor", `Top Uploader in ${department.code}`],
         resources: resources.slice(0, 12).map(mapResource),
+        comments: [],
+        suggestedPeople,
       };
     }
   }
@@ -371,10 +528,18 @@ async function getPublicProfile(profileId: string): Promise<StudentPublicProfile
         studentProfile: {
           select: {
             bio: true,
+            universityId: true,
             department: {
               select: {
+                id: true,
                 code: true,
                 name: true,
+                university: {
+                  select: {
+                    name: true,
+                    shortName: true,
+                  },
+                },
               },
             },
             level: {
@@ -389,7 +554,15 @@ async function getPublicProfile(profileId: string): Promise<StudentPublicProfile
     });
 
     if (user) {
-      const resources = await getProfileResources({ authorId: user.id });
+      const [resources, comments, suggestedPeople] = await Promise.all([
+        getProfileResources({ authorId: user.id }),
+        getProfileComments(user.id),
+        getSuggestedPeople({
+          excludeUserId: user.id,
+          departmentId: user.studentProfile?.department?.id,
+          universityId: user.studentProfile?.universityId,
+        }),
+      ]);
       const name =
         [user.firstName, user.lastName].filter(Boolean).join(" ") ||
         user.username ||
@@ -397,10 +570,14 @@ async function getPublicProfile(profileId: string): Promise<StudentPublicProfile
       const department = user.studentProfile?.department;
 
       return {
+        id: user.id,
         name,
         handle: user.username ? `@${user.username}` : getHandle(name),
         initials: getInitials(name),
-        university: "UNILAG",
+        university:
+          department?.university?.shortName ??
+          department?.university?.name ??
+          "University",
         program: department?.name ?? "Shared Resources",
         level:
           user.studentProfile?.level?.code ??
@@ -408,27 +585,23 @@ async function getPublicProfile(profileId: string): Promise<StudentPublicProfile
           "All levels",
         bio:
           user.studentProfile?.bio ??
-          "Passionate about learning and sharing. Helping students succeed together.",
+          "Student contributor on Studora.",
         stats: getStats(resources),
         badges: [
           "Verified Contributor",
           department?.code ? `Top Uploader in ${department.code}` : "Top Uploader",
         ],
         resources: resources.slice(0, 12).map(mapResource),
+        comments,
+        suggestedPeople,
       };
     }
   }
 
-  return getFallbackProfile(decodedProfileId);
+  return null;
 }
 
 // ── RIGHT RAIL ────────────────────────────────────────────────────────────────
-
-const suggestedPeople = [
-  { name: "Amaka N.", handle: "@amaka_nwosu", initials: "AN", program: "Computer Science", tone: "emerald" as const },
-  { name: "Tunde B.", handle: "@tunde_b", initials: "TB", program: "Electrical Eng.", tone: "blue" as const },
-  { name: "Fatima A.", handle: "@fatima_al", initials: "FA", program: "Biochemistry", tone: "rose" as const },
-];
 
 const avatarTones: Record<string, string> = {
   emerald: "bg-emerald-600 text-white",
@@ -444,11 +617,12 @@ const quickActions: { icon: LucideIcon; label: string; href: string; description
   { icon: Bookmark, label: "Saved items", href: "/student/saved", description: "Resources you've bookmarked" },
 ];
 
-const achievementList = [
-  { icon: Flame, label: "7-day streak", color: "text-orange-500", bg: "bg-orange-50 dark:bg-orange-500/10" },
-  { icon: Trophy, label: "Top contributor", color: "text-amber-500", bg: "bg-amber-50 dark:bg-amber-500/10" },
-  { icon: Zap, label: "Power uploader", color: "text-violet-500", bg: "bg-violet-50 dark:bg-violet-500/10" },
-];
+const achievementList: Array<{
+  icon: LucideIcon;
+  label: string;
+  color: string;
+  bg: string;
+}> = [];
 
 function ProfileRightRail({
   profile,
@@ -545,31 +719,34 @@ function ProfileRightRail({
               {isOwnProfile ? "People you may know" : "Similar contributors"}
             </p>
           </div>
-          <div className="space-y-3">
-            {suggestedPeople.map((person) => (
-              <div key={person.handle} className="flex items-center gap-2.5">
-                <span
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[10px] font-black ring-1 ring-slate-200 dark:ring-[var(--student-border)] ${avatarTones[person.tone]}`}
-                >
-                  {person.initials}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[12px] font-bold text-slate-900 dark:text-white">
-                    {person.name}
-                  </p>
-                  <p className="truncate text-[10.5px] text-slate-400 dark:text-[var(--student-text-muted)]">
-                    {person.program}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className="shrink-0 rounded-full border border-[var(--student-accent)] px-3 py-1 text-[11px] font-bold text-[var(--student-accent)] transition hover:bg-[var(--student-accent)] hover:text-white"
-                >
-                  Follow
-                </button>
-              </div>
-            ))}
-          </div>
+          {profile.suggestedPeople.length > 0 ? (
+            <div className="space-y-3">
+              {profile.suggestedPeople.map((person) => (
+                <Link key={person.id} href={person.href} className="flex items-center gap-2.5 rounded-lg transition hover:bg-slate-50 dark:hover:bg-[var(--student-surface-alt)]">
+                  <span
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[10px] font-black ring-1 ring-slate-200 dark:ring-[var(--student-border)] ${avatarTones[person.tone]}`}
+                  >
+                    {person.initials}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[12px] font-bold text-slate-900 dark:text-white">
+                      {person.name}
+                    </p>
+                    <p className="truncate text-[10.5px] text-slate-400 dark:text-[var(--student-text-muted)]">
+                      {person.program}
+                    </p>
+                  </div>
+                  <span className="shrink-0 rounded-full border border-[var(--student-accent)] px-3 py-1 text-[11px] font-bold text-[var(--student-accent)]">
+                    View
+                  </span>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <p className="rounded-lg bg-slate-50 px-3 py-3 text-[12px] leading-5 text-slate-500 dark:bg-[var(--student-surface-alt)] dark:text-[var(--student-text-muted)]">
+              Similar contributors will appear as more student profiles and uploads become available.
+            </p>
+          )}
           <Link
             href="/student/search"
             className="mt-3 inline-flex text-[11.5px] font-semibold text-[var(--student-accent)] transition hover:opacity-80"
@@ -579,7 +756,7 @@ function ProfileRightRail({
         </section>
 
         {/* Profile completeness — own profile only */}
-        {isOwnProfile ? (
+        {false ? (
           <section className="rounded-xl border border-slate-200 bg-white px-4 py-4 shadow-sm dark:border-[var(--student-border)] dark:bg-[var(--student-surface)]">
             <div className="mb-1 flex items-center justify-between">
               <p className="text-[13px] font-extrabold text-slate-900 dark:text-white">
@@ -793,6 +970,96 @@ function ProfileUploadCard({
   );
 }
 
+function ProfileCommentAction({
+  icon: Icon,
+  label,
+  href,
+}: {
+  icon: LucideIcon;
+  label?: string;
+  href?: string;
+}) {
+  const content = (
+    <>
+      <Icon className="h-4 w-4" strokeWidth={2} />
+      {label ? <span className="tabular-nums">{label}</span> : null}
+    </>
+  );
+
+  const className =
+    "inline-flex min-w-0 items-center gap-1.5 rounded-full px-2 py-1.5 text-[12px] font-semibold text-[var(--student-text-soft)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]";
+
+  if (href) {
+    return (
+      <Link href={href} className={className}>
+        {content}
+      </Link>
+    );
+  }
+
+  return (
+    <button type="button" className={className}>
+      {content}
+    </button>
+  );
+}
+
+function ProfileCommentCard({
+  profile,
+  comment,
+}: {
+  profile: StudentPublicProfileData;
+  comment: StudentPublicProfileComment;
+}) {
+  return (
+    <article className="grid grid-cols-[36px_minmax(0,1fr)] gap-3 border-b border-slate-100 px-4 py-4 transition-colors hover:bg-slate-50/60 dark:border-[var(--student-border)] dark:hover:bg-[var(--student-surface-alt)] sm:px-6">
+      <Link href={`/student/user-profile/${profile.id}`} className="shrink-0">
+        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--student-accent)] text-[11px] font-black text-white ring-2 ring-white dark:ring-[var(--student-app-bg)]">
+          {profile.initials}
+        </div>
+      </Link>
+
+      <div className="min-w-0">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <Link
+            href={`/student/user-profile/${profile.id}`}
+            className="truncate text-[13px] font-bold text-[var(--student-text)] transition hover:text-[var(--student-accent)]"
+          >
+            {profile.name}
+          </Link>
+          <span className="text-[12px] text-[var(--student-text-muted)]">{profile.handle}</span>
+          <span className="text-[12px] text-[var(--student-text-soft)]">.</span>
+          <span className="text-[12px] text-[var(--student-text-muted)]">{comment.postedAt}</span>
+        </div>
+
+        <p className="mt-1.5 text-[13px] leading-6 text-[var(--student-text)]">
+          {comment.body}
+        </p>
+
+        <div className="mt-2 flex items-center gap-6">
+          <ProfileCommentAction
+            icon={MessageCircle}
+            label={comment.replyCount > 0 ? String(comment.replyCount) : undefined}
+            href={comment.resourceHref}
+          />
+          <ProfileCommentAction icon={Repeat2} />
+          <ProfileCommentAction icon={Heart} label={comment.likes} />
+        </div>
+
+        <Link
+          href={comment.resourceHref}
+          className="mt-3 inline-flex items-center gap-2 rounded-full bg-[var(--student-surface-alt)] px-3 py-1.5 text-[11px] font-semibold text-[var(--student-text-muted)] transition hover:text-[var(--student-text)]"
+        >
+          <MessageCircle className="h-3.5 w-3.5 text-[var(--student-accent)]" strokeWidth={2.2} />
+          <span className="truncate max-w-full">
+            {comment.resourceMeta} . {comment.resourceTitle}
+          </span>
+        </Link>
+      </div>
+    </article>
+  );
+}
+
 function EmptyTab({ tab }: { tab: ProfileTab }) {
   return (
     <div className="px-6 py-16 text-center">
@@ -819,9 +1086,13 @@ export async function StudentPublicProfileView({
 }) {
   const query = await searchParams;
   const profile = await getPublicProfile(profileId);
+  if (!profile) {
+    notFound();
+  }
   const selectedTab = Array.isArray(query.tab) ? query.tab[0] : query.tab;
   const activeTab = tabs.find((tab) => tab.toLowerCase() === selectedTab) ?? "Uploads";
   const visibleResources = activeTab === "Uploads" ? profile.resources : [];
+  const visibleComments = activeTab === "Comments" ? profile.comments : [];
 
   return (
     <div className="min-h-[100dvh] bg-[var(--student-app-bg)] md:h-full md:min-h-0 md:overflow-hidden">
@@ -839,6 +1110,11 @@ export async function StudentPublicProfileView({
             let lastTop = scrollElement === window ? window.scrollY : scrollElement.scrollTop;
             let accumulated = 0;
 
+            if (isDesktop) {
+              tabs?.classList.remove("top-14");
+              tabs?.classList.add("top-0");
+            }
+
             const getTop = () => scrollElement === window ? window.scrollY : scrollElement.scrollTop;
             const onScroll = () => {
               const currentTop = Math.max(getTop(), 0);
@@ -848,8 +1124,10 @@ export async function StudentPublicProfileView({
                 accumulated = 0;
                 header.classList.remove("-translate-y-full");
                 header.classList.add("translate-y-0");
-                tabs?.classList.remove("top-0");
-                tabs?.classList.add("top-14");
+                if (!isDesktop) {
+                  tabs?.classList.remove("top-0");
+                  tabs?.classList.add("top-14");
+                }
               } else if (Math.abs(delta) > 0) {
                 const changed = (delta > 0 && accumulated < 0) || (delta < 0 && accumulated > 0);
                 accumulated = changed ? delta : accumulated + delta;
@@ -857,14 +1135,18 @@ export async function StudentPublicProfileView({
                 if (accumulated > 30) {
                   header.classList.add("-translate-y-full");
                   header.classList.remove("translate-y-0");
-                  tabs?.classList.remove("top-14");
-                  tabs?.classList.add("top-0");
+                  if (!isDesktop) {
+                    tabs?.classList.remove("top-14");
+                    tabs?.classList.add("top-0");
+                  }
                   accumulated = 0;
                 } else if (accumulated < -30) {
                   header.classList.remove("-translate-y-full");
                   header.classList.add("translate-y-0");
-                  tabs?.classList.remove("top-0");
-                  tabs?.classList.add("top-14");
+                  if (!isDesktop) {
+                    tabs?.classList.remove("top-0");
+                    tabs?.classList.add("top-14");
+                  }
                   accumulated = 0;
                 }
               }
@@ -886,7 +1168,7 @@ export async function StudentPublicProfileView({
           id="student-public-profile-topbar"
           className="sticky top-0 z-40 translate-y-0 bg-white/95 backdrop-blur-xl transition-transform duration-300 ease-out dark:bg-[var(--student-shell)] md:border-b md:border-slate-200 md:dark:border-[var(--student-border)]"
         >
-          <div className="mx-auto flex h-14 w-full max-w-[1180px] items-center gap-2 px-3 sm:px-4 xl:max-w-[1280px]">
+          <div className="mx-auto flex h-16 w-full max-w-[1180px] items-center gap-2 px-3 sm:px-4 xl:max-w-[1280px]">
             <StudentBackButton
               fallbackHref="/student/home"
               label="Back"
@@ -1058,7 +1340,7 @@ export async function StudentPublicProfileView({
             {/* Tab nav */}
             <nav
               id="student-public-profile-tabs"
-              className="sticky top-14 z-30 grid grid-cols-3 bg-white/95 backdrop-blur-xl transition-[top] duration-300 ease-out dark:bg-[var(--student-shell)] md:border-b md:border-slate-200 md:dark:border-[var(--student-border)]"
+              className="sticky top-14 z-30 grid grid-cols-3 bg-white/95 backdrop-blur-xl transition-[top] duration-300 ease-out dark:bg-[var(--student-shell)] md:top-0 md:border-b md:border-slate-200 md:dark:border-[var(--student-border)]"
             >
               {tabs.map((tab) => {
                 const active = activeTab === tab;
@@ -1085,14 +1367,31 @@ export async function StudentPublicProfileView({
 
             {/* Feed */}
             <div className="mx-auto w-full max-w-[760px]">
-              {visibleResources.map((resource) => (
-                <ProfileUploadCard
-                  key={resource.id}
-                  profile={profile}
-                  resource={resource}
-                />
-              ))}
-              {visibleResources.length === 0 ? <EmptyTab tab={activeTab} /> : null}
+              {activeTab === "Uploads"
+                ? visibleResources.map((resource) => (
+                    <ProfileUploadCard
+                      key={resource.id}
+                      profile={profile}
+                      resource={resource}
+                    />
+                  ))
+                : null}
+              {activeTab === "Comments"
+                ? visibleComments.map((comment) => (
+                    <ProfileCommentCard
+                      key={comment.id}
+                      profile={profile}
+                      comment={comment}
+                    />
+                  ))
+                : null}
+              {activeTab === "Uploads" && visibleResources.length === 0 ? (
+                <EmptyTab tab={activeTab} />
+              ) : null}
+              {activeTab === "Comments" && visibleComments.length === 0 ? (
+                <EmptyTab tab={activeTab} />
+              ) : null}
+              {activeTab === "Liked" ? <EmptyTab tab={activeTab} /> : null}
             </div>
               </div>
             }

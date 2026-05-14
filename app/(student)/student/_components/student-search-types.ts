@@ -32,9 +32,12 @@ export type StudentSearchCourse = {
 
 export type StudentSearchPerson = {
   id: string;
+  href: string;
   name: string;
   handle: string;
-  role: string;
+  department: string;
+  level?: string;
+  university: string;
   meta: string;
   avatar: string;
 };

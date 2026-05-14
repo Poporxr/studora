@@ -209,6 +209,29 @@ function getPeopleSearchWhere(query: string): Prisma.UserWhereInput | undefined 
   };
 }
 
+function getDepartmentMatcher(args: {
+  departmentCode?: string | null;
+  departmentName?: string | null;
+}): Prisma.StudentProfileWhereInput | undefined {
+  if (args.departmentCode) {
+    return {
+      department: {
+        code: args.departmentCode,
+      },
+    };
+  }
+
+  if (args.departmentName) {
+    return {
+      department: {
+        name: args.departmentName,
+      },
+    };
+  }
+
+  return undefined;
+}
+
 type ResourceRecord = Awaited<ReturnType<typeof getResources>>[number];
 
 async function getResources({
@@ -292,6 +315,19 @@ export async function getStudentSearchData(
   const departmentId = studentProfile?.departmentId;
   const levelId = studentProfile?.levelId;
   const searchQuery = query.trim();
+  const studentDepartment = departmentId
+    ? await prisma.department.findUnique({
+        where: { id: departmentId },
+        select: {
+          code: true,
+          name: true,
+        },
+      })
+    : null;
+  const peopleDepartmentMatcher = getDepartmentMatcher({
+    departmentCode: studentDepartment?.code,
+    departmentName: studentDepartment?.name,
+  });
 
   const [resources, courses, people] = await Promise.all([
     getResources({ departmentId, query: searchQuery }),
@@ -315,9 +351,13 @@ export async function getStudentSearchData(
         role: UserRole.STUDENT,
         status: UserStatus.ACTIVE,
         deletedAt: null,
-        ...(departmentId
-          ? { studentProfile: { departmentId } }
-          : { studentProfile: { isNot: null } }),
+        studentProfile: peopleDepartmentMatcher
+          ? {
+              is: peopleDepartmentMatcher,
+            }
+          : {
+              isNot: null,
+            },
         ...(getPeopleSearchWhere(searchQuery) ?? {}),
       },
       select: {
@@ -328,6 +368,12 @@ export async function getStudentSearchData(
         username: true,
         studentProfile: {
           select: {
+            university: {
+              select: {
+                name: true,
+                shortName: true,
+              },
+            },
             department: { select: { name: true } },
             level: { select: { name: true } },
           },
@@ -406,12 +452,19 @@ export async function getStudentSearchData(
       const name = authorName(person);
       const level = person.studentProfile?.level?.name;
       const department = person.studentProfile?.department?.name ?? "Contributor";
+      const university =
+        person.studentProfile?.university?.shortName ??
+        person.studentProfile?.university?.name ??
+        "University";
 
       return {
         id: person.id,
+        href: `/student/user-profile/${person.id}`,
         name,
         handle: authorHandle(person),
-        role: level ? `${department} - ${level}` : department,
+        department,
+        level,
+        university,
         meta: `${formatCompactNumber(person._count.authoredResources)} uploads`,
         avatar: getInitials(name),
       };
