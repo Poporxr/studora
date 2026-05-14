@@ -71,11 +71,11 @@ export function StudentMobileCourseCard({
   return (
     <Link
       href={course.href}
-      className="group block rounded-[22px] bg-[var(--student-surface)] px-4 py-4 shadow-[var(--student-shadow)] ring-1 ring-black/5 transition hover:-translate-y-[1px] hover:bg-[var(--student-surface-alt)] dark:ring-white/8"
+      className="group block rounded-[20px] border border-[var(--student-border-strong)] bg-[var(--student-surface)] px-4 py-4 shadow-[var(--student-shadow)] transition hover:-translate-y-[1px] hover:border-[var(--student-accent-border)] hover:bg-[var(--student-surface-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)] dark:border-white/15 dark:bg-[#070a0d] dark:shadow-[0_14px_34px_rgba(0,0,0,0.34)] dark:hover:border-[var(--student-accent-border)] dark:hover:bg-[#0b1016]"
     >
       <div className="flex items-start gap-3.5">
         <span
-          className={`flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-[15px] px-1.5 text-center text-[10px] font-bold leading-[1.1] text-white shadow-[0_14px_28px_rgba(15,23,42,0.14)] ${getCourseBadgeColor(
+          className={`flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-[14px] px-1.5 text-center text-[10px] font-black leading-[1.1] text-white shadow-[0_14px_28px_rgba(15,23,42,0.18)] ring-1 ring-white/20 dark:shadow-[0_12px_24px_rgba(0,0,0,0.42)] ${getCourseBadgeColor(
             course.code,
           )}`}
         >
@@ -87,15 +87,15 @@ export function StudentMobileCourseCard({
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <h3 className="truncate text-[15px] font-bold leading-tight text-[var(--student-text)]">
+              <h3 className="truncate text-[15px] font-extrabold leading-tight text-[var(--student-text)]">
                 {course.code}
               </h3>
 
-              <p className="mt-1 line-clamp-2 text-[13px] leading-5 text-[var(--student-text)]">
+              <p className="mt-1 line-clamp-2 text-[13px] font-medium leading-5 text-[var(--student-text)]">
                 {course.title}
               </p>
 
-              <p className="mt-1 line-clamp-1 text-[11.5px] text-[var(--student-text-muted)]">
+              <p className="mt-1.5 line-clamp-1 text-[11.5px] font-medium text-[var(--student-text-muted)]">
                 {course.semester ?? "Current Semester"} /{" "}
                 {course.department ?? course.level}
               </p>
@@ -104,20 +104,26 @@ export function StudentMobileCourseCard({
             <ChevronRight className="mt-1 h-4.5 w-4.5 shrink-0 text-[var(--student-text-soft)] transition group-hover:translate-x-0.5 group-hover:text-[var(--student-accent)]" />
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center gap-2 text-[11.5px] text-[var(--student-text-muted)]">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--student-surface-alt)] px-2.5 py-1">
-              <FolderOpen className="h-3.5 w-3.5" strokeWidth={2} />
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-[11.5px] font-semibold text-[var(--student-text-muted)]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-2.5 py-1 dark:border-white/10 dark:bg-white/[0.04]">
+              <FolderOpen
+                className="h-3.5 w-3.5 text-[var(--student-accent)]"
+                strokeWidth={2}
+              />
               {formatCompactCount(course.resources)} resources
             </span>
 
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--student-surface-alt)] px-2.5 py-1">
-              <UsersRound className="h-3.5 w-3.5" strokeWidth={2} />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-2.5 py-1 dark:border-white/10 dark:bg-white/[0.04]">
+              <UsersRound
+                className="h-3.5 w-3.5 text-[var(--student-accent)]"
+                strokeWidth={2}
+              />
               {formatCompactCount(course.activeStudents)} active
             </span>
 
             {course.trend ? (
               <span
-                className={`inline-flex min-w-0 items-center gap-1 rounded-full px-2.5 py-1 text-[10.5px] font-semibold ${trendClasses}`}
+                className={`inline-flex min-w-0 items-center gap-1 rounded-full border border-transparent px-2.5 py-1 text-[10.5px] font-bold dark:border-white/10 ${trendClasses}`}
               >
                 <TrendIcon className="h-3 w-3 shrink-0" strokeWidth={2.2} />
                 <span className="max-w-[130px] truncate">
