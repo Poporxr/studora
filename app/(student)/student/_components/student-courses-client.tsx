@@ -165,7 +165,7 @@ export function StudentCoursesClient({
   }, [showFilters]);
 
   return (
-    <div className="space-y-5 pb-6 pt-0 md:-mt-2 lg:-mt-3">
+    <div className="space-y-6 pb-8 pt-0 md:-mt-1">
       <section className="space-y-4">
         <div className="flex items-center justify-between gap-4">
           <h1 className="min-w-0 text-[30px] font-semibold leading-none tracking-tight text-[var(--student-text)] sm:text-[34px]">
@@ -194,7 +194,7 @@ export function StudentCoursesClient({
         </div>
 
         <div className="flex items-center gap-3">
-          <label className="flex min-w-0 flex-1 items-center gap-3 rounded-full bg-[var(--student-surface-alt)] px-4 py-3 transition focus-within:ring-2 focus-within:ring-[var(--student-accent-border)]">
+          <label className="flex min-w-0 flex-1 items-center gap-3 rounded-[18px] bg-[var(--student-surface)] px-4 py-3 shadow-[var(--student-shadow)] ring-1 ring-black/5 transition focus-within:ring-2 focus-within:ring-[var(--student-accent-border)] dark:ring-white/8">
             <Search
               className="h-5 w-5 shrink-0 text-[var(--student-text-muted)]"
               strokeWidth={2}
@@ -214,7 +214,7 @@ export function StudentCoursesClient({
               <button
                 type="button"
                 onClick={clearSearch}
-                className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-black/5 text-[var(--student-text-muted)]"
+                className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-black/5 text-[var(--student-text-muted)] dark:bg-white/8"
                 aria-label="Clear course search"
               >
                 <X className="h-3.5 w-3.5" strokeWidth={2} />
@@ -234,7 +234,7 @@ export function StudentCoursesClient({
                 "inline-flex h-12 w-12 items-center justify-center rounded-full border transition",
                 showFilters
                   ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] text-[var(--student-accent)]"
-                  : "border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text)] hover:text-[var(--student-accent)]",
+                  : "border-transparent bg-[var(--student-surface)] text-[var(--student-text)] shadow-[var(--student-shadow)] ring-1 ring-black/5 hover:text-[var(--student-accent)] dark:ring-white/8",
               ].join(" ")}
             >
               <SlidersHorizontal className="h-5 w-5" strokeWidth={2} />
@@ -244,7 +244,7 @@ export function StudentCoursesClient({
               <div
                 id="course-filter-menu"
                 role="menu"
-                className="absolute right-0 top-14 z-30 w-[min(18rem,calc(100vw-2rem))] rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface)] p-3 shadow-[0_18px_45px_rgba(15,23,42,0.14)]"
+                className="absolute right-0 top-14 z-30 w-[min(18rem,calc(100vw-2rem))] rounded-[18px] bg-[var(--student-surface)] p-3 shadow-[0_20px_50px_rgba(15,23,42,0.18)] ring-1 ring-black/5 dark:ring-white/8"
               >
                 <div className="space-y-2">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--student-text-muted)]">
@@ -294,7 +294,7 @@ export function StudentCoursesClient({
       <StudentMobileCourseCard key={course.href} course={course} />
     ))
   ) : (
-    <div className="rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-12 text-center">
+    <div className="rounded-[22px] bg-[var(--student-surface)] px-4 py-12 text-center shadow-[var(--student-shadow)] ring-1 ring-black/5 dark:ring-white/8">
       <p className="text-[15px] font-medium text-[var(--student-text)]">
         No matching courses
       </p>

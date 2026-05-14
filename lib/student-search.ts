@@ -11,7 +11,7 @@ import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
 
 const COURSE_RESULT_LIMIT = 32;
-const PEOPLE_RESULT_LIMIT = 20;
+const PEOPLE_RESULT_LIMIT = 50;
 
 function formatResourceType(type: ResourceType) {
   const labels: Record<ResourceType, string> = {
@@ -203,33 +203,51 @@ function getPeopleSearchWhere(query: string): Prisma.UserWhereInput | undefined 
         { lastName: textContains(term) },
         { username: textContains(term) },
         { email: textContains(term) },
+        { studentProfile: { matricNumber: textContains(term) } },
         { studentProfile: { department: { name: textContains(term) } } },
+        { studentProfile: { department: { code: textContains(term) } } },
       ],
     })),
   };
 }
 
 function getDepartmentMatcher(args: {
+  departmentId?: string | null;
   departmentCode?: string | null;
   departmentName?: string | null;
 }): Prisma.StudentProfileWhereInput | undefined {
-  if (args.departmentCode) {
-    return {
-      department: {
-        code: args.departmentCode,
-      },
-    };
+  const matchers: Prisma.StudentProfileWhereInput[] = [
+    ...(args.departmentId ? [{ departmentId: args.departmentId }] : []),
+    ...(args.departmentCode
+      ? [
+          {
+            department: {
+              code: { equals: args.departmentCode, mode: "insensitive" as const },
+            },
+          },
+        ]
+      : []),
+    ...(args.departmentName
+      ? [
+          {
+            department: {
+              name: { equals: args.departmentName, mode: "insensitive" as const },
+            },
+          },
+          {
+            department: {
+              name: { contains: args.departmentName, mode: "insensitive" as const },
+            },
+          },
+        ]
+      : []),
+  ];
+
+  if (matchers.length === 0) {
+    return undefined;
   }
 
-  if (args.departmentName) {
-    return {
-      department: {
-        name: args.departmentName,
-      },
-    };
-  }
-
-  return undefined;
+  return { OR: matchers };
 }
 
 type ResourceRecord = Awaited<ReturnType<typeof getResources>>[number];
@@ -325,6 +343,7 @@ export async function getStudentSearchData(
       })
     : null;
   const peopleDepartmentMatcher = getDepartmentMatcher({
+    departmentId,
     departmentCode: studentDepartment?.code,
     departmentName: studentDepartment?.name,
   });

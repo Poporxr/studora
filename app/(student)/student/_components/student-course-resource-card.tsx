@@ -7,13 +7,13 @@ import type { StudentCourseResource } from "./student-course-data";
 import { StudentResourceQuickActions } from "./student-resource-quick-actions";
 
 const labelStyles: Record<string, string> = {
-  "Lecture Note": "bg-violet-50 text-violet-700",
-  "Lecture Notes": "bg-violet-50 text-violet-700",
-  "Past Question": "bg-emerald-50 text-emerald-700",
-  "Past Questions": "bg-emerald-50 text-emerald-700",
+  "Lecture Note": "bg-violet-50 text-violet-700 dark:bg-violet-500/12 dark:text-violet-300",
+  "Lecture Notes": "bg-violet-50 text-violet-700 dark:bg-violet-500/12 dark:text-violet-300",
+  "Past Question": "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/12 dark:text-emerald-300",
+  "Past Questions": "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/12 dark:text-emerald-300",
   "Study Material": "bg-[var(--student-accent-soft)] text-[var(--student-accent)]",
-  "Student Note": "bg-sky-50 text-sky-700",
-  "Student Notes": "bg-sky-50 text-sky-700",
+  "Student Note": "bg-sky-50 text-sky-700 dark:bg-sky-500/12 dark:text-sky-300",
+  "Student Notes": "bg-sky-50 text-sky-700 dark:bg-sky-500/12 dark:text-sky-300",
 };
 
 function getInitials(name: string) {
@@ -47,9 +47,9 @@ export function StudentCourseResourceCard({
     "bg-[var(--student-accent-soft)] text-[var(--student-accent)]";
 
   return (
-    <article className="mb-3 rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface)] px-3.5 py-3 shadow-sm transition hover:border-[var(--student-accent)]/25 hover:bg-[var(--student-surface-alt)]">
-      <div className="flex items-start gap-3">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[13px] bg-red-50 text-red-500">
+    <article className="mb-3 rounded-[22px] bg-[var(--student-surface)] px-4 py-4 shadow-[var(--student-shadow)] ring-1 ring-black/5 transition hover:-translate-y-[1px] hover:bg-[var(--student-surface-alt)] dark:ring-white/8">
+      <div className="flex items-start gap-3.5">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[15px] bg-red-50 text-red-500 shadow-[0_10px_20px_rgba(239,68,68,0.12)] dark:bg-red-500/10 dark:text-red-300">
           <FileText className="h-6 w-6" strokeWidth={2.2} />
         </div>
 
@@ -60,7 +60,7 @@ export function StudentCourseResourceCard({
                 {resource.title}
               </h3>
 
-              <p className="mt-1 line-clamp-1 text-[12px] leading-5 text-[var(--student-text-muted)]">
+              <p className="mt-1.5 line-clamp-2 text-[12px] leading-5 text-[var(--student-text-muted)]">
                 {resource.description ??
                   "Helpful course material for revision and exam preparation."}
               </p>
@@ -71,37 +71,33 @@ export function StudentCourseResourceCard({
               title={resource.title}
               fileUrl={resource.fileUrl}
               isBookmarked={resource.isBookmarked}
-              buttonClassName="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
+              buttonClassName="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
             />
           </div>
 
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <div className="mt-3 flex flex-wrap items-center gap-2">
             <span
-              className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${labelClass}`}
+              className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ${labelClass}`}
             >
               {resource.label}
             </span>
 
-            <span className="text-[11px] text-[var(--student-text-soft)]">
+            <span className="rounded-full bg-[var(--student-surface-alt)] px-2.5 py-1 text-[11px] text-[var(--student-text-soft)]">
               PDF
             </span>
 
-            <span className="text-[11px] text-[var(--student-text-soft)]">·</span>
-
-            <span className="text-[11px] text-[var(--student-text-soft)]">
+            <span className="rounded-full bg-[var(--student-surface-alt)] px-2.5 py-1 text-[11px] text-[var(--student-text-soft)]">
               {resource.size}
             </span>
 
-            <span className="text-[11px] text-[var(--student-text-soft)]">·</span>
-
-            <span className="text-[11px] text-[var(--student-text-soft)]">
+            <span className="rounded-full bg-[var(--student-surface-alt)] px-2.5 py-1 text-[11px] text-[var(--student-text-soft)]">
               {resource.downloads}
             </span>
           </div>
 
-          <div className="mt-2.5 flex items-center justify-between gap-3">
+          <div className="mt-3 flex items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#1d9bf0,#111827)] text-[8px] font-semibold text-white">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#1d9bf0,#111827)] text-[8px] font-semibold text-white">
                 {getInitials(resource.author)}
               </span>
 
@@ -109,7 +105,7 @@ export function StudentCourseResourceCard({
                 {resource.author}
               </span>
 
-              <span className="text-[var(--student-text-soft)]">·</span>
+              <span className="text-[var(--student-text-soft)]">/</span>
 
               <span className="shrink-0 text-[11.5px] text-[var(--student-text-soft)]">
                 {resource.addedAt}
@@ -117,7 +113,7 @@ export function StudentCourseResourceCard({
             </div>
 
             <div className="flex shrink-0 items-center gap-1">
-              <span className="hidden items-center gap-1 text-[11.5px] text-[var(--student-text-muted)] min-[380px]:inline-flex">
+              <span className="hidden items-center gap-1 rounded-full bg-[var(--student-surface-alt)] px-2.5 py-1 text-[11.5px] text-[var(--student-text-muted)] min-[380px]:inline-flex">
                 <Eye className="h-3.5 w-3.5" strokeWidth={2} />
                 {formatMetric(resource.viewCount, "0")}
               </span>

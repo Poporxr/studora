@@ -1,6 +1,12 @@
 import { config } from "dotenv";
 
-config({ path: ".env", override: true });
+const seedEnvFile = process.env.SEED_ENV_FILE;
+
+config({ path: ".env" });
+
+if (seedEnvFile && seedEnvFile !== ".env") {
+  config({ path: seedEnvFile, override: true });
+}
 
 import { ConvexHttpClient } from "convex/browser";
 import { PrismaPg } from "@prisma/adapter-pg";

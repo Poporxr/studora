@@ -586,7 +586,7 @@ export function StudentPostPage({ post }: { post: StudentPost }) {
             </section>
           </main>
 
-          <div className="sticky bottom-0 z-30 border-t border-[var(--student-border)] bg-[var(--student-shell)] px-4 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] backdrop-blur-xl sm:px-5">
+          <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--student-border)] bg-[var(--student-shell)] px-4 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] backdrop-blur-xl sm:px-5 md:sticky md:inset-auto md:z-30">
             <div className="flex items-center gap-3">
               <Avatar initials="SA" compact />
 

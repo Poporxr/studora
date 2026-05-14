@@ -65,19 +65,19 @@ export function StudentMobileCourseCard({
 
   const trendClasses =
     trendTone === "green"
-      ? "bg-emerald-50 text-emerald-700"
-      : "bg-orange-50 text-orange-700";
+      ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/12 dark:text-emerald-300"
+      : "bg-orange-50 text-orange-700 dark:bg-amber-500/12 dark:text-amber-300";
 
   return (
     <Link
       href={course.href}
-      className="group block rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface)] px-3.5 py-3 shadow-sm transition hover:border-[var(--student-accent)]/25 hover:bg-[var(--student-surface-alt)]"
+      className="group block rounded-[22px] bg-[var(--student-surface)] px-4 py-4 shadow-[var(--student-shadow)] ring-1 ring-black/5 transition hover:-translate-y-[1px] hover:bg-[var(--student-surface-alt)] dark:ring-white/8"
     >
-      <div className="flex items-start gap-3">
+      <div className="flex items-start gap-3.5">
         <span
-          className={`flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-[13px] ${getCourseBadgeColor(
+          className={`flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-[15px] px-1.5 text-center text-[10px] font-bold leading-[1.1] text-white shadow-[0_14px_28px_rgba(15,23,42,0.14)] ${getCourseBadgeColor(
             course.code,
-          )} px-1.5 text-center text-[10px] font-bold leading-[1.1] text-white`}
+          )}`}
         >
           {badgeLines.map((line) => (
             <span key={line}>{line}</span>
@@ -91,12 +91,12 @@ export function StudentMobileCourseCard({
                 {course.code}
               </h3>
 
-              <p className="mt-0.5 line-clamp-1 text-[13px] font-medium text-[var(--student-text)]">
+              <p className="mt-1 line-clamp-2 text-[13px] leading-5 text-[var(--student-text)]">
                 {course.title}
               </p>
 
-              <p className="mt-0.5 line-clamp-1 text-[11.5px] text-[var(--student-text-muted)]">
-                {course.semester ?? "Current Semester"} ·{" "}
+              <p className="mt-1 line-clamp-1 text-[11.5px] text-[var(--student-text-muted)]">
+                {course.semester ?? "Current Semester"} /{" "}
                 {course.department ?? course.level}
               </p>
             </div>
@@ -104,20 +104,20 @@ export function StudentMobileCourseCard({
             <ChevronRight className="mt-1 h-4.5 w-4.5 shrink-0 text-[var(--student-text-soft)] transition group-hover:translate-x-0.5 group-hover:text-[var(--student-accent)]" />
           </div>
 
-          <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-[var(--student-text-muted)]">
-            <span className="inline-flex items-center gap-1.5">
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-[11.5px] text-[var(--student-text-muted)]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--student-surface-alt)] px-2.5 py-1">
               <FolderOpen className="h-3.5 w-3.5" strokeWidth={2} />
               {formatCompactCount(course.resources)} resources
             </span>
 
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--student-surface-alt)] px-2.5 py-1">
               <UsersRound className="h-3.5 w-3.5" strokeWidth={2} />
               {formatCompactCount(course.activeStudents)} active
             </span>
 
             {course.trend ? (
               <span
-                className={`inline-flex min-w-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${trendClasses}`}
+                className={`inline-flex min-w-0 items-center gap-1 rounded-full px-2.5 py-1 text-[10.5px] font-semibold ${trendClasses}`}
               >
                 <TrendIcon className="h-3 w-3 shrink-0" strokeWidth={2.2} />
                 <span className="max-w-[130px] truncate">

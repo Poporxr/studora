@@ -49,7 +49,7 @@ export function StudentCourseDetailPage({
 
       {activeTab === "all-resources" ? (
         <section className="space-y-4">
-          <div className="flex items-end justify-between gap-4">
+          <div className="flex items-end justify-between gap-4 rounded-[22px] bg-[var(--student-surface)] px-4 py-4 shadow-[var(--student-shadow)] ring-1 ring-black/5 dark:ring-white/8">
             <div className="min-w-0">
               <h2 className="text-[18px] font-semibold text-[var(--student-text)]">
                 All resources
@@ -91,7 +91,7 @@ function ResourcesFeed({
 }) {
   if (resources.length === 0) {
     return (
-      <div className="rounded-[var(--radius-lg)] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-10 text-center">
+      <div className="rounded-[22px] bg-[var(--student-surface)] px-4 py-10 text-center shadow-[var(--student-shadow)] ring-1 ring-black/5 dark:ring-white/8">
         <h3 className="text-[15px] font-medium text-[var(--student-text)]">
           {emptyTitle}
         </h3>

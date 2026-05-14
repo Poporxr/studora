@@ -16,17 +16,14 @@ export function StudentCourseTab({
   return (
     <Link
       href={href}
-      className={`relative inline-flex items-center pb-3 text-[13px] font-medium transition ${
-        active ? "text-[var(--student-accent)]" : "text-[var(--student-text-muted)]"
+      className={`relative inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-[13px] font-medium transition ${
+        active
+          ? "bg-[var(--student-accent-soft)] text-[var(--student-accent)]"
+          : "text-[var(--student-text-muted)] hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
       }`}
     >
-      <span className="inline-flex items-center gap-1.5">
-        {icon}
-        {label}
-      </span>
-      {active ? (
-        <span className="absolute inset-x-0 -bottom-px h-[2px] rounded-full bg-[var(--student-accent)]" />
-      ) : null}
+      {icon}
+      {label}
     </Link>
   );
 }
@@ -46,17 +43,14 @@ export function StudentCourseTabButton({
     <button
       type="button"
       onClick={onClick}
-      className={`relative inline-flex items-center pb-3 text-[13px] font-medium transition ${
-        active ? "text-[var(--student-accent)]" : "text-[var(--student-text-muted)]"
+      className={`relative inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-[13px] font-medium transition ${
+        active
+          ? "bg-[var(--student-accent-soft)] text-[var(--student-accent)]"
+          : "text-[var(--student-text-muted)] hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
       }`}
     >
-      <span className="inline-flex items-center gap-1.5">
-        {icon}
-        {label}
-      </span>
-      {active ? (
-        <span className="absolute inset-x-0 -bottom-px h-[2px] rounded-full bg-[var(--student-accent)]" />
-      ) : null}
+      {icon}
+      {label}
     </button>
   );
 }

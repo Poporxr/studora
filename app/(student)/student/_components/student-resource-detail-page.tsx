@@ -43,7 +43,7 @@ function IconButton({
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
+      className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-full bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] ring-1 ring-black/5 transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)] dark:ring-white/8"
     >
       {children}
     </button>
@@ -117,7 +117,7 @@ function ResourceProfileSummary({
     .toUpperCase();
 
   return (
-    <div className="flex min-w-0 items-center justify-between gap-3 rounded-[18px] border border-[var(--student-border)] bg-[var(--student-surface)] p-2.5 shadow-[var(--student-shadow)] sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none">
+    <div className="flex min-w-0 items-center justify-between gap-3 rounded-[20px] bg-[var(--student-surface)] p-3 shadow-[var(--student-shadow)] ring-1 ring-black/5 sm:bg-transparent sm:p-0 sm:shadow-none sm:ring-0 dark:ring-white/8">
       <div className="flex min-w-0 items-center gap-2.5">
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-[13px] font-bold text-white shadow-[0_10px_24px_rgba(29,155,240,0.22)] ring-2 ring-[var(--student-surface)]">
           {initials || "SL"}
@@ -136,17 +136,17 @@ function ResourceProfileSummary({
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-1.5 text-[12px] font-semibold text-[var(--student-text)] sm:rounded-[7px] sm:px-2 sm:py-1 sm:text-[11px] sm:font-normal sm:text-[var(--student-text-muted)]">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--student-surface-alt)] px-3 py-1.5 text-[12px] font-semibold text-[var(--student-text)] ring-1 ring-black/5 sm:rounded-[7px] sm:px-2 sm:py-1 sm:text-[11px] sm:font-normal sm:text-[var(--student-text-muted)] dark:ring-white/8">
           <Download
             className="h-3.5 w-3.5 text-[var(--student-accent)] sm:hidden"
             strokeWidth={2.2}
           />
           {resource.downloads}
         </span>
-        <span className="hidden rounded-[7px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-2 py-1 text-[11px] text-[var(--student-text-muted)] sm:inline-flex">
+        <span className="hidden rounded-[7px] bg-[var(--student-surface-alt)] px-2 py-1 text-[11px] text-[var(--student-text-muted)] ring-1 ring-black/5 dark:ring-white/8 sm:inline-flex">
           {resource.views}
         </span>
-        <span className="hidden rounded-[7px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-2 py-1 text-[11px] text-[var(--student-text-muted)] sm:inline-flex">
+        <span className="hidden rounded-[7px] bg-[var(--student-surface-alt)] px-2 py-1 text-[11px] text-[var(--student-text-muted)] ring-1 ring-black/5 dark:ring-white/8 sm:inline-flex">
           {resource.fileSize}
         </span>
       </div>
@@ -177,7 +177,7 @@ function PdfPreviewCard({ resource }: { resource: StudentResourceDetail }) {
     resource.fileUrl && resource.fileType.toLowerCase().includes("pdf");
 
   return (
-    <section className="rounded-[22px] border border-[var(--student-border)] bg-[var(--student-surface)] p-3.5 shadow-[var(--student-shadow)]">
+    <section className="rounded-[24px] bg-[var(--student-surface)] p-3.5 shadow-[var(--student-shadow)] ring-1 ring-black/5 dark:ring-white/8">
       <div className="mb-3 flex items-center justify-between gap-3 px-1">
         <h2 className="text-[15px] font-semibold text-[var(--student-text)]">
           Preview
@@ -189,7 +189,7 @@ function PdfPreviewCard({ resource }: { resource: StudentResourceDetail }) {
 
       <div
         ref={containerRef}
-        className="overflow-hidden rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface)] p-2"
+        className="overflow-hidden rounded-[18px] bg-[var(--student-surface-alt)] p-2 ring-1 ring-black/5 dark:ring-white/8"
       >
         {canPreviewPdf ? (
           <Document
@@ -256,7 +256,7 @@ function DetailRow({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex items-center gap-3 border-b border-[var(--student-border)] py-3 last:border-b-0">
+    <div className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
       <Icon
         className="h-4 w-4 shrink-0 text-[var(--student-accent)]"
         strokeWidth={2.2}
@@ -274,7 +274,7 @@ function DetailRow({
 
 function DetailsCard({ resource }: { resource: StudentResourceDetail }) {
   return (
-    <section className="rounded-[22px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-2 shadow-[var(--student-shadow)]">
+    <section className="rounded-[24px] bg-[var(--student-surface)] px-4 py-3 shadow-[var(--student-shadow)] ring-1 ring-black/5 dark:ring-white/8">
       <DetailRow icon={Folder} label="Course">
         {resource.courseHref ? (
           <Link
@@ -302,7 +302,7 @@ function DetailsCard({ resource }: { resource: StudentResourceDetail }) {
             (tag) => (
               <span
                 key={tag}
-                className="rounded-full border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-2 py-0.5 text-[10px] text-[var(--student-text-muted)]"
+                className="rounded-full bg-[var(--student-surface-alt)] px-2.5 py-1 text-[10px] text-[var(--student-text-muted)] ring-1 ring-black/5 dark:ring-white/8"
               >
                 {tag}
               </span>
@@ -320,21 +320,21 @@ function RelatedResourceCard({
   resource: StudentResourceDetailRelated;
 }) {
   return (
-    <article className="relative rounded-[18px] border border-[var(--student-border)] bg-[var(--student-surface)] p-3 pr-12 shadow-[var(--student-shadow)] transition hover:border-[var(--student-accent-border)]">
+    <article className="relative rounded-[20px] bg-[var(--student-surface)] p-3.5 pr-12 shadow-[var(--student-shadow)] ring-1 ring-black/5 transition hover:bg-[var(--student-surface-alt)] dark:ring-white/8">
       <Link
         href={`/student/resource/${resource.id}`}
         className="flex min-w-0 items-center gap-3"
       >
         <ResourceFileIcon fileType="FILE" compact />
         <div className="min-w-0 flex-1">
-          <span className="inline-flex rounded-full bg-[var(--student-accent-soft)] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.08em] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
+          <span className="inline-flex rounded-full bg-[var(--student-accent-soft)] px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.08em] text-[var(--student-accent)]">
             {resource.category}
           </span>
           <h3 className="mt-1.5 line-clamp-1 text-[13px] font-semibold text-[var(--student-text)]">
             {resource.title}
           </h3>
           <p className="mt-1 text-[11px] text-[var(--student-text-muted)]">
-            {resource.author} | {resource.size}
+            {resource.author} / {resource.size}
           </p>
         </div>
       </Link>
@@ -343,7 +343,7 @@ function RelatedResourceCard({
           resourceId={resource.id}
           title={resource.title}
           fileUrl={resource.fileUrl}
-          buttonClassName="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface)]"
+          buttonClassName="inline-flex h-8 w-8 items-center justify-center rounded-[10px] bg-[var(--student-surface-alt)] text-[var(--student-text-muted)] ring-1 ring-black/5 transition hover:bg-[var(--student-surface)] dark:ring-white/8"
         />
       </div>
     </article>
@@ -374,7 +374,7 @@ export function StudentResourceDetailPage({
           <StudentBackButton
             fallbackHref={resource.courseHref ?? "/student/courses"}
             label="Go back"
-            className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
+            className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-full bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] ring-1 ring-black/5 transition hover:bg-[var(--student-surface-alt)] dark:ring-white/8"
           />
 
           <div className="flex items-center gap-2">
@@ -386,12 +386,12 @@ export function StudentResourceDetailPage({
               title={resource.title}
               fileUrl={resource.fileUrl}
               isBookmarked={resource.isBookmarked}
-              buttonClassName="inline-flex h-[38px] w-[38px] items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
+              buttonClassName="inline-flex h-[38px] w-[38px] items-center justify-center rounded-full bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] ring-1 ring-black/5 transition hover:bg-[var(--student-surface-alt)] dark:ring-white/8"
             />
           </div>
         </div>
 
-        <section className="sm:rounded-[24px] sm:border sm:border-[var(--student-border)] sm:bg-[var(--student-surface)] sm:p-5 sm:shadow-[var(--student-shadow)]">
+        <section className="sm:rounded-[26px] sm:bg-[linear-gradient(180deg,var(--student-surface)_0%,var(--student-surface-alt)_100%)] sm:p-5 sm:shadow-[var(--student-shadow)] sm:ring-1 sm:ring-black/5 dark:sm:ring-white/8">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-4 sm:grid-cols-[1fr_auto] sm:items-start">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -421,7 +421,7 @@ export function StudentResourceDetailPage({
               </p>
             </div>
 
-            <div className="hidden items-center gap-3 rounded-[18px] border border-[var(--student-border)] bg-[var(--student-surface-muted)] p-3 sm:flex">
+            <div className="hidden items-center gap-3 rounded-[18px] bg-[var(--student-surface)] p-3 shadow-[var(--student-shadow)] ring-1 ring-black/5 dark:ring-white/8 sm:flex">
               <ResourceFileIcon fileType={resource.fileType} />
               <div>
                 <p className="text-[13px] font-semibold text-[var(--student-text)]">
@@ -434,7 +434,7 @@ export function StudentResourceDetailPage({
             </div>
           </div>
 
-          <div className="mt-5 grid gap-3 sm:mt-4 sm:border-t sm:border-[var(--student-border)] sm:pt-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+          <div className="mt-5 grid gap-3 sm:mt-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
             <ResourceProfileSummary resource={resource} />
 
             <div className="hidden sm:block">
@@ -498,7 +498,7 @@ export function StudentResourceDetailPage({
                 />
               ))
             ) : (
-              <div className="rounded-[18px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-8 text-center shadow-[var(--student-shadow)] sm:col-span-2 md:col-span-1 xl:col-span-2">
+              <div className="rounded-[20px] bg-[var(--student-surface)] px-4 py-8 text-center shadow-[var(--student-shadow)] ring-1 ring-black/5 dark:ring-white/8 sm:col-span-2 md:col-span-1 xl:col-span-2">
                 <File
                   className="mx-auto h-5 w-5 text-[var(--student-text-soft)]"
                   strokeWidth={2}

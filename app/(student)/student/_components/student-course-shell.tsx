@@ -24,26 +24,26 @@ export function StudentCourseShell({
 
   return (
     <div className="space-y-6 pb-8">
-      <section className="space-y-6 pt-1">
+      <section className="space-y-5 pt-1">
         <div className="flex items-center justify-between">
           <StudentBackButton
             label="Go back"
             fallbackHref="/student/courses"
-            className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
+            className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-full bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] ring-1 ring-black/5 transition hover:bg-[var(--student-surface-alt)] dark:ring-white/8"
           />
 
           <button
             type="button"
             aria-label="Share course"
-            className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
+            className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-full bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] ring-1 ring-black/5 transition hover:bg-[var(--student-surface-alt)] dark:ring-white/8"
           >
             <Share2 className="h-4 w-4" strokeWidth={2} />
           </button>
         </div>
 
-        <div className="space-y-4">
+        <div className="rounded-[26px] bg-[linear-gradient(180deg,var(--student-surface)_0%,var(--student-surface-alt)_100%)] px-5 py-5 shadow-[var(--student-shadow)] ring-1 ring-black/5 dark:ring-white/8">
           <div className="min-w-0 flex-1">
-            <span className="inline-flex items-center rounded-[6px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--student-text-muted)]">
+            <span className="inline-flex items-center rounded-full bg-[var(--student-surface)] px-3 py-1 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--student-text-muted)] ring-1 ring-black/5 dark:ring-white/8">
               {course.level}
             </span>
 
@@ -61,7 +61,7 @@ export function StudentCourseShell({
               {course.students}
             </p>
 
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-wrap gap-2">
               <StudentCourseStatChip
                 value={String(course.resources.length)}
                 label="resources"
@@ -75,7 +75,7 @@ export function StudentCourseShell({
 
         </div>
 
-        <div className="flex min-w-0 flex-nowrap gap-8 overflow-x-auto border-b border-[var(--student-border)]">
+        <div className="flex min-w-0 flex-nowrap gap-2 overflow-x-auto rounded-full bg-[var(--student-surface)] p-1 shadow-[var(--student-shadow)] ring-1 ring-black/5 dark:ring-white/8">
           <div className="shrink-0">
             <StudentCourseTabButton
               label="Top Resources"

@@ -6,9 +6,9 @@ export function StudentCourseStatChip({
   value: string;
 }) {
   return (
-    <div className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-1.5 text-[12px]">
-      <span className="font-medium text-[var(--student-text)]">{value}</span>
-      <span className="text-[var(--student-text-soft)]">{label}</span>
+    <div className="inline-flex items-center gap-2 rounded-full bg-[var(--student-surface-alt)] px-3.5 py-1.5 text-[12px] ring-1 ring-black/5 dark:ring-white/8">
+      <span className="font-semibold text-[var(--student-text)]">{value}</span>
+      <span className="text-[var(--student-text-muted)]">{label}</span>
     </div>
   );
 }

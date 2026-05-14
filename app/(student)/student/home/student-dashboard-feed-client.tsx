@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowUpFromLine,
@@ -93,124 +93,32 @@ export type StudentDashboardRightRailData = {
   trendingCourses: StudentDashboardCourseTrend[];
 };
 
+type FeedTabId = FeedTab["id"];
+type FeedPageState = {
+  error: string | null;
+  hasFetched: boolean;
+  items: StudentDashboardFeedItem[];
+  nextCursor: string | null;
+  status: "idle" | "loading" | "ready";
+};
+
+type FeedApiResponse = {
+  items: StudentDashboardFeedItem[];
+  nextCursor: string | null;
+};
+
 const feedTabs: FeedTab[] = [
   { id: "my-university", label: "My university", icon: School },
   { id: "across-universities", label: "Across universities", icon: Globe2 },
 ];
 
-const fallbackFeedItems: StudentDashboardFeedItem[] = [
-  {
-    author: "Computer Science Dept.",
-    authorHandle: "@csc",
-    authorProfileHref: "/student/user-profile/dept-csc",
-    badge: "Lecture Note",
-    category: "CSC 203",
-    code: "Data Structures",
-    comments: "15",
-    departmentInitials: "CS",
-    departmentTone: "violet",
-    description:
-      "Comprehensive notes covering arrays, linked lists, stacks, queues and more.",
-    fileSize: "2.4 MB",
-    href: "/student/post/csc203-data-structures",
-    likes: "243",
-    meta: "200L",
-    pages: "85 pages",
-    previewHref: "/student/courses/CSC203",
-    previewBody:
-      "The basic idea is to pick top of stack. It increases the time after a new item pushes, then decreases when pop removes items.",
-    previewTitle: "3.2 Stack Implementation",
-    reposts: "81",
-    time: "2h ago",
-    title: "Data Structures Lecture Notes.pdf",
-    universityAbbreviation: "UNILAG",
-    universityName: "University of Lagos",
-    views: "12K",
-  },
-  {
-    author: "Mathematics Dept.",
-    authorHandle: "@mth",
-    authorProfileHref: "/student/user-profile/dept-mth",
-    badge: "Past Questions",
-    category: "MTH 201",
-    code: "Linear Algebra",
-    comments: "23",
-    departmentInitials: "MTH",
-    departmentTone: "emerald",
-    description: "All past exams with solutions from 2021 to 2024.",
-    fileSize: "3.1 MB",
-    href: "/student/post/mth201-linear-algebra",
-    likes: "512",
-    meta: "200L",
-    pages: "120 pages",
-    previewHref: "/student/courses/MTH201",
-    previewBody:
-      "Transform sin into cos, then solve the system of linear equations with the provided row-reduction steps.",
-    previewTitle: "2021/2024 Mathematics",
-    reposts: "203",
-    time: "5h ago",
-    title: "Past Questions 2021 - 2024.pdf",
-    universityAbbreviation: "UNILAG",
-    universityName: "University of Lagos",
-    views: "24K",
-  },
-  {
-    author: "Physics Dept.",
-    authorHandle: "@phy",
-    authorProfileHref: "/student/user-profile/dept-phy",
-    badge: "Lecture Note",
-    category: "PHY 101",
-    code: "Mechanics",
-    comments: "18",
-    departmentInitials: "PHY",
-    departmentTone: "amber",
-    description:
-      "Detailed explanation of types of forces, free body diagrams and applications.",
-    fileSize: "1.8 MB",
-    href: "/student/post/phy101-mechanics",
-    likes: "328",
-    meta: "100L",
-    pages: "64 pages",
-    previewHref: "/student/courses/PHY101",
-    previewBody:
-      "In mechanics, forces are pushes or pulls that can cause an object to accelerate, deform or change direction.",
-    previewTitle: "5.3 Types of Forces",
-    reposts: "96",
-    time: "8h ago",
-    title: "Mechanics Lecture 5: Forces.pdf",
-    universityAbbreviation: "UNILAG",
-    universityName: "University of Lagos",
-    views: "18K",
-  },
-  {
-    author: "Biochemistry Dept.",
-    authorHandle: "@bch",
-    authorProfileHref: "/student/user-profile/dept-bch",
-    badge: "Lab Guide",
-    category: "BCH 212",
-    code: "Enzymology",
-    comments: "9",
-    departmentInitials: "BCH",
-    departmentTone: "rose",
-    description:
-      "Practical guide for enzyme kinetics, lab safety notes and result tables.",
-    fileSize: "960 KB",
-    href: "/student/post/bch212-enzymology",
-    likes: "147",
-    meta: "200L",
-    pages: "42 pages",
-    previewHref: "/student/courses/BCH212",
-    previewBody:
-      "Record each reaction rate at fixed substrate concentration, then compare the plotted intercept across the sample groups.",
-    previewTitle: "Enzyme Kinetics Practical",
-    reposts: "44",
-    time: "11h ago",
-    title: "Enzyme Kinetics Lab Manual.pdf",
-    universityAbbreviation: "UNILAG",
-    universityName: "University of Lagos",
-    views: "7K",
-  },
-];
+const emptyFeedState = (): FeedPageState => ({
+  error: null,
+  hasFetched: false,
+  items: [],
+  nextCursor: null,
+  status: "idle",
+});
 
 const toneConfig: Record<
   StudentDashboardFeedItem["departmentTone"],
@@ -242,76 +150,6 @@ const toneConfig: Record<
     ring: "ring-violet-200 dark:ring-violet-500/20",
   },
 };
-
-const fallbackCampusTrends: StudentDashboardTrend[] = [
-  {
-    title: "Data Structures",
-    context: "Trending in Computer Science",
-    posts: "2,845",
-    href: "/student/search",
-  },
-  {
-    title: "Exam Timetable",
-    context: "Trending in My University",
-    posts: "2,102",
-    href: "/student/search",
-  },
-  {
-    title: "Past Questions",
-    context: "Trending in Study Resources",
-    posts: "1,732",
-    href: "/student/search",
-  },
-  {
-    title: "Final Year Project",
-    context: "Trending in Engineering",
-    posts: "1,284",
-    href: "/student/search",
-  },
-  {
-    title: "GST 101",
-    context: "Trending in Accounting",
-    posts: "978",
-    href: "/student/search",
-  },
-];
-
-const fallbackTopContributors: StudentDashboardContributor[] = [
-  {
-    name: "Sarah O.",
-    handle: "@sarah_okoro",
-    meta: "Computer Science",
-    initials: "SO",
-    href: "/student/search",
-    tone: "rose" as const,
-    topContributor: true,
-  },
-  {
-    name: "Computer Science Dept.",
-    handle: "@cs_dept",
-    meta: "",
-    initials: "CS",
-    href: "/student/search",
-    tone: "violet" as const,
-    topContributor: false,
-  },
-  {
-    name: "Michael T.",
-    handle: "@michael_tunde",
-    meta: "Mechanical Engineering",
-    initials: "MT",
-    href: "/student/search",
-    tone: "blue" as const,
-    topContributor: true,
-  },
-];
-
-const fallbackTrendingCourses: StudentDashboardCourseTrend[] = [
-  { code: "CSC 203", title: "Data Structures", resources: "2.8K", href: "/student/courses/CSC203" },
-  { code: "MTH 201", title: "Calculus II", resources: "2.1K", href: "/student/courses/MTH201" },
-  { code: "PHY 101", title: "Mechanics", resources: "1.9K", href: "/student/courses/PHY101" },
-  { code: "GST 101", title: "Principles of Accounting", resources: "1.6K", href: "/student/courses/GST101" },
-];
 
 function FeedAction({
   icon: Icon,
@@ -516,19 +354,6 @@ function DesktopRightRail({
 }: {
   rightRail: StudentDashboardRightRailData;
 }) {
-  const campusTrends =
-    rightRail.campusTrends.length > 0
-      ? rightRail.campusTrends
-      : fallbackCampusTrends;
-  const topContributors =
-    rightRail.topContributors.length > 0
-      ? rightRail.topContributors
-      : fallbackTopContributors;
-  const trendingCourses =
-    rightRail.trendingCourses.length > 0
-      ? rightRail.trendingCourses
-      : fallbackTrendingCourses;
-
   return (
     /*
      * RIGHT RAIL — full height, independent scroll like a sidebar.
@@ -545,8 +370,9 @@ function DesktopRightRail({
               Trending on campus
             </h2>
           </div>
-          <div className="space-y-3">
-            {campusTrends.map((trend) => (
+          {rightRail.campusTrends.length > 0 ? (
+            <div className="space-y-3">
+              {rightRail.campusTrends.map((trend) => (
               <Link
                 key={`${trend.href}-${trend.title}`}
                 href={trend.href}
@@ -565,14 +391,21 @@ function DesktopRightRail({
                 </span>
                 <MoreHorizontal className="h-3.5 w-3.5 shrink-0 text-[var(--student-text-muted)]" />
               </Link>
-            ))}
-          </div>
-          <Link
-            href="/student/search"
-            className="mt-3 inline-flex text-[11.5px] font-semibold text-[var(--student-accent)] transition hover:text-[var(--student-accent-strong)]"
-          >
-            Show more
-          </Link>
+              ))}
+            </div>
+          ) : (
+            <p className="rounded-lg bg-[var(--student-surface-alt)] px-3 py-3 text-[12px] leading-5 text-[var(--student-text-muted)]">
+              No campus trends are available yet.
+            </p>
+          )}
+          {rightRail.campusTrends.length > 0 ? (
+            <Link
+              href="/student/search"
+              className="mt-3 inline-flex text-[11.5px] font-semibold text-[var(--student-accent)] transition hover:text-[var(--student-accent-strong)]"
+            >
+              Show more
+            </Link>
+          ) : null}
         </section>
 
         {/* Top Contributors */}
@@ -583,8 +416,9 @@ function DesktopRightRail({
               Top contributors
             </h2>
           </div>
-          <div className="space-y-3">
-            {topContributors.map((contributor) => {
+          {rightRail.topContributors.length > 0 ? (
+            <div className="space-y-3">
+              {rightRail.topContributors.map((contributor) => {
               const tone = toneConfig[contributor.tone];
               return (
                 <Link
@@ -617,14 +451,21 @@ function DesktopRightRail({
                   </span>
                 </Link>
               );
-            })}
-          </div>
-          <Link
-            href="/student/search"
-            className="mt-3 inline-flex text-[11.5px] font-semibold text-[var(--student-accent)] transition hover:text-[var(--student-accent-strong)]"
-          >
-            Show more
-          </Link>
+              })}
+            </div>
+          ) : (
+            <p className="rounded-lg bg-[var(--student-surface-alt)] px-3 py-3 text-[12px] leading-5 text-[var(--student-text-muted)]">
+              No contributor data is available yet.
+            </p>
+          )}
+          {rightRail.topContributors.length > 0 ? (
+            <Link
+              href="/student/search"
+              className="mt-3 inline-flex text-[11.5px] font-semibold text-[var(--student-accent)] transition hover:text-[var(--student-accent-strong)]"
+            >
+              Show more
+            </Link>
+          ) : null}
         </section>
 
         {/* Trending Courses */}
@@ -635,8 +476,9 @@ function DesktopRightRail({
               Trending courses
             </h2>
           </div>
-          <div className="space-y-1">
-            {trendingCourses.map((course) => (
+          {rightRail.trendingCourses.length > 0 ? (
+            <div className="space-y-1">
+              {rightRail.trendingCourses.map((course) => (
               <Link
                 key={course.code}
                 href={course.href}
@@ -652,14 +494,21 @@ function DesktopRightRail({
                   {course.resources}
                 </span>
               </Link>
-            ))}
-          </div>
-          <Link
-            href="/student/courses"
-            className="mt-3 inline-flex text-[11.5px] font-semibold text-[var(--student-accent)] transition hover:text-[var(--student-accent-strong)]"
-          >
-            View all courses
-          </Link>
+              ))}
+            </div>
+          ) : (
+            <p className="rounded-lg bg-[var(--student-surface-alt)] px-3 py-3 text-[12px] leading-5 text-[var(--student-text-muted)]">
+              No course trend data is available yet.
+            </p>
+          )}
+          {rightRail.trendingCourses.length > 0 ? (
+            <Link
+              href="/student/courses"
+              className="mt-3 inline-flex text-[11.5px] font-semibold text-[var(--student-accent)] transition hover:text-[var(--student-accent-strong)]"
+            >
+              View all courses
+            </Link>
+          ) : null}
         </section>
       </div>
     </aside>
@@ -815,30 +664,179 @@ function FeedCard({
   );
 }
 
+function EmptyFeed({ tab }: { tab: FeedTab["id"] }) {
+  const message =
+    tab === "across-universities"
+      ? "No resources from other universities match your department yet."
+      : "No resources are available for your university feed yet.";
+
+  return (
+    <div className="px-4 py-12 text-center sm:px-6 md:px-5">
+      <div className="mx-auto max-w-sm rounded-2xl border border-dashed border-[var(--student-border)] bg-[var(--student-surface)] px-5 py-8">
+        <BookOpenText
+          className="mx-auto h-6 w-6 text-[var(--student-text-soft)]"
+          strokeWidth={2.2}
+        />
+        <p className="mt-3 text-[14px] font-extrabold text-[var(--student-text)]">
+          Nothing to show
+        </p>
+        <p className="mt-1.5 text-[12.5px] leading-5 text-[var(--student-text-muted)]">
+          {message}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function FeedSkeleton() {
+  return (
+    <div className="border-b border-[var(--student-border)] px-4 py-4 sm:px-6 md:px-5">
+      <div className="flex gap-3 md:gap-4">
+        <div className="h-10 w-10 shrink-0 rounded-full bg-[var(--student-surface-alt)] sm:h-11 sm:w-11 md:h-9 md:w-9" />
+        <div className="min-w-0 flex-1 animate-pulse">
+          <div className="flex items-center gap-2">
+            <div className="h-3.5 w-28 rounded-full bg-[var(--student-surface-alt)]" />
+            <div className="h-3 w-16 rounded-full bg-[var(--student-surface-alt)]" />
+          </div>
+          <div className="mt-3 h-4 w-4/5 rounded-full bg-[var(--student-surface-alt)]" />
+          <div className="mt-2 h-3 w-full rounded-full bg-[var(--student-surface-alt)]" />
+          <div className="mt-1.5 h-3 w-2/3 rounded-full bg-[var(--student-surface-alt)]" />
+          <div className="mt-3 h-20 rounded-2xl bg-[var(--student-surface-alt)]" />
+          <div className="mt-3 flex gap-2">
+            <div className="h-5 w-16 rounded-full bg-[var(--student-surface-alt)]" />
+            <div className="h-5 w-16 rounded-full bg-[var(--student-surface-alt)]" />
+            <div className="h-5 w-16 rounded-full bg-[var(--student-surface-alt)]" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FeedSkeletonList({ count = 4 }: { count?: number }) {
+  return (
+    <>
+      {Array.from({ length: count }, (_, index) => (
+        <FeedSkeleton key={index} />
+      ))}
+    </>
+  );
+}
+
+function FeedError({
+  message,
+  onRetry,
+}: {
+  message: string;
+  onRetry: () => void;
+}) {
+  return (
+    <div className="px-4 py-10 text-center sm:px-6 md:px-5">
+      <div className="mx-auto max-w-sm rounded-2xl border border-rose-200 bg-rose-50 px-5 py-6 text-rose-700 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300">
+        <p className="text-[13px] font-extrabold">Could not load this feed.</p>
+        <p className="mt-1.5 text-[12px] leading-5">{message}</p>
+        <button
+          type="button"
+          onClick={onRetry}
+          className="mt-4 inline-flex h-9 items-center justify-center rounded-full bg-rose-600 px-4 text-[12px] font-bold text-white transition hover:bg-rose-700"
+        >
+          Retry
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function StudentDashboardFeedClient({
-  feedItems,
-  acrossUniversityFeedItems,
   rightRail,
 }: {
-  feedItems: StudentDashboardFeedItem[];
-  acrossUniversityFeedItems: StudentDashboardFeedItem[];
   rightRail: StudentDashboardRightRailData;
 }) {
   const [activeFeedTab, setActiveFeedTab] =
-    useState<FeedTab["id"]>("my-university");
-  const activeFeedItems =
-    activeFeedTab === "across-universities"
-      ? acrossUniversityFeedItems
-      : feedItems;
-  const resolvedFeedItems =
-    activeFeedItems.length > 0 ? activeFeedItems : fallbackFeedItems;
+    useState<FeedTabId>("my-university");
+  const [feedPages, setFeedPages] = useState<Record<FeedTabId, FeedPageState>>({
+    "across-universities": emptyFeedState(),
+    "my-university": emptyFeedState(),
+  });
+  const activeFeedPage = feedPages[activeFeedTab];
+  const activeFeedItems = activeFeedPage.items;
   const showUniversity = activeFeedTab === "across-universities";
 
   const feedRef = useRef<HTMLDivElement>(null);
+  const loadMoreRef = useRef<HTMLDivElement>(null);
   const accumulatedDeltaRef = useRef(0);
   const chromeHiddenRef = useRef(false);
   const lastScrollTopRef = useRef(0);
   const [chromeHidden, setChromeHidden] = useState(false);
+
+  const loadFeedPage = useCallback(
+    async (tab: FeedTabId, mode: "append" | "replace") => {
+      const current = feedPages[tab];
+
+      if (current.status === "loading") return;
+      if (mode === "append" && !current.nextCursor) return;
+
+      setFeedPages((pages) => ({
+        ...pages,
+        [tab]: {
+          ...pages[tab],
+          error: null,
+          status: "loading",
+        },
+      }));
+
+      try {
+        const params = new URLSearchParams({ limit: "12", tab });
+        if (mode === "append" && current.nextCursor) {
+          params.set("cursor", current.nextCursor);
+        }
+
+        const response = await fetch(`/api/student/home-feed?${params.toString()}`, {
+          cache: "no-store",
+        });
+
+        if (!response.ok) {
+          throw new Error("The latest resources could not be fetched.");
+        }
+
+        const payload = (await response.json()) as FeedApiResponse;
+
+        setFeedPages((pages) => ({
+          ...pages,
+          [tab]: {
+            error: null,
+            hasFetched: true,
+            items:
+              mode === "append"
+                ? [...pages[tab].items, ...payload.items]
+                : payload.items,
+            nextCursor: payload.nextCursor,
+            status: "ready",
+          },
+        }));
+      } catch (error) {
+        setFeedPages((pages) => ({
+          ...pages,
+          [tab]: {
+            ...pages[tab],
+            error:
+              error instanceof Error
+                ? error.message
+                : "The latest resources could not be fetched.",
+            hasFetched: true,
+            status: "ready",
+          },
+        }));
+      }
+    },
+    [feedPages],
+  );
+
+  useEffect(() => {
+    if (!activeFeedPage.hasFetched && activeFeedPage.status === "idle") {
+      void loadFeedPage(activeFeedTab, "replace");
+    }
+  }, [activeFeedPage.hasFetched, activeFeedPage.status, activeFeedTab, loadFeedPage]);
 
   useEffect(() => {
     const feedElement = feedRef.current;
@@ -906,6 +904,45 @@ export function StudentDashboardFeedClient({
       syncMobileNav(false);
     };
   }, []);
+
+  useEffect(() => {
+    const sentinel = loadMoreRef.current;
+    const feedElement = feedRef.current;
+
+    if (
+      !sentinel ||
+      !activeFeedPage.nextCursor ||
+      activeFeedPage.status === "loading"
+    ) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          void loadFeedPage(activeFeedTab, "append");
+        }
+      },
+      {
+        root: window.innerWidth >= 768 ? feedElement : null,
+        rootMargin: "480px 0px",
+      },
+    );
+
+    observer.observe(sentinel);
+
+    return () => observer.disconnect();
+  }, [
+    activeFeedPage.nextCursor,
+    activeFeedPage.status,
+    activeFeedTab,
+    loadFeedPage,
+  ]);
+
+  const initialLoading =
+    activeFeedPage.status === "loading" && activeFeedItems.length === 0;
+  const loadingMore =
+    activeFeedPage.status === "loading" && activeFeedItems.length > 0;
 
   return (
     <div className="bg-[var(--student-app-bg)] pb-[7rem] md:flex md:h-full md:pb-0 md:flex-col md:overflow-hidden">
@@ -984,13 +1021,37 @@ export function StudentDashboardFeedClient({
               onFeedTabChange={setActiveFeedTab}
             />
             <DesktopComposer />
-            {resolvedFeedItems.map((item) => (
-              <FeedCard
-                key={`${activeFeedTab}-${item.href}`}
-                item={item}
-                showUniversity={showUniversity}
+            {initialLoading ? (
+              <FeedSkeletonList />
+            ) : activeFeedPage.error && activeFeedItems.length === 0 ? (
+              <FeedError
+                message={activeFeedPage.error}
+                onRetry={() => void loadFeedPage(activeFeedTab, "replace")}
               />
-            ))}
+            ) : activeFeedItems.length > 0 ? (
+              activeFeedItems.map((item) => (
+                <FeedCard
+                  key={`${activeFeedTab}-${item.href}`}
+                  item={item}
+                  showUniversity={showUniversity}
+                />
+              ))
+            ) : (
+              <EmptyFeed tab={activeFeedTab} />
+            )}
+            {loadingMore ? <FeedSkeletonList count={2} /> : null}
+            {activeFeedPage.error && activeFeedItems.length > 0 ? (
+              <div className="px-4 py-4 sm:px-6 md:px-5">
+                <button
+                  type="button"
+                  onClick={() => void loadFeedPage(activeFeedTab, "append")}
+                  className="flex w-full items-center justify-center rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-[12px] font-bold text-rose-700 transition hover:bg-rose-100 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300"
+                >
+                  Retry loading more
+                </button>
+              </div>
+            ) : null}
+            <div ref={loadMoreRef} className="h-8" aria-hidden="true" />
           </section>
 
           {/* RIGHT RAIL */}
