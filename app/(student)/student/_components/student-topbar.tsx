@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { ChevronRight, Home, Menu, Search } from "lucide-react";
 import { usePathname } from "next/navigation";
 
@@ -103,13 +104,24 @@ export function StudentTopbar({ onMenuOpen, user }: StudentTopbarProps) {
           aria-label="Student account"
           className="rounded-full outline-none transition hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--student-shell)]"
         >
-          <DefaultImage
-            alt="Student profile image"
-            variant="avatar"
-            initials={getInitials(user.name)}
-            tone="violet"
-            className="h-[34px] w-[34px] rounded-full border border-[var(--student-border)]"
-          />
+          {user.imageUrl ? (
+            <Image
+              src={user.imageUrl}
+              alt="Student profile image"
+              width={34}
+              height={34}
+              className="h-[34px] w-[34px] rounded-full border border-[var(--student-border)] object-cover"
+              unoptimized
+            />
+          ) : (
+            <DefaultImage
+              alt="Student profile image"
+              variant="avatar"
+              initials={getInitials(user.name)}
+              tone="violet"
+              className="h-[34px] w-[34px] rounded-full border border-[var(--student-border)]"
+            />
+          )}
         </button>
       </div>
     </header>

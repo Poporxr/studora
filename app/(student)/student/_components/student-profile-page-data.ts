@@ -2,35 +2,35 @@ import {
   Bell,
   Bookmark,
   Download,
+  GraduationCap,
   LockKeyhole,
-  ShieldCheck,
   UserRound,
 } from "lucide-react";
 
 export const accountItems = [
   {
-    href: "/student/settings/edit",
-    title: "Edit Profile",
-    description: "Update your personal information",
+    href: "/student/settings/profile",
+    title: "Personal Profile",
+    description: "Photo, name, username, and bio",
     icon: UserRound,
   },
   {
+    href: "/student/settings/academic",
+    title: "Academic Profile",
+    description: "University, faculty, department, level",
+    icon: GraduationCap,
+  },
+  {
     href: "/student/settings/security",
-    title: "Change Password",
-    description: "Keep your account secure",
+    title: "Account & Security",
+    description: "Email, password, providers",
     icon: LockKeyhole,
   },
   {
-    href: "/student/settings/notifications",
-    title: "Notification Settings",
-    description: "Manage your preferences",
+    href: "/student/settings/preferences",
+    title: "Preferences",
+    description: "Notifications, email, theme, feed",
     icon: Bell,
-  },
-  {
-    href: "/student/settings/privacy",
-    title: "Privacy & Security",
-    description: "Control your data",
-    icon: ShieldCheck,
   },
 ] as const;
 

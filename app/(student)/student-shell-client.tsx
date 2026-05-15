@@ -16,6 +16,7 @@ import { StudentTopbar } from "./student/_components/student-topbar";
 export type StudentSession = {
   name: string;
   email: string;
+  imageUrl: string | null;
   role: string;
 };
 

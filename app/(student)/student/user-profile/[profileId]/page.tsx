@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import Script from "next/script";
 import type { LucideIcon } from "lucide-react";
@@ -86,6 +87,7 @@ type StudentPublicProfileData = {
   id: string;
   name: string;
   handle: string;
+  imageUrl: string | null;
   initials: string;
   university: string;
   program: string;
@@ -499,6 +501,7 @@ async function getPublicProfile(profileId: string): Promise<StudentPublicProfile
         id: department.id,
         name: `${department.name} Dept.`,
         handle: `@${department.code.toLowerCase()}`,
+        imageUrl: null,
         initials: getInitials(department.code),
         university: department.university.shortName ?? department.university.name,
         program: department.name,
@@ -523,6 +526,7 @@ async function getPublicProfile(profileId: string): Promise<StudentPublicProfile
         email: true,
         firstName: true,
         id: true,
+        imageUrl: true,
         lastName: true,
         username: true,
         studentProfile: {
@@ -573,6 +577,7 @@ async function getPublicProfile(profileId: string): Promise<StudentPublicProfile
         id: user.id,
         name,
         handle: user.username ? `@${user.username}` : getHandle(name),
+        imageUrl: user.imageUrl,
         initials: getInitials(name),
         university:
           department?.university?.shortName ??
@@ -893,11 +898,22 @@ function ProfileUploadCard({
   return (
     <article className="group relative border-b border-slate-100 px-4 py-4 transition-colors hover:bg-slate-50/60 dark:border-[var(--student-border)] dark:hover:bg-[var(--student-surface-alt)] sm:px-6">
       <div className="flex gap-3 sm:gap-4">
-        <div
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--student-accent)] text-[12px] font-black text-white ring-2 ring-[var(--student-accent-border)] ring-offset-2 ring-offset-white transition-transform duration-150 hover:scale-105 dark:ring-[var(--student-accent-border)] dark:ring-offset-[var(--student-app-bg)] sm:h-11 sm:w-11 sm:rounded-[14px]"
-        >
-          {profile.initials}
-        </div>
+        {profile.imageUrl ? (
+          <Image
+            src={profile.imageUrl}
+            alt={`${profile.name} profile image`}
+            width={44}
+            height={44}
+            className="h-10 w-10 shrink-0 rounded-2xl object-cover ring-2 ring-[var(--student-accent-border)] ring-offset-2 ring-offset-white transition-transform duration-150 hover:scale-105 dark:ring-[var(--student-accent-border)] dark:ring-offset-[var(--student-app-bg)] sm:h-11 sm:w-11 sm:rounded-[14px]"
+            unoptimized
+          />
+        ) : (
+          <div
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--student-accent)] text-[12px] font-black text-white ring-2 ring-[var(--student-accent-border)] ring-offset-2 ring-offset-white transition-transform duration-150 hover:scale-105 dark:ring-[var(--student-accent-border)] dark:ring-offset-[var(--student-app-bg)] sm:h-11 sm:w-11 sm:rounded-[14px]"
+          >
+            {profile.initials}
+          </div>
+        )}
 
         <div className="min-w-0 flex-1 pb-0.5">
           <div className="flex min-w-0 items-start justify-between gap-2">
@@ -1014,9 +1030,20 @@ function ProfileCommentCard({
   return (
     <article className="grid grid-cols-[36px_minmax(0,1fr)] gap-3 border-b border-slate-100 px-4 py-4 transition-colors hover:bg-slate-50/60 dark:border-[var(--student-border)] dark:hover:bg-[var(--student-surface-alt)] sm:px-6">
       <Link href={`/student/user-profile/${profile.id}`} className="shrink-0">
-        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--student-accent)] text-[11px] font-black text-white ring-2 ring-white dark:ring-[var(--student-app-bg)]">
-          {profile.initials}
-        </div>
+        {profile.imageUrl ? (
+          <Image
+            src={profile.imageUrl}
+            alt={`${profile.name} profile image`}
+            width={36}
+            height={36}
+            className="h-9 w-9 rounded-full object-cover ring-2 ring-white dark:ring-[var(--student-app-bg)]"
+            unoptimized
+          />
+        ) : (
+          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--student-accent)] text-[11px] font-black text-white ring-2 ring-white dark:ring-[var(--student-app-bg)]">
+            {profile.initials}
+          </div>
+        )}
       </Link>
 
       <div className="min-w-0">
@@ -1221,13 +1248,24 @@ export async function StudentPublicProfileView({
 
               <div className="relative px-4 pb-4 sm:px-6">
                 <div className="relative -mt-[46px] mb-3 flex items-end justify-between">
-                  <DefaultImage
-                    alt={`${profile.name} profile image`}
-                    variant="avatar"
-                    initials={profile.initials}
-                    tone="violet"
-                    className="h-[92px] w-[92px] rounded-full border-4 border-white bg-[var(--student-accent-soft)] shadow-sm dark:border-[var(--student-app-bg)] dark:bg-[var(--student-surface)] [&>div>span]:text-[24px] [&>div>span]:font-black"
-                  />
+                  {profile.imageUrl ? (
+                    <Image
+                      src={profile.imageUrl}
+                      alt={`${profile.name} profile image`}
+                      width={92}
+                      height={92}
+                      className="h-[92px] w-[92px] rounded-full border-4 border-white bg-[var(--student-accent-soft)] object-cover shadow-sm dark:border-[var(--student-app-bg)] dark:bg-[var(--student-surface)]"
+                      unoptimized
+                    />
+                  ) : (
+                    <DefaultImage
+                      alt={`${profile.name} profile image`}
+                      variant="avatar"
+                      initials={profile.initials}
+                      tone="violet"
+                      className="h-[92px] w-[92px] rounded-full border-4 border-white bg-[var(--student-accent-soft)] shadow-sm dark:border-[var(--student-app-bg)] dark:bg-[var(--student-surface)] [&>div>span]:text-[24px] [&>div>span]:font-black"
+                    />
+                  )}
 
                   <div className="mb-1 flex items-center gap-2">
                     {isOwnProfile ? (
