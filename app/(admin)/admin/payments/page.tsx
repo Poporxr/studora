@@ -513,24 +513,28 @@ export default async function AdminPaymentsPage({
       ?.label ?? "All Time";
   const statusFilterOptions = filterOptions.statuses.map((option) => ({
     href: paymentFilterHref(filters, "status", option.value),
+    key: option.value ?? "all-statuses",
     label: option.label,
     selected: filters.status === option.value,
     value: option.value ?? "all",
   }));
   const planFilterOptions = filterOptions.plans.map((option) => ({
     href: paymentFilterHref(filters, "plan", option.value),
+    key: option.value ?? "all-plans",
     label: option.label,
     selected: filters.plan === option.value,
     value: option.value ?? "all",
   }));
   const methodFilterOptions = filterOptions.methods.map((option) => ({
     href: paymentFilterHref(filters, "method", option.value),
+    key: option.value ?? "all-methods",
     label: option.label,
     selected: filters.method === option.value,
     value: option.value ?? "all",
   }));
   const periodFilterOptions = filterOptions.periods.map((option) => ({
     href: paymentFilterHref(filters, "period", option.value),
+    key: option.value ?? "all-periods",
     label: option.label,
     selected: filters.period === option.value,
     value: option.value ?? "all",

@@ -37,6 +37,7 @@ export const adminNavGroups: AdminNavGroup[] = [
     items: [
       { href: "/admin/faculties", label: "Faculties", icon: Building2 },
       { href: "/admin/departments", label: "Departments", icon: Building2 },
+      { href: "/admin/universities", label: "Universities", icon: Building2 },
       { href: "/admin/courses", label: "Courses", icon: BookOpen },
       { href: "/admin/resources", label: "Resources", icon: FolderOpen },
       { href: "/admin/submissions", label: "Submissions", icon: FileText },

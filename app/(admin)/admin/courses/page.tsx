@@ -34,6 +34,7 @@ type CourseFilters = Record<CourseFilterKey, string | null> & {
   query: string | null;
 };
 type CourseFilterOption = {
+  key: string;
   label: string;
   value: string | null;
 };
@@ -161,7 +162,7 @@ function SelectFilter({
 
           return (
             <Link
-              key={option.value ?? "all"}
+              key={option.key}
               href={courseFilterHref(filters, filterKey, option.value)}
               className={`block px-3 py-2 text-[12px] transition ${
                 isSelected
@@ -450,6 +451,9 @@ async function getAdminCoursesPageData({
       },
     }),
   ]);
+  const uniqueFacultyOptions = Array.from(
+    new Map(facultyOptions.map((faculty) => [faculty.code, faculty])).values(),
+  );
 
   return {
     filters: {
@@ -469,23 +473,25 @@ async function getAdminCoursesPageData({
     },
     filterOptions: {
       faculties: [
-        { label: "All Faculties", value: null },
-        ...facultyOptions.map((faculty) => ({
+        { key: "all-faculties", label: "All Faculties", value: null },
+        ...uniqueFacultyOptions.map((faculty) => ({
+          key: faculty.code,
           label: faculty.name,
           value: faculty.code,
         })),
       ],
       levels: [
-        { label: "All Levels", value: null },
+        { key: "all-levels", label: "All Levels", value: null },
         ...levelOptions.map((level) => ({
+          key: level.code,
           label: level.name,
           value: level.code,
         })),
       ],
       statuses: [
-        { label: "All Status", value: null },
-        { label: "Active", value: "active" },
-        { label: "Inactive", value: "inactive" },
+        { key: "all-status", label: "All Status", value: null },
+        { key: "active", label: "Active", value: "active" },
+        { key: "inactive", label: "Inactive", value: "inactive" },
       ],
     },
     stats: [
@@ -536,6 +542,7 @@ async function getAdminCoursesPageData({
       },
     ],
     courses: courses.map((course, index) => ({
+      id: course.id,
       code: course.code,
       title: course.title,
       faculty: course.faculty?.name ?? course.department?.name ?? "Unassigned",
@@ -745,7 +752,7 @@ export default async function AdminCoursesPage({
               {courses.length > 0 ? (
                 courses.map((course) => (
                   <tr
-                    key={course.code}
+                    key={course.id}
                     className="border-b border-[#1a2238] transition hover:bg-white/[0.015] last:border-b-0"
                   >
                     <td className="px-4 py-3.5">

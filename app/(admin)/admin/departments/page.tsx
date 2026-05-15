@@ -362,6 +362,7 @@ async function getAdminDepartmentsPageData({
       },
     ],
     departments: departments.map((department, index) => ({
+      id: department.id,
       code: department.code,
       name: department.name,
       faculty: department.faculty.name,
@@ -533,7 +534,7 @@ export default async function AdminDepartmentsPage({
               {departments.length > 0 ? (
                 departments.map((department) => (
                   <tr
-                    key={department.code}
+                    key={department.id}
                     className="border-b border-[#1a2238] transition hover:bg-white/[0.015] last:border-b-0"
                   >
                     <td className="px-4 py-3.5">

@@ -18,6 +18,7 @@ type StudentResourceQuickActionsProps = {
   resourceId: string;
   title: string;
   fileUrl?: string;
+  downloadUrl?: string;
   isBookmarked?: boolean;
   buttonClassName?: string;
 };
@@ -26,6 +27,7 @@ export function StudentResourceQuickActions({
   resourceId,
   title,
   fileUrl,
+  downloadUrl,
   isBookmarked,
   buttonClassName,
 }: StudentResourceQuickActionsProps) {
@@ -139,9 +141,9 @@ export function StudentResourceQuickActions({
           role="menu"
           className="absolute right-0 top-10 z-50 w-48 rounded-[12px] border border-[var(--student-border)] bg-[var(--student-surface)] p-1.5 shadow-[0_18px_48px_rgba(15,23,42,0.16)]"
         >
-          {fileUrl ? (
+          {downloadUrl || fileUrl ? (
             <a
-              href={fileUrl}
+              href={downloadUrl ?? fileUrl}
               download
               role="menuitem"
               className={menuItemClass}

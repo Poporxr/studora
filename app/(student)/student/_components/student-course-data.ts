@@ -44,6 +44,7 @@ export type StudentCourseResource = {
   size: string;
   isBookmarked?: boolean;
   fileUrl?: string;
+  downloadUrl?: string;
 };
 
 export type StudentCourseBookmark = {

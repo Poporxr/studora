@@ -1,12 +1,13 @@
 import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 
-import {
-  ResourceStatus,
-  ResourceVisibility,
-} from "@/app/generated/prisma/client";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
+import {
+  getAccessibleStudentResource,
+  getRequestIpAddress,
+} from "@/lib/student-resource-access";
 
 export const runtime = "nodejs";
 
@@ -48,10 +49,34 @@ function getContentDisposition({
   return `${download ? "attachment" : "inline"}; filename="${safeFileName}"`;
 }
 
-function isUuid(value: string) {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-    value,
-  );
+async function recordDownload({
+  request,
+  resourceId,
+  userId,
+}: {
+  request: Request;
+  resourceId: string;
+  userId: string;
+}) {
+  await prisma.$transaction([
+    prisma.resourceDownload.create({
+      data: {
+        userId,
+        resourceId,
+        ipAddress: getRequestIpAddress(request),
+        userAgent: request.headers.get("user-agent"),
+      },
+    }),
+    prisma.resource.update({
+      where: { id: resourceId },
+      data: {
+        downloadCount: { increment: 1 },
+      },
+    }),
+  ]);
+
+  revalidateTag("student-resources", "max");
+  revalidateTag("student-courses", "max");
 }
 
 export async function GET(request: Request) {
@@ -64,56 +89,25 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Resource id is required." }, { status: 400 });
   }
 
-  const resource = await prisma.resource.findFirst({
-    where: {
-      deletedAt: null,
-      status: ResourceStatus.APPROVED,
-      OR: [...(isUuid(resourceId) ? [{ id: resourceId }] : []), { slug: resourceId }],
-    },
-    select: {
-      courseId: true,
-      files: {
-        orderBy: { sortOrder: "asc" },
-        select: {
-          fileKey: true,
-          fileName: true,
-          mimeType: true,
-        },
-        take: 1,
-      },
-      visibility: true,
-    },
-  });
+  const resource = await getAccessibleStudentResource(resourceId, user);
 
   if (!resource) {
     return NextResponse.json({ error: "Resource not found." }, { status: 404 });
   }
 
-  if (resource.visibility === ResourceVisibility.ADMINS_ONLY) {
-    return NextResponse.json({ error: "Resource not found." }, { status: 404 });
-  }
-
-  if (resource.visibility === ResourceVisibility.COURSE_ONLY) {
-    const profileId = user.studentProfile?.id;
-    const canAccessCourse =
-      profileId && resource.courseId
-        ? await prisma.courseEnrollment.findFirst({
-            where: {
-              courseId: resource.courseId,
-              studentProfileId: profileId,
-            },
-            select: { id: true },
-          })
-        : null;
-
-    if (!canAccessCourse) {
-      return NextResponse.json({ error: "Resource not found." }, { status: 404 });
-    }
-  }
-
   const file = resource.files[0];
 
   if (!file) {
+    if (download && resource.sourceUrl) {
+      await recordDownload({
+        request,
+        resourceId: resource.id,
+        userId: user.id,
+      });
+
+      return NextResponse.redirect(resource.sourceUrl);
+    }
+
     return NextResponse.json({ error: "Resource file not found." }, { status: 404 });
   }
 
@@ -135,6 +129,14 @@ export async function GET(request: Request) {
 
   if (!object.Body) {
     return NextResponse.json({ error: "Resource file is empty." }, { status: 502 });
+  }
+
+  if (download) {
+    await recordDownload({
+      request,
+      resourceId: resource.id,
+      userId: user.id,
+    });
   }
 
   return new Response(object.Body.transformToWebStream(), {

@@ -18,6 +18,7 @@ export type StudentCourseLibraryResource = {
   verified?: boolean;
   isBookmarked?: boolean;
   fileUrl?: string;
+  downloadUrl?: string;
 };
 
 export const COURSE_RESOURCES_PAGE_SIZE = 4;

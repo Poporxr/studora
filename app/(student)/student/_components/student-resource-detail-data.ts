@@ -6,6 +6,7 @@ import {
 } from "@/app/generated/prisma/client";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
+import { studentResourceFileProxyUrl } from "@/lib/student-resource-access";
 import { unstable_cache } from "next/cache";
 
 import type { StudentCourseResourceType } from "./student-course-resources-data";
@@ -130,16 +131,6 @@ function isUuid(value: string) {
   );
 }
 
-function resourceFileProxyUrl(resourceId: string, download = false) {
-  const params = new URLSearchParams({ resourceId });
-
-  if (download) {
-    params.set("download", "1");
-  }
-
-  return `/api/student/resource-file?${params.toString()}`;
-}
-
 export type StudentResourceDetailRelated = {
   id: string;
   title: string;
@@ -147,6 +138,7 @@ export type StudentResourceDetailRelated = {
   size: string;
   category: StudentCourseResourceType;
   fileUrl?: string;
+  downloadUrl?: string;
 };
 
 export type StudentResourceDetail = {
@@ -316,11 +308,12 @@ const getCachedStudentResourceDetail = unstable_cache(
       fileType: getFileType(primaryFile?.fileName, primaryFile?.mimeType),
       fileSize: formatFileSize(primaryFile?.sizeBytes),
       fileUrl: primaryFile
-        ? resourceFileProxyUrl(resource.id)
+        ? studentResourceFileProxyUrl(resource.id)
         : (resource.sourceUrl ?? undefined),
-      downloadUrl: primaryFile
-        ? resourceFileProxyUrl(resource.id, true)
-        : (resource.sourceUrl ?? undefined),
+      downloadUrl:
+        primaryFile || resource.sourceUrl
+          ? studentResourceFileProxyUrl(resource.id, true)
+          : undefined,
       course: resource.course
         ? `${resource.course.code} - ${resource.course.title}`
         : "Course Library",
@@ -348,8 +341,12 @@ const getCachedStudentResourceDetail = unstable_cache(
           size: formatFileSize(relatedFile?.sizeBytes),
           category: formatResourceType(relatedResource.type),
           fileUrl: relatedFile
-            ? resourceFileProxyUrl(relatedResource.id)
+            ? studentResourceFileProxyUrl(relatedResource.id)
             : (relatedResource.sourceUrl ?? undefined),
+          downloadUrl:
+            relatedFile || relatedResource.sourceUrl
+              ? studentResourceFileProxyUrl(relatedResource.id, true)
+              : undefined,
         };
       }),
     };

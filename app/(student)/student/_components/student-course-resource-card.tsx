@@ -70,6 +70,7 @@ export function StudentCourseResourceCard({
               resourceId={resource.id}
               title={resource.title}
               fileUrl={resource.fileUrl}
+              downloadUrl={resource.downloadUrl}
               isBookmarked={resource.isBookmarked}
               buttonClassName="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
             />

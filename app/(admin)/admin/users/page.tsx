@@ -31,6 +31,7 @@ type UserFilters = Record<UserFilterKey, string | null> & {
   query: string | null;
 };
 type UserFilterOption = {
+  key: string;
   label: string;
   value: string | null;
 };
@@ -320,24 +321,30 @@ async function getAdminUsersPageData({
     hasPreviousPage: currentPage > 1,
     totalPages: Math.max(1, Math.ceil(filteredUsers / adminTablePageSize)),
   };
+  const uniqueFacultyOptions = Array.from(
+    new Map(facultyOptions.map((faculty) => [faculty.code, faculty])).values(),
+  );
   const filterOptions = {
     faculties: [
-      { label: "All Faculties", value: null },
-      ...facultyOptions.map((faculty) => ({
+      { key: "all-faculties", label: "All Faculties", value: null },
+      ...uniqueFacultyOptions.map((faculty) => ({
+        key: faculty.code,
         label: faculty.name,
         value: faculty.code,
       })),
     ] satisfies UserFilterOption[],
     roles: [
-      { label: "All Roles", value: null },
+      { key: "all-roles", label: "All Roles", value: null },
       ...Object.values(UserRole).map((value) => ({
+        key: value,
         label: formatEnumLabel(value),
         value,
       })),
     ] satisfies UserFilterOption[],
     statuses: [
-      { label: "All Status", value: null },
+      { key: "all-statuses", label: "All Status", value: null },
       ...Object.values(UserStatus).map((value) => ({
+        key: value,
         label: formatEnumLabel(value),
         value,
       })),
@@ -455,18 +462,21 @@ export default async function AdminUsersPage({
   );
   const roleFilterOptions = filterOptions.roles.map((option) => ({
     href: userFilterHref(filters, "role", option.value),
+    key: option.key,
     label: option.label,
     selected: filters.role === option.value,
     value: option.value ?? "all",
   }));
   const statusFilterOptions = filterOptions.statuses.map((option) => ({
     href: userFilterHref(filters, "status", option.value),
+    key: option.key,
     label: option.label,
     selected: filters.status === option.value,
     value: option.value ?? "all",
   }));
   const facultyFilterOptions = filterOptions.faculties.map((option) => ({
     href: userFilterHref(filters, "faculty", option.value),
+    key: option.key,
     label: option.label,
     selected: filters.faculty === option.value,
     value: option.value ?? "all",

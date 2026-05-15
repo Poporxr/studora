@@ -327,6 +327,7 @@ async function getAdminFacultiesPageData({
       },
     ],
     faculties: faculties.map((faculty, index) => ({
+      id: faculty.id,
       code: faculty.code,
       name: faculty.name,
       dean: "Not assigned",
@@ -478,7 +479,7 @@ export default async function AdminFacultiesPage({
               {faculties.length > 0 ? (
                 faculties.map((faculty) => (
                   <tr
-                    key={faculty.code}
+                    key={faculty.id}
                     className="border-b border-[#1a2238] transition hover:bg-white/[0.015] last:border-b-0"
                   >
                     <td className="px-4 py-3.5">

@@ -5,23 +5,17 @@ import {
   CalendarDays,
   ChevronRight,
   Download,
-  Expand,
   Eye,
   File,
   Folder,
   Heart,
-  Minus,
-  RotateCcw,
   Share2,
   Tag,
   UserRound,
-  Plus,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { Document, Page as PdfPage, pdfjs } from "react-pdf";
-import "react-pdf/dist/Page/AnnotationLayer.css";
-import "react-pdf/dist/Page/TextLayer.css";
+import dynamic from "next/dynamic";
+import { useEffect } from "react";
 
 import { StudentBackButton } from "./student-back-button";
 import { StudentResourceQuickActions } from "./student-resource-quick-actions";
@@ -30,10 +24,20 @@ import type {
   StudentResourceDetailRelated,
 } from "./student-resource-detail-data";
 
-pdfjs.GlobalWorkerOptions.workerSrc = new URL(
-  "react-pdf/node_modules/pdfjs-dist/build/pdf.worker.min.mjs",
-  import.meta.url,
-).toString();
+const PdfPreviewCard = dynamic(
+  () =>
+    import("./student-resource-pdf-preview-card").then(
+      (module) => module.PdfPreviewCard,
+    ),
+  {
+    loading: () => (
+      <section className="flex min-h-[360px] items-center justify-center rounded-[24px] bg-[var(--student-surface)] p-3.5 text-[13px] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] ring-1 ring-black/5 dark:ring-white/8">
+        Loading preview...
+      </section>
+    ),
+    ssr: false,
+  },
+);
 
 function IconButton({
   children,
@@ -160,168 +164,6 @@ function ResourceProfileSummary({
   );
 }
 
-function PdfPreviewCard({ resource }: { resource: StudentResourceDetail }) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const [containerWidth, setContainerWidth] = useState(720);
-  const [pageCount, setPageCount] = useState(0);
-  const [pageNumber, setPageNumber] = useState(1);
-  const [scale, setScale] = useState(1);
-
-  useEffect(() => {
-    const element = containerRef.current;
-    if (!element) return;
-
-    const observer = new ResizeObserver(([entry]) => {
-      if (!entry) return;
-      setContainerWidth(Math.max(280, Math.floor(entry.contentRect.width)));
-    });
-
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-
-  const previewWidth = Math.max(
-    240,
-    Math.min(containerWidth - 24, 1040) * scale,
-  );
-  const canPreviewPdf =
-    resource.fileUrl && resource.fileType.toLowerCase().includes("pdf");
-
-  return (
-    <section className="rounded-[24px] bg-[var(--student-surface)] p-3.5 shadow-[var(--student-shadow)] ring-1 ring-black/5 dark:ring-white/8">
-      <div className="mb-3 flex items-center justify-between gap-3 px-1">
-        <h2 className="text-[15px] font-semibold text-[var(--student-text)]">
-          Preview
-        </h2>
-        <p className="text-[12px] font-medium text-[var(--student-text-muted)]">
-          Page {pageNumber} of {pageCount || 1}
-        </p>
-      </div>
-
-      {canPreviewPdf ? (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
-          <div className="inline-flex min-w-0 items-center gap-1 rounded-full border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-1">
-            <button
-              type="button"
-              onClick={() => setPageNumber((current) => Math.max(1, current - 1))}
-              disabled={pageNumber <= 1}
-              aria-label="Previous PDF page"
-              className="inline-flex h-8 min-w-8 items-center justify-center rounded-full px-2 text-[12px] font-semibold text-[var(--student-text)] transition hover:bg-[var(--student-surface)] disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Prev
-            </button>
-            <span className="min-w-14 text-center text-[12px] font-semibold text-[var(--student-text-muted)]">
-              {pageNumber}/{pageCount || 1}
-            </span>
-            <button
-              type="button"
-              onClick={() =>
-                setPageNumber((current) =>
-                  pageCount ? Math.min(pageCount, current + 1) : current,
-                )
-              }
-              disabled={!pageCount || pageNumber >= pageCount}
-              aria-label="Next PDF page"
-              className="inline-flex h-8 min-w-8 items-center justify-center rounded-full px-2 text-[12px] font-semibold text-[var(--student-text)] transition hover:bg-[var(--student-surface)] disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Next
-            </button>
-          </div>
-
-          <div className="inline-flex items-center gap-1 rounded-full border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-1">
-            <button
-              type="button"
-              onClick={() => setScale((current) => Math.max(0.7, current - 0.1))}
-              aria-label="Zoom out"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--student-text)] transition hover:bg-[var(--student-surface)]"
-            >
-              <Minus className="h-3.5 w-3.5" strokeWidth={2.4} />
-            </button>
-            <span className="min-w-12 text-center text-[12px] font-semibold text-[var(--student-text-muted)]">
-              {Math.round(scale * 100)}%
-            </span>
-            <button
-              type="button"
-              onClick={() => setScale((current) => Math.min(1.6, current + 0.1))}
-              aria-label="Zoom in"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--student-text)] transition hover:bg-[var(--student-surface)]"
-            >
-              <Plus className="h-3.5 w-3.5" strokeWidth={2.4} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setScale(1)}
-              aria-label="Reset zoom"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface)] hover:text-[var(--student-text)]"
-            >
-              <RotateCcw className="h-3.5 w-3.5" strokeWidth={2.4} />
-            </button>
-          </div>
-        </div>
-      ) : null}
-
-      <div
-        ref={containerRef}
-        className="overflow-x-auto overflow-y-hidden rounded-[18px] bg-[var(--student-surface-alt)] p-2 ring-1 ring-black/5 dark:ring-white/8"
-      >
-        {canPreviewPdf ? (
-          <Document
-            file={resource.fileUrl}
-            loading={
-              <div className="flex min-h-[300px] items-center justify-center text-[13px] text-[var(--student-text-muted)]">
-                Loading PDF preview...
-              </div>
-            }
-            error={
-              <div className="flex min-h-[300px] items-center justify-center px-5 text-center text-[13px] text-[var(--student-text-muted)]">
-                PDF preview is unavailable for this resource.
-              </div>
-            }
-            onLoadSuccess={({ numPages }) => {
-              setPageCount(numPages);
-              setPageNumber((current) => Math.min(current, numPages));
-            }}
-          >
-            <div className="mx-auto w-fit overflow-hidden rounded-[10px] bg-[var(--student-surface)]">
-              <PdfPage
-                pageNumber={pageNumber}
-                width={previewWidth}
-                renderAnnotationLayer
-                renderTextLayer
-              />
-            </div>
-          </Document>
-        ) : (
-          <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 px-5 text-center">
-            <ResourceFileIcon fileType={resource.fileType} />
-            <p className="max-w-sm text-[13px] leading-6 text-[var(--student-text-muted)]">
-              Inline preview is available for PDFs. Use the action buttons to
-              open or download this file.
-            </p>
-          </div>
-        )}
-      </div>
-
-      <div className="mt-3 flex items-center gap-3 px-1">
-        <div className="h-1.5 w-full rounded-full bg-[var(--student-surface-alt)]">
-          <div className="h-full w-[12%] rounded-full bg-[var(--student-accent)]" />
-        </div>
-        {resource.fileUrl ? (
-          <a
-            href={resource.fileUrl}
-            target="_blank"
-            rel="noreferrer"
-            aria-label="Expand resource preview"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--student-accent)] transition hover:bg-[var(--student-accent-soft)]"
-          >
-            <Expand className="h-4 w-4" strokeWidth={2.2} />
-          </a>
-        ) : null}
-      </div>
-    </section>
-  );
-}
-
 function DetailRow({
   icon: Icon,
   label,
@@ -419,6 +261,7 @@ function RelatedResourceCard({
           resourceId={resource.id}
           title={resource.title}
           fileUrl={resource.fileUrl}
+          downloadUrl={resource.downloadUrl}
           buttonClassName="inline-flex h-8 w-8 items-center justify-center rounded-[10px] bg-[var(--student-surface-alt)] text-[var(--student-text-muted)] ring-1 ring-black/5 transition hover:bg-[var(--student-surface)] dark:ring-white/8"
         />
       </div>
@@ -431,6 +274,21 @@ export function StudentResourceDetailPage({
 }: {
   resource: StudentResourceDetail;
 }) {
+  useEffect(() => {
+    const controller = new AbortController();
+
+    void fetch("/api/student/resource-view", {
+      body: JSON.stringify({ resourceId: resource.id }),
+      headers: { "Content-Type": "application/json" },
+      method: "POST",
+      signal: controller.signal,
+    }).catch(() => {
+      // View tracking should not block studying if the analytics request fails.
+    });
+
+    return () => controller.abort();
+  }, [resource.id]);
+
   async function handleShare() {
     if (navigator.share) {
       await navigator.share({
@@ -461,6 +319,7 @@ export function StudentResourceDetailPage({
               resourceId={resource.id}
               title={resource.title}
               fileUrl={resource.fileUrl}
+              downloadUrl={resource.downloadUrl}
               isBookmarked={resource.isBookmarked}
               buttonClassName="inline-flex h-[38px] w-[38px] items-center justify-center rounded-full bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] ring-1 ring-black/5 transition hover:bg-[var(--student-surface-alt)] dark:ring-white/8"
             />
@@ -482,7 +341,7 @@ export function StudentResourceDetailPage({
                 ) : null}
               </div>
 
-              <h1 className="mt-3 max-w-3xl text-[30px] font-semibold leading-[1.08] tracking-tight text-[var(--student-text)] sm:text-[34px] sm:font-medium">
+              <h1 className="mt-3 max-w-3xl break-words text-[24px] font-semibold leading-[1.12] tracking-tight text-[var(--student-text)] [overflow-wrap:anywhere] sm:text-[34px] sm:font-medium sm:[overflow-wrap:normal]">
                 {resource.title}
               </h1>
               <p className="mt-3 max-w-2xl text-[15px] leading-6 text-[var(--student-text-muted)] sm:text-[14px]">
