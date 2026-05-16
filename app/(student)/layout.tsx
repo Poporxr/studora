@@ -4,6 +4,7 @@ import {
   isStudentOnboardingComplete,
   requireStudentUser,
 } from "@/lib/auth/current-user";
+import ConvexClientProvider from "@/components/ConvexClientProvider";
 import { StudentShellClient } from "./student-shell-client";
 
 export default async function StudentLayout({
@@ -24,5 +25,9 @@ export default async function StudentLayout({
     role: "Student",
   };
 
-  return <StudentShellClient user={session}>{children}</StudentShellClient>;
+  return (
+    <ConvexClientProvider>
+      <StudentShellClient user={session}>{children}</StudentShellClient>
+    </ConvexClientProvider>
+  );
 }

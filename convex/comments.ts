@@ -40,6 +40,15 @@ export const listByAuthor = query({
   },
 });
 
+export const getById = query({
+  args: {
+    commentId: v.id("comments"),
+  },
+  handler: async (ctx, args) => {
+    return await ctx.db.get(args.commentId);
+  },
+});
+
 export const create = mutation({
   args: {
     resourceId: v.string(),

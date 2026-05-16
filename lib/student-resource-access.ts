@@ -100,6 +100,7 @@ export async function getAccessibleStudentResource(
       id: true,
       courseId: true,
       sourceUrl: true,
+      universityId: true,
       visibility: true,
       files: {
         orderBy: { sortOrder: "asc" },

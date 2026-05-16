@@ -195,6 +195,7 @@ function getAuthorProfileHref({
 
 export type StudentPostReply = {
   id: string;
+  authorUserId: string | null;
   author: string;
   handle: string;
   avatarImageUrl: string | null;
@@ -238,6 +239,7 @@ export type StudentPost = {
   badge: string;
   category: string;
   comments: string;
+  commentCount: number;
   courseTitle: string;
   description: string;
   fileName: string;
@@ -256,6 +258,7 @@ export type StudentPost = {
   views: string;
   viewerImageUrl: string | null;
   viewerInitials: string;
+  viewerUserId: string;
   commentsList: StudentPostComment[];
   relatedResources: StudentPostRelatedResource[];
   topContributors: StudentPostContributor[];
@@ -337,6 +340,7 @@ async function getResourceComments(resourceId: string): Promise<StudentPostComme
       const author = usersById.get(comment.authorUserId) ?? null;
       const mappedComment = {
         id: comment._id,
+        authorUserId: comment.authorUserId,
         author: getAuthorName(author),
         handle: getAuthorHandle(author),
         avatarImageUrl: author?.imageUrl ?? null,
@@ -642,6 +646,7 @@ async function getStudentPostFresh(
     badge: formatResourceType(resource.type),
     category: courseCode,
     comments: formatCompactNumber(commentsCount),
+    commentCount: commentsCount,
     courseTitle: resource.course?.title ?? formatResourceType(resource.type),
     description:
       resource.description ??
@@ -666,6 +671,7 @@ async function getStudentPostFresh(
     views: formatCompactNumber(resource.viewCount || resource._count.views),
     viewerImageUrl: user.imageUrl,
     viewerInitials: getInitials(getAuthorName(user)),
+    viewerUserId: user.id,
     commentsList,
     relatedResources: relatedResources.map((item) => ({
       id: item.id,
