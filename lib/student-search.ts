@@ -285,6 +285,7 @@ async function getResources({
           firstName: true,
           lastName: true,
           email: true,
+          imageUrl: true,
           username: true,
         },
       },
@@ -383,6 +384,7 @@ export async function getStudentSearchData(
         id: true,
         email: true,
         firstName: true,
+        imageUrl: true,
         lastName: true,
         username: true,
         studentProfile: {
@@ -486,6 +488,7 @@ export async function getStudentSearchData(
         university,
         meta: `${formatCompactNumber(person._count.authoredResources)} uploads`,
         avatar: getInitials(name),
+        imageUrl: person.imageUrl,
       };
     }),
     trending: [

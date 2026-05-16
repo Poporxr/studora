@@ -185,13 +185,7 @@ export async function syncStudentProfile({
         where: { id: universityId },
         select: { id: true },
       })
-    : await prisma.institution.findFirst({
-        where: {
-          OR: [{ shortName: "UNILAG" }, { slug: "university-of-lagos" }],
-          deletedAt: null,
-        },
-        select: { id: true },
-      });
+    : null;
 
   if (!universityRecord) {
     throw new Error("A university record is required before creating a student profile.");

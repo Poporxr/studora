@@ -136,23 +136,37 @@ function getStringField(value: unknown, keys: string[]) {
   return null;
 }
 
+function getObjectField(value: unknown, key: string) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return null;
+  }
+
+  const field = (value as Record<string, unknown>)[key];
+  return field && typeof field === "object" && !Array.isArray(field) ? field : null;
+}
+
+const universityMetadataKeys = [
+  "university",
+  "institution",
+  "school",
+  "universityName",
+  "institutionName",
+  "institutionShortName",
+];
+
 function getRegisteredUniversityName(user: Awaited<ReturnType<typeof requireStudentUser>>) {
+  const publicMetadata = getObjectField(user.metadata, "public");
+  const unsafeMetadata = getObjectField(user.metadata, "unsafe");
+  const publicAcademicProfile = getObjectField(publicMetadata, "academicProfile");
+  const unsafeAcademicProfile = getObjectField(unsafeMetadata, "academicProfile");
+
   return (
-    getStringField(user.studentProfile?.privateMetadata, [
-      "university",
-      "institution",
-      "school",
-      "universityName",
-      "institutionName",
-    ]) ??
-    getStringField(user.metadata, [
-      "university",
-      "institution",
-      "school",
-      "universityName",
-      "institutionName",
-    ]) ??
-    "University of Lagos"
+    getStringField(user.studentProfile?.privateMetadata, universityMetadataKeys) ??
+    getStringField(publicAcademicProfile, universityMetadataKeys) ??
+    getStringField(unsafeAcademicProfile, universityMetadataKeys) ??
+    getStringField(publicMetadata, universityMetadataKeys) ??
+    getStringField(unsafeMetadata, universityMetadataKeys) ??
+    getStringField(user.metadata, universityMetadataKeys)
   );
 }
 
@@ -182,6 +196,7 @@ export type StudentPostReply = {
   id: string;
   author: string;
   handle: string;
+  avatarImageUrl: string | null;
   avatarInitials: string;
   profileHref?: string;
   body: string;
@@ -207,6 +222,7 @@ export type StudentPostContributor = {
   href: string;
   name: string;
   handle: string;
+  imageUrl: string | null;
   initials: string;
   meta: string;
 };
@@ -215,6 +231,7 @@ export type StudentPost = {
   id: string;
   authorMeta: string;
   author: string;
+  authorImageUrl: string | null;
   authorProfileHref: string;
   avatarInitials: string;
   badge: string;
@@ -236,6 +253,8 @@ export type StudentPost = {
   title: string;
   universityName: string;
   views: string;
+  viewerImageUrl: string | null;
+  viewerInitials: string;
   commentsList: StudentPostComment[];
   relatedResources: StudentPostRelatedResource[];
   topContributors: StudentPostContributor[];
@@ -304,6 +323,7 @@ async function getResourceComments(resourceId: string): Promise<StudentPostComme
         email: true,
         firstName: true,
         id: true,
+        imageUrl: true,
         lastName: true,
         username: true,
       },
@@ -318,6 +338,7 @@ async function getResourceComments(resourceId: string): Promise<StudentPostComme
         id: comment._id,
         author: getAuthorName(author),
         handle: getAuthorHandle(author),
+        avatarImageUrl: author?.imageUrl ?? null,
         avatarInitials: getInitials(getAuthorName(author)),
         profileHref: author ? `/student/user-profile/${author.id}` : undefined,
         body: comment.body,
@@ -350,16 +371,25 @@ async function getResourceComments(resourceId: string): Promise<StudentPostComme
 export async function getStudentPost(postId: string): Promise<StudentPost | null> {
   const user = await requireStudentUser();
   const studentProfileId = user.studentProfile?.id;
+  const studentUniversityId = user.studentProfile?.universityId;
 
-  const enrollments = studentProfileId
-    ? await prisma.courseEnrollment.findMany({
-        where: {
-          studentProfileId,
-          status: EnrollmentStatus.ACTIVE,
-        },
-        select: { courseId: true },
-      })
-    : [];
+  const [enrollments, studentUniversity] = await Promise.all([
+    studentProfileId
+      ? prisma.courseEnrollment.findMany({
+          where: {
+            studentProfileId,
+            status: EnrollmentStatus.ACTIVE,
+          },
+          select: { courseId: true },
+        })
+      : Promise.resolve([]),
+    studentUniversityId
+      ? prisma.institution.findUnique({
+          where: { id: studentUniversityId },
+          select: { name: true, shortName: true },
+        })
+      : Promise.resolve(null),
+  ]);
 
   const courseIds = enrollments.map((enrollment) => enrollment.courseId);
 
@@ -401,6 +431,7 @@ export async function getStudentPost(postId: string): Promise<StudentPost | null
           email: true,
           firstName: true,
           id: true,
+          imageUrl: true,
           lastName: true,
           username: true,
         },
@@ -428,6 +459,12 @@ export async function getStudentPost(postId: string): Promise<StudentPost | null
       pastQuestion: {
         select: {
           institutionName: true,
+        },
+      },
+      university: {
+        select: {
+          name: true,
+          shortName: true,
         },
       },
       files: {
@@ -516,6 +553,7 @@ export async function getStudentPost(postId: string): Promise<StudentPost | null
         email: true,
         firstName: true,
         id: true,
+        imageUrl: true,
         lastName: true,
         username: true,
         studentProfile: {
@@ -560,9 +598,14 @@ export async function getStudentPost(postId: string): Promise<StudentPost | null
   const commentsCount = Math.max(resource.commentCount, loadedCommentsCount);
   const courseCode = resource.course?.code ?? formatResourceType(resource.type);
   const level = resource.course?.level?.code ?? resource.course?.level?.name;
+  const registeredUniversityName = getRegisteredUniversityName(user);
   const universityName =
+    registeredUniversityName ||
+    studentUniversity?.shortName ||
+    studentUniversity?.name ||
     resource.pastQuestion?.institutionName ||
-    getRegisteredUniversityName(user);
+    resource.university.shortName ||
+    resource.university.name;
 
   return {
     id: resource.id,
@@ -571,6 +614,7 @@ export async function getStudentPost(postId: string): Promise<StudentPost | null
       resource.course?.title ??
       formatResourceType(resource.type),
     author,
+    authorImageUrl: resource.author?.imageUrl ?? null,
     authorProfileHref: getAuthorProfileHref({
       authorId: resource.author?.id ?? null,
       fallback: author,
@@ -601,6 +645,8 @@ export async function getStudentPost(postId: string): Promise<StudentPost | null
     title: resource.title,
     universityName,
     views: formatCompactNumber(resource.viewCount || resource._count.views),
+    viewerImageUrl: user.imageUrl,
+    viewerInitials: getInitials(getAuthorName(user)),
     commentsList,
     relatedResources: relatedResources.map((item) => ({
       id: item.id,
@@ -618,6 +664,7 @@ export async function getStudentPost(postId: string): Promise<StudentPost | null
         href: `/student/user-profile/${contributor.id}`,
         name,
         handle: getAuthorHandle(contributor),
+        imageUrl: contributor.imageUrl,
         initials: getInitials(name),
         meta:
           contributor.studentProfile?.department?.name ??

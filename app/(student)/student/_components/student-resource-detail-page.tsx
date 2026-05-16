@@ -13,6 +13,7 @@ import {
   Tag,
   UserRound,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useEffect } from "react";
@@ -129,9 +130,20 @@ function ResourceProfileSummary({
   return (
     <div className="flex min-w-0 items-center justify-between gap-3 rounded-[20px] bg-[var(--student-surface)] p-3 shadow-[var(--student-shadow)] ring-1 ring-black/5 sm:bg-transparent sm:p-0 sm:shadow-none sm:ring-0 dark:ring-white/8">
       <div className="flex min-w-0 items-center gap-2.5">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-[13px] font-bold text-white shadow-[0_10px_24px_rgba(29,155,240,0.22)] ring-2 ring-[var(--student-surface)]">
-          {initials || "SL"}
-        </div>
+        {resource.authorImageUrl ? (
+          <Image
+            src={resource.authorImageUrl}
+            alt={`${resource.author} profile image`}
+            width={44}
+            height={44}
+            className="h-11 w-11 shrink-0 rounded-full object-cover shadow-[0_10px_24px_rgba(29,155,240,0.22)] ring-2 ring-[var(--student-surface)]"
+            unoptimized
+          />
+        ) : (
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-[13px] font-bold text-white shadow-[0_10px_24px_rgba(29,155,240,0.22)] ring-2 ring-[var(--student-surface)]">
+            {initials || "SL"}
+          </div>
+        )}
         <div className="min-w-0">
           <p className="truncate text-[14px] font-semibold text-[var(--student-text)] sm:text-[13px]">
             {resource.author}

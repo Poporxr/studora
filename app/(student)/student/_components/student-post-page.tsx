@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
@@ -29,21 +30,35 @@ import { StudentBackButton } from "./student-back-button";
 import type { StudentPost, StudentPostComment } from "./student-post-data";
 
 function Avatar({
+  imageUrl,
   initials,
   href,
   compact = false,
 }: {
+  imageUrl?: string | null;
   initials: string;
   href?: string;
   compact?: boolean;
 }) {
+  const sizeClass = compact ? "h-9 w-9" : "h-11 w-11";
   const avatar = (
     <div
-      className={`flex shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] font-black text-white ring-2 ring-[var(--student-app-bg)] ${
-        compact ? "h-9 w-9 text-[11px]" : "h-11 w-11 text-[12px]"
+      className={`flex ${sizeClass} shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--student-accent)] font-black text-white ring-2 ring-[var(--student-app-bg)] ${
+        compact ? "text-[11px]" : "text-[12px]"
       }`}
     >
-      {initials}
+      {imageUrl ? (
+        <Image
+          src={imageUrl}
+          alt="Contributor profile image"
+          width={compact ? 36 : 44}
+          height={compact ? 36 : 44}
+          className="h-full w-full object-cover"
+          unoptimized
+        />
+      ) : (
+        initials
+      )}
     </div>
   );
 
@@ -170,7 +185,12 @@ function CommentCard({ comment }: { comment: StudentPostComment }) {
   return (
     <article className="grid grid-cols-[36px_minmax(0,1fr)] gap-3">
       <div className="flex flex-col items-center">
-        <Avatar initials={comment.avatarInitials} href={comment.profileHref} compact />
+        <Avatar
+          imageUrl={comment.avatarImageUrl}
+          initials={comment.avatarInitials}
+          href={comment.profileHref}
+          compact
+        />
 
         {comment.replies.length > 0 ? (
           <div className="mt-2 h-full w-px bg-[var(--student-border)]" />
@@ -214,7 +234,12 @@ function CommentCard({ comment }: { comment: StudentPostComment }) {
             key={reply.id}
             className="mt-4 grid grid-cols-[36px_minmax(0,1fr)] gap-3"
           >
-            <Avatar initials={reply.avatarInitials} href={reply.profileHref} compact />
+            <Avatar
+              imageUrl={reply.avatarImageUrl}
+              initials={reply.avatarInitials}
+              href={reply.profileHref}
+              compact
+            />
 
             <div className="min-w-0">
               <div className="flex min-w-0 items-center gap-1.5">
@@ -376,9 +401,20 @@ function PostRightRail({ post }: { post: StudentPost }) {
                   href={contributor.href}
                   className="flex items-center gap-2.5 rounded-lg transition hover:bg-[var(--student-surface-alt)]"
                 >
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-[10px] font-black text-white ring-1 ring-[var(--student-border)]">
-                    {contributor.initials}
-                  </span>
+                  {contributor.imageUrl ? (
+                    <Image
+                      src={contributor.imageUrl}
+                      alt={`${contributor.name} profile image`}
+                      width={32}
+                      height={32}
+                      className="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-[var(--student-border)]"
+                      unoptimized
+                    />
+                  ) : (
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-[10px] font-black text-white ring-1 ring-[var(--student-border)]">
+                      {contributor.initials}
+                    </span>
+                  )}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[12px] font-bold text-[var(--student-text)]">
                       {contributor.name}
@@ -472,7 +508,11 @@ export function StudentPostPage({ post }: { post: StudentPost }) {
           <main className="min-h-0 min-w-0 overflow-x-hidden md:overflow-y-auto md:[-ms-overflow-style:none] md:[scrollbar-width:none] md:[&::-webkit-scrollbar]:hidden">
             <article className="min-w-0 overflow-hidden border-b border-[var(--student-border)] px-4 py-5 sm:px-5">
               <div className="flex gap-3">
-                <Avatar initials={post.avatarInitials} href={post.authorProfileHref} />
+                <Avatar
+                  imageUrl={post.authorImageUrl}
+                  initials={post.avatarInitials}
+                  href={post.authorProfileHref}
+                />
 
                 <div className="min-w-0 flex-1">
                   <div className="flex min-w-0 items-center gap-1.5">
@@ -588,7 +628,11 @@ export function StudentPostPage({ post }: { post: StudentPost }) {
 
           <div className="fixed inset-x-0 bottom-0 z-40 w-full max-w-full border-t border-[var(--student-border)] bg-[var(--student-shell)] px-4 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] backdrop-blur-xl sm:px-5 md:sticky md:inset-auto md:z-30">
             <div className="flex items-center gap-3">
-              <Avatar initials="SA" compact />
+              <Avatar
+                imageUrl={post.viewerImageUrl}
+                initials={post.viewerInitials}
+                compact
+              />
 
               <div className="flex min-w-0 flex-1 items-end rounded-[22px] bg-[var(--student-surface-alt)] px-4 py-[9.5px]">
                 <textarea

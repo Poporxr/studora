@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
@@ -39,6 +40,7 @@ type FeedTab = {
 export type StudentDashboardFeedItem = {
   author: string;
   authorHandle: string;
+  authorImageUrl: string | null;
   authorProfileHref: string;
   badge: string;
   category: string;
@@ -73,6 +75,7 @@ export type StudentDashboardTrend = {
 export type StudentDashboardContributor = {
   name: string;
   handle: string;
+  imageUrl: string | null;
   meta: string;
   initials: string;
   href: string;
@@ -91,6 +94,11 @@ export type StudentDashboardRightRailData = {
   campusTrends: StudentDashboardTrend[];
   topContributors: StudentDashboardContributor[];
   trendingCourses: StudentDashboardCourseTrend[];
+};
+
+export type StudentDashboardViewer = {
+  imageUrl: string | null;
+  initials: string;
 };
 
 type FeedTabId = FeedTab["id"];
@@ -200,7 +208,18 @@ function DeptAvatar({ item }: { item: StudentDashboardFeedItem }) {
       aria-label={`Open ${item.author} profile`}
       className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[12px] font-black ring-2 ring-offset-2 ring-offset-[var(--student-app-bg)] transition-transform duration-150 hover:scale-105 sm:h-11 sm:w-11 md:h-9 md:w-9 md:text-[11px] ${tone.avatar} ${tone.ring}`}
     >
-      {item.departmentInitials}
+      {item.authorImageUrl ? (
+        <Image
+          src={item.authorImageUrl}
+          alt={`${item.author} profile image`}
+          width={44}
+          height={44}
+          className="h-full w-full rounded-full object-cover"
+          unoptimized
+        />
+      ) : (
+        item.departmentInitials
+      )}
     </Link>
   );
 }
@@ -254,7 +273,38 @@ function BadgePill({
   );
 }
 
-function DesktopComposer() {
+function ViewerAvatar({
+  viewer,
+  className,
+}: {
+  viewer: StudentDashboardViewer;
+  className: string;
+}) {
+  if (viewer.imageUrl) {
+    return (
+      <Image
+        src={viewer.imageUrl}
+        alt="Student profile image"
+        width={44}
+        height={44}
+        className={`${className} object-cover`}
+        unoptimized
+      />
+    );
+  }
+
+  return (
+    <DefaultImage
+      alt="Student profile image"
+      variant="avatar"
+      initials={viewer.initials}
+      tone="violet"
+      className={className}
+    />
+  );
+}
+
+function DesktopComposer({ viewer }: { viewer: StudentDashboardViewer }) {
   const composerTools = [
     { icon: FileImage, label: "Attach media" },
     { icon: Link2, label: "Attach link" },
@@ -266,11 +316,8 @@ function DesktopComposer() {
   return (
     <div className="hidden border-b border-[var(--student-border)] px-5 py-4 md:block">
       <div className="flex gap-4">
-        <DefaultImage
-          alt="Student profile image"
-          variant="avatar"
-          initials="SA"
-          tone="violet"
+        <ViewerAvatar
+          viewer={viewer}
           className="h-11 w-11 rounded-full ring-1 ring-[var(--student-accent-border)]"
         />
         <div className="min-w-0 flex-1 rounded-2xl border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-4 py-3">
@@ -426,11 +473,22 @@ function DesktopRightRail({
                   href={contributor.href}
                   className="group flex items-center gap-2.5 rounded-lg transition hover:bg-[var(--student-surface-alt)]"
                 >
-                  <span
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[10px] font-black ring-1 ring-[var(--student-border)] ${tone.avatar}`}
-                  >
-                    {contributor.initials}
-                  </span>
+                  {contributor.imageUrl ? (
+                    <Image
+                      src={contributor.imageUrl}
+                      alt={`${contributor.name} profile image`}
+                      width={32}
+                      height={32}
+                      className="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-[var(--student-border)]"
+                      unoptimized
+                    />
+                  ) : (
+                    <span
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[10px] font-black ring-1 ring-[var(--student-border)] ${tone.avatar}`}
+                    >
+                      {contributor.initials}
+                    </span>
+                  )}
                   <div className="min-w-0 flex-1">
                     <div className="flex min-w-0 items-center gap-1">
                       <p className="truncate text-[12px] font-bold text-[var(--student-text)]">
@@ -749,8 +807,10 @@ function FeedError({
 
 export function StudentDashboardFeedClient({
   rightRail,
+  viewer,
 }: {
   rightRail: StudentDashboardRightRailData;
+  viewer: StudentDashboardViewer;
 }) {
   const [activeFeedTab, setActiveFeedTab] =
     useState<FeedTabId>("my-university");
@@ -955,11 +1015,8 @@ export function StudentDashboardFeedClient({
         {/* Mobile top bar */}
         <div className="flex h-12 items-center justify-between gap-3 px-4 md:hidden">
           <Link href="/student/profile" className="relative shrink-0">
-            <DefaultImage
-              alt="Student profile image"
-              variant="avatar"
-              initials="SA"
-              tone="violet"
+            <ViewerAvatar
+              viewer={viewer}
               className="h-9 w-9 rounded-full ring-2 ring-[var(--student-accent-border)] ring-offset-1 ring-offset-[var(--student-app-bg)]"
             />
             <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-[var(--student-app-bg)] bg-[var(--student-accent)]" />
@@ -1020,7 +1077,7 @@ export function StudentDashboardFeedClient({
               activeFeedTab={activeFeedTab}
               onFeedTabChange={setActiveFeedTab}
             />
-            <DesktopComposer />
+            <DesktopComposer viewer={viewer} />
             {initialLoading ? (
               <FeedSkeletonList />
             ) : activeFeedPage.error && activeFeedItems.length === 0 ? (

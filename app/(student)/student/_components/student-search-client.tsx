@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode, RefObject } from "react";
@@ -937,9 +938,20 @@ function PersonRow({ person }: { person: StudentSearchPerson }) {
       className="block rounded-[18px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4 shadow-sm transition hover:border-[var(--student-accent)]/30 hover:bg-[var(--student-surface-alt)]"
     >
       <article className="flex items-start gap-3">
-        <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-[13px] font-extrabold text-white ring-2 ring-[var(--student-accent)]/15">
-          {person.avatar}
-        </span>
+        {person.imageUrl ? (
+          <Image
+            src={person.imageUrl}
+            alt={`${person.name} profile image`}
+            width={48}
+            height={48}
+            className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-[var(--student-accent)]/15"
+            unoptimized
+          />
+        ) : (
+          <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-[13px] font-extrabold text-white ring-2 ring-[var(--student-accent)]/15">
+            {person.avatar}
+          </span>
+        )}
 
         <span className="min-w-0 flex-1">
           <span className="flex min-w-0 items-center gap-2">

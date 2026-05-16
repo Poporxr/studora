@@ -147,6 +147,7 @@ export type StudentResourceDetail = {
   description: string;
   category: StudentCourseResourceType;
   author: string;
+  authorImageUrl: string | null;
   uploadedAt: string;
   uploadedDate: string;
   downloads: string;
@@ -227,6 +228,7 @@ const getCachedStudentResourceDetail = unstable_cache(
             firstName: true,
             lastName: true,
             email: true,
+            imageUrl: true,
           },
         },
         course: {
@@ -301,6 +303,7 @@ const getCachedStudentResourceDetail = unstable_cache(
         "A course resource from the Studora library, ready for preview, download, and later revision.",
       category: formatResourceType(resource.type),
       author: authorName,
+      authorImageUrl: resource.author?.imageUrl ?? null,
       uploadedAt: formatRelativeTime(resource.publishedAt ?? resource.createdAt),
       uploadedDate: formatDate(resource.publishedAt ?? resource.createdAt),
       downloads: formatCount(resource.downloadCount, "Download"),

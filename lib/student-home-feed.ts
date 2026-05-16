@@ -195,6 +195,22 @@ function getStringField(value: unknown, keys: string[]) {
   return null;
 }
 
+function getObjectField(value: unknown, key: string) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+
+  const field = (value as Record<string, unknown>)[key];
+  return field && typeof field === "object" && !Array.isArray(field) ? field : null;
+}
+
+const universityMetadataKeys = [
+  "university",
+  "institution",
+  "school",
+  "universityName",
+  "institutionName",
+  "institutionShortName",
+];
+
 function getUniversityAbbreviation(value: string | null | undefined) {
   if (!value) return undefined;
 
@@ -226,21 +242,18 @@ function getUniversityAbbreviation(value: string | null | undefined) {
 }
 
 function getRegisteredUniversityName(user: Awaited<ReturnType<typeof requireStudentUser>>) {
+  const publicMetadata = getObjectField(user.metadata, "public");
+  const unsafeMetadata = getObjectField(user.metadata, "unsafe");
+  const publicAcademicProfile = getObjectField(publicMetadata, "academicProfile");
+  const unsafeAcademicProfile = getObjectField(unsafeMetadata, "academicProfile");
+
   return (
-    getStringField(user.studentProfile?.privateMetadata, [
-      "university",
-      "institution",
-      "school",
-      "universityName",
-      "institutionName",
-    ]) ??
-    getStringField(user.metadata, [
-      "university",
-      "institution",
-      "school",
-      "universityName",
-      "institutionName",
-    ])
+    getStringField(user.studentProfile?.privateMetadata, universityMetadataKeys) ??
+    getStringField(publicAcademicProfile, universityMetadataKeys) ??
+    getStringField(unsafeAcademicProfile, universityMetadataKeys) ??
+    getStringField(publicMetadata, universityMetadataKeys) ??
+    getStringField(unsafeMetadata, universityMetadataKeys) ??
+    getStringField(user.metadata, universityMetadataKeys)
   );
 }
 
@@ -279,6 +292,7 @@ const resourceInclude = {
       email: true,
       firstName: true,
       id: true,
+      imageUrl: true,
       lastName: true,
       username: true,
     },
@@ -471,18 +485,22 @@ function mapResources({
     const courseTitle = resource.course?.title ?? formatResourceType(resource.type);
     const levelLabel =
       resource.course?.level?.code ?? resource.course?.level?.name ?? "General";
-    const universityName =
-      (forceUniversity ? resource.pastQuestion?.institutionName : null) ||
-      resource.university.shortName ||
-      resource.university.name ||
-      studentUniversity?.shortName ||
-      studentUniversity?.name ||
+    const studentUniversityName =
       registeredUniversityName ||
-      undefined;
+      studentUniversity?.shortName ||
+      studentUniversity?.name;
+    const resourceUniversityName =
+      resource.pastQuestion?.institutionName ||
+      resource.university.shortName ||
+      resource.university.name;
+    const universityName = forceUniversity
+      ? resourceUniversityName || studentUniversityName || undefined
+      : studentUniversityName || resourceUniversityName || undefined;
 
     return {
       author: authorName,
       authorHandle: resource.author ? getAuthorHandle(resource.author) : "@studora",
+      authorImageUrl: resource.author?.imageUrl ?? null,
       authorProfileHref: getAuthorProfileHref({
         authorId: resource.author?.id ?? null,
         departmentCode: resource.course?.department?.code,
@@ -623,6 +641,7 @@ export async function getStudentHomeRightRailData(): Promise<StudentDashboardRig
         email: true,
         firstName: true,
         id: true,
+        imageUrl: true,
         lastName: true,
         username: true,
         studentProfile: {
@@ -685,6 +704,7 @@ export async function getStudentHomeRightRailData(): Promise<StudentDashboardRig
       return {
         name,
         handle: getAuthorHandle(contributor),
+        imageUrl: contributor.imageUrl,
         meta:
           contributor.studentProfile?.department?.name ??
           `${formatCompactNumber(contributor._count.authoredResources)} uploads`,

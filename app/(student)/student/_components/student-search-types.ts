@@ -40,6 +40,7 @@ export type StudentSearchPerson = {
   university: string;
   meta: string;
   avatar: string;
+  imageUrl: string | null;
 };
 
 export type StudentSearchPageData = {
