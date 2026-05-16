@@ -11,6 +11,7 @@ import {
 import { getCurrentDbUser } from "@/lib/auth/current-user";
 import { sendResourceSubmissionReceivedEmail } from "@/lib/email/send-resource-submission-received-email";
 import prisma from "@/lib/prisma";
+import { invalidateCacheScopes, rateLimit } from "@/lib/redis";
 import { resourceUploadTextSchema } from "@/lib/resource-upload-validation";
 
 export const dynamic = "force-dynamic";
@@ -116,6 +117,22 @@ export async function POST(request: Request) {
 
     if (user.role !== UserRole.STUDENT) {
       return NextResponse.json({ error: "Students only." }, { status: 403 });
+    }
+
+    const limit = await rateLimit({
+      key: `studora:ratelimit:resource-upload:${user.id}`,
+      limit: 8,
+      windowSeconds: 60 * 60,
+    });
+
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: "Upload limit reached. Try again later." },
+        {
+          headers: { "Retry-After": String(limit.resetSeconds) },
+          status: 429,
+        },
+      );
     }
 
     const universityId = user.studentProfile?.universityId;
@@ -259,6 +276,7 @@ export async function POST(request: Request) {
 
       return createdSubmission;
     });
+    await invalidateCacheScopes(["student-home", "student-search"]);
     let emailSent = false;
 
     try {

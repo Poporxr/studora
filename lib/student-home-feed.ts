@@ -6,6 +6,7 @@ import {
 } from "@/app/generated/prisma/client";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
+import { cachedJson } from "@/lib/redis";
 import type {
   StudentDashboardContributor,
   StudentDashboardFeedItem,
@@ -283,6 +284,7 @@ async function getHomeContext() {
     registeredUniversityName: getRegisteredUniversityName(user),
     studentUniversity,
     studentUniversityId,
+    userId: user.id,
   };
 }
 
@@ -544,6 +546,33 @@ export async function getStudentHomeFeedPage({
 }): Promise<StudentHomeFeedPage> {
   const context = await getHomeContext();
   const pageSize = Math.min(Math.max(limit, 1), MAX_PAGE_SIZE);
+
+  return cachedJson({
+    key: [
+      context.userId,
+      tab,
+      context.studentUniversityId ?? "no-university",
+      context.departmentId ?? "no-department",
+      cursor ?? "first",
+      pageSize,
+    ].join(":"),
+    scope: "student-home",
+    ttlSeconds: 45,
+    getFresh: () => getStudentHomeFeedPageFresh({ context, cursor, pageSize, tab }),
+  });
+}
+
+async function getStudentHomeFeedPageFresh({
+  context,
+  cursor,
+  pageSize,
+  tab,
+}: {
+  context: Awaited<ReturnType<typeof getHomeContext>>;
+  cursor?: string | null;
+  pageSize: number;
+  tab: StudentHomeFeedTab;
+}): Promise<StudentHomeFeedPage> {
   const baseWhere = getBaseWhere();
   const sameDepartmentFilters = getSameDepartmentFilters(context);
   const myUniversityDepartmentFilters = getMyUniversityDepartmentFilters(context);
@@ -601,6 +630,22 @@ export async function getStudentHomeFeedPage({
 
 export async function getStudentHomeRightRailData(): Promise<StudentDashboardRightRailData> {
   const context = await getHomeContext();
+
+  return cachedJson({
+    key: [
+      context.userId,
+      context.studentUniversityId ?? "no-university",
+      context.departmentId ?? "no-department",
+    ].join(":"),
+    scope: "student-home",
+    ttlSeconds: 120,
+    getFresh: () => getStudentHomeRightRailDataFresh(context),
+  });
+}
+
+async function getStudentHomeRightRailDataFresh(
+  context: Awaited<ReturnType<typeof getHomeContext>>,
+): Promise<StudentDashboardRightRailData> {
   const baseWhere = getBaseWhere();
   const myUniversityDepartmentFilters = getMyUniversityDepartmentFilters(context);
 
@@ -722,6 +767,6 @@ export async function getStudentHomeRightRailData(): Promise<StudentDashboardRig
         title: course.title,
         resources: formatCompactNumber(course.resources),
         href: course.href,
-      })),
+    })),
   };
 }

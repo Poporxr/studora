@@ -6,6 +6,7 @@ import {
 } from "@/app/generated/prisma/client";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
+import { cachedJson } from "@/lib/redis";
 import { studentResourceFileProxyUrl } from "@/lib/student-resource-access";
 import { unstable_cache } from "next/cache";
 
@@ -374,9 +375,21 @@ export async function getStudentResourceDetail(
       })
     : [];
 
-  return getCachedStudentResourceDetail({
-    courseIds: enrollments.map((enrollment) => enrollment.courseId),
-    resourceId,
-    userId: user.id,
+  const courseIds = enrollments.map((enrollment) => enrollment.courseId);
+
+  return cachedJson({
+    key: [
+      user.id,
+      resourceId,
+      courseIds.length ? courseIds.sort().join(",") : "no-courses",
+    ].join(":"),
+    scope: "student-resource",
+    ttlSeconds: 180,
+    getFresh: () =>
+      getCachedStudentResourceDetail({
+        courseIds,
+        resourceId,
+        userId: user.id,
+      }),
   });
 }

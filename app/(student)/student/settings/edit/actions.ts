@@ -9,6 +9,7 @@ import type { ZodError, ZodType } from "zod";
 import { Prisma, UploadedDocumentPurpose } from "@/app/generated/prisma/client";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
+import { invalidateCacheScopes } from "@/lib/redis";
 import { syncClerkUser } from "@/lib/auth/sync-clerk-user";
 
 import {
@@ -249,7 +250,7 @@ async function uploadProfileImage(file: File, userId: string) {
   });
 }
 
-function revalidateSettingsEdit() {
+async function revalidateSettingsEdit() {
   revalidatePath("/student/settings");
   revalidatePath("/student/settings/profile");
   revalidatePath("/student/settings/academic");
@@ -261,6 +262,12 @@ function revalidateSettingsEdit() {
   revalidatePath("/student/settings/edit/account");
   revalidatePath("/student/settings/edit/preferences");
   revalidatePath("/student");
+  await invalidateCacheScopes([
+    "student-home",
+    "student-search",
+    "student-post",
+    "student-resource",
+  ]);
 }
 
 export async function updatePersonalProfile(
@@ -388,7 +395,7 @@ export async function updatePersonalProfile(
       await prisma.$transaction(operations);
     }
 
-    revalidateSettingsEdit();
+    await revalidateSettingsEdit();
     return { message: "Personal profile updated.", status: "success" };
   } catch (error) {
     console.error("Personal profile update failed", error);
@@ -567,7 +574,7 @@ export async function updateAcademicProfile(
       data,
     });
 
-    revalidateSettingsEdit();
+    await revalidateSettingsEdit();
     return { message: "Academic profile updated.", status: "success" };
   } catch (error) {
     console.error("Academic profile update failed", error);
@@ -672,7 +679,7 @@ export async function updateAccountSettings(
       });
     }
 
-    revalidateSettingsEdit();
+    await revalidateSettingsEdit();
 
     return {
       message: "Account settings updated.",
@@ -753,7 +760,7 @@ export async function updateNotificationPreferences(
       },
     });
 
-    revalidateSettingsEdit();
+    await revalidateSettingsEdit();
     return { message: "Preferences updated.", status: "success" };
   } catch (error) {
     console.error("Notification preferences update failed", error);

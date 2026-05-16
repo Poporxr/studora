@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
+import { invalidateCacheScopes, rateLimit } from "@/lib/redis";
 import {
   getAccessibleStudentResource,
   getRequestIpAddress,
@@ -12,6 +13,22 @@ export const runtime = "nodejs";
 
 export async function POST(request: Request) {
   const user = await requireStudentUser();
+  const limit = await rateLimit({
+    key: `studora:ratelimit:resource-view:${user.id}`,
+    limit: 120,
+    windowSeconds: 60,
+  });
+
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Too many view events. Try again shortly." },
+      {
+        headers: { "Retry-After": String(limit.resetSeconds) },
+        status: 429,
+      },
+    );
+  }
+
   const body = (await request.json().catch(() => null)) as {
     resourceId?: unknown;
   } | null;
@@ -59,6 +76,12 @@ export async function POST(request: Request) {
 
   revalidateTag("student-resources", "max");
   revalidateTag("student-courses", "max");
+  await invalidateCacheScopes([
+    "student-home",
+    "student-post",
+    "student-resource",
+    "student-search",
+  ]);
 
   return NextResponse.json({ ok: true, counted: true });
 }

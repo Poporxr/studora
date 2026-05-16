@@ -9,6 +9,7 @@ import {
 import type { StudentSearchPageData } from "@/app/(student)/student/_components/student-search-types";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
+import { cachedJson } from "@/lib/redis";
 
 const COURSE_RESULT_LIMIT = 32;
 const PEOPLE_RESULT_LIMIT = 50;
@@ -334,6 +335,36 @@ export async function getStudentSearchData(
   const departmentId = studentProfile?.departmentId;
   const levelId = studentProfile?.levelId;
   const searchQuery = query.trim();
+
+  return cachedJson({
+    key: [
+      user.id,
+      studentProfile?.universityId ?? "no-university",
+      departmentId ?? "no-department",
+      levelId ?? "no-level",
+      searchQuery.toLowerCase() || "empty",
+    ].join(":"),
+    scope: "student-search",
+    ttlSeconds: searchQuery ? 90 : 180,
+    getFresh: () =>
+      getStudentSearchDataFresh({
+        departmentId,
+        levelId,
+        query: searchQuery,
+      }),
+  });
+}
+
+async function getStudentSearchDataFresh({
+  departmentId,
+  levelId,
+  query,
+}: {
+  departmentId?: string | null;
+  levelId?: string | null;
+  query: string;
+}): Promise<StudentSearchPageData> {
+  const searchQuery = query;
   const studentDepartment = departmentId
     ? await prisma.department.findUnique({
         where: { id: departmentId },

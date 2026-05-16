@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
+import { invalidateCacheScopes, rateLimit } from "@/lib/redis";
 import {
   getAccessibleStudentResource,
   getRequestIpAddress,
@@ -77,10 +78,32 @@ async function recordDownload({
 
   revalidateTag("student-resources", "max");
   revalidateTag("student-courses", "max");
+  await invalidateCacheScopes([
+    "student-home",
+    "student-post",
+    "student-resource",
+    "student-search",
+  ]);
 }
 
 export async function GET(request: Request) {
   const user = await requireStudentUser();
+  const limit = await rateLimit({
+    key: `studora:ratelimit:resource-file:${user.id}`,
+    limit: 80,
+    windowSeconds: 60,
+  });
+
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Too many file requests. Try again shortly." },
+      {
+        headers: { "Retry-After": String(limit.resetSeconds) },
+        status: 429,
+      },
+    );
+  }
+
   const requestUrl = new URL(request.url);
   const resourceId = requestUrl.searchParams.get("resourceId")?.trim();
   const download = requestUrl.searchParams.get("download") === "1";

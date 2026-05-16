@@ -7,6 +7,7 @@ import {
 import { ConvexHttpClient } from "convex/browser";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
+import { cachedJson } from "@/lib/redis";
 import { api } from "@/convex/_generated/api";
 
 const visibleResourceWhere = {
@@ -370,6 +371,24 @@ async function getResourceComments(resourceId: string): Promise<StudentPostComme
 
 export async function getStudentPost(postId: string): Promise<StudentPost | null> {
   const user = await requireStudentUser();
+
+  return cachedJson({
+    key: [
+      user.id,
+      user.studentProfile?.universityId ?? "no-university",
+      user.studentProfile?.departmentId ?? "no-department",
+      postId,
+    ].join(":"),
+    scope: "student-post",
+    ttlSeconds: 60,
+    getFresh: () => getStudentPostFresh(postId, user),
+  });
+}
+
+async function getStudentPostFresh(
+  postId: string,
+  user: Awaited<ReturnType<typeof requireStudentUser>>,
+): Promise<StudentPost | null> {
   const studentProfileId = user.studentProfile?.id;
   const studentUniversityId = user.studentProfile?.universityId;
 

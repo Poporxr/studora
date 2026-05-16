@@ -15,6 +15,7 @@ import {
   sendSubmissionRejectedEmail,
 } from "@/lib/email/send-submission-review-email";
 import prisma from "@/lib/prisma";
+import { invalidateCacheScopes } from "@/lib/redis";
 
 type SubmissionActionResult = {
   emailSent: boolean;
@@ -181,6 +182,13 @@ export async function approveSubmission(
   revalidatePath("/student/home");
   revalidatePath("/student/resources");
   revalidatePath("/student/courses");
+  await invalidateCacheScopes([
+    "student-home",
+    "student-search",
+    "student-post",
+    "student-resource",
+    "student-course",
+  ]);
 
   try {
     await sendSubmissionApprovedEmail({

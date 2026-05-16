@@ -6,6 +6,7 @@ import {
 } from "@/app/generated/prisma/client";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
+import { invalidateCacheScopes } from "@/lib/redis";
 import { updateTag } from "next/cache";
 
 type BookmarkResult =
@@ -84,6 +85,7 @@ export async function bookmarkStudentCourseResource(
 
   updateTag("student-resources");
   updateTag("student-courses");
+  await invalidateCacheScopes(["student-resource", "student-course"]);
 
   return {
     ok: true,
