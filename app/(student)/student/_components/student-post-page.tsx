@@ -393,7 +393,12 @@ function mergeOptimisticComments({
   optimisticComments: OptimisticComment[];
   savedComments: StudentPostComment[];
 }): DisplayComment[] {
-  const savedIds = new Set(savedComments.map((comment) => comment.id));
+  const savedIds = new Set(
+    savedComments.flatMap((comment) => [
+      comment.id,
+      ...comment.replies.map((reply) => reply.id),
+    ]),
+  );
   const visibleSavedComments = savedComments
     .filter((comment) => !deletedCommentIds.has(comment.id))
     .map(
