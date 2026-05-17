@@ -35,6 +35,7 @@ function getS3Client() {
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url);
   const userId = requestUrl.searchParams.get("userId")?.trim();
+  const imageId = requestUrl.searchParams.get("imageId")?.trim();
 
   if (!userId) {
     return NextResponse.json({ error: "User id is required." }, { status: 400 });
@@ -43,6 +44,7 @@ export async function GET(request: Request) {
   const image = await prisma.uploadedDocument.findFirst({
     where: {
       deletedAt: null,
+      ...(imageId ? { id: imageId } : {}),
       owner: {
         deletedAt: null,
         id: userId,
@@ -83,7 +85,9 @@ export async function GET(request: Request) {
 
   return new Response(object.Body.transformToWebStream(), {
     headers: {
-      "Cache-Control": "public, max-age=86400",
+      "Cache-Control": imageId
+        ? "public, max-age=31536000, immutable"
+        : "private, no-store",
       "Content-Type": object.ContentType || image.mimeType || "image/jpeg",
       "X-Content-Type-Options": "nosniff",
     },

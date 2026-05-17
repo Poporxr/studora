@@ -75,7 +75,7 @@ function getPublicUrl(fileKey: string) {
 }
 
 function profileImageProxyUrl(userId: string, version: string) {
-  const params = new URLSearchParams({ userId, v: version });
+  const params = new URLSearchParams({ imageId: version, userId });
 
   return `/api/student/profile-image?${params.toString()}`;
 }
@@ -350,7 +350,7 @@ export async function updatePersonalProfile(
         ? await uploadProfileImage(profileImage, user.id)
         : null;
     const imageUrl = uploadedImage
-      ? (uploadedImage.url ?? profileImageProxyUrl(user.id, uploadedImage.id))
+      ? profileImageProxyUrl(user.id, uploadedImage.id)
       : null;
     const userData: Prisma.UserUpdateInput = {};
     const studentProfileData: Prisma.StudentProfileUpdateInput = {};

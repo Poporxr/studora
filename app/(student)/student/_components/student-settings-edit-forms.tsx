@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import Cropper, { type Area } from "react-easy-crop";
 import {
   useActionState,
   useEffect,
@@ -51,8 +51,66 @@ import {
   validateProfileImageFile,
 } from "../settings/edit/schema";
 import { DefaultImage } from "./default-image";
+import { ProfileImageZoom } from "./profile-image-zoom";
 
 type FieldErrors<T extends string> = Partial<Record<T | "profileImage", string>>;
+
+async function createCroppedImageFile({
+  fileName,
+  imageSrc,
+  mimeType,
+  pixelCrop,
+}: {
+  fileName: string;
+  imageSrc: string;
+  mimeType: string;
+  pixelCrop: Area;
+}) {
+  const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const element = document.createElement("img");
+    element.onload = () => resolve(element);
+    element.onerror = () => reject(new Error("Could not load selected image."));
+    element.src = imageSrc;
+  });
+  const canvas = document.createElement("canvas");
+  const size = Math.min(pixelCrop.width, pixelCrop.height);
+
+  canvas.width = size;
+  canvas.height = size;
+
+  const context = canvas.getContext("2d");
+  if (!context) {
+    throw new Error("Could not prepare the cropped image.");
+  }
+
+  context.drawImage(
+    image,
+    pixelCrop.x,
+    pixelCrop.y,
+    size,
+    size,
+    0,
+    0,
+    size,
+    size,
+  );
+
+  const blob = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(
+      (value) => {
+        if (value) resolve(value);
+        else reject(new Error("Could not crop the selected image."));
+      },
+      mimeType || "image/jpeg",
+      0.9,
+    );
+  });
+
+  return new File([blob], fileName, {
+    lastModified: Date.now(),
+    type: blob.type || mimeType || "image/jpeg",
+  });
+}
 
 type DepartmentOption = {
   id: string;
@@ -309,8 +367,14 @@ export function PersonalProfileForm({
   >({});
   const [submitted, setSubmitted] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const [crop, setCrop] = useState({ x: 0, y: 0 });
+  const [cropDialogOpen, setCropDialogOpen] = useState(false);
+  const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
   const [previewUrl, setPreviewUrl] = useState(initialValues.imageUrl);
+  const [selectedImageName, setSelectedImageName] = useState("profile-image.jpg");
+  const [selectedImageType, setSelectedImageType] = useState("image/jpeg");
   const payloadRef = useRef<HTMLInputElement>(null);
+  const profileImageInputRef = useRef<HTMLInputElement>(null);
   const objectUrlRef = useRef<string | null>(null);
   const changedPayload = getTouchedChangedPayload(
     values,
@@ -330,6 +394,17 @@ export function PersonalProfileForm({
   function updateField(field: keyof PersonalProfileValues, value: string) {
     setTouchedFields((current) => ({ ...current, [field]: true }));
     setValues((current) => ({ ...current, [field]: value }));
+  }
+
+  function setPreviewObjectUrl(file: File) {
+    if (objectUrlRef.current) {
+      URL.revokeObjectURL(objectUrlRef.current);
+      objectUrlRef.current = null;
+    }
+
+    const objectUrl = URL.createObjectURL(file);
+    objectUrlRef.current = objectUrl;
+    setPreviewUrl(objectUrl);
   }
 
   function handleImageChange(event: ChangeEvent<HTMLInputElement>) {
@@ -356,8 +431,48 @@ export function PersonalProfileForm({
 
     objectUrlRef.current = objectUrl;
     setImageFile(file);
+    setSelectedImageName(file.name || "profile-image.jpg");
+    setSelectedImageType(file.type || "image/jpeg");
     setPreviewUrl(objectUrl);
+    setCrop({ x: 0, y: 0 });
+    setCroppedAreaPixels(null);
+    setCropDialogOpen(!imageError);
     setErrors((current) => ({ ...current, profileImage: imageError ?? undefined }));
+  }
+
+  async function applyImageCrop() {
+    if (!previewUrl || !croppedAreaPixels) return;
+
+    try {
+      const croppedFile = await createCroppedImageFile({
+        fileName: selectedImageName,
+        imageSrc: previewUrl,
+        mimeType: selectedImageType,
+        pixelCrop: croppedAreaPixels,
+      });
+      const imageError = validateProfileImageFile(croppedFile);
+
+      if (imageError) {
+        setErrors((current) => ({ ...current, profileImage: imageError }));
+        return;
+      }
+
+      setImageFile(croppedFile);
+      setPreviewObjectUrl(croppedFile);
+      setCropDialogOpen(false);
+
+      if (profileImageInputRef.current) {
+        const dataTransfer = new DataTransfer();
+        dataTransfer.items.add(croppedFile);
+        profileImageInputRef.current.files = dataTransfer.files;
+      }
+    } catch (error) {
+      setErrors((current) => ({
+        ...current,
+        profileImage:
+          error instanceof Error ? error.message : "Could not crop the selected image.",
+      }));
+    }
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -409,13 +524,12 @@ export function PersonalProfileForm({
         <div className="flex flex-col gap-5 sm:flex-row">
           <div className="relative h-24 w-24 shrink-0">
             {previewUrl ? (
-              <Image
+              <ProfileImageZoom
                 src={previewUrl}
                 alt="Student profile image"
-                fill
-                sizes="96px"
                 className="rounded-full border border-[var(--student-border)] object-cover"
-                unoptimized
+                width={96}
+                height={96}
               />
             ) : (
               <DefaultImage
@@ -429,6 +543,7 @@ export function PersonalProfileForm({
             <label className="absolute -bottom-1 -right-1 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-accent)] shadow-[var(--student-shadow)] transition hover:bg-[var(--student-surface-alt)]">
               <Camera className="h-4 w-4" strokeWidth={2} />
               <input
+                ref={profileImageInputRef}
                 type="file"
                 name="profileImage"
                 accept="image/png,image/jpeg,image/webp"
@@ -445,6 +560,60 @@ export function PersonalProfileForm({
             <FieldError message={displayedErrors.profileImage} />
           </div>
         </div>
+
+        {cropDialogOpen && previewUrl ? (
+          <div className="fixed inset-0 z-[110] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-6">
+            <div className="w-full max-w-[520px] rounded-t-3xl border border-[var(--student-border)] bg-[var(--student-shell-strong)] p-4 shadow-2xl sm:rounded-3xl">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-[15px] font-extrabold text-[var(--student-text)]">
+                    Edit profile photo
+                  </h3>
+                  <p className="mt-1 text-[12px] text-[var(--student-text-muted)]">
+                    Pinch or drag to frame your avatar.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCropDialogOpen(false)}
+                  className="rounded-full px-3 py-1.5 text-[12px] font-bold text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
+                >
+                  Cancel
+                </button>
+              </div>
+
+              <div className="relative mt-4 h-[320px] overflow-hidden rounded-2xl bg-black">
+                <Cropper
+                  image={previewUrl}
+                  crop={crop}
+                  zoom={1}
+                  aspect={1}
+                  cropShape="round"
+                  showGrid={false}
+                  onCropChange={setCrop}
+                  onCropComplete={(_, pixels) => setCroppedAreaPixels(pixels)}
+                />
+              </div>
+
+              <div className="mt-4 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCropDialogOpen(false)}
+                  className="rounded-full border border-[var(--student-border)] px-4 py-2 text-[12px] font-bold text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
+                >
+                  Keep original
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void applyImageCrop()}
+                  className="rounded-full bg-[var(--student-accent)] px-4 py-2 text-[12px] font-extrabold text-white transition hover:bg-[var(--student-accent-strong)]"
+                >
+                  Use crop
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : null}
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <TextField

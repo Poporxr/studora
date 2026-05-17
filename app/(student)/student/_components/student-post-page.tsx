@@ -29,6 +29,7 @@ import {
 
 import { api } from "@/convex/_generated/api";
 import { LocalLikeButton } from "./local-like-button";
+import { ProfileImageZoom } from "./profile-image-zoom";
 import { StudentBackButton } from "./student-back-button";
 import type { StudentPost, StudentPostComment } from "./student-post-data";
 
@@ -183,28 +184,25 @@ function Avatar({
   compact?: boolean;
 }) {
   const sizeClass = compact ? "h-9 w-9" : "h-11 w-11";
-  const avatar = (
+  const avatar = imageUrl ? (
+    <ProfileImageZoom
+      src={imageUrl}
+      alt="Contributor profile image"
+      width={compact ? 36 : 44}
+      height={compact ? 36 : 44}
+      className={`${sizeClass} shrink-0 rounded-full object-cover ring-2 ring-[var(--student-app-bg)]`}
+    />
+  ) : (
     <div
       className={`flex ${sizeClass} shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--student-accent)] font-black text-white ring-2 ring-[var(--student-app-bg)] ${
         compact ? "text-[11px]" : "text-[12px]"
       }`}
     >
-      {imageUrl ? (
-        <Image
-          src={imageUrl}
-          alt="Contributor profile image"
-          width={compact ? 36 : 44}
-          height={compact ? 36 : 44}
-          className="h-full w-full object-cover"
-          unoptimized
-        />
-      ) : (
-        initials
-      )}
+      {initials}
     </div>
   );
 
-  if (!href) return avatar;
+  if (!href || imageUrl) return avatar;
 
   return (
     <Link href={href} aria-label="Open contributor profile" className="shrink-0">
