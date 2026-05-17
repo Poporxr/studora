@@ -10,7 +10,6 @@ import {
   BookOpenText,
   Bookmark,
   Check,
-  Heart,
   MessageCircle,
   MoreHorizontal,
   Plus,
@@ -28,6 +27,7 @@ import {
 } from "lucide-react";
 
 import { DefaultImage } from "../_components/default-image";
+import { LocalLikeButton } from "../_components/local-like-button";
 import { StudentNotificationsTrigger } from "../_components/student-notifications";
 import { StudoraLogo } from "../_components/studora-logo";
 
@@ -38,6 +38,7 @@ type FeedTab = {
 };
 
 export type StudentDashboardFeedItem = {
+  id: string;
   author: string;
   authorHandle: string;
   authorImageUrl: string | null;
@@ -99,6 +100,7 @@ export type StudentDashboardRightRailData = {
 export type StudentDashboardViewer = {
   imageUrl: string | null;
   initials: string;
+  userId: string;
 };
 
 type FeedTabId = FeedTab["id"];
@@ -576,9 +578,11 @@ function DesktopRightRail({
 function FeedCard({
   item,
   showUniversity,
+  viewerUserId,
 }: {
   item: StudentDashboardFeedItem;
   showUniversity: boolean;
+  viewerUserId: string;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -710,7 +714,13 @@ function FeedCard({
           <div className="mt-2 flex items-center gap-0.5">
             <FeedAction icon={MessageCircle} label={item.comments} href={item.href} />
             <FeedAction icon={Repeat2} label={item.reposts} />
-            <FeedAction icon={Heart} label={item.likes} />
+            <LocalLikeButton
+              initialLabel={item.likes}
+              resourceId={item.id}
+              viewerUserId={viewerUserId}
+              className="group inline-flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12px] font-semibold text-[var(--student-text-soft)] transition-all duration-150 hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
+              iconClassName="h-[15px] w-[15px]"
+            />
             <FeedAction icon={BarChart3} label={item.views} />
             <span className="flex-1" />
             <FeedAction icon={Bookmark} accent />
@@ -1091,6 +1101,7 @@ export function StudentDashboardFeedClient({
                   key={`${activeFeedTab}-${item.href}`}
                   item={item}
                   showUniversity={showUniversity}
+                  viewerUserId={viewer.userId}
                 />
               ))
             ) : (

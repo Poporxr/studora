@@ -20,6 +20,70 @@ export type StudentHomeFeedPage = {
   nextCursor: string | null;
 };
 
+type StudentUser = Awaited<ReturnType<typeof requireStudentUser>>;
+
+export type StudentHomeTimingEvent = {
+  detail?: string;
+  durationMs: number;
+  phase: "auth" | "context" | "redis" | "prisma" | "response";
+};
+
+export type StudentHomeTiming = {
+  record: (event: StudentHomeTimingEvent) => void;
+};
+
+export function createStudentHomeTiming() {
+  const events: StudentHomeTimingEvent[] = [];
+
+  return {
+    events,
+    record(event: StudentHomeTimingEvent) {
+      events.push({
+        ...event,
+        durationMs: Math.round(event.durationMs * 10) / 10,
+      });
+    },
+  };
+}
+
+export function logStudentHomeTiming(
+  label: string,
+  timing: { events: StudentHomeTimingEvent[] },
+) {
+  if (timing.events.length === 0) return;
+
+  const summary = timing.events
+    .map((event) => {
+      const detail = event.detail ? `:${event.detail}` : "";
+      return `${event.phase}${detail}=${event.durationMs}ms`;
+    })
+    .join(" ");
+
+  console.info(`[student-home] ${label} ${summary}`);
+}
+
+export async function getStudentHomePageData() {
+  const timing = createStudentHomeTiming();
+  const responseStart = performance.now();
+  const authStart = performance.now();
+  const user = await requireStudentUser();
+  timing.record({
+    detail: "requireStudentUser",
+    durationMs: performance.now() - authStart,
+    phase: "auth",
+  });
+  const context = await getStudentHomeContext({ timing, user });
+  const rightRail = await getStudentHomeRightRailData({ context, timing });
+  timing.record({
+    detail: "page",
+    durationMs: performance.now() - responseStart,
+    phase: "response",
+  });
+  logStudentHomeTiming("page", timing);
+
+  return { rightRail, user };
+}
+
 const DEFAULT_PAGE_SIZE = 12;
 const MAX_PAGE_SIZE = 20;
 
@@ -242,7 +306,7 @@ function getUniversityAbbreviation(value: string | null | undefined) {
   return acronym.length >= 2 ? acronym.slice(0, 8) : undefined;
 }
 
-function getRegisteredUniversityName(user: Awaited<ReturnType<typeof requireStudentUser>>) {
+function getRegisteredUniversityName(user: StudentUser) {
   const publicMetadata = getObjectField(user.metadata, "public");
   const unsafeMetadata = getObjectField(user.metadata, "unsafe");
   const publicAcademicProfile = getObjectField(publicMetadata, "academicProfile");
@@ -258,10 +322,26 @@ function getRegisteredUniversityName(user: Awaited<ReturnType<typeof requireStud
   );
 }
 
-async function getHomeContext() {
-  const user = await requireStudentUser();
-  const departmentId = user.studentProfile?.departmentId;
-  const studentUniversityId = user.studentProfile?.universityId;
+export async function getStudentHomeContext({
+  timing,
+  user,
+}: {
+  timing?: StudentHomeTiming;
+  user?: StudentUser;
+} = {}) {
+  const authStart = performance.now();
+  const resolvedUser = user ?? (await requireStudentUser());
+  if (!user) {
+    timing?.record({
+      detail: "requireStudentUser",
+      durationMs: performance.now() - authStart,
+      phase: "auth",
+    });
+  }
+
+  const contextStart = performance.now();
+  const departmentId = resolvedUser.studentProfile?.departmentId;
+  const studentUniversityId = resolvedUser.studentProfile?.universityId;
 
   const [department, studentUniversity] = await Promise.all([
     departmentId
@@ -278,14 +358,22 @@ async function getHomeContext() {
       : Promise.resolve(null),
   ]);
 
-  return {
+  const context = {
     department,
     departmentId,
-    registeredUniversityName: getRegisteredUniversityName(user),
+    registeredUniversityName: getRegisteredUniversityName(resolvedUser),
     studentUniversity,
     studentUniversityId,
-    userId: user.id,
+    userId: resolvedUser.id,
   };
+
+  timing?.record({
+    detail: "department+university",
+    durationMs: performance.now() - contextStart,
+    phase: "context",
+  });
+
+  return context;
 }
 
 const resourceInclude = {
@@ -500,6 +588,7 @@ function mapResources({
       : studentUniversityName || resourceUniversityName || undefined;
 
     return {
+      id: resource.id,
       author: authorName,
       authorHandle: resource.author ? getAuthorHandle(resource.author) : "@studora",
       authorImageUrl: resource.author?.imageUrl ?? null,
@@ -536,29 +625,47 @@ function mapResources({
 }
 
 export async function getStudentHomeFeedPage({
+  context,
   cursor,
   limit = DEFAULT_PAGE_SIZE,
+  timing,
   tab,
 }: {
+  context?: Awaited<ReturnType<typeof getStudentHomeContext>>;
   cursor?: string | null;
   limit?: number;
+  timing?: StudentHomeTiming;
   tab: StudentHomeFeedTab;
 }): Promise<StudentHomeFeedPage> {
-  const context = await getHomeContext();
+  const resolvedContext =
+    context ?? (await getStudentHomeContext({ timing }));
   const pageSize = Math.min(Math.max(limit, 1), MAX_PAGE_SIZE);
 
   return cachedJson({
     key: [
-      context.userId,
+      resolvedContext.userId,
       tab,
-      context.studentUniversityId ?? "no-university",
-      context.departmentId ?? "no-department",
+      resolvedContext.studentUniversityId ?? "no-university",
+      resolvedContext.departmentId ?? "no-department",
       cursor ?? "first",
       pageSize,
     ].join(":"),
+    onTiming: (event) =>
+      timing?.record({
+        detail: `${event.phase}:${event.status}`,
+        durationMs: event.durationMs,
+        phase: "redis",
+      }),
     scope: "student-home",
     ttlSeconds: 45,
-    getFresh: () => getStudentHomeFeedPageFresh({ context, cursor, pageSize, tab }),
+    getFresh: () =>
+      getStudentHomeFeedPageFresh({
+        context: resolvedContext,
+        cursor,
+        pageSize,
+        tab,
+        timing,
+      }),
   });
 }
 
@@ -566,11 +673,13 @@ async function getStudentHomeFeedPageFresh({
   context,
   cursor,
   pageSize,
+  timing,
   tab,
 }: {
-  context: Awaited<ReturnType<typeof getHomeContext>>;
+  context: Awaited<ReturnType<typeof getStudentHomeContext>>;
   cursor?: string | null;
   pageSize: number;
+  timing?: StudentHomeTiming;
   tab: StudentHomeFeedTab;
 }): Promise<StudentHomeFeedPage> {
   const baseWhere = getBaseWhere();
@@ -608,12 +717,18 @@ async function getStudentHomeFeedPageFresh({
           ],
         };
 
+  const prismaStart = performance.now();
   const resources = await prisma.resource.findMany({
     where,
     include: resourceInclude,
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     take: pageSize + 1,
+  });
+  timing?.record({
+    detail: `feed:${tab}`,
+    durationMs: performance.now() - prismaStart,
+    phase: "prisma",
   });
   const pageResources = resources.slice(0, pageSize);
 
@@ -628,27 +743,42 @@ async function getStudentHomeFeedPageFresh({
   };
 }
 
-export async function getStudentHomeRightRailData(): Promise<StudentDashboardRightRailData> {
-  const context = await getHomeContext();
+export async function getStudentHomeRightRailData({
+  context,
+  timing,
+}: {
+  context?: Awaited<ReturnType<typeof getStudentHomeContext>>;
+  timing?: StudentHomeTiming;
+} = {}): Promise<StudentDashboardRightRailData> {
+  const resolvedContext =
+    context ?? (await getStudentHomeContext({ timing }));
 
   return cachedJson({
     key: [
-      context.userId,
-      context.studentUniversityId ?? "no-university",
-      context.departmentId ?? "no-department",
+      resolvedContext.userId,
+      resolvedContext.studentUniversityId ?? "no-university",
+      resolvedContext.departmentId ?? "no-department",
     ].join(":"),
+    onTiming: (event) =>
+      timing?.record({
+        detail: `right-rail:${event.phase}:${event.status}`,
+        durationMs: event.durationMs,
+        phase: "redis",
+      }),
     scope: "student-home",
     ttlSeconds: 120,
-    getFresh: () => getStudentHomeRightRailDataFresh(context),
+    getFresh: () => getStudentHomeRightRailDataFresh(resolvedContext, timing),
   });
 }
 
 async function getStudentHomeRightRailDataFresh(
-  context: Awaited<ReturnType<typeof getHomeContext>>,
+  context: Awaited<ReturnType<typeof getStudentHomeContext>>,
+  timing?: StudentHomeTiming,
 ): Promise<StudentDashboardRightRailData> {
   const baseWhere = getBaseWhere();
   const myUniversityDepartmentFilters = getMyUniversityDepartmentFilters(context);
 
+  const prismaStart = performance.now();
   const [resources, topContributors] = await Promise.all([
     prisma.resource.findMany({
       where: {
@@ -712,6 +842,11 @@ async function getStudentHomeRightRailDataFresh(
       take: 4,
     }),
   ]);
+  timing?.record({
+    detail: "right-rail",
+    durationMs: performance.now() - prismaStart,
+    phase: "prisma",
+  });
   const campusTrends = [...resources]
     .sort((left, right) => getResourceEngagement(right) - getResourceEngagement(left))
     .slice(0, 5)

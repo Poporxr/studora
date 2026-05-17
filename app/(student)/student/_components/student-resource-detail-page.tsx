@@ -8,7 +8,6 @@ import {
   Eye,
   File,
   Folder,
-  Heart,
   Share2,
   Tag,
   UserRound,
@@ -19,6 +18,7 @@ import dynamic from "next/dynamic";
 import { useEffect } from "react";
 
 import { StudentBackButton } from "./student-back-button";
+import { LocalLikeButton } from "./local-like-button";
 import { StudentResourceQuickActions } from "./student-resource-quick-actions";
 import type {
   StudentResourceDetail,
@@ -385,9 +385,13 @@ export function StudentResourceDetailPage({
             <ResourceProfileSummary resource={resource} />
 
             <div className="hidden sm:block">
-              <IconButton label="Like resource">
-                <Heart className="h-4 w-4" strokeWidth={2.1} />
-              </IconButton>
+              <LocalLikeButton
+                initialLabel={resource.likes}
+                resourceId={resource.id}
+                showLabel={false}
+                viewerUserId={resource.viewerUserId}
+                className="group inline-flex h-[38px] w-[38px] items-center justify-center rounded-full bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] ring-1 ring-black/5 transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)] dark:ring-white/8"
+              />
             </div>
           </div>
         </section>
@@ -401,9 +405,13 @@ export function StudentResourceDetailPage({
             <Eye className="h-4 w-4" strokeWidth={2.2} />
             Preview
           </PrimaryAction>
-          <IconButton label="Save resource">
-            <Heart className="h-4 w-4" strokeWidth={2.1} />
-          </IconButton>
+          <LocalLikeButton
+            initialLabel={resource.likes}
+            resourceId={resource.id}
+            showLabel={false}
+            viewerUserId={resource.viewerUserId}
+            className="group inline-flex h-[38px] w-[38px] items-center justify-center rounded-full bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] ring-1 ring-black/5 transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)] dark:ring-white/8"
+          />
         </div>
       </header>
 

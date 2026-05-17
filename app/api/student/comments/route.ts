@@ -8,6 +8,10 @@ import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
 import { invalidateCacheScopes, rateLimit } from "@/lib/redis";
 import { getAccessibleStudentResource } from "@/lib/student-resource-access";
+import {
+  formatActorName,
+  notifyResourceUploader,
+} from "@/lib/student-resource-notifications";
 
 export const runtime = "nodejs";
 
@@ -158,6 +162,15 @@ export async function POST(request: Request) {
     data: {
       commentCount: { increment: 1 },
     },
+  });
+
+  const actorName = formatActorName(user);
+  await notifyResourceUploader({
+    actor: user,
+    body,
+    event: "comment",
+    resource,
+    title: `${actorName} commented on your resource`,
   });
 
   await revalidateCommentSurfaces();

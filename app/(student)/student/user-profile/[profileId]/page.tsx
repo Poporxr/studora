@@ -30,6 +30,7 @@ import prisma from "@/lib/prisma";
 import { api } from "@/convex/_generated/api";
 
 import { DefaultImage } from "../../_components/default-image";
+import { LocalLikeButton } from "../../_components/local-like-button";
 import { StudentBackButton } from "../../_components/student-back-button";
 import { ProfileTwoColumnLayout } from "../../profile/ProfileLayout";
 
@@ -974,7 +975,12 @@ function ProfileUploadCard({
           <div className="mt-2 flex items-center gap-0.5">
             <FeedAction icon={MessageCircle} label={resource.comments} href={resource.href} />
             <FeedAction icon={Repeat2} label={resource.reposts} />
-            <FeedAction icon={Heart} label={resource.likes} />
+            <LocalLikeButton
+              initialLabel={resource.likes}
+              resourceId={resource.id}
+              className="group inline-flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12px] font-semibold text-slate-400 transition-all duration-150 hover:bg-slate-100 hover:text-slate-700 dark:text-[var(--student-text-soft)] dark:hover:bg-[var(--student-surface-alt)] dark:hover:text-[var(--student-text-muted)]"
+              iconClassName="h-[15px] w-[15px]"
+            />
             <FeedAction icon={BarChart3} label={resource.views} />
             <span className="flex-1" />
             <FeedAction icon={Bookmark} accent />

@@ -1,21 +1,61 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { createContext, useContext, useEffect, useState } from "react";
-import { Bell, CheckCheck, X } from "lucide-react";
+import Link from "next/link";
+import { useMutation, useQuery } from "convex/react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import { Bell, CheckCheck, ExternalLink, X } from "lucide-react";
 
-type StudentNotification = {
+import { api } from "@/convex/_generated/api";
+
+export type StudentNotification = {
   id: string;
   title: string;
-  body: string;
+  body?: string;
   time: string;
   category: string;
+  actionUrl?: string;
   unread?: boolean;
+};
+
+export type StudentNotificationInput = {
+  title: string;
+  body?: string;
+  category?: string;
+  actionUrl?: string;
+  time?: string;
+  unread?: boolean;
+  openPanel?: boolean;
 };
 
 const NOTIFICATIONS_DIALOG_ID = "student-notifications-panel";
 
-const notifications: StudentNotification[] = [
+function formatNotificationTime(timestamp: number) {
+  const diffMs = Date.now() - timestamp;
+  const minutes = Math.max(1, Math.floor(diffMs / 60_000));
+
+  if (minutes < 60) return `${minutes}m`;
+
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h`;
+
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}d`;
+
+  return new Date(timestamp).toLocaleDateString("en-US", {
+    day: "numeric",
+    month: "short",
+  });
+}
+
+const initialNotifications: StudentNotification[] = [
   {
     id: "timetable",
     title: "Mid-semester timetable is live",
@@ -52,13 +92,16 @@ type StudentNotificationsContextValue = {
   isOpen: boolean;
   open: () => void;
   close: () => void;
+  notifications: StudentNotification[];
+  addNotification: (input: StudentNotificationInput) => StudentNotification;
+  markAllAsRead: () => void;
   unreadCount: number;
 };
 
 const StudentNotificationsContext =
   createContext<StudentNotificationsContextValue | null>(null);
 
-function useStudentNotifications() {
+export function useStudentNotifications() {
   const value = useContext(StudentNotificationsContext);
 
   if (!value) {
@@ -70,12 +113,33 @@ function useStudentNotifications() {
   return value;
 }
 
+export const useStudentInAppNotifications = useStudentNotifications;
+
 export function StudentNotificationsProvider({
   children,
+  userId,
 }: Readonly<{
   children: ReactNode;
+  userId: string;
 }>) {
   const [isOpen, setIsOpen] = useState(false);
+  const [notifications, setNotifications] =
+    useState<StudentNotification[]>(initialNotifications);
+  const liveNotifications = useQuery(api.notifications.listByUser, {
+    limit: 50,
+    userId,
+  }) as
+    | {
+        _id: string;
+        actionUrl?: string;
+        body?: string;
+        createdAt: number;
+        readAt?: number;
+        title: string;
+        type: string;
+      }[]
+    | undefined;
+  const markLiveNotificationsRead = useMutation(api.notifications.markAllAsRead);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -96,15 +160,81 @@ export function StudentNotificationsProvider({
     };
   }, [isOpen]);
 
+  const open = useCallback(() => setIsOpen(true), []);
+  const close = useCallback(() => setIsOpen(false), []);
+
+  const addNotification = useCallback(
+    ({
+      title,
+      body,
+      category = "Update",
+      actionUrl,
+      time = "Just now",
+      unread = true,
+      openPanel = false,
+    }: StudentNotificationInput) => {
+      const notification: StudentNotification = {
+        id:
+          typeof crypto !== "undefined" && "randomUUID" in crypto
+            ? crypto.randomUUID()
+            : `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+        title,
+        body,
+        category,
+        actionUrl,
+        time,
+        unread,
+      };
+
+      setNotifications((current) => [notification, ...current]);
+
+      if (openPanel) {
+        setIsOpen(true);
+      }
+
+      return notification;
+    },
+    [],
+  );
+
+  const markAllAsRead = useCallback(() => {
+    setNotifications((current) =>
+      current.map((notification) =>
+        notification.unread ? { ...notification, unread: false } : notification,
+      ),
+    );
+    void markLiveNotificationsRead({ userId });
+  }, [markLiveNotificationsRead, userId]);
+
+  const visibleNotifications = useMemo(() => {
+    if (!liveNotifications) return notifications;
+
+    return liveNotifications.map((notification): StudentNotification => ({
+      actionUrl: notification.actionUrl,
+      body: notification.body,
+      category: notification.type.toLowerCase(),
+      id: notification._id,
+      time: formatNotificationTime(notification.createdAt),
+      title: notification.title,
+      unread: !notification.readAt,
+    }));
+  }, [liveNotifications, notifications]);
+
+  const value = useMemo(
+    () => ({
+      isOpen,
+      open,
+      close,
+      notifications: visibleNotifications,
+      addNotification,
+      markAllAsRead,
+      unreadCount: visibleNotifications.filter((item) => item.unread).length,
+    }),
+    [addNotification, close, isOpen, markAllAsRead, visibleNotifications, open],
+  );
+
   return (
-    <StudentNotificationsContext.Provider
-      value={{
-        isOpen,
-        open: () => setIsOpen(true),
-        close: () => setIsOpen(false),
-        unreadCount: notifications.filter((item) => item.unread).length,
-      }}
-    >
+    <StudentNotificationsContext.Provider value={value}>
       {children}
     </StudentNotificationsContext.Provider>
   );
@@ -141,7 +271,8 @@ export function StudentNotificationsTrigger({
 }
 
 export function StudentNotificationsPanel() {
-  const { isOpen, close, unreadCount } = useStudentNotifications();
+  const { isOpen, close, markAllAsRead, notifications, unreadCount } =
+    useStudentNotifications();
 
   return (
     <div
@@ -214,9 +345,28 @@ export function StudentNotificationsPanel() {
                       </span>
                     </div>
 
-                    <p className="mt-1 text-[12px] leading-5 text-[var(--student-text-muted)]">
-                      {notification.body}
-                    </p>
+                    <div className="mt-1 flex items-center gap-2">
+                      <span className="rounded-full bg-[var(--student-surface-alt)] px-2 py-0.5 text-[10px] font-medium text-[var(--student-text-muted)]">
+                        {notification.category}
+                      </span>
+                    </div>
+
+                    {notification.body ? (
+                      <p className="mt-1.5 text-[12px] leading-5 text-[var(--student-text-muted)]">
+                        {notification.body}
+                      </p>
+                    ) : null}
+
+                    {notification.actionUrl ? (
+                      <Link
+                        href={notification.actionUrl}
+                        onClick={close}
+                        className="mt-2 inline-flex items-center gap-1.5 text-[12px] font-medium text-[var(--student-accent)] transition hover:text-[var(--student-accent-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)]"
+                      >
+                        View
+                        <ExternalLink className="h-3.5 w-3.5" strokeWidth={2} />
+                      </Link>
+                    ) : null}
                   </div>
                 </div>
               </article>
@@ -227,7 +377,9 @@ export function StudentNotificationsPanel() {
         <div className="border-t border-[var(--student-border)] px-4 py-3">
           <button
             type="button"
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-2.5 text-sm font-medium text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)]"
+            onClick={markAllAsRead}
+            disabled={unreadCount === 0}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-2.5 text-sm font-medium text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)] disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:bg-[var(--student-surface)]"
           >
             <CheckCheck className="h-4 w-4" strokeWidth={2} />
             Mark all as read

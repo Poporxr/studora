@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 
 import { api } from "@/convex/_generated/api";
+import { LocalLikeButton } from "./local-like-button";
 import { StudentBackButton } from "./student-back-button";
 import type { StudentPost, StudentPostComment } from "./student-post-data";
 
@@ -1249,7 +1250,12 @@ export function StudentPostPage({ post }: { post: StudentPost }) {
               <div className="mt-4 flex flex-wrap items-center justify-between gap-x-1 gap-y-1 border-y border-[var(--student-border)] py-2">
                 <ActionButton icon={MessageCircle} label={commentCountLabel} />
                 <ActionButton icon={Repeat2} label={post.reposts} />
-                <ActionButton icon={Heart} label={post.likes} />
+                <LocalLikeButton
+                  initialLabel={post.likes}
+                  resourceId={post.id}
+                  viewerUserId={post.viewerUserId}
+                  className="group inline-flex min-w-0 items-center gap-1.5 rounded-full px-2 py-1.5 text-[12px] font-semibold text-[var(--student-text-soft)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
+                />
                 <ActionButton icon={BarChart3} label={post.views} />
                 <ActionButton icon={Bookmark} />
                 <ActionButton icon={ArrowUpFromLine} />

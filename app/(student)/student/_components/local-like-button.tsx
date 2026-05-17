@@ -1,0 +1,166 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useQuery } from "convex/react";
+import { Heart } from "lucide-react";
+
+import { api } from "@/convex/_generated/api";
+
+function parseCompactNumber(value?: string) {
+  if (!value) return null;
+
+  const normalized = value.trim().replace(/,/g, "");
+  const match = normalized.match(/^(\d+(?:\.\d+)?)([KMB])?$/i);
+  if (!match) return null;
+
+  const number = Number(match[1]);
+  if (!Number.isFinite(number)) return null;
+
+  const suffix = match[2]?.toUpperCase();
+  const multiplier = suffix === "B" ? 1_000_000_000 : suffix === "M" ? 1_000_000 : suffix === "K" ? 1_000 : 1;
+
+  return Math.round(number * multiplier);
+}
+
+function formatCompactNumber(value: number) {
+  return new Intl.NumberFormat("en-US", {
+    maximumFractionDigits: 1,
+    notation: value >= 1000 ? "compact" : "standard",
+  }).format(value);
+}
+
+export function LocalLikeButton({
+  ariaLabel = "Like resource",
+  className,
+  iconClassName = "h-4 w-4",
+  initialLabel,
+  initialLiked = false,
+  labelClassName = "tabular-nums",
+  resourceId,
+  showLabel = true,
+  viewerUserId,
+}: {
+  ariaLabel?: string;
+  className: string;
+  iconClassName?: string;
+  initialLabel?: string;
+  initialLiked?: boolean;
+  labelClassName?: string;
+  resourceId?: string;
+  showLabel?: boolean;
+  viewerUserId?: string;
+}) {
+  const liveSummary = useQuery(
+    api.resourceReactions.getSummary,
+    resourceId ? { resourceId, userId: viewerUserId } : "skip",
+  ) as { count: number; viewerLiked: boolean } | undefined;
+  const [liked, setLiked] = useState(initialLiked);
+  const [burstKey, setBurstKey] = useState(0);
+  const [pending, setPending] = useState(false);
+  const [override, setOverride] = useState<{
+    count: number;
+    liked: boolean;
+  } | null>(null);
+  const initialCount = useMemo(() => parseCompactNumber(initialLabel), [initialLabel]);
+  const liveLiked = override?.liked ?? liveSummary?.viewerLiked ?? liked;
+  const count =
+    override?.count ??
+    liveSummary?.count ??
+    (initialCount === null ? null : initialCount + (liked ? 1 : 0));
+  const showBurst = burstKey > 0 && liveLiked;
+  const label =
+    count === null
+      ? initialLabel
+      : formatCompactNumber(count);
+
+  async function handleClick() {
+    if (pending) return;
+
+    const nextLiked = !liveLiked;
+    const nextCount =
+      count === null ? null : Math.max(0, count + (nextLiked ? 1 : -1));
+
+    if (nextLiked) {
+      setBurstKey((key) => key + 1);
+    }
+
+    setLiked((current) => {
+      return !current;
+    });
+    if (nextCount !== null) {
+      setOverride({ count: nextCount, liked: nextLiked });
+    }
+
+    if (!resourceId) return;
+
+    setPending(true);
+
+    try {
+      const response = await fetch("/api/student/resource-reactions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ resourceId }),
+      });
+      const payload = (await response.json().catch(() => null)) as {
+        count?: number;
+        liked?: boolean;
+      } | null;
+
+      if (!response.ok || typeof payload?.count !== "number") {
+        throw new Error("Could not update reaction.");
+      }
+
+      setLiked(payload.liked ?? nextLiked);
+      setOverride({ count: payload.count, liked: payload.liked ?? nextLiked });
+    } catch {
+      setLiked(liveLiked);
+      if (count !== null) {
+        setOverride({ count, liked: liveLiked });
+      }
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      aria-label={liveLiked ? "Unlike resource" : ariaLabel}
+      aria-pressed={liveLiked}
+      disabled={pending}
+      onClick={handleClick}
+      className={`${className} relative overflow-visible ${
+        liveLiked ? "text-rose-500 hover:text-rose-500 dark:text-rose-300 dark:hover:text-rose-300" : ""
+      }`}
+    >
+      <span className="relative inline-flex h-5 w-5 items-center justify-center">
+        {showBurst ? (
+          <span
+            key={burstKey}
+            className="pointer-events-none absolute inset-0"
+            onAnimationEnd={() => setBurstKey(0)}
+          >
+            <span className="absolute left-1/2 top-1/2 h-8 w-8 -translate-x-1/2 -translate-y-1/2 animate-[ping_420ms_ease-out_1] rounded-full bg-rose-400/20 [animation-fill-mode:forwards]" />
+            {["-top-1 left-1/2", "left-0 top-1", "right-0 top-1", "bottom-0 left-1"].map(
+              (position) => (
+                <span
+                  key={position}
+                  className={`absolute h-1 w-1 animate-[ping_420ms_ease-out_1] rounded-full bg-rose-400 [animation-fill-mode:forwards] ${position}`}
+                />
+              ),
+            )}
+          </span>
+        ) : null}
+        <Heart
+          className={`${iconClassName} relative shrink-0 transition duration-200 ${
+            liveLiked ? "scale-125 fill-current" : "group-hover:scale-110"
+          }`}
+          strokeWidth={liveLiked ? 2.6 : 2}
+        />
+      </span>
+      {showLabel && label ? <span className={labelClassName}>{label}</span> : null}
+    </button>
+  );
+}

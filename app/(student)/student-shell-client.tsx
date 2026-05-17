@@ -14,6 +14,7 @@ import { StudentSidebar } from "./student/_components/student-sidebar";
 import { StudentTopbar } from "./student/_components/student-topbar";
 
 export type StudentSession = {
+  id: string;
   name: string;
   email: string;
   imageUrl: string | null;
@@ -56,7 +57,7 @@ export function StudentShellClient({
   }, [pathname]);
 
   return (
-    <StudentNotificationsProvider>
+    <StudentNotificationsProvider userId={user.id}>
       <div className="h-dvh overflow-hidden bg-[var(--student-app-bg)] text-[var(--student-text)] transition-colors duration-300">
         <StudentDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
         <StudentNotificationsPanel />

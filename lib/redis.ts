@@ -21,6 +21,11 @@ type CacheScope =
 
 type CacheOptions<T> = {
   key: string;
+  onTiming?: (event: {
+    durationMs: number;
+    phase: "redis-version" | "redis-read" | "redis-write";
+    status: "hit" | "miss" | "ok" | "error" | "skipped";
+  }) => void;
   scope: CacheScope;
   ttlSeconds: number;
   getFresh: () => Promise<T>;
@@ -44,26 +49,62 @@ async function getScopeVersion(scope: CacheScope) {
 export async function cachedJson<T>({
   getFresh,
   key,
+  onTiming,
   scope,
   ttlSeconds,
 }: CacheOptions<T>): Promise<T> {
-  if (!redis) return getFresh();
+  if (!redis) {
+    onTiming?.({
+      durationMs: 0,
+      phase: "redis-read",
+      status: "skipped",
+    });
+    return getFresh();
+  }
 
+  const versionStart = performance.now();
   const version = await getScopeVersion(scope);
+  onTiming?.({
+    durationMs: performance.now() - versionStart,
+    phase: "redis-version",
+    status: "ok",
+  });
   const cacheKey = `studora:cache:${scope}:${version}:${key}`;
 
   try {
+    const readStart = performance.now();
     const cached = await redis.get<T>(cacheKey);
+    onTiming?.({
+      durationMs: performance.now() - readStart,
+      phase: "redis-read",
+      status: cached !== null && cached !== undefined ? "hit" : "miss",
+    });
     if (cached !== null && cached !== undefined) return cached;
   } catch (error) {
+    onTiming?.({
+      durationMs: 0,
+      phase: "redis-read",
+      status: "error",
+    });
     console.error("Redis cache read failed", cacheKey, error);
   }
 
   const fresh = await getFresh();
 
   try {
+    const writeStart = performance.now();
     await redis.set(cacheKey, fresh, { ex: ttlSeconds });
+    onTiming?.({
+      durationMs: performance.now() - writeStart,
+      phase: "redis-write",
+      status: "ok",
+    });
   } catch (error) {
+    onTiming?.({
+      durationMs: 0,
+      phase: "redis-write",
+      status: "error",
+    });
     console.error("Redis cache write failed", cacheKey, error);
   }
 

@@ -98,8 +98,10 @@ export async function getAccessibleStudentResource(
     },
     select: {
       id: true,
+      authorId: true,
       courseId: true,
       sourceUrl: true,
+      title: true,
       universityId: true,
       visibility: true,
       files: {

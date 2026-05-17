@@ -10,6 +10,8 @@
 
 import type * as comments from "../comments.js";
 import type * as myFunctions from "../myFunctions.js";
+import type * as notifications from "../notifications.js";
+import type * as resourceReactions from "../resourceReactions.js";
 import type * as seed from "../seed.js";
 
 import type {
@@ -21,6 +23,8 @@ import type {
 declare const fullApi: ApiFromModules<{
   comments: typeof comments;
   myFunctions: typeof myFunctions;
+  notifications: typeof notifications;
+  resourceReactions: typeof resourceReactions;
   seed: typeof seed;
 }>;
 

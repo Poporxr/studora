@@ -162,7 +162,9 @@ export type StudentResourceDetail = {
   courseHref?: string;
   tags: string[];
   isBookmarked: boolean;
+  likes: string;
   verified: boolean;
+  viewerUserId: string;
   relatedResources: StudentResourceDetailRelated[];
 };
 
@@ -327,7 +329,9 @@ const getCachedStudentResourceDetail = unstable_cache(
         : undefined,
       tags: resource.tags.slice(0, 5),
       isBookmarked: resource.bookmarks.length > 0,
+      likes: formatCompactNumber(resource.reactionCount),
       verified: Boolean(resource.verifiedAt),
+      viewerUserId: userId,
       relatedResources: relatedResources.map((relatedResource) => {
         const relatedFile = relatedResource.files[0];
         const relatedAuthor =

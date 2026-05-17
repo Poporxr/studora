@@ -19,6 +19,7 @@ export default async function StudentLayout({
   }
 
   const session = {
+    id: user.id,
     name: [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email,
     email: user.email,
     imageUrl: user.imageUrl,

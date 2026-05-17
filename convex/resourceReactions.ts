@@ -1,0 +1,62 @@
+import { v } from "convex/values";
+import { mutation, query } from "./_generated/server";
+
+export const getSummary = query({
+  args: {
+    resourceId: v.string(),
+    userId: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const reactions = await ctx.db
+      .query("resourceReactions")
+      .withIndex("by_resource", (q) => q.eq("resourceId", args.resourceId))
+      .collect();
+
+    return {
+      count: reactions.length,
+      viewerLiked: args.userId
+        ? reactions.some((reaction) => reaction.userId === args.userId)
+        : false,
+    };
+  },
+});
+
+export const toggleLike = mutation({
+  args: {
+    clerkUserId: v.optional(v.string()),
+    resourceId: v.string(),
+    universityId: v.string(),
+    userId: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const existing = await ctx.db
+      .query("resourceReactions")
+      .withIndex("by_resource_user", (q) =>
+        q.eq("resourceId", args.resourceId).eq("userId", args.userId),
+      )
+      .first();
+
+    if (existing) {
+      await ctx.db.delete(existing._id);
+    } else {
+      await ctx.db.insert("resourceReactions", {
+        clerkUserId: args.clerkUserId,
+        createdAt: Date.now(),
+        resourceId: args.resourceId,
+        type: "like",
+        universityId: args.universityId,
+        userId: args.userId,
+      });
+    }
+
+    const reactions = await ctx.db
+      .query("resourceReactions")
+      .withIndex("by_resource", (q) => q.eq("resourceId", args.resourceId))
+      .collect();
+
+    return {
+      count: reactions.length,
+      liked: !existing,
+    };
+  },
+});
