@@ -1,7 +1,7 @@
 type WaitlistConfirmationInput = {
   department: string;
   email: string;
-  matricNo: string;
+  universityName: string;
 };
 
 const adminEmail = process.env.ADMIN_EMAIL;
@@ -43,7 +43,7 @@ function escapeHtml(value: string) {
 export async function sendWaitlistConfirmationEmail({
   department,
   email,
-  matricNo,
+  universityName,
 }: WaitlistConfirmationInput) {
   if (!resendApiKey || !resendFromEmail) {
     throw new Error("Waitlist email env vars are missing.");
@@ -53,7 +53,7 @@ export async function sendWaitlistConfirmationEmail({
 
   const safeDepartment = escapeHtml(department);
   const safeEmail = escapeHtml(email);
-  const safeMatricNo = escapeHtml(matricNo);
+  const safeUniversityName = escapeHtml(universityName);
 
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -95,7 +95,7 @@ export async function sendWaitlistConfirmationEmail({
                     <strong>Email:</strong> ${safeEmail}
                   </p>
                   <p style="margin:0 0 10px;font-size:14px;line-height:1.6;color:#0f172a;">
-                    <strong>Matric Number:</strong> ${safeMatricNo}
+                    <strong>University:</strong> ${safeUniversityName}
                   </p>
                   <p style="margin:0;font-size:14px;line-height:1.6;color:#0f172a;">
                     <strong>Department:</strong> ${safeDepartment}
@@ -108,7 +108,7 @@ export async function sendWaitlistConfirmationEmail({
                   What happens next?
                 </h2>
                 <p style="margin:0;font-size:14px;line-height:1.75;color:#475569;">
-                  We’ll use your department and student details to understand which students are interested first, plan early access properly, and send only useful updates about Studora’s launch.
+                  We’ll use your university and department to understand where student interest is strongest, plan early access properly, and send only useful updates about Studora’s launch.
                 </p>
               </div>
 
@@ -137,7 +137,7 @@ export async function sendWaitlistConfirmationEmail({
 export async function sendWaitlistAdminNotificationEmail({
   department,
   email,
-  matricNo,
+  universityName,
 }: WaitlistConfirmationInput) {
   if (!resendApiKey || !resendFromEmail || !adminEmail) {
     throw new Error("Waitlist admin email env vars are missing.");
@@ -147,7 +147,7 @@ export async function sendWaitlistAdminNotificationEmail({
 
   const safeDepartment = escapeHtml(department);
   const safeEmail = escapeHtml(email);
-  const safeMatricNo = escapeHtml(matricNo);
+  const safeUniversityName = escapeHtml(universityName);
 
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -180,7 +180,7 @@ export async function sendWaitlistAdminNotificationEmail({
                   Signup details
                 </div>
                 <p style="margin:0 0 10px;font-size:14px;line-height:1.6;color:#0f172a;"><strong>Email:</strong> ${safeEmail}</p>
-                <p style="margin:0 0 10px;font-size:14px;line-height:1.6;color:#0f172a;"><strong>Matric Number:</strong> ${safeMatricNo}</p>
+                <p style="margin:0 0 10px;font-size:14px;line-height:1.6;color:#0f172a;"><strong>University:</strong> ${safeUniversityName}</p>
                 <p style="margin:0 0 10px;font-size:14px;line-height:1.6;color:#0f172a;"><strong>Department:</strong> ${safeDepartment}</p>
               </div>
             </div>

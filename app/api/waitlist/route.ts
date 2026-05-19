@@ -4,21 +4,15 @@ import {
   sendWaitlistAdminNotificationEmail,
   sendWaitlistConfirmationEmail,
 } from "@/lib/email/send-waitlist-confirmation";
+import { rateLimit } from "@/lib/redis";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { waitlistSchema, type WaitlistInput } from "@/lib/waitlist-schema";
 
-type WaitlistPayload = {
-  email?: string;
-  matricNo?: string;
-  department?: string;
-};
+export const dynamic = "force-dynamic";
 
 type RejectedEmailResult = PromiseRejectedResult & {
   reason?: Error | string;
 };
-
-function normalize(value: string | undefined) {
-  return value?.trim() ?? "";
-}
 
 function resolveWaitlistErrorMessage(error: {
   code?: string;
@@ -33,17 +27,24 @@ function resolveWaitlistErrorMessage(error: {
   }
 
   if (error.code === "23505") {
-    return "Email or matric number already used.";
+    return "Email already used.";
   }
 
   return error.message?.trim() || "Could not save your waitlist entry.";
 }
 
+function getClientIp(request: Request) {
+  const forwardedFor = request.headers.get("x-forwarded-for");
+  const realIp = request.headers.get("x-real-ip");
+
+  return forwardedFor?.split(",")[0]?.trim() || realIp || "unknown";
+}
+
 export async function POST(request: Request) {
-  let payload: WaitlistPayload;
+  let payload: WaitlistInput;
 
   try {
-    payload = (await request.json()) as WaitlistPayload;
+    payload = (await request.json()) as WaitlistInput;
   } catch {
     return NextResponse.json(
       { error: "Invalid request body." },
@@ -51,21 +52,46 @@ export async function POST(request: Request) {
     );
   }
 
-  const email = normalize(payload.email).toLowerCase();
-  const matricNo = normalize(payload.matricNo);
-  const department = normalize(payload.department);
+  const parsed = waitlistSchema.safeParse(payload);
 
-  if (!email || !matricNo || !department) {
+  if (!parsed.success) {
     return NextResponse.json(
-      { error: "Email, matric number, and department are required." },
+      { error: parsed.error.issues[0]?.message ?? "Check your details and try again." },
       { status: 400 },
     );
   }
 
-  if (!email.includes("@")) {
+  const { department, email, universityName } = parsed.data;
+  const ipKey = getClientIp(request).replaceAll(/[^a-zA-Z0-9:._-]/g, "_");
+  const ipLimit = await rateLimit({
+    key: `studora:ratelimit:waitlist:ip:${ipKey}`,
+    limit: 5,
+    windowSeconds: 60 * 60,
+  });
+
+  if (!ipLimit.allowed) {
     return NextResponse.json(
-      { error: "Enter a valid email address." },
-      { status: 400 },
+      { error: "Too many waitlist attempts. Try again later." },
+      {
+        status: 429,
+        headers: { "Retry-After": String(ipLimit.resetSeconds) },
+      },
+    );
+  }
+
+  const emailLimit = await rateLimit({
+    key: `studora:ratelimit:waitlist:email:${email}`,
+    limit: 3,
+    windowSeconds: 60 * 60 * 24,
+  });
+
+  if (!emailLimit.allowed) {
+    return NextResponse.json(
+      { error: "Too many waitlist attempts for this email. Try again later." },
+      {
+        status: 429,
+        headers: { "Retry-After": String(emailLimit.resetSeconds) },
+      },
     );
   }
 
@@ -74,9 +100,9 @@ export async function POST(request: Request) {
 
     const { data: existingSignups, error: existingSignupsError } = await supabase
       .from("waitlist_signups")
-      .select("email, matric_no")
-      .or(`email.eq.${email},matric_no.eq.${matricNo}`)
-      .limit(2);
+      .select("email")
+      .eq("email", email)
+      .limit(1);
 
     if (existingSignupsError) {
       return NextResponse.json(
@@ -87,24 +113,15 @@ export async function POST(request: Request) {
 
     const emailExists =
       existingSignups?.some((signup) => signup.email === email) ?? false;
-    const matricNoExists =
-      existingSignups?.some((signup) => signup.matric_no === matricNo) ?? false;
 
-    if (emailExists || matricNoExists) {
-      const message =
-        emailExists && matricNoExists
-          ? "Email and matric number already used."
-          : emailExists
-            ? "Email already used."
-            : "Matric number already used.";
-
-      return NextResponse.json({ error: message }, { status: 409 });
+    if (emailExists) {
+      return NextResponse.json({ error: "Email already used." }, { status: 409 });
     }
 
     const { error } = await supabase.from("waitlist_signups").insert(
       {
         email,
-        matric_no: matricNo,
+        university_name: universityName,
         department,
         source: "waitlist_page",
         newsletter_opt_in: true,
@@ -121,12 +138,12 @@ export async function POST(request: Request) {
     const emailResults = await Promise.allSettled([
       sendWaitlistConfirmationEmail({
         email,
-        matricNo,
+        universityName,
         department,
       }),
       sendWaitlistAdminNotificationEmail({
         email,
-        matricNo,
+        universityName,
         department,
       }),
     ]);

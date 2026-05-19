@@ -28,7 +28,6 @@ import {
 
 import { DefaultImage } from "../_components/default-image";
 import { LocalLikeButton } from "../_components/local-like-button";
-import { ProfileImageZoom } from "../_components/profile-image-zoom";
 import { StudentNotificationsTrigger } from "../_components/student-notifications";
 import { StudoraLogo } from "../_components/studora-logo";
 
@@ -207,13 +206,20 @@ function DeptAvatar({ item }: { item: StudentDashboardFeedItem }) {
   const tone = toneConfig[item.departmentTone];
   if (item.authorImageUrl) {
     return (
-      <ProfileImageZoom
-        src={item.authorImageUrl}
-        alt={`${item.author} profile image`}
-        width={44}
-        height={44}
-        className={`h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-offset-2 ring-offset-[var(--student-app-bg)] transition-transform duration-150 hover:scale-105 sm:h-11 sm:w-11 md:h-9 md:w-9 ${tone.ring}`}
-      />
+      <Link
+        href={item.authorProfileHref}
+        aria-label={`Open ${item.author} profile`}
+        className="shrink-0"
+      >
+        <Image
+          src={item.authorImageUrl}
+          alt={`${item.author} profile image`}
+          width={44}
+          height={44}
+          className={`h-10 w-10 rounded-full object-cover ring-2 ring-offset-2 ring-offset-[var(--student-app-bg)] transition-transform duration-150 hover:scale-105 sm:h-11 sm:w-11 md:h-9 md:w-9 ${tone.ring}`}
+          unoptimized
+        />
+      </Link>
     );
   }
 

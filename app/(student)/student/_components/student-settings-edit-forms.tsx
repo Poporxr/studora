@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Cropper, { type Area } from "react-easy-crop";
@@ -51,7 +52,6 @@ import {
   validateProfileImageFile,
 } from "../settings/edit/schema";
 import { DefaultImage } from "./default-image";
-import { ProfileImageZoom } from "./profile-image-zoom";
 
 type FieldErrors<T extends string> = Partial<Record<T | "profileImage", string>>;
 
@@ -524,12 +524,13 @@ export function PersonalProfileForm({
         <div className="flex flex-col gap-5 sm:flex-row">
           <div className="relative h-24 w-24 shrink-0">
             {previewUrl ? (
-              <ProfileImageZoom
+              <Image
                 src={previewUrl}
                 alt="Student profile image"
-                className="rounded-full border border-[var(--student-border)] object-cover"
                 width={96}
                 height={96}
+                className="h-24 w-24 rounded-full border border-[var(--student-border)] object-cover"
+                unoptimized
               />
             ) : (
               <DefaultImage

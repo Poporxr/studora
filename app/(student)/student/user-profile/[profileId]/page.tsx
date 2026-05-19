@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Script from "next/script";
@@ -900,12 +901,13 @@ function ProfileUploadCard({
     <article className="group relative border-b border-slate-100 px-4 py-4 transition-colors hover:bg-slate-50/60 dark:border-[var(--student-border)] dark:hover:bg-[var(--student-surface-alt)] sm:px-6">
       <div className="flex gap-3 sm:gap-4">
         {profile.imageUrl ? (
-          <ProfileImageZoom
+          <Image
             src={profile.imageUrl}
             alt={`${profile.name} profile image`}
             width={44}
             height={44}
             className="h-10 w-10 shrink-0 rounded-2xl object-cover ring-2 ring-[var(--student-accent-border)] ring-offset-2 ring-offset-white transition-transform duration-150 hover:scale-105 dark:ring-[var(--student-accent-border)] dark:ring-offset-[var(--student-app-bg)] sm:h-11 sm:w-11 sm:rounded-[14px]"
+            unoptimized
           />
         ) : (
           <div
@@ -1036,12 +1038,13 @@ function ProfileCommentCard({
     <article className="grid grid-cols-[36px_minmax(0,1fr)] gap-3 border-b border-slate-100 px-4 py-4 transition-colors hover:bg-slate-50/60 dark:border-[var(--student-border)] dark:hover:bg-[var(--student-surface-alt)] sm:px-6">
       <div className="shrink-0">
         {profile.imageUrl ? (
-          <ProfileImageZoom
+          <Image
             src={profile.imageUrl}
             alt={`${profile.name} profile image`}
             width={36}
             height={36}
             className="h-9 w-9 rounded-full object-cover ring-2 ring-white dark:ring-[var(--student-app-bg)]"
+            unoptimized
           />
         ) : (
           <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--student-accent)] text-[11px] font-black text-white ring-2 ring-white dark:ring-[var(--student-app-bg)]">
