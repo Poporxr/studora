@@ -81,17 +81,17 @@ export default function AboutPage() {
       <NavBar />
 
       <main className="mx-auto max-w-7xl px-4 pb-20 pt-6 sm:px-6 sm:pt-8 lg:px-8 lg:pt-10">
-        <section className="grid gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start lg:gap-14">
-          <div className="max-w-[600px]">
+        <section className="grid gap-12 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:items-start lg:gap-16">
+          <div className="max-w-[680px]">
             <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--student-accent)]">
               About Studora
             </p>
 
-            <h1 className="text-[2.25rem] font-semibold leading-[1.02] tracking-[-0.055em] text-[var(--student-text)] sm:text-[3rem] lg:text-[3.2rem]">
+            <h1 className="text-[2.6rem] font-semibold leading-[1.02] tracking-normal text-[var(--student-text)] sm:text-[3.35rem] lg:text-[3.8rem]">
               A student resource network for Nigerian campuses.
             </h1>
 
-            <p className="mt-4 max-w-[58ch] text-[14px] leading-7 text-[var(--student-text-muted)] sm:text-[15px]">
+            <p className="mt-5 max-w-[62ch] text-[15px] leading-8 text-[var(--student-text-muted)] sm:text-[16px]">
               Studora helps students discover academic resources, follow useful
               contributors, and study from materials shared across schools,
               departments, and universities.

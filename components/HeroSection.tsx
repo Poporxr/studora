@@ -8,7 +8,7 @@ function HeroImage() {
   return (
     <div className="relative">
       <div className="hidden lg:block [perspective:1800px]">
-        <div className="relative mx-auto max-w-[760px] [transform:rotateY(-14deg)_rotateX(5deg)_rotateZ(-1deg)]">
+        <div className="relative mx-auto max-w-[840px] [transform:rotateY(-14deg)_rotateX(5deg)_rotateZ(-1deg)]">
           <div className="relative overflow-hidden rounded-[18px] border border-[var(--student-border)] bg-white/84 p-2">
             <Image
               src="/hero/ChatGPT Image Apr 22, 2026, 11_58_47 AM.png"
@@ -30,8 +30,8 @@ export default function HeroSection() {
   const primaryCta = getPrimaryCta();
 
   return (
-    <section className="grid items-center gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-14">
-      <div className="max-w-xl">
+    <section className="grid items-center gap-12 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-16 xl:gap-20">
+      <div className="max-w-2xl">
         <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--student-accent-border)] bg-white/84 px-3 py-1.5 text-[11px] font-medium text-[var(--student-accent)]">
           <Newspaper className="h-3.5 w-3.5" strokeWidth={2} />
           {marketingConfig.waitlistEnabled
@@ -39,7 +39,7 @@ export default function HeroSection() {
             : "The student resource network"}
         </div>
 
-        <h1 className="mt-4 text-[2.25rem] font-semibold leading-[1.02] tracking-[-0.055em] text-[var(--student-text)] sm:text-[3rem] lg:text-[3.35rem]">
+        <h1 className="mt-5 text-[2rem] font-semibold leading-[1.02] tracking-normal text-[var(--student-text)] sm:text-[1.5rem] lg:text-[2rem] xl:text-[3rem]">
           {marketingConfig.waitlistEnabled ? (
             <>
               One student hub for
@@ -61,7 +61,7 @@ export default function HeroSection() {
           )}
         </h1>
 
-        <p className="mt-4 max-w-[55ch] text-[14px] leading-7 text-[var(--student-text-muted)] sm:text-[15px]">
+        <p className="mt-5 max-w-[62ch] text-[15px] leading-8 text-[var(--student-text-muted)] sm:text-[16px] lg:text-[17px]">
           {marketingConfig.waitlistEnabled
             ? "Studora helps Nigerian students discover course resources, past questions, lecture notes, and useful uploads through a social feed built around schools, departments, comments, reactions, saves, downloads, and public profiles."
             : "Studora is the Nigerian student network where you discover past questions, lecture notes, and course resources, shared by students from your school, department, and other universities."}
