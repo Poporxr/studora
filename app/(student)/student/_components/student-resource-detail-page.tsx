@@ -18,6 +18,7 @@ import dynamic from "next/dynamic";
 import { useEffect } from "react";
 
 import { StudentBackButton } from "./student-back-button";
+import { ExpandableDescription } from "./expandable-description";
 import { LocalLikeButton } from "./local-like-button";
 import { StudentResourceQuickActions } from "./student-resource-quick-actions";
 import type {
@@ -356,9 +357,12 @@ export function StudentResourceDetailPage({
               <h1 className="mt-3 max-w-3xl break-words text-[24px] font-semibold leading-[1.12] tracking-tight text-[var(--student-text)] [overflow-wrap:anywhere] sm:text-[34px] sm:font-medium sm:[overflow-wrap:normal]">
                 {resource.title}
               </h1>
-              <p className="mt-3 max-w-2xl text-[15px] leading-6 text-[var(--student-text-muted)] sm:text-[14px]">
-                {resource.description}
-              </p>
+              <ExpandableDescription
+                text={resource.description}
+                threshold={150}
+                collapsedLines={2}
+                className="mt-3 max-w-2xl text-[15px] leading-6 text-[var(--student-text-muted)] sm:text-[14px]"
+              />
             </div>
 
             <div className="mt-8 flex flex-col items-center gap-2 sm:hidden">

@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 
 import { DefaultImage } from "../_components/default-image";
+import { ExpandableDescription } from "../_components/expandable-description";
 import { LocalLikeButton } from "../_components/local-like-button";
 import { StudentNotificationsTrigger } from "../_components/student-notifications";
 import { StudoraLogo } from "../_components/studora-logo";
@@ -268,16 +269,15 @@ function PdfPreview({ item }: { item: StudentDashboardFeedItem }) {
 
 function BadgePill({
   label,
-  tone,
+  tone: _tone,
 }: {
   label: string;
   tone: StudentDashboardFeedItem["departmentTone"];
 }) {
-  const t = toneConfig[tone];
+  void _tone;
+
   return (
-    <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10.5px] font-bold tracking-wide uppercase ${t.badge}`}
-    >
+    <span className="inline-flex items-center text-[10px] font-black uppercase tracking-[0.1em] text-[var(--student-accent)]">
       {label}
     </span>
   );
@@ -664,7 +664,7 @@ function FeedCard({
                 {[item.category, item.meta].map((tag) => (
                   <span
                     key={tag}
-                    className="rounded-md bg-[var(--student-accent-soft)] px-2 py-0.5 text-[11px] font-bold text-[var(--student-accent)]"
+                    className="text-[10.5px] font-extrabold uppercase tracking-[0.08em] text-[var(--student-accent)]"
                   >
                     {tag}
                   </span>
@@ -707,9 +707,12 @@ function FeedCard({
             <h2 className="text-[15px] font-extrabold leading-snug tracking-tight text-[var(--student-text)] sm:text-[17px] md:text-[14px]">
               {item.title}
             </h2>
-            <p className="mt-1.5 text-[13px] leading-[1.65] text-[var(--student-text-muted)] md:text-[12px] md:leading-[1.6]">
-              {item.description}
-            </p>
+          </Link>
+          <ExpandableDescription
+            text={item.description}
+            className="mt-1.5 text-[13px] leading-[1.65] text-[var(--student-text-muted)] md:text-[12px] md:leading-[1.6]"
+          />
+          <Link href={item.href} className="mt-2.5 block">
             <PdfPreview item={item} />
           </Link>
 

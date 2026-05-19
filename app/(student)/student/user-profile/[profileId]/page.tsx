@@ -30,6 +30,7 @@ import prisma from "@/lib/prisma";
 import { api } from "@/convex/_generated/api";
 
 import { DefaultImage } from "../../_components/default-image";
+import { ExpandableDescription } from "../../_components/expandable-description";
 import { LocalLikeButton } from "../../_components/local-like-button";
 import { ProfileImageZoom } from "../../_components/profile-image-zoom";
 import { StudentBackButton } from "../../_components/student-back-button";
@@ -940,7 +941,7 @@ function ProfileUploadCard({
                 {[resource.courseCode, resource.level].map((tag) => (
                   <span
                     key={tag}
-                    className="rounded-md bg-[var(--student-accent-soft)] px-2 py-0.5 text-[11px] font-bold text-[var(--student-accent)]"
+                    className="text-[10.5px] font-extrabold uppercase tracking-[0.08em] text-[var(--student-accent)]"
                   >
                     {tag}
                   </span>
@@ -961,14 +962,17 @@ function ProfileUploadCard({
             <h2 className="text-[15px] font-extrabold leading-snug tracking-tight text-slate-900 sm:text-[17px] dark:text-white">
               {resource.title}
             </h2>
-            <p className="mt-1.5 text-[13px] leading-[1.65] text-slate-500 dark:text-slate-400">
-              {resource.description}
-            </p>
+          </Link>
+          <ExpandableDescription
+            text={resource.description}
+            className="mt-1.5 text-[13px] leading-[1.65] text-slate-500 dark:text-slate-400"
+          />
+          <Link href={resource.href} className="mt-2.5 block">
             <ResourceFilePreview resource={resource} />
           </Link>
 
           <div className="mt-3">
-            <span className="inline-flex items-center rounded-full bg-violet-50 px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-wide text-violet-700 dark:bg-[var(--student-accent-soft)] dark:text-[var(--student-accent)]">
+            <span className="inline-flex items-center text-[10px] font-black uppercase tracking-[0.1em] text-[var(--student-accent)]">
               {resource.badge}
             </span>
           </div>

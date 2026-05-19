@@ -4,16 +4,17 @@ import {
 } from "lucide-react";
 
 import type { StudentCourseResource } from "./student-course-data";
+import { ExpandableDescription } from "./expandable-description";
 import { StudentResourceQuickActions } from "./student-resource-quick-actions";
 
 const labelStyles: Record<string, string> = {
-  "Lecture Note": "bg-violet-50 text-violet-700 dark:bg-violet-500/12 dark:text-violet-300",
-  "Lecture Notes": "bg-violet-50 text-violet-700 dark:bg-violet-500/12 dark:text-violet-300",
-  "Past Question": "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/12 dark:text-emerald-300",
-  "Past Questions": "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/12 dark:text-emerald-300",
-  "Study Material": "bg-[var(--student-accent-soft)] text-[var(--student-accent)]",
-  "Student Note": "bg-sky-50 text-sky-700 dark:bg-sky-500/12 dark:text-sky-300",
-  "Student Notes": "bg-sky-50 text-sky-700 dark:bg-sky-500/12 dark:text-sky-300",
+  "Lecture Note": "text-violet-700 dark:text-violet-300",
+  "Lecture Notes": "text-violet-700 dark:text-violet-300",
+  "Past Question": "text-emerald-700 dark:text-emerald-300",
+  "Past Questions": "text-emerald-700 dark:text-emerald-300",
+  "Study Material": "text-[var(--student-accent)]",
+  "Student Note": "text-sky-700 dark:text-sky-300",
+  "Student Notes": "text-sky-700 dark:text-sky-300",
 };
 
 function getInitials(name: string) {
@@ -44,7 +45,7 @@ export function StudentCourseResourceCard({
 }) {
   const labelClass =
     labelStyles[resource.label] ??
-    "bg-[var(--student-accent-soft)] text-[var(--student-accent)]";
+    "text-[var(--student-accent)]";
 
   return (
     <article className="mb-3 rounded-[22px] bg-[var(--student-surface)] px-4 py-4 shadow-[var(--student-shadow)] ring-1 ring-black/5 transition hover:-translate-y-[1px] hover:bg-[var(--student-surface-alt)] dark:ring-white/8">
@@ -60,10 +61,13 @@ export function StudentCourseResourceCard({
                 {resource.title}
               </h3>
 
-              <p className="mt-1.5 line-clamp-2 text-[12px] leading-5 text-[var(--student-text-muted)]">
-                {resource.description ??
-                  "Helpful course material for revision and exam preparation."}
-              </p>
+              <ExpandableDescription
+                text={
+                  resource.description ??
+                  "Helpful course material for revision and exam preparation."
+                }
+                className="mt-1.5 text-[12px] leading-5 text-[var(--student-text-muted)]"
+              />
             </div>
 
             <StudentResourceQuickActions
@@ -78,7 +82,7 @@ export function StudentCourseResourceCard({
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <span
-              className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ${labelClass}`}
+              className={`inline-flex text-[10px] font-black uppercase tracking-[0.1em] ${labelClass}`}
             >
               {resource.label}
             </span>

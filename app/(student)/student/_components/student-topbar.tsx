@@ -2,16 +2,14 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ChevronRight, Home, Menu, Search } from "lucide-react";
+import { ChevronRight, Home, Search } from "lucide-react";
 import { usePathname } from "next/navigation";
 
 import { DefaultImage } from "./default-image";
 import { StudentNotificationsTrigger } from "./student-notifications";
-import { StudoraLogo } from "./studora-logo";
 import type { StudentSession } from "../../student-shell-client";
 
 type StudentTopbarProps = {
-  onMenuOpen: () => void;
   user: StudentSession;
 };
 
@@ -29,7 +27,7 @@ function Breadcrumb() {
   const segments = pathname.split("/").filter(Boolean);
 
   return (
-    <nav className="hidden min-w-0 items-center gap-1.5 lg:flex">
+    <nav className="hidden min-w-0 items-center gap-1.5 md:flex">
       <Home size={12} className="shrink-0 text-[var(--student-text-soft)]" />
       {segments.map((segment, index) => {
         const isLast = index === segments.length - 1;
@@ -57,27 +55,9 @@ function Breadcrumb() {
   );
 }
 
-export function StudentTopbar({ onMenuOpen, user }: StudentTopbarProps) {
+export function StudentTopbar({ user }: StudentTopbarProps) {
   return (
-    <header className="sticky top-0 z-30 hidden h-[64px] shrink-0 items-center justify-between gap-4 border-b border-[var(--student-border)] bg-[var(--student-shell)] px-5 backdrop-blur supports-[backdrop-filter]:bg-[var(--student-shell)] md:flex">
-      <div className="flex min-w-0 items-center gap-2 lg:hidden">
-        <button
-          type="button"
-          onClick={onMenuOpen}
-          aria-label="Open navigation menu"
-          className="inline-flex h-[34px] w-[34px] items-center justify-center rounded-[9px] border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)]"
-        >
-          <Menu size={16} strokeWidth={2} />
-        </button>
-
-        <Link href="/student/home" className="flex min-w-0 items-center gap-2">
-          <StudoraLogo
-            compact
-            className="h-8 w-auto text-[var(--student-text)]"
-          />
-        </Link>
-      </div>
-
+    <header className="sticky top-0 z-30 hidden h-[64px] shrink-0 items-center justify-between gap-4 border-b border-[var(--student-border)] bg-[var(--student-shell)] px-4 backdrop-blur supports-[backdrop-filter]:bg-[var(--student-shell)] md:flex lg:px-5">
       <Breadcrumb />
 
       <div className="group hidden w-[260px] items-center gap-2 rounded-[9px] border border-[var(--student-border)] bg-[var(--student-surface)] px-3 py-[6px] text-[13px] transition focus-within:border-[var(--student-accent-border)] focus-within:shadow-[0_0_0_3px_rgba(29,155,240,0.1)] lg:flex">

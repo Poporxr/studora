@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 
 import { api } from "@/convex/_generated/api";
+import { ExpandableDescription } from "./expandable-description";
 import { LocalLikeButton } from "./local-like-button";
 import { StudentBackButton } from "./student-back-button";
 import type { StudentPost, StudentPostComment } from "./student-post-data";
@@ -1230,9 +1231,12 @@ export function StudentPostPage({ post }: { post: StudentPost }) {
                 {post.title}
               </h2>
 
-              <p className="mt-2 text-[15px] leading-7 text-[var(--student-text-muted)]">
-                {post.description}
-              </p>
+              <ExpandableDescription
+                text={post.description}
+                threshold={140}
+                collapsedLines={2}
+                className="mt-2 text-[15px] leading-7 text-[var(--student-text-muted)]"
+              />
 
               <FileCard post={post} />
 

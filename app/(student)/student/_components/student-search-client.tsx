@@ -20,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 
+import { ExpandableDescription } from "./expandable-description";
 import { StudentNotificationsTrigger } from "./student-notifications";
 import type {
   StudentSearchCourse,
@@ -840,19 +841,22 @@ function CourseMiniCard({ course }: { course: StudentSearchCourse }) {
 function SearchResultArticle({ resource }: { resource: StudentSearchResource }) {
   return (
     <article className="rounded-[17px] border border-[var(--student-border)] bg-[var(--student-surface)] px-3.5 py-3.5 shadow-sm transition hover:border-[var(--student-accent)]/25 hover:bg-[var(--student-surface-alt)]">
-      <Link href={resource.href} className="group flex items-start gap-3">
+      <div className="group flex items-start gap-3">
         <ResourceIcon fileType={resource.fileType} />
 
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <h3 className="line-clamp-2 text-[14.5px] font-bold leading-snug text-[var(--student-text)] group-hover:text-[var(--student-accent)]">
-                {resource.title}
-              </h3>
+              <Link href={resource.href}>
+                <h3 className="line-clamp-2 text-[14.5px] font-bold leading-snug text-[var(--student-text)] group-hover:text-[var(--student-accent)]">
+                  {resource.title}
+                </h3>
+              </Link>
 
-              <p className="mt-1 line-clamp-2 text-[12.5px] leading-5 text-[var(--student-text-muted)]">
-                {resource.description}
-              </p>
+              <ExpandableDescription
+                text={resource.description}
+                className="mt-1 text-[12.5px] leading-5 text-[var(--student-text-muted)]"
+              />
             </div>
 
             <Bookmark className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[var(--student-text-muted)]" />
@@ -898,7 +902,7 @@ function SearchResultArticle({ resource }: { resource: StudentSearchResource }) 
             </div>
           </div>
         </div>
-      </Link>
+      </div>
     </article>
   );
 }

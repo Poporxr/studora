@@ -9,20 +9,18 @@ import { StudentResourceQuickActions } from "./student-resource-quick-actions";
 
 function ResourceTypeBadge({ type }: { type: StudentCourseResourceType }) {
   const styles: Record<StudentCourseResourceType, string> = {
-    "Lecturer Notes":
-      "bg-emerald-500/10 text-emerald-700 ring-emerald-500/15",
-    "Student Notes": "bg-sky-500/10 text-sky-700 ring-sky-500/15",
-    "Past Questions":
-      "bg-violet-500/10 text-violet-700 ring-violet-500/15",
-    PDFs: "bg-rose-500/10 text-rose-700 ring-rose-500/15",
-    Slides: "bg-cyan-500/10 text-cyan-700 ring-cyan-500/15",
-    "Code Template": "bg-amber-500/10 text-amber-700 ring-amber-500/15",
-    "Cheat Sheet": "bg-orange-500/10 text-orange-700 ring-orange-500/15",
+    "Lecturer Notes": "text-emerald-700",
+    "Student Notes": "text-sky-700",
+    "Past Questions": "text-violet-700",
+    PDFs: "text-rose-700",
+    Slides: "text-cyan-700",
+    "Code Template": "text-amber-700",
+    "Cheat Sheet": "text-orange-700",
   };
 
   return (
     <span
-      className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold tracking-[0.08em] ring-1 ${styles[type]}`}
+      className={`inline-flex text-[10px] font-black uppercase tracking-[0.1em] ${styles[type]}`}
     >
       {type}
     </span>

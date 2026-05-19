@@ -3,7 +3,7 @@
 import { useClerk } from "@clerk/nextjs";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Layers3, LogOut, Newspaper } from "lucide-react";
+import { Bell, Layers3, LogOut, Newspaper } from "lucide-react";
 import { useState } from "react";
 
 import { useToast } from "@/components/providers/toast-provider";
@@ -14,11 +14,12 @@ import {
   type StudentNavItem,
   studentNavItems,
 } from "./student-nav-config";
+import { useStudentNotifications } from "./student-notifications";
 import { StudoraLogo } from "./studora-logo";
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p className="px-2 pb-1 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--student-text-soft)]">
+    <p className="hidden px-2 pb-1 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--student-text-soft)] lg:block">
       {children}
     </p>
   );
@@ -52,18 +53,19 @@ function StudentNavLink({
   return (
     <Link
       href={href}
+      title={label}
       aria-current={active ? "page" : undefined}
-      className={`group flex items-center gap-2.5 rounded-[10px] border px-2.5 py-2 text-[13px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)] ${
+      className={`group flex flex-col items-center justify-center gap-1 rounded-[12px] px-1.5 py-2 text-[13px] font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)] lg:flex-row lg:justify-start lg:gap-2.5 lg:px-2.5 ${
         active
-          ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] text-[var(--student-accent)]"
-          : "border-transparent text-[var(--student-text-muted)] hover:border-[var(--student-border)] hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
+          ? "bg-slate-100 text-slate-950 shadow-[inset_0_0_0_1px_rgba(15,23,42,0.06)] dark:bg-white/8 dark:text-white dark:shadow-none"
+          : "text-[var(--student-text-muted)] hover:bg-slate-100/80 hover:text-slate-950 dark:hover:bg-white/6 dark:hover:text-white"
       }`}
     >
       <span
-        className={`relative flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] border transition-all ${
+        className={`relative flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[9px] transition-all duration-200 ${
           active
-            ? "border-[var(--student-accent-border)] bg-[var(--student-surface)] text-[var(--student-accent)] shadow-sm"
-            : "border-transparent bg-[var(--student-surface-alt)] text-[var(--student-text-muted)] group-hover:border-[var(--student-border)] group-hover:text-[var(--student-text)]"
+            ? "bg-white text-slate-950 shadow-sm dark:bg-white/10 dark:text-white"
+            : "bg-[var(--student-surface-alt)] text-[var(--student-text-muted)] group-hover:bg-white/80 group-hover:text-slate-950 dark:group-hover:bg-white/7 dark:group-hover:text-white"
         }`}
       >
         <Icon
@@ -77,12 +79,46 @@ function StudentNavLink({
         ) : null}
       </span>
 
-      <span className="flex-1 truncate">{label}</span>
+      <span className="max-w-full truncate text-[10px] leading-none lg:flex-1 lg:text-[13px] lg:leading-normal">
+        {label}
+      </span>
 
       {active ? (
-        <span className="h-[5px] w-[5px] shrink-0 rounded-full bg-[var(--student-accent)]" />
+        <span className="hidden h-[5px] w-[5px] shrink-0 rounded-full bg-[var(--student-accent)] lg:block" />
       ) : null}
     </Link>
+  );
+}
+
+function SidebarNotificationsButton() {
+  const { open, unreadCount } = useStudentNotifications();
+
+  return (
+    <button
+      type="button"
+      onClick={open}
+      title="Notifications"
+      aria-haspopup="dialog"
+      aria-controls="student-notifications-panel"
+      className="group flex w-full flex-col items-center justify-center gap-1 rounded-[12px] px-1.5 py-2 text-left text-[13px] font-medium text-[var(--student-text-muted)] transition-all duration-200 hover:bg-slate-100/80 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)] lg:flex-row lg:justify-start lg:gap-2.5 lg:px-2.5 dark:hover:bg-white/6 dark:hover:text-white"
+    >
+      <span className="relative flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[9px] bg-[var(--student-surface-alt)] text-[var(--student-text-muted)] transition-all duration-200 group-hover:bg-white/80 group-hover:text-slate-950 dark:group-hover:bg-white/7 dark:group-hover:text-white">
+        <Bell size={14} strokeWidth={2} />
+        {unreadCount > 0 ? (
+          <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-red-500" />
+        ) : null}
+      </span>
+
+      <span className="max-w-full truncate text-[10px] leading-none lg:flex-1 lg:text-[13px] lg:leading-normal">
+        Notifications
+      </span>
+
+      {unreadCount > 0 ? (
+        <span className="hidden rounded-full bg-[var(--student-accent-soft)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--student-accent)] lg:block">
+          {unreadCount > 9 ? "9+" : unreadCount}
+        </span>
+      ) : null}
+    </button>
   );
 }
 
@@ -143,26 +179,32 @@ export function StudentSidebar({ user: _user }: { user: StudentSession }) {
   };
 
   return (
-    <aside className="hidden h-full w-[264px] shrink-0 flex-col border-r border-[var(--student-border)] bg-[var(--student-surface)] lg:flex">
-      <div className="flex shrink-0 items-center gap-2.5 border-b border-[var(--student-border)] px-4 py-4">
+    <aside className="hidden h-full w-[96px] shrink-0 flex-col border-r border-[var(--student-border)] bg-[var(--student-surface)] md:flex lg:w-[264px]">
+      <div className="flex shrink-0 items-center justify-center gap-2.5 border-b border-[var(--student-border)] px-3 py-4 lg:justify-start lg:px-4">
         <Link
           href="/student/home"
-          className="flex min-w-0 items-center gap-2"
+          className="flex min-w-0 items-center justify-center gap-2 lg:justify-start"
+          title="Studora home"
         >
           <StudoraLogo
             compact
-            className="h-8 w-auto text-[var(--student-text)]"
+            symbolOnly
+            className="h-9 w-9 text-[var(--student-text)] lg:hidden"
+          />
+          <StudoraLogo
+            compact
+            className="hidden h-8 w-auto text-[var(--student-text)] lg:block"
           />
         </Link>
 
-        <span className="ml-auto shrink-0 rounded-[5px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.08em] text-[var(--student-text-muted)]">
+        <span className="ml-auto hidden shrink-0 rounded-[5px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.08em] text-[var(--student-text-muted)] lg:inline-flex">
           Student
         </span>
       </div>
 
       <nav className="no-scrollbar flex flex-1 flex-col overflow-y-auto px-3 pb-3 pt-3">
         {sidebarNavGroups.map((group, index) => (
-          <div key={group.label} className={index === 0 ? "" : "mt-3.5"}>
+          <div key={group.label} className={index === 0 ? "" : "mt-2 lg:mt-3.5"}>
             <SectionLabel>{group.label}</SectionLabel>
 
             <div className="space-y-1">
@@ -177,18 +219,19 @@ export function StudentSidebar({ user: _user }: { user: StudentSession }) {
               {group.extraItems?.includes("blog") ? (
                 <Link
                   href="/student/blog"
+                  title="Blog"
                   aria-current={blogActive ? "page" : undefined}
-                  className={`group flex items-center gap-2.5 rounded-[10px] border px-2.5 py-2 text-[13px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)] ${
+                  className={`group flex flex-col items-center justify-center gap-1 rounded-[12px] px-1.5 py-2 text-[13px] font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)] lg:flex-row lg:justify-start lg:gap-2.5 lg:px-2.5 ${
                     blogActive
-                      ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] text-[var(--student-accent)]"
-                      : "border-transparent text-[var(--student-text-muted)] hover:border-[var(--student-border)] hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
+                      ? "bg-slate-100 text-slate-950 shadow-[inset_0_0_0_1px_rgba(15,23,42,0.06)] dark:bg-white/8 dark:text-white dark:shadow-none"
+                      : "text-[var(--student-text-muted)] hover:bg-slate-100/80 hover:text-slate-950 dark:hover:bg-white/6 dark:hover:text-white"
                   }`}
                 >
                   <span
-                    className={`relative flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] border transition-all ${
+                    className={`relative flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[9px] transition-all duration-200 ${
                       blogActive
-                        ? "border-[var(--student-accent-border)] bg-[var(--student-surface)] text-[var(--student-accent)] shadow-sm"
-                        : "border-transparent bg-[var(--student-surface-alt)] text-[var(--student-text-muted)] group-hover:border-[var(--student-border)] group-hover:text-[var(--student-text)]"
+                        ? "bg-white text-slate-950 shadow-sm dark:bg-white/10 dark:text-white"
+                        : "bg-[var(--student-surface-alt)] text-[var(--student-text-muted)] group-hover:bg-white/80 group-hover:text-slate-950 dark:group-hover:bg-white/7 dark:group-hover:text-white"
                     }`}
                   >
                     <Newspaper
@@ -198,16 +241,23 @@ export function StudentSidebar({ user: _user }: { user: StudentSession }) {
                     />
                   </span>
 
-                  <span className="flex-1 truncate">Blog</span>
+                  <span className="max-w-full truncate text-[10px] leading-none lg:flex-1 lg:text-[13px] lg:leading-normal">
+                    Blog
+                  </span>
 
                   {blogActive ? (
-                    <span className="h-[5px] w-[5px] shrink-0 rounded-full bg-[var(--student-accent)]" />
+                    <span className="hidden h-[5px] w-[5px] shrink-0 rounded-full bg-[var(--student-accent)] lg:block" />
                   ) : null}
                 </Link>
               ) : null}
             </div>
           </div>
         ))}
+
+        <div className="mt-2 lg:mt-3.5">
+          <SectionLabel>Updates</SectionLabel>
+          <SidebarNotificationsButton />
+        </div>
       </nav>
 
       <div className="shrink-0 border-t border-[var(--student-border)] px-3 py-2.5">
@@ -216,7 +266,8 @@ export function StudentSidebar({ user: _user }: { user: StudentSession }) {
           onClick={handleSignOut}
           disabled={isSigningOut}
           aria-busy={isSigningOut}
-          className="group flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-[13px] font-medium text-[var(--student-text-muted)] transition hover:bg-red-500/10 hover:text-red-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-200 disabled:cursor-not-allowed disabled:opacity-75 dark:hover:bg-red-500/12 dark:hover:text-red-400"
+          title={isSigningOut ? "Signing out" : "Log out"}
+          className="group flex w-full flex-col items-center justify-center gap-1 rounded-[10px] px-1.5 py-2 text-left text-[13px] font-medium text-[var(--student-text-muted)] transition hover:bg-red-500/10 hover:text-red-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-200 disabled:cursor-not-allowed disabled:opacity-75 lg:flex-row lg:justify-start lg:gap-2.5 lg:px-2.5 dark:hover:bg-red-500/12 dark:hover:text-red-400"
         >
           <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] bg-[var(--student-surface-alt)] text-[var(--student-text-muted)] transition group-hover:bg-red-500/12 group-hover:text-red-500 dark:group-hover:bg-red-500/14 dark:group-hover:text-red-400">
             {isSigningOut ? (
@@ -226,7 +277,7 @@ export function StudentSidebar({ user: _user }: { user: StudentSession }) {
             )}
           </span>
 
-          <span className="flex-1 truncate">
+          <span className="max-w-full truncate text-[10px] leading-none lg:flex-1 lg:text-[13px] lg:leading-normal">
             {isSigningOut ? "Signing out..." : "Log out"}
           </span>
         </button>
