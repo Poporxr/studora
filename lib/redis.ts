@@ -28,6 +28,7 @@ type CacheOptions<T> = {
   }) => void;
   scope: CacheScope;
   ttlSeconds: number;
+  versioned?: boolean;
   getFresh: () => Promise<T>;
 };
 
@@ -52,6 +53,7 @@ export async function cachedJson<T>({
   onTiming,
   scope,
   ttlSeconds,
+  versioned = true,
 }: CacheOptions<T>): Promise<T> {
   if (!redis) {
     onTiming?.({
@@ -63,11 +65,11 @@ export async function cachedJson<T>({
   }
 
   const versionStart = performance.now();
-  const version = await getScopeVersion(scope);
+  const version = versioned ? await getScopeVersion(scope) : "ttl";
   onTiming?.({
-    durationMs: performance.now() - versionStart,
+    durationMs: versioned ? performance.now() - versionStart : 0,
     phase: "redis-version",
-    status: "ok",
+    status: versioned ? "ok" : "skipped",
   });
   const cacheKey = `studora:cache:${scope}:${version}:${key}`;
 

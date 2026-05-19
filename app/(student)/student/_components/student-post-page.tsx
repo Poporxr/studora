@@ -32,6 +32,7 @@ import { ExpandableDescription } from "./expandable-description";
 import { LocalLikeButton } from "./local-like-button";
 import { StudentBackButton } from "./student-back-button";
 import type { StudentPost, StudentPostComment } from "./student-post-data";
+import { readStudentPostSnapshot, writeStudentPostSnapshot } from "./student-post-transfer";
 
 type CommentStatus = "sending" | "sent" | "failed";
 
@@ -210,6 +211,91 @@ function Avatar({
       {avatar}
     </Link>
   );
+}
+
+export function StudentPostPage({ postId }: { postId: string }) {
+  const [post, setPost] = useState<StudentPost | null>(() =>
+    readStudentPostSnapshot(postId),
+  );
+  const [status, setStatus] = useState<"loading" | "ready" | "error">(() =>
+    post ? "ready" : "loading",
+  );
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (post) return;
+
+    let cancelled = false;
+
+    async function loadPostDetails() {
+      setStatus("loading");
+      setError(null);
+
+      try {
+        const response = await fetch(
+          `/api/student/post/${encodeURIComponent(postId)}`,
+          { cache: "no-store" },
+        );
+        const payload = (await response.json().catch(() => null)) as {
+          error?: string;
+          post?: StudentPost;
+        } | null;
+
+        if (!response.ok || !payload?.post) {
+          throw new Error(payload?.error ?? "This post could not be loaded.");
+        }
+
+        if (cancelled) return;
+
+        writeStudentPostSnapshot(payload.post);
+        setPost(payload.post);
+        setStatus("ready");
+      } catch (loadError) {
+        if (cancelled) return;
+
+        setError(
+          loadError instanceof Error
+            ? loadError.message
+            : "This post could not be loaded.",
+        );
+        setStatus("error");
+      }
+    }
+
+    void loadPostDetails();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [post, postId]);
+
+  if (post) {
+    return <StudentPostContent post={post} />;
+  }
+
+  if (status === "error") {
+    return (
+      <div className="min-h-full bg-[var(--student-app-bg)] px-4 py-6">
+        <div className="mx-auto max-w-md rounded-2xl border border-rose-200 bg-rose-50 px-5 py-6 text-rose-700 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300">
+          <div className="flex items-center gap-3">
+            <StudentBackButton
+              fallbackHref="/student/home"
+              label="Go back to feed"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/70 text-rose-700 transition hover:bg-white dark:bg-white/10 dark:text-rose-200"
+            />
+            <div>
+              <p className="text-[14px] font-extrabold">Post unavailable</p>
+              <p className="mt-1 text-[12px] leading-5">
+                {error ?? "This post could not be loaded."}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return <StudentPostShellSkeleton />;
 }
 
 function ActionButton({
@@ -918,7 +1004,58 @@ function PostRightRail({
   );
 }
 
-export function StudentPostPage({ post }: { post: StudentPost }) {
+function StudentPostShellSkeleton() {
+  return (
+    <div className="min-h-full w-full bg-[var(--student-app-bg)] pb-[5.5rem] md:flex md:h-full md:flex-col md:overflow-hidden md:pb-0">
+      <div className="mx-auto min-h-[100dvh] w-full max-w-[640px] bg-[var(--student-surface)] md:h-full md:max-w-[1180px] md:border-x md:border-[var(--student-border)]">
+        <header className="sticky top-0 z-30 border-b border-[var(--student-border)] bg-[var(--student-shell)] backdrop-blur-xl">
+          <div className="flex h-16 items-center justify-between px-3 sm:px-4">
+            <StudentBackButton
+              historyOnly
+              label="Go back"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
+            />
+            <div className="h-4 w-16 rounded-full bg-[var(--student-surface-alt)]" />
+            <div className="h-9 w-9 rounded-full bg-[var(--student-surface-alt)]" />
+          </div>
+        </header>
+
+        <div className="animate-pulse px-4 py-5 sm:px-5">
+          <div className="flex gap-3">
+            <div className="h-11 w-11 rounded-full bg-[var(--student-surface-alt)]" />
+            <div className="min-w-0 flex-1">
+              <div className="h-4 w-40 rounded-full bg-[var(--student-surface-alt)]" />
+              <div className="mt-2 h-3 w-56 rounded-full bg-[var(--student-surface-alt)]" />
+            </div>
+          </div>
+          <div className="mt-5 h-6 w-5/6 rounded-full bg-[var(--student-surface-alt)]" />
+          <div className="mt-3 h-4 w-full rounded-full bg-[var(--student-surface-alt)]" />
+          <div className="mt-2 h-4 w-2/3 rounded-full bg-[var(--student-surface-alt)]" />
+          <div className="mt-4 h-20 rounded-2xl bg-[var(--student-surface-alt)]" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CommentSkeletonList() {
+  return (
+    <div className="space-y-4">
+      {Array.from({ length: 3 }, (_, index) => (
+        <div key={index} className="grid animate-pulse grid-cols-[36px_minmax(0,1fr)] gap-3">
+          <div className="h-9 w-9 rounded-full bg-[var(--student-surface-alt)]" />
+          <div className="min-w-0">
+            <div className="h-3.5 w-36 rounded-full bg-[var(--student-surface-alt)]" />
+            <div className="mt-2 h-3 w-full rounded-full bg-[var(--student-surface-alt)]" />
+            <div className="mt-2 h-3 w-3/5 rounded-full bg-[var(--student-surface-alt)]" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function StudentPostContent({ post }: { post: StudentPost }) {
   const [draftComment, setDraftComment] = useState("");
   const [composerError, setComposerError] = useState<string | null>(null);
   const [deletedCommentIds, setDeletedCommentIds] = useState<Set<string>>(
@@ -937,6 +1074,7 @@ export function StudentPostPage({ post }: { post: StudentPost }) {
     resourceId: post.id,
     limit: 120,
   }) as LiveComment[] | undefined;
+  const commentsLoading = liveComments === undefined;
   const commentAuthors = useMemo(
     () => buildCommentAuthorMap(post.commentsList),
     [post.commentsList],
@@ -945,7 +1083,7 @@ export function StudentPostPage({ post }: { post: StudentPost }) {
     () => {
       const savedComments = liveComments
         ? mapLiveComments({ authors: commentAuthors, comments: liveComments })
-        : post.commentsList;
+        : [];
       return mergeOptimisticComments({
         deletedCommentIds,
         optimisticComments,
@@ -957,7 +1095,6 @@ export function StudentPostPage({ post }: { post: StudentPost }) {
       deletedCommentIds,
       liveComments,
       optimisticComments,
-      post.commentsList,
     ],
   );
   const liveCommentCount = commentsList.reduce(
@@ -1280,7 +1417,9 @@ export function StudentPostPage({ post }: { post: StudentPost }) {
               </div>
 
               <div className="mt-4 divide-y divide-[var(--student-border)]">
-                {commentsList.length > 0 ? (
+                {commentsLoading && commentsList.length === 0 ? (
+                  <CommentSkeletonList />
+                ) : commentsList.length > 0 ? (
                   commentsList.map((comment, index) => (
                     <div
                       key={comment.id}

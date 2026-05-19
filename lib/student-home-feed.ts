@@ -73,7 +73,11 @@ export async function getStudentHomePageData() {
     phase: "auth",
   });
   const context = await getStudentHomeContext({ timing, user });
-  const rightRail = await getStudentHomeRightRailData({ context, timing });
+  const initialFeed = await getStudentHomeFeedPage({
+    context,
+    tab: "my-university",
+    timing,
+  });
   timing.record({
     detail: "page",
     durationMs: performance.now() - responseStart,
@@ -81,7 +85,7 @@ export async function getStudentHomePageData() {
   });
   logStudentHomeTiming("page", timing);
 
-  return { rightRail, user };
+  return { initialFeed, user };
 }
 
 const DEFAULT_PAGE_SIZE = 12;
@@ -643,7 +647,6 @@ export async function getStudentHomeFeedPage({
 
   return cachedJson({
     key: [
-      resolvedContext.userId,
       tab,
       resolvedContext.studentUniversityId ?? "no-university",
       resolvedContext.departmentId ?? "no-department",
@@ -658,6 +661,7 @@ export async function getStudentHomeFeedPage({
       }),
     scope: "student-home",
     ttlSeconds: 45,
+    versioned: false,
     getFresh: () =>
       getStudentHomeFeedPageFresh({
         context: resolvedContext,
@@ -735,7 +739,7 @@ async function getStudentHomeFeedPageFresh({
   return {
     items: mapResources({
       forceUniversity: tab === "across-universities",
-      registeredUniversityName: context.registeredUniversityName,
+      registeredUniversityName: null,
       resources: pageResources,
       studentUniversity: context.studentUniversity,
     }),
@@ -755,7 +759,6 @@ export async function getStudentHomeRightRailData({
 
   return cachedJson({
     key: [
-      resolvedContext.userId,
       resolvedContext.studentUniversityId ?? "no-university",
       resolvedContext.departmentId ?? "no-department",
     ].join(":"),
@@ -767,6 +770,7 @@ export async function getStudentHomeRightRailData({
       }),
     scope: "student-home",
     ttlSeconds: 120,
+    versioned: false,
     getFresh: () => getStudentHomeRightRailDataFresh(resolvedContext, timing),
   });
 }

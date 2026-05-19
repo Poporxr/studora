@@ -218,6 +218,7 @@ async function uploadProfileImage(file: File, userId: string) {
     new PutObjectCommand({
       Body: fileBuffer,
       Bucket: bucketName,
+      CacheControl: "public, max-age=31536000, immutable",
       ContentType: file.type || "application/octet-stream",
       Key: fileKey,
       Metadata: {
@@ -350,7 +351,7 @@ export async function updatePersonalProfile(
         ? await uploadProfileImage(profileImage, user.id)
         : null;
     const imageUrl = uploadedImage
-      ? profileImageProxyUrl(user.id, uploadedImage.id)
+      ? uploadedImage.url ?? profileImageProxyUrl(user.id, uploadedImage.id)
       : null;
     const userData: Prisma.UserUpdateInput = {};
     const studentProfileData: Prisma.StudentProfileUpdateInput = {};

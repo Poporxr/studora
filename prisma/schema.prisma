@@ -604,8 +604,11 @@ model Resource {
   savedItems     SavedItem[]
 
   @@index([universityId, status, publishedAt])
+  @@index([universityId, status, visibility, createdAt, id])
   @@index([courseId, type, status])
+  @@index([courseId, status, visibility, createdAt, id])
   @@index([status, visibility, publishedAt])
+  @@index([status, visibility, createdAt, id])
   @@index([authorId])
   @@index([deletedAt])
 }

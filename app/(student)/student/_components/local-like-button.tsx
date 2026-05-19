@@ -36,6 +36,7 @@ export function LocalLikeButton({
   initialLabel,
   initialLiked = false,
   labelClassName = "tabular-nums",
+  live = true,
   resourceId,
   showLabel = true,
   viewerUserId,
@@ -46,13 +47,14 @@ export function LocalLikeButton({
   initialLabel?: string;
   initialLiked?: boolean;
   labelClassName?: string;
+  live?: boolean;
   resourceId?: string;
   showLabel?: boolean;
   viewerUserId?: string;
 }) {
   const liveSummary = useQuery(
     api.resourceReactions.getSummary,
-    resourceId ? { resourceId, userId: viewerUserId } : "skip",
+    live && resourceId ? { resourceId, userId: viewerUserId } : "skip",
   ) as { count: number; viewerLiked: boolean } | undefined;
   const [liked, setLiked] = useState(initialLiked);
   const [burstKey, setBurstKey] = useState(0);

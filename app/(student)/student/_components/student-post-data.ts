@@ -373,8 +373,12 @@ async function getResourceComments(resourceId: string): Promise<StudentPostComme
   }
 }
 
-export async function getStudentPost(postId: string): Promise<StudentPost | null> {
+export async function getStudentPost(
+  postId: string,
+  options: { includeComments?: boolean } = {},
+): Promise<StudentPost | null> {
   const user = await requireStudentUser();
+  const includeComments = options.includeComments ?? true;
 
   return cachedJson({
     key: [
@@ -382,16 +386,18 @@ export async function getStudentPost(postId: string): Promise<StudentPost | null
       user.studentProfile?.universityId ?? "no-university",
       user.studentProfile?.departmentId ?? "no-department",
       postId,
+      includeComments ? "with-comments" : "no-comments",
     ].join(":"),
     scope: "student-post",
     ttlSeconds: 60,
-    getFresh: () => getStudentPostFresh(postId, user),
+    getFresh: () => getStudentPostFresh(postId, user, { includeComments }),
   });
 }
 
 async function getStudentPostFresh(
   postId: string,
   user: Awaited<ReturnType<typeof requireStudentUser>>,
+  options: { includeComments: boolean },
 ): Promise<StudentPost | null> {
   const studentProfileId = user.studentProfile?.id;
   const studentUniversityId = user.studentProfile?.universityId;
@@ -516,7 +522,7 @@ async function getStudentPostFresh(
   }
 
   const [commentsList, relatedResources, topContributors] = await Promise.all([
-    getResourceComments(resource.id),
+    options.includeComments ? getResourceComments(resource.id) : Promise.resolve([]),
     prisma.resource.findMany({
       where: {
         ...visibleResourceWhere,

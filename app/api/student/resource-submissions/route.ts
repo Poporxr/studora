@@ -220,6 +220,7 @@ export async function POST(request: Request) {
       new PutObjectCommand({
         Body: fileBuffer,
         Bucket: bucketName,
+        CacheControl: "public, max-age=31536000, immutable",
         ContentType: file.type || "application/octet-stream",
         Key: fileKey,
         Metadata: {

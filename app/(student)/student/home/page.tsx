@@ -15,7 +15,7 @@ function getInitials(value: string) {
 }
 
 export default async function HomePage() {
-  const { rightRail, user } = await getStudentHomePageData();
+  const { initialFeed, user } = await getStudentHomePageData();
   const name =
     [user.firstName, user.lastName].filter(Boolean).join(" ") ||
     user.username ||
@@ -23,7 +23,7 @@ export default async function HomePage() {
 
   return (
     <StudentDashboardFeedClient
-      rightRail={rightRail}
+      initialFeed={initialFeed}
       viewer={{
         imageUrl: user.imageUrl,
         initials: getInitials(name),
