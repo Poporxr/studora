@@ -3,7 +3,6 @@ import { NextResponse } from "next/server";
 import {
   AuthSyncConflictError,
   syncClerkUser,
-  syncStudentProfile,
 } from "@/lib/auth/sync-clerk-user";
 
 export const runtime = "nodejs";
@@ -74,9 +73,8 @@ export async function POST(request: Request) {
       },
     });
     const dbUser = await syncClerkUser(updatedUser);
-    await syncStudentProfile({ userId: dbUser.id, matricNumber: matno });
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, userId: dbUser.id });
   } catch (error) {
     if (error instanceof AuthSyncConflictError) {
       return NextResponse.json(

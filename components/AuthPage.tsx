@@ -25,7 +25,7 @@ import { useEffect, useMemo, useState } from "react";
 import { StudoraLogo } from "@/app/(student)/student/_components/studora-logo";
 
 type AuthMode = "login" | "signup";
-type AuthPageProps = { mode: AuthMode };
+type AuthPageProps = { mode: AuthMode; initialNotice?: string };
 type AuthValues = {
   firstName: string;
   lastName: string;
@@ -259,7 +259,13 @@ function SidePanel({ mode }: { mode: AuthMode }) {
   );
 }
 
-function AuthForm({ mode }: { mode: AuthMode }) {
+function AuthForm({
+  mode,
+  initialNotice = "",
+}: {
+  mode: AuthMode;
+  initialNotice?: string;
+}) {
   const c = copy[mode];
   const router = useRouter();
   const isSignup = mode === "signup";
@@ -277,7 +283,7 @@ function AuthForm({ mode }: { mode: AuthMode }) {
   const [verificationCode, setVerificationCode] = useState("");
   const [needsEmailCode, setNeedsEmailCode] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState(initialNotice);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [passwordVisible, setPasswordVisible] = useState(false);
 
@@ -672,7 +678,7 @@ function AuthForm({ mode }: { mode: AuthMode }) {
   );
 }
 
-export function AuthPage({ mode }: AuthPageProps) {
+export function AuthPage({ mode, initialNotice }: AuthPageProps) {
   const c = copy[mode];
 
   return (
@@ -696,7 +702,7 @@ export function AuthPage({ mode }: AuthPageProps) {
 
           <div className="flex min-w-0 items-start justify-center bg-transparent px-0 pb-2 pt-3 sm:px-8 sm:py-8 lg:items-center lg:bg-white lg:px-10 xl:px-12">
             <div className="w-full max-w-[440px]">
-              <AuthForm mode={mode} />
+              <AuthForm mode={mode} initialNotice={initialNotice} />
             </div>
           </div>
         </section>

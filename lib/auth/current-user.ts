@@ -2,7 +2,10 @@ import { auth, currentUser } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { UserRole } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
-import { syncClerkUser } from "@/lib/auth/sync-clerk-user";
+import {
+  AuthSyncConflictError,
+  syncClerkUser,
+} from "@/lib/auth/sync-clerk-user";
 
 const loginRedirect = "/login?reason=unauthorized";
 
@@ -44,7 +47,17 @@ export async function getCurrentDbUser() {
 }
 
 export async function requireCurrentUser() {
-  const user = await getCurrentDbUser();
+  let user: Awaited<ReturnType<typeof getCurrentDbUser>>;
+
+  try {
+    user = await getCurrentDbUser();
+  } catch (error) {
+    if (error instanceof AuthSyncConflictError) {
+      redirect("/login?reason=account-conflict");
+    }
+
+    throw error;
+  }
 
   if (!user) {
     redirect(loginRedirect);
