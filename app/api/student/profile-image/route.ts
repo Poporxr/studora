@@ -89,6 +89,7 @@ export async function GET(request: Request) {
         ? "public, max-age=31536000, immutable"
         : "private, no-store",
       "Content-Type": object.ContentType || image.mimeType || "image/jpeg",
+      ...(imageId && object.ETag ? { ETag: object.ETag } : {}),
       "X-Content-Type-Options": "nosniff",
     },
   });

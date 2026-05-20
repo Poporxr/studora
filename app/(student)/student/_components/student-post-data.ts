@@ -302,7 +302,7 @@ function getAuthorHandle(author: { email: string; username: string | null } | nu
   return emailHandle ? `@${emailHandle}` : "@studora";
 }
 
-async function getResourceComments(resourceId: string): Promise<StudentPostComment[]> {
+export async function getResourceComments(resourceId: string): Promise<StudentPostComment[]> {
   const convex = getConvexClient();
 
   if (!convex) {

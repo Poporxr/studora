@@ -4,7 +4,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
-import { useQuery } from "convex/react";
 import {
   ArrowUpFromLine,
   BarChart3,
@@ -27,7 +26,6 @@ import {
   UsersRound,
 } from "lucide-react";
 
-import { api } from "@/convex/_generated/api";
 import { ExpandableDescription } from "./expandable-description";
 import { LocalLikeButton } from "./local-like-button";
 import { StudentBackButton } from "./student-back-button";
@@ -59,23 +57,6 @@ type DisplayComment = Omit<StudentPostComment, "replies"> & {
   status?: CommentStatus;
 };
 
-type LiveComment = {
-  _id: string;
-  authorUserId: string;
-  body: string;
-  createdAt: number;
-  metadata?: unknown;
-  parentCommentId?: string;
-};
-
-type CommentAuthor = {
-  author: string;
-  avatarImageUrl: string | null;
-  avatarInitials: string;
-  handle: string;
-  profileHref?: string;
-};
-
 function formatCompactCount(value: number) {
   if (value < 1000) return value.toLocaleString();
 
@@ -85,61 +66,6 @@ function formatCompactCount(value: number) {
   })
     .format(value)
     .toLowerCase();
-}
-
-function getStringMetadata(value: unknown, key: string) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-
-  const field = (value as Record<string, unknown>)[key];
-  return typeof field === "string" && field.trim() ? field.trim() : null;
-}
-
-function formatRelativeTime(timestamp: number) {
-  const diffMs = Date.now() - timestamp;
-  const minutes = Math.max(1, Math.floor(diffMs / 60_000));
-
-  if (minutes < 60) return `${minutes}m`;
-
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h`;
-
-  const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}d`;
-
-  return new Date(timestamp).toLocaleDateString("en-US", {
-    day: "numeric",
-    month: "short",
-  });
-}
-
-function buildCommentAuthorMap(comments: StudentPostComment[]) {
-  const authors = new Map<string, CommentAuthor>();
-
-  for (const comment of comments) {
-    if (comment.authorUserId) {
-      authors.set(comment.authorUserId, {
-        author: comment.author,
-        avatarImageUrl: comment.avatarImageUrl,
-        avatarInitials: comment.avatarInitials,
-        handle: comment.handle,
-        profileHref: comment.profileHref,
-      });
-    }
-
-    for (const reply of comment.replies) {
-      if (reply.authorUserId) {
-        authors.set(reply.authorUserId, {
-          author: reply.author,
-          avatarImageUrl: reply.avatarImageUrl,
-          avatarInitials: reply.avatarInitials,
-          handle: reply.handle,
-          profileHref: reply.profileHref,
-        });
-      }
-    }
-  }
-
-  return authors;
 }
 
 function createTemporaryComment({
@@ -406,68 +332,6 @@ function FileCard({ post }: { post: StudentPost }) {
       <Eye className="h-4 w-4 shrink-0 text-[var(--student-text-muted)]" strokeWidth={2.2} />
     </Link>
   );
-}
-
-function mapLiveComments({
-  authors,
-  comments,
-}: {
-  authors: Map<string, CommentAuthor>;
-  comments: LiveComment[];
-}): StudentPostComment[] {
-  const repliesByParentId = new Map<string, StudentPostComment["replies"]>();
-  const rootComments: StudentPostComment[] = [];
-
-  for (const comment of comments) {
-    const knownAuthor = authors.get(comment.authorUserId);
-    const author =
-      getStringMetadata(comment.metadata, "author") ??
-      knownAuthor?.author ??
-      "Studora user";
-    const mappedComment = {
-      id: comment._id,
-      authorUserId: comment.authorUserId,
-      author,
-      handle:
-        getStringMetadata(comment.metadata, "authorHandle") ??
-        knownAuthor?.handle ??
-        "@studora",
-      avatarImageUrl:
-        getStringMetadata(comment.metadata, "authorImageUrl") ??
-        knownAuthor?.avatarImageUrl ??
-        null,
-      avatarInitials:
-        getStringMetadata(comment.metadata, "avatarInitials") ??
-        knownAuthor?.avatarInitials ??
-        author
-          .split(/[\s._-]+/)
-          .filter(Boolean)
-          .slice(0, 2)
-          .map((part) => part[0])
-          .join("")
-          .toUpperCase(),
-      profileHref: knownAuthor?.profileHref ?? `/student/user-profile/${comment.authorUserId}`,
-      body: comment.body,
-      likes: "0",
-      time: formatRelativeTime(comment.createdAt),
-    };
-
-    if (comment.parentCommentId) {
-      const replies = repliesByParentId.get(comment.parentCommentId) ?? [];
-      replies.push(mappedComment);
-      repliesByParentId.set(comment.parentCommentId, replies);
-    } else {
-      rootComments.push({
-        ...mappedComment,
-        replies: [],
-      });
-    }
-  }
-
-  return rootComments.map((comment) => ({
-    ...comment,
-    replies: repliesByParentId.get(comment.id) ?? [],
-  }));
 }
 
 function mergeOptimisticComments({
@@ -1070,20 +934,14 @@ function StudentPostContent({ post }: { post: StudentPost }) {
     null,
   );
   const submitLockRef = useRef(false);
-  const liveComments = useQuery(api.comments.listByResource, {
-    resourceId: post.id,
-    limit: 120,
-  }) as LiveComment[] | undefined;
-  const commentsLoading = liveComments === undefined;
-  const commentAuthors = useMemo(
-    () => buildCommentAuthorMap(post.commentsList),
-    [post.commentsList],
+  const [loadedComments, setLoadedComments] = useState<StudentPostComment[] | null>(
+    null,
   );
+  const [commentsError, setCommentsError] = useState<string | null>(null);
+  const commentsLoading = loadedComments === null;
   const commentsList = useMemo(
     () => {
-      const savedComments = liveComments
-        ? mapLiveComments({ authors: commentAuthors, comments: liveComments })
-        : [];
+      const savedComments = loadedComments ?? [];
       return mergeOptimisticComments({
         deletedCommentIds,
         optimisticComments,
@@ -1091,9 +949,8 @@ function StudentPostContent({ post }: { post: StudentPost }) {
       });
     },
     [
-      commentAuthors,
       deletedCommentIds,
-      liveComments,
+      loadedComments,
       optimisticComments,
     ],
   );
@@ -1108,6 +965,46 @@ function StudentPostContent({ post }: { post: StudentPost }) {
       ? replyingTo.parentCommentId
       : replyingTo.id
     : null;
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadComments() {
+      setCommentsError(null);
+
+      try {
+        const params = new URLSearchParams({ resourceId: post.id });
+        const response = await fetch(`/api/student/comments?${params.toString()}`, {
+          cache: "no-store",
+        });
+        const payload = (await response.json().catch(() => null)) as {
+          comments?: StudentPostComment[];
+          error?: string;
+        } | null;
+
+        if (!response.ok || !payload?.comments) {
+          throw new Error(payload?.error ?? "Could not load comments.");
+        }
+
+        if (!cancelled) {
+          setLoadedComments(payload.comments);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setCommentsError(
+            error instanceof Error ? error.message : "Could not load comments.",
+          );
+          setLoadedComments([]);
+        }
+      }
+    }
+
+    void loadComments();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [post.id]);
 
   async function sendOptimisticComment({
     body,
@@ -1415,6 +1312,12 @@ function StudentPostContent({ post }: { post: StudentPost }) {
                   <ChevronDown className="h-3.5 w-3.5" strokeWidth={2.2} />
                 </button>
               </div>
+
+              {commentsError ? (
+                <p className="mt-3 rounded-xl bg-rose-50 px-3.5 py-2 text-[12px] font-semibold text-rose-600 dark:bg-rose-500/10 dark:text-rose-300">
+                  {commentsError}
+                </p>
+              ) : null}
 
               <div className="mt-4 divide-y divide-[var(--student-border)]">
                 {commentsLoading && commentsList.length === 0 ? (

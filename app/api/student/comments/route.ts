@@ -4,6 +4,7 @@ import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 
 import { api } from "@/convex/_generated/api";
+import { getResourceComments } from "@/app/(student)/student/_components/student-post-data";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
 import { invalidateCacheScopes, rateLimit } from "@/lib/redis";
@@ -56,6 +57,33 @@ async function revalidateCommentSurfaces() {
     "student-resource",
     "student-search",
   ]);
+}
+
+export async function GET(request: Request) {
+  const user = await requireStudentUser();
+  const requestUrl = new URL(request.url);
+  const resourceId = requestUrl.searchParams.get("resourceId")?.trim();
+
+  if (!resourceId) {
+    return NextResponse.json({ error: "Resource id is required." }, { status: 400 });
+  }
+
+  const resource = await getAccessibleStudentResource(resourceId, user);
+
+  if (!resource) {
+    return NextResponse.json({ error: "Resource not found." }, { status: 404 });
+  }
+
+  const comments = await getResourceComments(resource.id);
+
+  return NextResponse.json(
+    { comments },
+    {
+      headers: {
+        "Cache-Control": "private, no-store",
+      },
+    },
+  );
 }
 
 export async function POST(request: Request) {
