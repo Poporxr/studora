@@ -53,7 +53,7 @@ export async function requireCurrentUser() {
     user = await getCurrentDbUser();
   } catch (error) {
     if (error instanceof AuthSyncConflictError) {
-      redirect("/login?reason=account-conflict");
+      redirect("/logout?reason=account-conflict");
     }
 
     throw error;

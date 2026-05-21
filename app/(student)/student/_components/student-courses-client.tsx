@@ -288,7 +288,7 @@ export function StudentCoursesClient({
         </div>
       </section>
 
-<section className="space-y-3">
+<section className="space-y-3 lg:grid lg:grid-cols-2 lg:gap-4">
   {paginatedCourses.length > 0 ? (
     paginatedCourses.map((course) => (
       <StudentMobileCourseCard key={course.href} course={course} />

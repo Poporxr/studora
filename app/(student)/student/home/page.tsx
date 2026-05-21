@@ -1,4 +1,4 @@
-import { getStudentHomePageData } from "@/lib/student-home-feed";
+import { requireStudentUser } from "@/lib/auth/current-user";
 
 import { StudentDashboardFeedClient } from "./student-dashboard-feed-client";
 
@@ -15,7 +15,7 @@ function getInitials(value: string) {
 }
 
 export default async function HomePage() {
-  const { initialFeed, user } = await getStudentHomePageData();
+  const user = await requireStudentUser();
   const name =
     [user.firstName, user.lastName].filter(Boolean).join(" ") ||
     user.username ||
@@ -23,7 +23,6 @@ export default async function HomePage() {
 
   return (
     <StudentDashboardFeedClient
-      initialFeed={initialFeed}
       viewer={{
         imageUrl: user.imageUrl,
         initials: getInitials(name),

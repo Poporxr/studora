@@ -129,7 +129,11 @@ type StoredFeedSession = {
   scrollTop: number;
 };
 
-const feedSessionKey = "studora:student-home-feed";
+const feedSessionKeyPrefix = "studora:student-home-feed";
+
+function getFeedSessionKey(userId: string) {
+  return `${feedSessionKeyPrefix}:${userId}`;
+}
 
 const feedTabs: FeedTab[] = [
   { id: "my-university", label: "My university", icon: School },
@@ -175,11 +179,11 @@ function dedupeFeedItems(items: StudentDashboardFeedItem[]) {
   return deduped;
 }
 
-function readStoredFeedSession(): StoredFeedSession | null {
+function readStoredFeedSession(key: string): StoredFeedSession | null {
   if (typeof window === "undefined") return null;
 
   try {
-    const rawSession = window.sessionStorage.getItem(feedSessionKey);
+    const rawSession = window.sessionStorage.getItem(key);
     if (!rawSession) return null;
 
     const parsed = JSON.parse(rawSession) as Partial<StoredFeedSession>;
@@ -224,11 +228,11 @@ function readStoredFeedSession(): StoredFeedSession | null {
   }
 }
 
-function writeStoredFeedSession(session: StoredFeedSession) {
+function writeStoredFeedSession(key: string, session: StoredFeedSession) {
   if (typeof window === "undefined") return;
 
   try {
-    window.sessionStorage.setItem(feedSessionKey, JSON.stringify(session));
+    window.sessionStorage.setItem(key, JSON.stringify(session));
   } catch {
     // Session storage can be unavailable in restricted browser modes.
   }
@@ -1000,12 +1004,13 @@ export function StudentDashboardFeedClient({
   initialFeed,
   viewer,
 }: {
-  initialFeed: FeedApiResponse;
+  initialFeed?: FeedApiResponse;
   viewer: StudentDashboardViewer;
 }) {
+  const feedSessionKey = getFeedSessionKey(viewer.userId);
   const storedFeedSessionRef = useRef<StoredFeedSession | null>(null);
   if (storedFeedSessionRef.current === null) {
-    storedFeedSessionRef.current = readStoredFeedSession();
+    storedFeedSessionRef.current = readStoredFeedSession(feedSessionKey);
   }
   const [activeFeedTab, setActiveFeedTab] = useState<FeedTabId>(
     () => storedFeedSessionRef.current?.activeFeedTab ?? "my-university",
@@ -1215,13 +1220,13 @@ export function StudentDashboardFeedClient({
   }, [feedPages, loadFeedPage]);
 
   useEffect(() => {
-    writeStoredFeedSession({
+    writeStoredFeedSession(feedSessionKey, {
       activeFeedTab,
       feedPages,
       scrollByTab: scrollByTabRef.current,
       scrollTop: lastScrollTopRef.current,
     });
-  }, [activeFeedTab, feedPages]);
+  }, [activeFeedTab, feedPages, feedSessionKey]);
 
   useEffect(() => {
     const feedElement = feedRef.current;
@@ -1317,7 +1322,7 @@ export function StudentDashboardFeedClient({
       ) {
         void loadFeedPage(activeFeedTab, "append");
       }
-      writeStoredFeedSession({
+      writeStoredFeedSession(feedSessionKey, {
         activeFeedTab,
         feedPages,
         scrollByTab: scrollByTabRef.current,
@@ -1338,7 +1343,7 @@ export function StudentDashboardFeedClient({
       window.removeEventListener("resize", handleScroll);
       syncMobileNav(false);
     };
-  }, [activeFeedPage.nextCursor, activeFeedPage.status, activeFeedTab, feedPages, loadFeedPage]);
+  }, [activeFeedPage.nextCursor, activeFeedPage.status, activeFeedTab, feedPages, feedSessionKey, loadFeedPage]);
 
   useEffect(() => {
     const sentinel = loadMoreRef.current;

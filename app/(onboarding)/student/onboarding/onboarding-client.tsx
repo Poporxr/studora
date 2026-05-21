@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
@@ -108,6 +107,20 @@ function typeName(value: InstitutionTypeValue) {
 
 function semesterLabel(semester: number) {
   return semester === 2 ? "Second Semester" : "First Semester";
+}
+
+function clearStoredHomeFeedSessions() {
+  try {
+    for (let index = window.sessionStorage.length - 1; index >= 0; index -= 1) {
+      const key = window.sessionStorage.key(index);
+
+      if (key?.startsWith("studora:student-home-feed")) {
+        window.sessionStorage.removeItem(key);
+      }
+    }
+  } catch {
+    // Session storage can be unavailable in restricted browser modes.
+  }
 }
 
 function OnboardingLogo() {
@@ -271,7 +284,6 @@ export function StudentOnboardingClient({
   data: StudentOnboardingData;
   initialSelection: InitialSelection;
 }) {
-  const router = useRouter();
   const [step, setStep] = useState<Step>(1);
   const [selectedType, setSelectedType] = useState<InstitutionTypeValue>(
     initialSelection.institutionType,
@@ -416,7 +428,8 @@ export function StudentOnboardingClient({
       }
 
       setStep("complete");
-      router.replace(payload?.redirectTo ?? "/student/home");
+      clearStoredHomeFeedSessions();
+      window.location.replace(payload?.redirectTo ?? "/student/home");
     } catch (error) {
       setSaveError(
         error instanceof Error

@@ -1,21 +1,67 @@
-import {
-  Eye,
-  FileText,
-} from "lucide-react";
+import { Eye, FileText } from "lucide-react";
 
 import type { StudentCourseResource } from "./student-course-data";
 import { ExpandableDescription } from "./expandable-description";
 import { StudentResourceQuickActions } from "./student-resource-quick-actions";
 
-const labelStyles: Record<string, string> = {
-  "Lecture Note": "text-violet-700 dark:text-violet-300",
-  "Lecture Notes": "text-violet-700 dark:text-violet-300",
-  "Past Question": "text-emerald-700 dark:text-emerald-300",
-  "Past Questions": "text-emerald-700 dark:text-emerald-300",
-  "Study Material": "text-[var(--student-accent)]",
-  "Student Note": "text-sky-700 dark:text-sky-300",
-  "Student Notes": "text-sky-700 dark:text-sky-300",
+const LABEL_STYLES: Record<
+  string,
+  { bar: string; chip: string; text: string }
+> = {
+  "Lecture Note": {
+    bar: "bg-violet-400",
+    chip: "bg-violet-50 dark:bg-violet-900/30",
+    text: "text-violet-700 dark:text-violet-300",
+  },
+  "Lecture Notes": {
+    bar: "bg-violet-400",
+    chip: "bg-violet-50 dark:bg-violet-900/30",
+    text: "text-violet-700 dark:text-violet-300",
+  },
+  "Past Question": {
+    bar: "bg-emerald-400",
+    chip: "bg-emerald-50 dark:bg-emerald-900/30",
+    text: "text-emerald-700 dark:text-emerald-300",
+  },
+  "Past Questions": {
+    bar: "bg-emerald-400",
+    chip: "bg-emerald-50 dark:bg-emerald-900/30",
+    text: "text-emerald-700 dark:text-emerald-300",
+  },
+  "Study Material": {
+    bar: "bg-amber-400",
+    chip: "bg-amber-50 dark:bg-amber-900/30",
+    text: "text-amber-700 dark:text-amber-300",
+  },
+  "Student Note": {
+    bar: "bg-sky-400",
+    chip: "bg-sky-50 dark:bg-sky-900/30",
+    text: "text-sky-700 dark:text-sky-300",
+  },
+  "Student Notes": {
+    bar: "bg-sky-400",
+    chip: "bg-sky-50 dark:bg-sky-900/30",
+    text: "text-sky-700 dark:text-sky-300",
+  },
 };
+
+const DEFAULT_STYLE = {
+  bar: "bg-rose-400",
+  chip: "bg-rose-50 dark:bg-rose-900/30",
+  text: "text-rose-700 dark:text-rose-300",
+};
+
+const GRADIENTS = [
+  "from-violet-500 to-purple-600",
+  "from-emerald-500 to-teal-600",
+  "from-rose-500 to-pink-600",
+  "from-amber-500 to-orange-500",
+  "from-sky-500 to-blue-600",
+];
+
+function avatarGradient(name: string) {
+  return GRADIENTS[name.charCodeAt(0) % GRADIENTS.length];
+}
 
 function getInitials(name: string) {
   return (
@@ -28,11 +74,10 @@ function getInitials(name: string) {
   );
 }
 
-function formatMetric(value: number | undefined, fallback: string) {
-  if (typeof value !== "number") return fallback.replace(/\D+/g, "") || "0";
-
+function formatMetric(value: number | undefined) {
+  if (typeof value !== "number") return "0";
   if (value >= 1_000) {
-    return `${(value / 1_000).toFixed(1).replace(".0", "")}K`;
+    return `${(value / 1_000).toFixed(1).replace(".0", "")}k`;
   }
 
   return value.toLocaleString();
@@ -43,32 +88,23 @@ export function StudentCourseResourceCard({
 }: {
   resource: StudentCourseResource;
 }) {
-  const labelClass =
-    labelStyles[resource.label] ??
-    "text-[var(--student-accent)]";
+  const style = LABEL_STYLES[resource.label] ?? DEFAULT_STYLE;
 
   return (
-    <article className="mb-3 rounded-[22px] bg-[var(--student-surface)] px-4 py-4 shadow-[var(--student-shadow)] ring-1 ring-black/5 transition hover:-translate-y-[1px] hover:bg-[var(--student-surface-alt)] dark:ring-white/8">
-      <div className="flex items-start gap-3.5">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[15px] bg-red-50 text-red-500 shadow-[0_10px_20px_rgba(239,68,68,0.12)] dark:bg-red-500/10 dark:text-red-300">
-          <FileText className="h-6 w-6" strokeWidth={2.2} />
+    <article className="group relative rounded-xl border border-neutral-100 bg-white transition-all duration-200 hover:z-10 hover:border-neutral-200 hover:shadow-sm dark:border-white/8 dark:bg-[#1A1A19] dark:hover:border-white/12">
+      <div className="flex items-start gap-3 px-3.5 py-3">
+        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-red-100 bg-red-50 dark:border-red-900/30 dark:bg-red-900/15">
+          <FileText
+            className="h-4 w-4 text-red-500 dark:text-red-400"
+            strokeWidth={2.2}
+          />
         </div>
 
         <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0 flex-1">
-              <h3 className="line-clamp-1 text-[14.5px] font-bold leading-tight tracking-tight text-[var(--student-text)]">
-                {resource.title}
-              </h3>
-
-              <ExpandableDescription
-                text={
-                  resource.description ??
-                  "Helpful course material for revision and exam preparation."
-                }
-                className="mt-1.5 text-[12px] leading-5 text-[var(--student-text-muted)]"
-              />
-            </div>
+          <div className="flex items-start justify-between gap-1.5">
+            <h3 className="line-clamp-1 text-[13px] font-bold leading-snug tracking-tight text-neutral-900 dark:text-neutral-50">
+              {resource.title}
+            </h3>
 
             <StudentResourceQuickActions
               resourceId={resource.id}
@@ -76,53 +112,61 @@ export function StudentCourseResourceCard({
               fileUrl={resource.fileUrl}
               downloadUrl={resource.downloadUrl}
               isBookmarked={resource.isBookmarked}
-              buttonClassName="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
+              buttonClassName="inline-flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-neutral-100 hover:text-neutral-700 dark:hover:bg-white/10 dark:hover:text-neutral-200"
             />
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center gap-2">
+          <ExpandableDescription
+            text={
+              resource.description ??
+              "Helpful course material for revision and exam prep."
+            }
+            className="mt-0.5 text-[11.5px] leading-[1.45] text-neutral-500 dark:text-neutral-400"
+          />
+
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <span
-              className={`inline-flex text-[10px] font-black uppercase tracking-[0.1em] ${labelClass}`}
+              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-[0.1em] ${style.chip} ${style.text}`}
             >
+              <span
+                className={`h-1 w-1 shrink-0 rounded-full ${style.bar}`}
+                aria-hidden
+              />
               {resource.label}
             </span>
 
-            <span className="rounded-full bg-[var(--student-surface-alt)] px-2.5 py-1 text-[11px] text-[var(--student-text-soft)]">
-              PDF
-            </span>
-
-            <span className="rounded-full bg-[var(--student-surface-alt)] px-2.5 py-1 text-[11px] text-[var(--student-text-soft)]">
-              {resource.size}
-            </span>
-
-            <span className="rounded-full bg-[var(--student-surface-alt)] px-2.5 py-1 text-[11px] text-[var(--student-text-soft)]">
-              {resource.downloads}
-            </span>
+            {["pdf", resource.size].map((value) => (
+              <span
+                key={value}
+                className="rounded-full border border-neutral-100 bg-neutral-50 px-2 py-0.5 text-[11px] text-neutral-400 dark:border-white/8 dark:bg-white/4 dark:text-neutral-500"
+              >
+                {value}
+              </span>
+            ))}
           </div>
 
-          <div className="mt-3 flex items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-2">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#1d9bf0,#111827)] text-[8px] font-semibold text-white">
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <span
+                className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${avatarGradient(resource.author)} text-[8px] font-bold text-white`}
+              >
                 {getInitials(resource.author)}
               </span>
-
-              <span className="min-w-0 truncate text-[11.5px] font-medium text-[var(--student-text-muted)]">
+              <span className="min-w-0 truncate text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
                 {resource.author}
               </span>
-
-              <span className="text-[var(--student-text-soft)]">/</span>
-
-              <span className="shrink-0 text-[11.5px] text-[var(--student-text-soft)]">
+              <span className="text-[10px] text-neutral-200 dark:text-neutral-700">
+                /
+              </span>
+              <span className="shrink-0 text-[11px] text-neutral-400 dark:text-neutral-500">
                 {resource.addedAt}
               </span>
             </div>
 
-            <div className="flex shrink-0 items-center gap-1">
-              <span className="hidden items-center gap-1 rounded-full bg-[var(--student-surface-alt)] px-2.5 py-1 text-[11.5px] text-[var(--student-text-muted)] min-[380px]:inline-flex">
-                <Eye className="h-3.5 w-3.5" strokeWidth={2} />
-                {formatMetric(resource.viewCount, "0")}
-              </span>
-            </div>
+            <span className="flex shrink-0 items-center gap-1 text-[11px] text-neutral-400 dark:text-neutral-500">
+              <Eye className="h-3 w-3" strokeWidth={2} />
+              {formatMetric(resource.viewCount)}
+            </span>
           </div>
         </div>
       </div>

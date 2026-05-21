@@ -11,9 +11,20 @@ import {
   useMemo,
   useState,
 } from "react";
-import { Bell, CheckCheck, ExternalLink, X } from "lucide-react";
+import {
+  Bell,
+  BellRing,
+  CheckCheck,
+  ChevronDown,
+  ExternalLink,
+  Inbox,
+  MoreHorizontal,
+  Trash2,
+  X,
+} from "lucide-react";
 
 import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
 
 export type StudentNotification = {
   id: string;
@@ -94,6 +105,7 @@ type StudentNotificationsContextValue = {
   close: () => void;
   notifications: StudentNotification[];
   addNotification: (input: StudentNotificationInput) => StudentNotification;
+  deleteNotification: (notificationId: string) => void;
   markAllAsRead: () => void;
   unreadCount: number;
 };
@@ -125,6 +137,9 @@ export function StudentNotificationsProvider({
   const [isOpen, setIsOpen] = useState(false);
   const [notifications, setNotifications] =
     useState<StudentNotification[]>(initialNotifications);
+  const [dismissedNotificationIds, setDismissedNotificationIds] = useState<
+    Set<string>
+  >(() => new Set());
   const liveNotifications = useQuery(api.notifications.listByUser, {
     limit: 50,
     userId,
@@ -140,6 +155,7 @@ export function StudentNotificationsProvider({
       }[]
     | undefined;
   const markLiveNotificationsRead = useMutation(api.notifications.markAllAsRead);
+  const removeLiveNotification = useMutation(api.notifications.remove);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -206,19 +222,46 @@ export function StudentNotificationsProvider({
     void markLiveNotificationsRead({ userId });
   }, [markLiveNotificationsRead, userId]);
 
-  const visibleNotifications = useMemo(() => {
-    if (!liveNotifications) return notifications;
+  const deleteNotification = useCallback(
+    (notificationId: string) => {
+      setDismissedNotificationIds((current) => {
+        const next = new Set(current);
+        next.add(notificationId);
+        return next;
+      });
+      setNotifications((current) =>
+        current.filter((notification) => notification.id !== notificationId),
+      );
 
-    return liveNotifications.map((notification): StudentNotification => ({
-      actionUrl: notification.actionUrl,
-      body: notification.body,
-      category: notification.type.toLowerCase(),
-      id: notification._id,
-      time: formatNotificationTime(notification.createdAt),
-      title: notification.title,
-      unread: !notification.readAt,
-    }));
-  }, [liveNotifications, notifications]);
+      if (liveNotifications) {
+        void removeLiveNotification({
+          notificationId: notificationId as Id<"liveNotifications">,
+          userId,
+        });
+      }
+    },
+    [liveNotifications, removeLiveNotification, userId],
+  );
+
+  const visibleNotifications = useMemo(() => {
+    if (!liveNotifications) {
+      return notifications.filter(
+        (notification) => !dismissedNotificationIds.has(notification.id),
+      );
+    }
+
+    return liveNotifications
+      .filter((notification) => !dismissedNotificationIds.has(notification._id))
+      .map((notification): StudentNotification => ({
+        actionUrl: notification.actionUrl,
+        body: notification.body,
+        category: notification.type.toLowerCase(),
+        id: notification._id,
+        time: formatNotificationTime(notification.createdAt),
+        title: notification.title,
+        unread: !notification.readAt,
+      }));
+  }, [dismissedNotificationIds, liveNotifications, notifications]);
 
   const value = useMemo(
     () => ({
@@ -227,10 +270,19 @@ export function StudentNotificationsProvider({
       close,
       notifications: visibleNotifications,
       addNotification,
+      deleteNotification,
       markAllAsRead,
       unreadCount: visibleNotifications.filter((item) => item.unread).length,
     }),
-    [addNotification, close, isOpen, markAllAsRead, visibleNotifications, open],
+    [
+      addNotification,
+      close,
+      deleteNotification,
+      isOpen,
+      markAllAsRead,
+      visibleNotifications,
+      open,
+    ],
   );
 
   return (
@@ -271,8 +323,19 @@ export function StudentNotificationsTrigger({
 }
 
 export function StudentNotificationsPanel() {
-  const { isOpen, close, markAllAsRead, notifications, unreadCount } =
-    useStudentNotifications();
+  const {
+    isOpen,
+    close,
+    deleteNotification,
+    markAllAsRead,
+    notifications,
+    unreadCount,
+  } = useStudentNotifications();
+  const [expandedNotificationId, setExpandedNotificationId] = useState<
+    string | null
+  >(null);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const hasNotifications = notifications.length > 0;
 
   return (
     <div
@@ -293,93 +356,220 @@ export function StudentNotificationsPanel() {
         role="dialog"
         aria-modal="true"
         aria-label="Notifications"
-        className={`absolute inset-y-0 right-0 flex w-full max-w-[360px] flex-col border-l border-[var(--student-border)] bg-[var(--student-shell-strong)] shadow-[-20px_0_60px_rgba(15,23,42,0.12)] transition-transform duration-200 ease-out dark:shadow-[-20px_0_60px_rgba(0,0,0,0.28)] ${
+        className={`absolute inset-y-0 right-0 flex w-full max-w-[430px] flex-col bg-[var(--student-shell-strong)] shadow-[-20px_0_60px_rgba(15,23,42,0.12)] transition-transform duration-200 ease-out dark:shadow-[-20px_0_60px_rgba(0,0,0,0.28)] ${
           isOpen ? "translate-x-0" : "translate-x-full"
         }`}
       >
-        <div className="flex items-center justify-between border-b border-[var(--student-border)] px-4 py-3.5">
-          <div className="flex items-center gap-2">
-            <h2 className="text-sm font-semibold text-[var(--student-text)]">
-              Notifications
-            </h2>
-            {unreadCount > 0 ? (
-              <span className="rounded-full bg-[var(--student-surface-alt)] px-2 py-0.5 text-[11px] font-medium text-[var(--student-text-muted)]">
+        <div className="px-4 pb-4 pt-4 sm:px-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[0_8px_24px_rgba(15,23,42,0.05)]">
+                  <BellRing className="h-4 w-4" strokeWidth={2} />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--student-text-soft)]">
+                    Activity inbox
+                  </p>
+                  <h2 className="truncate text-[17px] font-semibold text-[var(--student-text)]">
+                    Notifications
+                  </h2>
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={close}
+              aria-label="Close notifications"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)]"
+            >
+              <X className="h-4 w-4" strokeWidth={2} />
+            </button>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--student-surface)] px-3 py-1.5 text-[11px] font-medium text-[var(--student-text-muted)] shadow-[0_8px_22px_rgba(15,23,42,0.04)]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--student-text)] opacity-70" />
+              <span className="font-semibold text-[var(--student-text)]">
                 {unreadCount}
               </span>
-            ) : null}
+              unread
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--student-surface)] px-3 py-1.5 text-[11px] font-medium text-[var(--student-text-muted)] shadow-[0_8px_22px_rgba(15,23,42,0.04)]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--student-text-soft)]" />
+              <span className="font-semibold text-[var(--student-text)]">
+                {notifications.length}
+              </span>
+              total
+            </span>
           </div>
-
-          <button
-            type="button"
-            onClick={close}
-            aria-label="Close notifications"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)]"
-          >
-            <X className="h-4.5 w-4.5" strokeWidth={2} />
-          </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-3 py-3">
-          <div className="space-y-1.5">
-            {notifications.map((notification) => (
-              <article
-                key={notification.id}
-                className="rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] px-3 py-3 transition hover:bg-[var(--student-surface-alt)]"
-              >
-                <div className="flex items-start gap-3">
-                  <div className="pt-1">
-                    {notification.unread ? (
-                      <span className="block h-2 w-2 rounded-full bg-[var(--student-accent)]" />
-                    ) : (
-                      <span className="block h-2 w-2 rounded-full bg-[var(--student-text-soft)]" />
-                    )}
-                  </div>
+        <div className="flex-1 overflow-y-auto px-3 py-3 sm:px-4">
+          {hasNotifications ? (
+            <div className="space-y-2">
+              {notifications.map((notification) => {
+                const isExpanded = expandedNotificationId === notification.id;
+                const preview =
+                  notification.body && notification.body.length > 92
+                    ? `${notification.body.slice(0, 92)}...`
+                    : notification.body;
 
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-3">
-                      <h3 className="text-[13px] font-medium leading-5 text-[var(--student-text)]">
-                        {notification.title}
-                      </h3>
-                      <span className="shrink-0 text-[11px] text-[var(--student-text-muted)]">
-                        {notification.time}
-                      </span>
-                    </div>
-
-                    <div className="mt-1 flex items-center gap-2">
-                      <span className="rounded-full bg-[var(--student-surface-alt)] px-2 py-0.5 text-[10px] font-medium text-[var(--student-text-muted)]">
-                        {notification.category}
-                      </span>
-                    </div>
-
-                    {notification.body ? (
-                      <p className="mt-1.5 text-[12px] leading-5 text-[var(--student-text-muted)]">
-                        {notification.body}
-                      </p>
-                    ) : null}
-
-                    {notification.actionUrl ? (
-                      <Link
-                        href={notification.actionUrl}
-                        onClick={close}
-                        className="mt-2 inline-flex items-center gap-1.5 text-[12px] font-medium text-[var(--student-accent)] transition hover:text-[var(--student-accent-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)]"
+                return (
+                  <article
+                    key={notification.id}
+                    className="group relative rounded-2xl border border-black/5 bg-[var(--student-surface-alt)] shadow-[0_10px_30px_rgba(15,23,42,0.045)] transition hover:-translate-y-px hover:shadow-[0_16px_38px_rgba(15,23,42,0.07)] dark:border-white/8"
+                  >
+                    <div className="flex items-start gap-2 px-3 py-2.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setExpandedNotificationId((current) =>
+                            current === notification.id
+                              ? null
+                              : notification.id,
+                          );
+                          setOpenMenuId(null);
+                        }}
+                        aria-expanded={isExpanded}
+                        className="flex min-w-0 flex-1 items-start gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)]"
                       >
-                        View
-                        <ExternalLink className="h-3.5 w-3.5" strokeWidth={2} />
-                      </Link>
+                        <span
+                          className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+                            notification.unread
+                              ? "bg-[var(--student-shell)] text-[var(--student-text)]"
+                              : "bg-[var(--student-shell)] text-[var(--student-text-soft)]"
+                          }`}
+                        >
+                          <Bell className="h-3.5 w-3.5" strokeWidth={2} />
+                        </span>
+
+                        <span className="min-w-0 flex-1">
+                          <span className="flex min-w-0 items-center gap-2">
+                            <span className="truncate text-[13px] font-semibold leading-5 text-[var(--student-text)]">
+                              {notification.title}
+                            </span>
+                            {notification.unread ? (
+                              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--student-text)] opacity-70" />
+                            ) : null}
+                          </span>
+                          <span className="mt-0.5 flex min-w-0 items-center gap-2 text-[11px] text-[var(--student-text-soft)]">
+                            <span className="truncate capitalize">
+                              {notification.category}
+                            </span>
+                            <span aria-hidden="true">/</span>
+                            <span className="shrink-0">{notification.time}</span>
+                          </span>
+                          {!isExpanded && preview ? (
+                            <span className="mt-1 block truncate text-[12px] leading-5 text-[var(--student-text-muted)]">
+                              {preview}
+                            </span>
+                          ) : null}
+                        </span>
+
+                        <ChevronDown
+                          className={`mt-1 h-4 w-4 shrink-0 text-[var(--student-text-soft)] transition ${
+                            isExpanded ? "rotate-180" : ""
+                          }`}
+                          strokeWidth={2}
+                        />
+                      </button>
+
+                      <div className="relative shrink-0">
+                        <button
+                          type="button"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setOpenMenuId((current) =>
+                              current === notification.id
+                                ? null
+                                : notification.id,
+                            );
+                          }}
+                          aria-label={`More actions for ${notification.title}`}
+                          aria-expanded={openMenuId === notification.id}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--student-text-soft)] transition hover:bg-[var(--student-shell)] hover:text-[var(--student-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)]"
+                        >
+                          <MoreHorizontal className="h-4 w-4" strokeWidth={2} />
+                        </button>
+
+                        {openMenuId === notification.id ? (
+                          <div className="absolute right-0 top-9 z-10 w-40 overflow-hidden rounded-xl bg-[var(--student-surface)] p-1 shadow-[0_18px_50px_rgba(15,23,42,0.16)]">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                deleteNotification(notification.id);
+                                setOpenMenuId(null);
+                                setExpandedNotificationId((current) =>
+                                  current === notification.id ? null : current,
+                                );
+                              }}
+                              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] font-medium text-red-600 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-200 dark:hover:bg-red-500/10"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" strokeWidth={2} />
+                              Delete
+                            </button>
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+
+                    {isExpanded ? (
+                      <div className="px-3 pb-3 pt-1">
+                        {notification.body ? (
+                          <p className="text-[12px] leading-5 text-[var(--student-text-muted)]">
+                            {notification.body}
+                          </p>
+                        ) : (
+                          <p className="text-[12px] leading-5 text-[var(--student-text-muted)]">
+                            No additional details for this notification.
+                          </p>
+                        )}
+
+                        {notification.actionUrl ? (
+                          <Link
+                            href={notification.actionUrl}
+                            onClick={close}
+                            className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-[var(--student-shell)] px-2.5 py-1.5 text-[12px] font-semibold text-[var(--student-text)] transition hover:bg-[var(--student-surface-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)]"
+                          >
+                            Open update
+                            <ExternalLink
+                              className="h-3.5 w-3.5"
+                              strokeWidth={2}
+                            />
+                          </Link>
+                        ) : null}
+                      </div>
                     ) : null}
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="flex min-h-[360px] items-center justify-center px-3">
+              <div className="max-w-[280px] text-center">
+                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--student-surface)] text-[var(--student-text-soft)] shadow-[0_12px_32px_rgba(15,23,42,0.06)]">
+                  <Inbox className="h-5 w-5" strokeWidth={2} />
+                </span>
+                <h3 className="mt-4 text-[15px] font-semibold text-[var(--student-text)]">
+                  No notifications yet
+                </h3>
+                <p className="mt-1.5 text-[12px] leading-5 text-[var(--student-text-muted)]">
+                  Course updates, replies, resource approvals, and study
+                  activity will appear here.
+                </p>
+              </div>
+            </div>
+          )}
         </div>
 
-        <div className="border-t border-[var(--student-border)] px-4 py-3">
+        <div className="px-4 py-3">
           <button
             type="button"
             onClick={markAllAsRead}
             disabled={unreadCount === 0}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-2.5 text-sm font-medium text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)] disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:bg-[var(--student-surface)]"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--student-surface)] px-4 py-2.5 text-sm font-medium text-[var(--student-text-muted)] shadow-[0_10px_30px_rgba(15,23,42,0.05)] transition hover:bg-[var(--student-surface-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)] disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:bg-[var(--student-surface)]"
           >
             <CheckCheck className="h-4 w-4" strokeWidth={2} />
             Mark all as read

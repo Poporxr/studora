@@ -124,7 +124,7 @@ export function StudentResourceQuickActions({
   const materialHref = `/student/resource/${resourceId}`;
 
   return (
-    <div className="relative" ref={menuRef}>
+    <div className="relative z-20" ref={menuRef}>
       <button
         type="button"
         aria-haspopup="menu"
@@ -139,7 +139,7 @@ export function StudentResourceQuickActions({
       {open ? (
         <div
           role="menu"
-          className="absolute right-0 top-10 z-50 w-48 rounded-[12px] border border-[var(--student-border)] bg-[var(--student-surface)] p-1.5 shadow-[0_18px_48px_rgba(15,23,42,0.16)]"
+          className="absolute right-0 top-8 z-[90] w-48 rounded-[12px] border border-[var(--student-border)] bg-[var(--student-surface)] p-1.5 shadow-[0_18px_48px_rgba(15,23,42,0.16)]"
         >
           {downloadUrl || fileUrl ? (
             <a
