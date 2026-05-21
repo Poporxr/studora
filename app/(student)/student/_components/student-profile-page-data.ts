@@ -2,6 +2,7 @@ import {
   Bell,
   Bookmark,
   Download,
+  FileText,
   GraduationCap,
   LockKeyhole,
   UserRound,
@@ -31,6 +32,12 @@ export const accountItems = [
     title: "Preferences",
     description: "Notifications, email, theme, feed",
     icon: Bell,
+  },
+  {
+    href: "/student/settings/community-guidelines",
+    title: "Community Guidelines",
+    description: "Rules for uploads, conduct, and verification",
+    icon: FileText,
   },
 ] as const;
 

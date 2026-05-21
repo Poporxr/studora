@@ -43,6 +43,7 @@ export function buildStudentPostSnapshot({
     author: item.author,
     authorImageUrl: item.authorImageUrl,
     authorProfileHref: item.authorProfileHref,
+    authorVerified: item.authorVerified,
     avatarInitials: item.departmentInitials,
     badge: item.badge,
     category: item.category,

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
@@ -219,6 +220,7 @@ async function getPayment(paymentId: string) {
     email: payment.user.email,
     fees: 0,
     id: payment.id,
+    imageUrl: payment.user.imageUrl,
     invoice: payment.invoice?.invoiceNo ?? payment.reference,
     items: [
       {
@@ -416,11 +418,22 @@ export default async function AdminPaymentDetailPage({
                   Payer
                 </p>
                 <div className="mt-3 flex items-start gap-3">
-                  <div
-                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold ${payment.avatarTone}`}
-                  >
-                    {initials(payment.user)}
-                  </div>
+                  {payment.imageUrl ? (
+                    <Image
+                      src={payment.imageUrl}
+                      alt={`${payment.user} profile image`}
+                      width={48}
+                      height={48}
+                      className="h-12 w-12 shrink-0 rounded-full object-cover ring-1 ring-white/10"
+                      unoptimized
+                    />
+                  ) : (
+                    <div
+                      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold ${payment.avatarTone}`}
+                    >
+                      {initials(payment.user)}
+                    </div>
+                  )}
                   <div>
                     <h2 className="text-[15px] font-semibold text-slate-50">
                       {payment.user}
@@ -607,11 +620,22 @@ export default async function AdminPaymentDetailPage({
               <UserRound className="h-4 w-4 text-slate-500" />
             </div>
             <div className="flex items-start gap-3">
-              <div
-                className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-full text-[16px] font-semibold ${payment.avatarTone}`}
-              >
-                {initials(payment.user)}
-              </div>
+              {payment.imageUrl ? (
+                <Image
+                  src={payment.imageUrl}
+                  alt={`${payment.user} profile image`}
+                  width={64}
+                  height={64}
+                  className="h-16 w-16 shrink-0 rounded-full object-cover ring-1 ring-white/10"
+                  unoptimized
+                />
+              ) : (
+                <div
+                  className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-full text-[16px] font-semibold ${payment.avatarTone}`}
+                >
+                  {initials(payment.user)}
+                </div>
+              )}
               <div className="min-w-0">
                 <h3 className="truncate text-[16px] font-semibold text-slate-50">
                   {payment.user}

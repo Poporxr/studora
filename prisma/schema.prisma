@@ -112,6 +112,25 @@ enum NotificationStatus {
   ARCHIVED
 }
 
+enum VerificationType {
+  STUDENT_ID
+  MATRIC_NUMBER
+  UNIVERSITY_EMAIL
+  PROFILE_IDENTITY
+  CONTRIBUTOR
+  RESOURCE_SOURCE
+  OTHER
+}
+
+enum VerificationStatus {
+  PENDING
+  IN_REVIEW
+  APPROVED
+  REJECTED
+  CANCELED
+  EXPIRED
+}
+
 enum ToolKey {
   AI_NOTE_SUMMARIZER
   PDF_CHAT
@@ -281,29 +300,31 @@ model User {
   updatedAt      DateTime   @updatedAt
   deletedAt      DateTime?
 
-  studentProfile      StudentProfile?
-  authoredResources   Resource[]           @relation("ResourceAuthor")
-  verifiedResources   Resource[]           @relation("ResourceVerifier")
-  resourceSubmissions ResourceSubmission[] @relation("ResourceSubmitter")
-  reviewedSubmissions ResourceSubmission[] @relation("ResourceSubmissionReviewer")
-  resourceBookmarks   ResourceBookmark[]
-  resourceDownloads   ResourceDownload[]
-  resourceViews       ResourceView[]
-  blogPosts           BlogPost[]           @relation("BlogPostAuthor")
-  updates             Update[]             @relation("UpdateAuthor")
-  updateReads         UpdateRead[]
-  notifications       Notification[]
-  toolSessions        ToolSession[]
-  uploadedDocuments   UploadedDocument[]
-  gpaSessions         GpaSession[]
-  timetables          Timetable[]
-  subscriptions       Subscription[]
-  payments            Payment[]
-  auditLogs           AuditLog[]           @relation("AuditActor")
-  following           Follow[]             @relation("FollowFollower")
-  followers           Follow[]             @relation("FollowFollowing")
-  userBadges          UserBadge[]
-  savedItems          SavedItem[]
+  studentProfile        StudentProfile?
+  authoredResources     Resource[]           @relation("ResourceAuthor")
+  verifiedResources     Resource[]           @relation("ResourceVerifier")
+  resourceSubmissions   ResourceSubmission[] @relation("ResourceSubmitter")
+  reviewedSubmissions   ResourceSubmission[] @relation("ResourceSubmissionReviewer")
+  resourceBookmarks     ResourceBookmark[]
+  resourceDownloads     ResourceDownload[]
+  resourceViews         ResourceView[]
+  blogPosts             BlogPost[]           @relation("BlogPostAuthor")
+  updates               Update[]             @relation("UpdateAuthor")
+  updateReads           UpdateRead[]
+  notifications         Notification[]
+  verificationRequests  Verification[]       @relation("VerificationRequester")
+  reviewedVerifications Verification[]       @relation("VerificationReviewer")
+  toolSessions          ToolSession[]
+  uploadedDocuments     UploadedDocument[]
+  gpaSessions           GpaSession[]
+  timetables            Timetable[]
+  subscriptions         Subscription[]
+  payments              Payment[]
+  auditLogs             AuditLog[]           @relation("AuditActor")
+  following             Follow[]             @relation("FollowFollower")
+  followers             Follow[]             @relation("FollowFollowing")
+  userBadges            UserBadge[]
+  savedItems            SavedItem[]
 
   @@index([role, status])
   @@index([deletedAt])
@@ -352,6 +373,7 @@ model Institution {
   blogPosts       BlogPost[]
   updates         Update[]
   badges          ContributorBadge[]
+  verifications   Verification[]
 
   @@unique([country, code])
   @@index([type])
@@ -387,6 +409,7 @@ model StudentProfile {
   level             AcademicLevel?     @relation(fields: [levelId], references: [id])
   currentTerm       AcademicTerm?      @relation(fields: [currentTermId], references: [id])
   courseEnrollments CourseEnrollment[]
+  verifications     Verification[]
 
   @@unique([universityId, matricNumber])
   @@index([universityId, status])
@@ -554,6 +577,7 @@ model UploadedDocument {
   resourceFiles   ResourceFile[]
   submissionFiles ResourceSubmissionFile[]
   toolSessions    ToolSession[]
+  verifications   Verification[]
 
   @@index([ownerId, purpose])
   @@index([fileKey])
@@ -881,6 +905,40 @@ model Notification {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, status, createdAt])
+}
+
+model Verification {
+  id               String             @id @default(uuid()) @db.Uuid
+  userId           String             @db.Uuid
+  studentProfileId String?            @db.Uuid
+  universityId     String?            @db.Uuid
+  reviewedById     String?            @db.Uuid
+  documentId       String?            @db.Uuid
+  type             VerificationType   @default(STUDENT_ID)
+  status           VerificationStatus @default(PENDING)
+  identifier       String?
+  evidence         Json?
+  reviewerNote     String?
+  rejectionReason  String?
+  submittedAt      DateTime           @default(now())
+  reviewedAt       DateTime?
+  expiresAt        DateTime?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  deletedAt        DateTime?
+
+  user           User              @relation("VerificationRequester", fields: [userId], references: [id], onDelete: Cascade)
+  studentProfile StudentProfile?   @relation(fields: [studentProfileId], references: [id], onDelete: SetNull)
+  university     Institution?      @relation(fields: [universityId], references: [id], onDelete: SetNull)
+  reviewedBy     User?             @relation("VerificationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  document       UploadedDocument? @relation(fields: [documentId], references: [id], onDelete: SetNull)
+
+  @@index([userId, status, createdAt])
+  @@index([studentProfileId, type, status])
+  @@index([universityId, type, status])
+  @@index([reviewedById, reviewedAt])
+  @@index([documentId])
+  @@index([deletedAt])
 }
 
 model Follow {

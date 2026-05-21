@@ -7,6 +7,7 @@ import {
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
 import { cachedJson } from "@/lib/redis";
+import { getApprovedVerificationUserIds } from "@/lib/user-verifications";
 import type {
   StudentDashboardContributor,
   StudentDashboardFeedItem,
@@ -566,11 +567,13 @@ function mapResources({
   registeredUniversityName,
   resources,
   studentUniversity,
+  verifiedUserIds,
 }: {
   forceUniversity?: boolean;
   registeredUniversityName?: string | null;
   resources: HomeResource[];
   studentUniversity?: { name: string; shortName: string | null } | null;
+  verifiedUserIds: Set<string>;
 }): StudentDashboardFeedItem[] {
   return resources.map((resource, index): StudentDashboardFeedItem => {
     const authorName = getAuthorName(resource.author);
@@ -601,6 +604,9 @@ function mapResources({
         departmentCode: resource.course?.department?.code,
         fallback: authorName,
       }),
+      authorVerified: resource.author?.id
+        ? verifiedUserIds.has(resource.author.id)
+        : false,
       badge: formatResourceType(resource.type),
       category: courseCode,
       code: courseTitle,
@@ -735,6 +741,9 @@ async function getStudentHomeFeedPageFresh({
     phase: "prisma",
   });
   const pageResources = resources.slice(0, pageSize);
+  const verifiedUserIds = await getApprovedVerificationUserIds(
+    pageResources.map((resource) => resource.author?.id).filter(Boolean) as string[],
+  );
 
   return {
     items: mapResources({
@@ -742,6 +751,7 @@ async function getStudentHomeFeedPageFresh({
       registeredUniversityName: null,
       resources: pageResources,
       studentUniversity: context.studentUniversity,
+      verifiedUserIds,
     }),
     nextCursor: resources.length > pageSize ? pageResources.at(-1)?.id ?? null : null,
   };

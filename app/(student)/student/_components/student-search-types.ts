@@ -41,6 +41,7 @@ export type StudentSearchPerson = {
   meta: string;
   avatar: string;
   imageUrl: string | null;
+  isVerified: boolean;
 };
 
 export type StudentSearchPageData = {

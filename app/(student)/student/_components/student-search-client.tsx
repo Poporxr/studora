@@ -962,10 +962,12 @@ function PersonRow({ person }: { person: StudentSearchPerson }) {
             <span className="truncate text-[15px] font-bold text-[var(--student-text)]">
               {person.name}
             </span>
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--student-accent-soft)] px-2 py-0.5 text-[10.5px] font-bold text-[var(--student-accent)]">
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              {person.meta}
-            </span>
+            {person.isVerified ? (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--student-accent-soft)] px-2 py-0.5 text-[10.5px] font-bold text-[var(--student-accent)]">
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                Verified
+              </span>
+            ) : null}
           </span>
 
           <span className="mt-1 block truncate text-[12px] font-medium text-[var(--student-text-muted)]">
@@ -981,6 +983,9 @@ function PersonRow({ person }: { person: StudentSearchPerson }) {
             <span className="inline-flex items-center gap-1 rounded-full bg-[var(--student-surface-alt)] px-2.5 py-1">
               <School className="h-3.5 w-3.5 text-[var(--student-accent)]" />
               {person.university}
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--student-surface-alt)] px-2.5 py-1">
+              {person.meta}
             </span>
           </span>
         </span>

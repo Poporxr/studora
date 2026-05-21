@@ -10,6 +10,7 @@ import type { StudentSearchPageData } from "@/app/(student)/student/_components/
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
 import { cachedJson } from "@/lib/redis";
+import { getApprovedVerificationUserIds } from "@/lib/user-verifications";
 
 const COURSE_RESULT_LIMIT = 32;
 const PEOPLE_RESULT_LIMIT = 50;
@@ -442,6 +443,9 @@ async function getStudentSearchDataFresh({
   ]);
 
   const sortedResources = sortResourcesForStudent(resources, levelId);
+  const verifiedPeopleIds = await getApprovedVerificationUserIds(
+    people.map((person) => person.id),
+  );
 
   return {
     resources: sortedResources.map((resource) => {
@@ -520,6 +524,7 @@ async function getStudentSearchDataFresh({
         meta: `${formatCompactNumber(person._count.authoredResources)} uploads`,
         avatar: getInitials(name),
         imageUrl: person.imageUrl,
+        isVerified: verifiedPeopleIds.has(person.id),
       };
     }),
     trending: [

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
@@ -48,6 +49,7 @@ type SubmissionDetail = {
   resourceType: string;
   submittedAt: string;
   submittedBy: string;
+  submittedByImageUrl?: string | null;
   matricNo: string;
   studentStatus: string;
   level: string;
@@ -392,6 +394,7 @@ async function getDatabaseSubmission(
         select: {
           email: true,
           firstName: true,
+          imageUrl: true,
           lastName: true,
           role: true,
           username: true,
@@ -441,6 +444,7 @@ async function getDatabaseSubmission(
     resourceType: formatEnumLabel(submission.type),
     submittedAt,
     submittedBy,
+    submittedByImageUrl: submission.submitter.imageUrl,
     matricNo: submission.submitter.studentProfile?.matricNumber ?? "N/A",
     studentStatus: formatEnumLabel(submission.submitter.role),
     level:
@@ -655,11 +659,22 @@ export default async function AdminSubmissionDetailPage({
         <aside className="space-y-4">
           <Panel title="Submitted By">
             <div className="flex items-start gap-4">
-              <div
-                className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-full text-[16px] font-semibold ${submission.avatarTone}`}
-              >
-                {initials(submission.submittedBy)}
-              </div>
+              {submission.submittedByImageUrl ? (
+                <Image
+                  src={submission.submittedByImageUrl}
+                  alt={`${submission.submittedBy} profile image`}
+                  width={64}
+                  height={64}
+                  className="h-16 w-16 shrink-0 rounded-full object-cover ring-1 ring-white/10"
+                  unoptimized
+                />
+              ) : (
+                <div
+                  className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-full text-[16px] font-semibold ${submission.avatarTone}`}
+                >
+                  {initials(submission.submittedBy)}
+                </div>
+              )}
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="truncate text-[15px] font-semibold text-slate-50">

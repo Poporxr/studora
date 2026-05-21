@@ -10,6 +10,7 @@ import {
   UserRoundX,
   Users,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 
 import {
@@ -18,6 +19,10 @@ import {
   type Prisma,
 } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
+import {
+  countApprovedVerifiedUsers,
+  getApprovedVerificationUserIds,
+} from "@/lib/user-verifications";
 import { AdminUserRowActions } from "../_components/users/AdminUserRowActions";
 import { AdminUsersSelectFilter } from "../_components/users/AdminUsersSelectFilter";
 
@@ -271,7 +276,7 @@ async function getAdminUsersPageData({
     facultyOptions,
     totalUsers,
     totalStudents,
-    totalAdmins,
+    totalVerifiedUsers,
     suspendedUsers,
     deactivatedUsers,
   ] = await Promise.all([
@@ -299,7 +304,7 @@ async function getAdminUsersPageData({
     }),
     prisma.user.count({ where: { deletedAt: null } }),
     prisma.user.count({ where: { deletedAt: null, role: UserRole.STUDENT } }),
-    prisma.user.count({ where: { deletedAt: null, role: UserRole.ADMIN } }),
+    countApprovedVerifiedUsers(),
     prisma.user.count({
       where: { deletedAt: null, status: UserStatus.SUSPENDED },
     }),
@@ -350,6 +355,9 @@ async function getAdminUsersPageData({
       })),
     ] satisfies UserFilterOption[],
   };
+  const verifiedUserIds = await getApprovedVerificationUserIds(
+    users.map((user) => user.id),
+  );
 
   return {
     filterOptions,
@@ -363,6 +371,7 @@ async function getAdminUsersPageData({
         email: user.email,
         faculty: user.studentProfile?.faculty?.name ?? "Unassigned",
         id: user.id,
+        imageUrl: user.imageUrl,
         joined: dateFormatter.format(user.createdAt),
         name,
         role: formatEnumLabel(user.role),
@@ -370,6 +379,8 @@ async function getAdminUsersPageData({
         status: formatEnumLabel(user.status),
         statusValue: user.status,
         statusTone: getStatusTone(user.status),
+        studentVerified: verifiedUserIds.has(user.id),
+        canVerifyStudent: user.role === UserRole.STUDENT && Boolean(user.studentProfile),
         unit:
           user.studentProfile?.department?.name ??
           user.studentProfile?.level?.name ??
@@ -397,11 +408,11 @@ async function getAdminUsersPageData({
         iconBg: "bg-emerald-500/10 border-emerald-500/20 text-emerald-300",
       },
       {
-        label: "Admins",
-        value: formatNumber(totalAdmins),
-        delta: formatPercent(totalAdmins, totalUsers),
+        label: "Verified",
+        value: formatNumber(totalVerifiedUsers),
+        delta: formatPercent(totalVerifiedUsers, totalUsers),
         up: true,
-        sub: "platform operators",
+        sub: "approved students",
         icon: ShieldCheck,
         iconBg: "bg-blue-500/10 border-blue-500/20 text-blue-300",
       },
@@ -628,11 +639,22 @@ export default async function AdminUsersPage({
                   >
                     <td className="px-4 py-3.5">
                       <div className="flex min-w-0 items-center gap-3">
-                        <div
-                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${user.avatarTone}`}
-                        >
-                          {initials(user.name)}
-                        </div>
+                        {user.imageUrl ? (
+                          <Image
+                            src={user.imageUrl}
+                            alt={`${user.name} profile image`}
+                            width={36}
+                            height={36}
+                            className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-white/10"
+                            unoptimized
+                          />
+                        ) : (
+                          <div
+                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${user.avatarTone}`}
+                          >
+                            {initials(user.name)}
+                          </div>
+                        )}
                         <div className="min-w-0">
                           <div className="truncate text-[12.5px] font-medium text-slate-100">
                             {user.name}
@@ -675,6 +697,8 @@ export default async function AdminUsersPage({
 
                     <td className="px-4 py-3.5">
                       <AdminUserRowActions
+                        canVerifyStudent={user.canVerifyStudent}
+                        studentVerified={user.studentVerified}
                         userId={user.id}
                         userName={user.name}
                         userStatus={user.statusValue}

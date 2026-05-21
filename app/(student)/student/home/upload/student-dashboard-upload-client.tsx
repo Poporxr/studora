@@ -362,7 +362,6 @@ export function StudentDashboardUploadClient({
       }
 
       setSubmitted(true);
-      router.refresh();
       showToast({
         description:
           payload.emailSent === false

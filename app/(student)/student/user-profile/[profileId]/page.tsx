@@ -27,6 +27,7 @@ import {
 } from "@/app/generated/prisma/client";
 import { ConvexHttpClient } from "convex/browser";
 import prisma from "@/lib/prisma";
+import { isUserApprovedVerified } from "@/lib/user-verifications";
 import { api } from "@/convex/_generated/api";
 
 import { DefaultImage } from "../../_components/default-image";
@@ -96,6 +97,7 @@ type StudentPublicProfileData = {
   program: string;
   level: string;
   bio: string;
+  isVerified: boolean;
   stats: {
     uploads: string;
     downloads: string;
@@ -510,6 +512,7 @@ async function getPublicProfile(profileId: string): Promise<StudentPublicProfile
         program: department.name,
         level: topLevel,
         bio: `${department.name} resources and uploads shared across levels.`,
+        isVerified: true,
         stats: getStats(resources),
         badges: ["Verified Contributor", `Top Uploader in ${department.code}`],
         resources: resources.slice(0, 12).map(mapResource),
@@ -575,6 +578,7 @@ async function getPublicProfile(profileId: string): Promise<StudentPublicProfile
         user.username ||
         user.email;
       const department = user.studentProfile?.department;
+      const isVerified = await isUserApprovedVerified(user.id);
 
       return {
         id: user.id,
@@ -594,9 +598,10 @@ async function getPublicProfile(profileId: string): Promise<StudentPublicProfile
         bio:
           user.studentProfile?.bio ??
           "Student contributor on Studora.",
+        isVerified,
         stats: getStats(resources),
         badges: [
-          "Verified Contributor",
+          ...(isVerified ? ["Verified Contributor"] : []),
           department?.code ? `Top Uploader in ${department.code}` : "Top Uploader",
         ],
         resources: resources.slice(0, 12).map(mapResource),
@@ -925,9 +930,14 @@ function ProfileUploadCard({
                 <span className="truncate text-[13.5px] font-extrabold text-slate-900 sm:text-[14px] dark:text-white">
                   {profile.name}
                 </span>
-                <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-white">
-                  <Check className="h-2.5 w-2.5" strokeWidth={3} />
-                </span>
+                {profile.isVerified ? (
+                  <span
+                    className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-white"
+                    title="Verified student"
+                  >
+                    <Check className="h-2.5 w-2.5" strokeWidth={3} />
+                  </span>
+                ) : null}
                 <span className="text-[12px] text-slate-400 dark:text-slate-500">
                   {profile.handle}
                 </span>

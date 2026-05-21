@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -298,6 +299,7 @@ async function getAdminPaymentsPageData({
           select: {
             email: true,
             firstName: true,
+            imageUrl: true,
             lastName: true,
             username: true,
           },
@@ -412,6 +414,7 @@ async function getAdminPaymentsPageData({
         date: dateFormatter.format(payment.paidAt ?? payment.createdAt),
         email: payment.user.email,
         id: payment.id,
+        imageUrl: payment.user.imageUrl,
         invoice: payment.invoice?.invoiceNo ?? payment.reference,
         method: payment.method ? formatEnumLabel(payment.method) : "Unknown",
         plan: payment.plan?.name ?? "No plan",
@@ -736,11 +739,22 @@ export default async function AdminPaymentsPage({
                   >
                     <td className="px-4 py-3.5">
                       <div className="flex min-w-0 items-center gap-3">
-                        <div
-                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${payment.avatarTone}`}
-                        >
-                          {initials(payment.user)}
-                        </div>
+                        {payment.imageUrl ? (
+                          <Image
+                            src={payment.imageUrl}
+                            alt={`${payment.user} profile image`}
+                            width={36}
+                            height={36}
+                            className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-white/10"
+                            unoptimized
+                          />
+                        ) : (
+                          <div
+                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${payment.avatarTone}`}
+                          >
+                            {initials(payment.user)}
+                          </div>
+                        )}
                         <div className="min-w-0">
                           <div className="truncate text-[12.5px] font-medium text-slate-100">
                             {payment.user}

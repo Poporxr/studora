@@ -1230,9 +1230,14 @@ function StudentPostContent({ post }: { post: StudentPost }) {
                       {post.author}
                     </Link>
 
-                    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-white">
-                      <Check className="h-2.5 w-2.5" strokeWidth={3} />
-                    </span>
+                    {post.authorVerified ? (
+                      <span
+                        className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-white"
+                        title="Verified student"
+                      >
+                        <Check className="h-2.5 w-2.5" strokeWidth={3} />
+                      </span>
+                    ) : null}
 
                     <span className="truncate text-[12px] text-[var(--student-text-muted)]">
                       {post.handle}

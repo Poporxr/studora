@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertTriangle, CheckCircle2, X } from "lucide-react";
+import { useState } from "react";
 
 type AdminConfirmModalTone = "danger" | "success" | "default";
 
@@ -9,9 +10,12 @@ type AdminConfirmModalProps = {
   title: string;
   description: string;
   confirmLabel: string;
+  reasonLabel?: string;
+  reasonPlaceholder?: string;
+  requireReason?: boolean;
   tone?: AdminConfirmModalTone;
   onClose: () => void;
-  onConfirm: () => void;
+  onConfirm: (reason?: string) => void;
 };
 
 const toneStyles: Record<
@@ -43,14 +47,41 @@ export function AdminConfirmModal({
   title,
   description,
   confirmLabel,
+  reasonLabel = "Reason",
+  reasonPlaceholder = "Explain what guideline was violated...",
+  requireReason = false,
   tone = "default",
   onClose,
   onConfirm,
 }: AdminConfirmModalProps) {
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState("");
+
   if (!open) return null;
 
   const styles = toneStyles[tone];
   const Icon = tone === "success" ? CheckCircle2 : AlertTriangle;
+  const trimmedReason = reason.trim();
+
+  function resetReasonState() {
+    setReason("");
+    setError("");
+  }
+
+  function handleClose() {
+    resetReasonState();
+    onClose();
+  }
+
+  function handleConfirm() {
+    if (requireReason && trimmedReason.length < 8) {
+      setError("Add a clear reason before confirming.");
+      return;
+    }
+
+    resetReasonState();
+    onConfirm(trimmedReason);
+  }
 
   return (
     <div
@@ -63,7 +94,7 @@ export function AdminConfirmModal({
         type="button"
         aria-label="Close confirmation modal"
         className="absolute inset-0 cursor-default"
-        onClick={onClose}
+        onClick={handleClose}
       />
 
       <div className="relative w-full max-w-[420px] overflow-hidden rounded-[18px] border border-[#25314d] bg-[linear-gradient(180deg,#10172b_0%,#080d1d_100%)] p-5 shadow-[0_28px_80px_rgba(0,0,0,0.45)]">
@@ -74,7 +105,7 @@ export function AdminConfirmModal({
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] border border-[#25314d] bg-[#0b1120] text-slate-400 transition hover:border-violet-500/25 hover:text-slate-100"
             aria-label="Close"
           >
@@ -92,19 +123,45 @@ export function AdminConfirmModal({
           <p className="mt-2 text-[13px] leading-6 text-slate-400">
             {description}
           </p>
+          {requireReason ? (
+            <div className="mt-4">
+              <label
+                htmlFor="admin-confirm-reason"
+                className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400"
+              >
+                {reasonLabel}
+              </label>
+              <textarea
+                id="admin-confirm-reason"
+                value={reason}
+                onChange={(event) => {
+                  setReason(event.target.value.slice(0, 500));
+                  setError("");
+                }}
+                placeholder={reasonPlaceholder}
+                className="mt-2 min-h-[104px] w-full resize-none rounded-[13px] border border-[#25314d] bg-[#0b1120] px-3.5 py-3 text-[13px] leading-5 text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-violet-500/35"
+              />
+              <div className="mt-2 flex items-center justify-between gap-3">
+                <p className="text-[11px] text-rose-300">{error}</p>
+                <p className="shrink-0 text-[11px] text-slate-500">
+                  {reason.length} / 500
+                </p>
+              </div>
+            </div>
+          ) : null}
         </div>
 
         <div className="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             className="inline-flex h-10 items-center justify-center rounded-[11px] border border-[#25314d] bg-[#0b1120] px-4 text-[13px] font-semibold text-slate-200 transition hover:border-violet-500/25 hover:bg-[#10172a]"
           >
             Cancel
           </button>
           <button
             type="button"
-            onClick={onConfirm}
+            onClick={handleConfirm}
             className={`inline-flex h-10 items-center justify-center rounded-[11px] border px-4 text-[13px] font-semibold transition ${styles.button}`}
           >
             {confirmLabel}

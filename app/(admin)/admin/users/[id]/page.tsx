@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -16,8 +17,12 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
-import { UserRole, UserStatus } from "@/app/generated/prisma/client";
+import {
+  UserRole,
+  UserStatus,
+} from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
+import { isUserApprovedVerified } from "@/lib/user-verifications";
 import { AdminUserActions } from "../../_components/users/AdminUserActions";
 
 const dateFormatter = new Intl.DateTimeFormat("en-US", {
@@ -217,6 +222,7 @@ async function getAdminUserDetailData(userId: string) {
   const department = user.studentProfile?.department?.name ?? "Unassigned";
   const level = user.studentProfile?.level?.name ?? "Unassigned";
   const matricNo = user.studentProfile?.matricNumber ?? "N/A";
+  const studentVerified = await isUserApprovedVerified(user.id);
   const about =
     user.studentProfile?.bio ??
     (user.role === UserRole.ADMIN
@@ -238,11 +244,13 @@ async function getAdminUserDetailData(userId: string) {
   return {
     about,
     avatarTone: getAvatarTone(user.role),
+    canVerifyStudent: user.role === UserRole.STUDENT && Boolean(user.studentProfile),
     course: department,
     department,
     email: user.email,
     faculty,
     id: user.id,
+    imageUrl: user.imageUrl,
     joined: dateFormatter.format(user.createdAt),
     lastActive: user.lastSignInAt
       ? dateTimeFormatter.format(user.lastSignInAt)
@@ -289,6 +297,8 @@ async function getAdminUserDetailData(userId: string) {
     status: formatEnumLabel(user.status),
     statusValue: user.status,
     statusTone: getStatusTone(user.status),
+    studentVerified,
+    verificationStatus: studentVerified ? "Verified" : "Not verified",
     studentStatus: user.studentProfile?.status
       ? formatEnumLabel(user.studentProfile.status)
       : "No student profile",
@@ -348,7 +358,9 @@ export default async function AdminUserDetailPage({
         </div>
 
         <AdminUserActions
+          canVerifyStudent={user.canVerifyStudent}
           layout="dropdown"
+          studentVerified={user.studentVerified}
           userId={user.id}
           userName={user.name}
           userStatus={user.statusValue}
@@ -359,11 +371,22 @@ export default async function AdminUserDetailPage({
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
             <div className="relative shrink-0">
-              <div
-                className={`flex h-[104px] w-[104px] items-center justify-center rounded-full text-[26px] font-semibold ring-4 ring-[#111a31] ${user.avatarTone}`}
-              >
-                {getInitials(user.name)}
-              </div>
+              {user.imageUrl ? (
+                <Image
+                  src={user.imageUrl}
+                  alt={`${user.name} profile image`}
+                  width={104}
+                  height={104}
+                  className="h-[104px] w-[104px] rounded-full object-cover ring-4 ring-[#111a31]"
+                  unoptimized
+                />
+              ) : (
+                <div
+                  className={`flex h-[104px] w-[104px] items-center justify-center rounded-full text-[26px] font-semibold ring-4 ring-[#111a31] ${user.avatarTone}`}
+                >
+                  {getInitials(user.name)}
+                </div>
+              )}
               <span className="absolute bottom-3 right-1 h-4 w-4 rounded-full border-[3px] border-[#0d1326] bg-emerald-400" />
             </div>
 
@@ -377,6 +400,12 @@ export default async function AdminUserDetailPage({
                 >
                   {user.role}
                 </span>
+                {user.studentVerified ? (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-200">
+                    <CheckCircle2 className="h-3 w-3" strokeWidth={2.4} />
+                    Verified
+                  </span>
+                ) : null}
               </div>
 
               <p className="mt-2 text-[13px] text-slate-400">
@@ -444,6 +473,13 @@ export default async function AdminUserDetailPage({
                 ["Role", user.role, user.roleTone],
                 ["Status", user.status, user.statusTone],
                 ["Student Status", user.studentStatus, ""],
+                [
+                  "Verification",
+                  user.verificationStatus,
+                  user.studentVerified
+                    ? "border-emerald-500/20 bg-emerald-500/15 text-emerald-200"
+                    : "border-slate-500/20 bg-slate-500/10 text-slate-300",
+                ],
                 ["Joined", user.joined, ""],
                 ["Last Active", user.lastActive, ""],
                 ["Last Login", user.lastLogin, ""],
@@ -467,6 +503,8 @@ export default async function AdminUserDetailPage({
             </div>
 
             <AdminUserActions
+              canVerifyStudent={user.canVerifyStudent}
+              studentVerified={user.studentVerified}
               userId={user.id}
               userName={user.name}
               userStatus={user.statusValue}

@@ -48,6 +48,7 @@ export type StudentDashboardFeedItem = {
   authorHandle: string;
   authorImageUrl: string | null;
   authorProfileHref: string;
+  authorVerified: boolean;
   badge: string;
   category: string;
   code: string;
@@ -789,9 +790,14 @@ function FeedCard({
                 >
                   {item.author}
                 </Link>
-                <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-white">
-                  <Check className="h-2.5 w-2.5" strokeWidth={3} />
-                </span>
+                {item.authorVerified ? (
+                  <span
+                    className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-white"
+                    title="Verified student"
+                  >
+                    <Check className="h-2.5 w-2.5" strokeWidth={3} />
+                  </span>
+                ) : null}
                 <span className="text-[12px] text-[var(--student-text-muted)]">
                   {item.authorHandle}
                 </span>
@@ -1009,14 +1015,11 @@ export function StudentDashboardFeedClient({
 }) {
   const feedSessionKey = getFeedSessionKey(viewer.userId);
   const storedFeedSessionRef = useRef<StoredFeedSession | null>(null);
-  if (storedFeedSessionRef.current === null) {
-    storedFeedSessionRef.current = readStoredFeedSession(feedSessionKey);
-  }
   const [activeFeedTab, setActiveFeedTab] = useState<FeedTabId>(
-    () => storedFeedSessionRef.current?.activeFeedTab ?? "my-university",
+    "my-university",
   );
   const [feedPages, setFeedPages] = useState<Record<FeedTabId, FeedPageState>>(
-    () => storedFeedSessionRef.current?.feedPages ?? getEmptyFeedPages(initialFeed),
+    () => getEmptyFeedPages(initialFeed),
   );
   const [rightRail, setRightRail] = useState<StudentDashboardRightRailData | null>(
     null,
@@ -1042,6 +1045,25 @@ export function StudentDashboardFeedClient({
   });
   const restoredScrollRef = useRef(false);
   const [chromeHidden, setChromeHidden] = useState(false);
+
+  useEffect(() => {
+    const storedSession = readStoredFeedSession(feedSessionKey);
+    if (!storedSession) return;
+
+    storedFeedSessionRef.current = storedSession;
+    scrollByTabRef.current = {
+      "across-universities":
+        storedSession.scrollByTab?.["across-universities"] ?? 0,
+      "my-university":
+        storedSession.scrollByTab?.["my-university"] ??
+        (storedSession.activeFeedTab === "my-university"
+          ? storedSession.scrollTop
+          : 0),
+    };
+    lastScrollTopRef.current = storedSession.scrollTop;
+    setActiveFeedTab(storedSession.activeFeedTab);
+    setFeedPages(storedSession.feedPages);
+  }, [feedSessionKey]);
 
   const getFeedScrollTarget = useCallback(() => {
     const feedElement = feedRef.current;

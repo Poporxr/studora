@@ -8,6 +8,7 @@ import { ConvexHttpClient } from "convex/browser";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
 import { cachedJson } from "@/lib/redis";
+import { isUserApprovedVerified } from "@/lib/user-verifications";
 import { api } from "@/convex/_generated/api";
 
 const visibleResourceWhere = {
@@ -235,6 +236,7 @@ export type StudentPost = {
   author: string;
   authorImageUrl: string | null;
   authorProfileHref: string;
+  authorVerified: boolean;
   avatarInitials: string;
   badge: string;
   category: string;
@@ -635,6 +637,9 @@ async function getStudentPostFresh(
     resource.pastQuestion?.institutionName ||
     resource.university.shortName ||
     resource.university.name;
+  const authorVerified = resource.author?.id
+    ? await isUserApprovedVerified(resource.author.id)
+    : false;
 
   return {
     id: resource.id,
@@ -648,6 +653,7 @@ async function getStudentPostFresh(
       authorId: resource.author?.id ?? null,
       fallback: author,
     }),
+    authorVerified,
     avatarInitials: getInitials(author),
     badge: formatResourceType(resource.type),
     category: courseCode,
