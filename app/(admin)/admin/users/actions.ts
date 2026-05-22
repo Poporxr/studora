@@ -16,6 +16,7 @@ import { sendAccountModerationEmail } from "@/lib/email/send-account-moderation-
 import { sendStudentVerificationApprovedEmail } from "@/lib/email/send-student-verification-email";
 import prisma from "@/lib/prisma";
 import { invalidateCacheScopes } from "@/lib/redis";
+import { createStudentNotification } from "@/lib/student-notification-delivery";
 import { getApprovedVerificationIdsForUser } from "@/lib/user-verifications";
 
 type AdminUserActionResult = {
@@ -99,26 +100,6 @@ async function updateUserStatus(
       data: { status: nextStatus },
     });
 
-    await tx.notification.create({
-      data: {
-        actionUrl:
-          nextStatus === UserStatus.ACTIVE
-            ? "/student/updates"
-            : communityGuidelinesPath,
-        body: notificationCopy.body,
-        metadata: {
-          communityGuidelinesPath,
-          previousStatus: targetUser.status,
-          reason: trimmedReason || null,
-          status: nextStatus,
-          userId: targetUser.id,
-        },
-        title: notificationCopy.title,
-        type: UpdateType.SYSTEM,
-        userId: targetUser.id,
-      },
-    });
-
     await tx.auditLog.create({
       data: {
         action: AuditAction.UPDATE,
@@ -141,6 +122,22 @@ async function updateUserStatus(
         },
       });
     }
+  });
+
+  await createStudentNotification({
+    actionUrl:
+      nextStatus === UserStatus.ACTIVE ? "/student/updates" : communityGuidelinesPath,
+    body: notificationCopy.body,
+    metadata: {
+      communityGuidelinesPath,
+      previousStatus: targetUser.status,
+      reason: trimmedReason || null,
+      status: nextStatus,
+      userId: targetUser.id,
+    },
+    title: notificationCopy.title,
+    type: UpdateType.SYSTEM,
+    userId: targetUser.id,
   });
 
   let emailSent = true;
@@ -269,20 +266,6 @@ export async function verifyAdminStudent(userId: string) {
       `,
     );
 
-    await tx.notification.create({
-      data: {
-        actionUrl: `/student/user-profile/${targetUser.id}`,
-        body: "Your student profile has been verified by the Studora team.",
-        metadata: {
-          status: VerificationStatus.APPROVED,
-          userId: targetUser.id,
-        },
-        title: "Student profile verified",
-        type: UpdateType.SYSTEM,
-        userId: targetUser.id,
-      },
-    });
-
     await tx.auditLog.create({
       data: {
         action: AuditAction.APPROVE,
@@ -293,6 +276,18 @@ export async function verifyAdminStudent(userId: string) {
         entityType: "Verification",
       },
     });
+  });
+
+  await createStudentNotification({
+    actionUrl: `/student/user-profile/${targetUser.id}`,
+    body: "Your student profile has been verified by the Studora team.",
+    metadata: {
+      status: VerificationStatus.APPROVED,
+      userId: targetUser.id,
+    },
+    title: "Student profile verified",
+    type: UpdateType.SYSTEM,
+    userId: targetUser.id,
   });
 
   let emailSent = true;
@@ -372,22 +367,6 @@ export async function revokeAdminStudentVerification(userId: string, reason: str
       `,
     );
 
-    await tx.notification.create({
-      data: {
-        actionUrl: communityGuidelinesPath,
-        body: `Your student profile verification has been removed. Reason: ${trimmedReason}`,
-        metadata: {
-          communityGuidelinesPath,
-          reason: trimmedReason,
-          status: VerificationStatus.CANCELED,
-          userId: targetUser.id,
-        },
-        title: "Verification removed",
-        type: UpdateType.SYSTEM,
-        userId: targetUser.id,
-      },
-    });
-
     await tx.auditLog.create({
       data: {
         action: AuditAction.UPDATE,
@@ -401,6 +380,20 @@ export async function revokeAdminStudentVerification(userId: string, reason: str
         entityType: "Verification",
       },
     });
+  });
+
+  await createStudentNotification({
+    actionUrl: communityGuidelinesPath,
+    body: `Your student profile verification has been removed. Reason: ${trimmedReason}`,
+    metadata: {
+      communityGuidelinesPath,
+      reason: trimmedReason,
+      status: VerificationStatus.CANCELED,
+      userId: targetUser.id,
+    },
+    title: "Verification removed",
+    type: UpdateType.SYSTEM,
+    userId: targetUser.id,
   });
 
   let emailSent = true;

@@ -1,6 +1,6 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
-import { UserRole } from "@/app/generated/prisma/client";
+import { UserRole, UserStatus } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import {
   AuthSyncConflictError,
@@ -81,6 +81,14 @@ export async function requireStudentUser() {
 
   if (user.role !== UserRole.STUDENT) {
     redirect("/admin/dashboard");
+  }
+
+  if (user.status === UserStatus.SUSPENDED) {
+    redirect("/logout?reason=account-suspended");
+  }
+
+  if (user.status === UserStatus.DEACTIVATED) {
+    redirect("/logout?reason=account-deactivated");
   }
 
   return user;

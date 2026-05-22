@@ -5,6 +5,8 @@ import {
   FileText,
   GraduationCap,
   LockKeyhole,
+  ScrollText,
+  ShieldCheck,
   UserRound,
 } from "lucide-react";
 
@@ -33,12 +35,6 @@ export const accountItems = [
     description: "Notifications, email, theme, feed",
     icon: Bell,
   },
-  {
-    href: "/student/settings/community-guidelines",
-    title: "Community Guidelines",
-    description: "Rules for uploads, conduct, and verification",
-    icon: FileText,
-  },
 ] as const;
 
 export const studyItems = [
@@ -59,6 +55,33 @@ export const studyItems = [
     title: "Study Statistics",
     description: "Track your learning progress",
     icon: UserRound,
+  },
+] as const;
+
+export const legalItems = [
+  {
+    href: "/student/settings/privacy-policy",
+    title: "Privacy Policy",
+    description: "How Studora handles account and product data",
+    icon: ShieldCheck,
+  },
+  {
+    href: "/student/settings/terms",
+    title: "Terms of Service",
+    description: "The rules for access, content, and product use",
+    icon: ScrollText,
+  },
+  {
+    href: "/student/settings/community-guidelines",
+    title: "Community Guidelines",
+    description: "Rules for uploads, conduct, and verification",
+    icon: FileText,
+  },
+  {
+    href: "/student/settings/cookies",
+    title: "Cookie Policy",
+    description: "Cookies, local storage, preferences, and analytics",
+    icon: FileText,
   },
 ] as const;
 

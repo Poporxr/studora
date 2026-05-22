@@ -8,6 +8,7 @@ import prisma from "@/lib/prisma";
 import { StudentLogoutRow } from "../_components/student-logout-row";
 import {
   accountItems,
+  legalItems,
   studyItems,
 } from "../_components/student-profile-page-data";
 import { ThemeToggle } from "../_components/theme-toggle";
@@ -166,6 +167,7 @@ export default async function SettingsPage() {
       <SettingsSection title="Account" items={accountItems} />
       <AppearanceSection />
       <SettingsSection title="Study" items={studyItems} />
+      <SettingsSection title="Policies" items={legalItems} />
 
       <section className="overflow-hidden rounded-[24px] border border-[var(--student-border)] bg-[var(--student-surface)] shadow-[var(--student-shadow)]">
         <StudentLogoutRow />
