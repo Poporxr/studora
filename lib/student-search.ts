@@ -9,6 +9,10 @@ import {
 import type { StudentSearchPageData } from "@/app/(student)/student/_components/student-search-types";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
+import {
+  getLatestProfileImageUrls,
+  getResolvedProfileImageUrl,
+} from "@/lib/profile-images";
 import { cachedJson } from "@/lib/redis";
 import { getApprovedVerificationUserIds } from "@/lib/user-verifications";
 
@@ -443,9 +447,11 @@ async function getStudentSearchDataFresh({
   ]);
 
   const sortedResources = sortResourcesForStudent(resources, levelId);
-  const verifiedPeopleIds = await getApprovedVerificationUserIds(
-    people.map((person) => person.id),
-  );
+  const peopleIds = people.map((person) => person.id);
+  const [verifiedPeopleIds, profileImageUrls] = await Promise.all([
+    getApprovedVerificationUserIds(peopleIds),
+    getLatestProfileImageUrls(peopleIds),
+  ]);
 
   return {
     resources: sortedResources.map((resource) => {
@@ -523,7 +529,11 @@ async function getStudentSearchDataFresh({
         university,
         meta: `${formatCompactNumber(person._count.authoredResources)} uploads`,
         avatar: getInitials(name),
-        imageUrl: person.imageUrl,
+        imageUrl: getResolvedProfileImageUrl({
+          fallbackUrl: person.imageUrl,
+          latestImageUrls: profileImageUrls,
+          userId: person.id,
+        }),
         isVerified: verifiedPeopleIds.has(person.id),
       };
     }),

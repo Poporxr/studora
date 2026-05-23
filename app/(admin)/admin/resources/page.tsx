@@ -165,6 +165,25 @@ function formatUserName(user: {
   return name || user.email;
 }
 
+function getCourseFilterOptions(
+  courses: Array<{ code: string; title: string }>,
+): AdminResourceFilterOption[] {
+  const courseMap = new Map<string, string>();
+
+  courses.forEach((course) => {
+    const code = normalizeCourseCode(course.code);
+
+    if (code && !courseMap.has(code)) {
+      courseMap.set(code, course.title);
+    }
+  });
+
+  return Array.from(courseMap, ([code, title]) => ({
+    label: `${code} - ${title}`,
+    value: code,
+  }));
+}
+
 function getOrderBy(order: ResourceOrder): Prisma.ResourceOrderByWithRelationInput[] {
   if (order === "oldest") {
     return [{ createdAt: "asc" }, { title: "asc" }];
@@ -345,10 +364,7 @@ async function getAdminResourcesPageData({
   const filterOptions = {
     courses: [
       { label: "All Courses", value: null },
-      ...courseOptions.map((item) => ({
-        label: `${item.code} - ${item.title}`,
-        value: item.code,
-      })),
+      ...getCourseFilterOptions(courseOptions),
     ] satisfies AdminResourceFilterOption[],
     orders: [
       { label: "Latest Uploaded", value: "latest" },

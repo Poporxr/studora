@@ -11,6 +11,7 @@ import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
 import { invalidateCacheScopes } from "@/lib/redis";
 import { syncClerkUser } from "@/lib/auth/sync-clerk-user";
+import { profileImageProxyUrl } from "@/lib/profile-images";
 
 import {
   type AcademicProfileValues,
@@ -72,12 +73,6 @@ function getPublicUrl(fileKey: string) {
   }
 
   return `${baseUrl.replace(/\/$/, "")}/${fileKey}`;
-}
-
-function profileImageProxyUrl(userId: string, version: string) {
-  const params = new URLSearchParams({ imageId: version, userId });
-
-  return `/api/student/profile-image?${params.toString()}`;
 }
 
 function getJsonObject(value: Prisma.JsonValue | null | undefined) {
@@ -351,7 +346,7 @@ export async function updatePersonalProfile(
         ? await uploadProfileImage(profileImage, user.id)
         : null;
     const imageUrl = uploadedImage
-      ? uploadedImage.url ?? profileImageProxyUrl(user.id, uploadedImage.id)
+      ? profileImageProxyUrl(user.id, uploadedImage.id)
       : null;
     const userData: Prisma.UserUpdateInput = {};
     const studentProfileData: Prisma.StudentProfileUpdateInput = {};

@@ -73,13 +73,14 @@ export async function syncClerkUser(user: ClerkUserLike) {
   }
 
   const email = primaryEmail.emailAddress.toLowerCase();
-  const data = {
+  const imageUrl = stringOrNull(user.imageUrl);
+  const createData = {
     clerkId: user.id,
     email,
     firstName: user.firstName,
     lastName: user.lastName,
     username: stringOrNull(user.username),
-    imageUrl: stringOrNull(user.imageUrl),
+    imageUrl,
     role: resolveRole(user.publicMetadata.role),
     emailVerified: primaryEmail.verification?.status === "verified",
     lastSignInAt: user.lastSignInAt ? new Date(user.lastSignInAt) : null,
@@ -92,12 +93,16 @@ export async function syncClerkUser(user: ClerkUserLike) {
       unsafe: user.unsafeMetadata,
     }),
   };
+  const updateData = {
+    ...createData,
+    imageUrl: undefined,
+  };
 
   try {
     return await prisma.user.upsert({
       where: { clerkId: user.id },
-      create: data,
-      update: data,
+      create: createData,
+      update: updateData,
     });
   } catch (error) {
     if (!isUniqueConstraintError(error)) {
@@ -121,7 +126,7 @@ export async function syncClerkUser(user: ClerkUserLike) {
 
     return prisma.user.update({
       where: { id: existingUser.id },
-      data,
+      data: updateData,
     });
   }
 }

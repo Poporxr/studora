@@ -7,6 +7,10 @@ import { api } from "@/convex/_generated/api";
 import { getResourceComments } from "@/app/(student)/student/_components/student-post-data";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
+import {
+  getLatestProfileImageUrls,
+  getResolvedProfileImageUrl,
+} from "@/lib/profile-images";
 import { invalidateCacheScopes, rateLimit } from "@/lib/redis";
 import { getAccessibleStudentResource } from "@/lib/student-resource-access";
 import {
@@ -168,6 +172,12 @@ export async function POST(request: Request) {
   }
 
   const author = formatUserName(user);
+  const profileImageUrls = await getLatestProfileImageUrls([user.id]);
+  const authorImageUrl = getResolvedProfileImageUrl({
+    fallbackUrl: user.imageUrl,
+    latestImageUrls: profileImageUrls,
+    userId: user.id,
+  });
   const commentId = await convex.mutation(api.comments.create, {
     resourceId: resource.id,
     universityId: user.studentProfile?.universityId ?? resource.universityId,
@@ -180,7 +190,7 @@ export async function POST(request: Request) {
     metadata: {
       author,
       authorHandle: getUserHandle(user),
-      authorImageUrl: user.imageUrl,
+      authorImageUrl,
       avatarInitials: getInitials(author),
     },
   });
@@ -209,7 +219,7 @@ export async function POST(request: Request) {
       authorUserId: user.id,
       author,
       handle: getUserHandle(user),
-      avatarImageUrl: user.imageUrl,
+      avatarImageUrl: authorImageUrl,
       avatarInitials: getInitials(author),
       profileHref: `/student/user-profile/${user.id}`,
       body,

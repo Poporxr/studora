@@ -76,6 +76,24 @@ function getUniqueConstraintMessage(error: unknown) {
   return null;
 }
 
+async function getAvailableInstitutionSlug(name: string) {
+  const baseSlug = slugify(name);
+
+  for (let suffix = 0; suffix < 50; suffix += 1) {
+    const slug = suffix === 0 ? baseSlug : `${baseSlug}-${suffix + 1}`;
+    const existing = await prisma.institution.findUnique({
+      where: { slug },
+      select: { id: true },
+    });
+
+    if (!existing) {
+      return slug;
+    }
+  }
+
+  return `${baseSlug}-${Date.now().toString(36)}`;
+}
+
 export async function createUniversity(
   formData: FormData,
 ): Promise<CreateUniversityResult> {
@@ -105,7 +123,7 @@ export async function createUniversity(
     };
   }
 
-  const slug = slugify(name);
+  const slug = await getAvailableInstitutionSlug(name);
 
   try {
     await prisma.institution.create({

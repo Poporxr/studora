@@ -7,6 +7,10 @@ import {
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
 import { cachedJson } from "@/lib/redis";
+import {
+  getLatestProfileImageUrls,
+  getResolvedProfileImageUrl,
+} from "@/lib/profile-images";
 import { getApprovedVerificationUserIds } from "@/lib/user-verifications";
 import type {
   StudentDashboardContributor,
@@ -566,10 +570,12 @@ function mapResources({
   forceUniversity,
   registeredUniversityName,
   resources,
+  profileImageUrls,
   studentUniversity,
   verifiedUserIds,
 }: {
   forceUniversity?: boolean;
+  profileImageUrls: Map<string, string>;
   registeredUniversityName?: string | null;
   resources: HomeResource[];
   studentUniversity?: { name: string; shortName: string | null } | null;
@@ -598,7 +604,11 @@ function mapResources({
       id: resource.id,
       author: authorName,
       authorHandle: resource.author ? getAuthorHandle(resource.author) : "@studora",
-      authorImageUrl: resource.author?.imageUrl ?? null,
+      authorImageUrl: getResolvedProfileImageUrl({
+        fallbackUrl: resource.author?.imageUrl,
+        latestImageUrls: profileImageUrls,
+        userId: resource.author?.id,
+      }),
       authorProfileHref: getAuthorProfileHref({
         authorId: resource.author?.id ?? null,
         departmentCode: resource.course?.department?.code,
@@ -741,13 +751,18 @@ async function getStudentHomeFeedPageFresh({
     phase: "prisma",
   });
   const pageResources = resources.slice(0, pageSize);
-  const verifiedUserIds = await getApprovedVerificationUserIds(
-    pageResources.map((resource) => resource.author?.id).filter(Boolean) as string[],
-  );
+  const authorIds = pageResources
+    .map((resource) => resource.author?.id)
+    .filter(Boolean) as string[];
+  const [verifiedUserIds, profileImageUrls] = await Promise.all([
+    getApprovedVerificationUserIds(authorIds),
+    getLatestProfileImageUrls(authorIds),
+  ]);
 
   return {
     items: mapResources({
       forceUniversity: tab === "across-universities",
+      profileImageUrls,
       registeredUniversityName: null,
       resources: pageResources,
       studentUniversity: context.studentUniversity,
@@ -890,6 +905,10 @@ async function getStudentHomeRightRailDataFresh(
     });
   }
 
+  const contributorImageUrls = await getLatestProfileImageUrls(
+    topContributors.map((contributor) => contributor.id),
+  );
+
   return {
     campusTrends,
     topContributors: topContributors.map((contributor, index) => {
@@ -898,7 +917,11 @@ async function getStudentHomeRightRailDataFresh(
       return {
         name,
         handle: getAuthorHandle(contributor),
-        imageUrl: contributor.imageUrl,
+        imageUrl: getResolvedProfileImageUrl({
+          fallbackUrl: contributor.imageUrl,
+          latestImageUrls: contributorImageUrls,
+          userId: contributor.id,
+        }),
         meta:
           contributor.studentProfile?.department?.name ??
           `${formatCompactNumber(contributor._count.authoredResources)} uploads`,

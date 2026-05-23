@@ -6,6 +6,10 @@ import {
 } from "@/app/generated/prisma/client";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
+import {
+  getLatestProfileImageUrls,
+  getResolvedProfileImageUrl,
+} from "@/lib/profile-images";
 import { cachedJson } from "@/lib/redis";
 import { studentResourceFileProxyUrl } from "@/lib/student-resource-access";
 import { unstable_cache } from "next/cache";
@@ -228,6 +232,7 @@ const getCachedStudentResourceDetail = unstable_cache(
       include: {
         author: {
           select: {
+            id: true,
             firstName: true,
             lastName: true,
             email: true,
@@ -258,6 +263,9 @@ const getCachedStudentResourceDetail = unstable_cache(
     }
 
     const primaryFile = resource.files[0];
+    const profileImageUrls = await getLatestProfileImageUrls(
+      resource.author?.id ? [resource.author.id] : [],
+    );
     const authorName =
       [resource.author?.firstName, resource.author?.lastName]
         .filter(Boolean)
@@ -306,7 +314,11 @@ const getCachedStudentResourceDetail = unstable_cache(
         "A course resource from the Studora library, ready for preview, download, and later revision.",
       category: formatResourceType(resource.type),
       author: authorName,
-      authorImageUrl: resource.author?.imageUrl ?? null,
+      authorImageUrl: getResolvedProfileImageUrl({
+        fallbackUrl: resource.author?.imageUrl,
+        latestImageUrls: profileImageUrls,
+        userId: resource.author?.id,
+      }),
       uploadedAt: formatRelativeTime(resource.publishedAt ?? resource.createdAt),
       uploadedDate: formatDate(resource.publishedAt ?? resource.createdAt),
       downloads: formatCount(resource.downloadCount, "Download"),

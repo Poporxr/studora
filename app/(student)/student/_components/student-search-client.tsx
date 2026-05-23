@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 
 import { ExpandableDescription } from "./expandable-description";
-import { StudentNotificationsTrigger } from "./student-notifications";
+import { StudentAccountMenuTrigger } from "./student-account-drawer";
 import type {
   StudentSearchCourse,
   StudentSearchPageData,
@@ -333,11 +333,10 @@ function SearchChrome({
         />
 
         {!searchActive ? (
-          <StudentNotificationsTrigger
-            className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--student-text)] transition hover:bg-[var(--student-surface-alt)]"
-            iconClassName="h-[22px] w-[22px]"
-            dotClassName="absolute right-[7px] top-[7px] h-2 w-2 rounded-full bg-[var(--student-accent-soft)]0"
-            srLabel="Open notifications"
+          <StudentAccountMenuTrigger
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition hover:bg-[var(--student-surface-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)] md:hidden"
+            imageClassName="h-9 w-9 rounded-full object-cover"
+            fallbackClassName="h-9 w-9 rounded-full"
           />
         ) : null}
       </div>

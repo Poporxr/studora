@@ -1,42 +1,65 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 type ThemeToggleProps = {
   className?: string;
 };
 
+type Theme = "light" | "dark";
+
+const themeChangeEvent = "studora-theme-change";
+
+function resolveTheme(): Theme {
+  if (typeof window === "undefined") {
+    return "light";
+  }
+
+  const storedTheme = window.localStorage.getItem("studora-theme");
+
+  if (storedTheme === "dark" || storedTheme === "light") {
+    return storedTheme;
+  }
+
+  return window.matchMedia("(prefers-color-scheme: dark)").matches
+    ? "dark"
+    : "light";
+}
+
+function subscribeToThemeChanges(onStoreChange: () => void) {
+  window.addEventListener("storage", onStoreChange);
+  window.addEventListener(themeChangeEvent, onStoreChange);
+
+  const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+  mediaQuery.addEventListener("change", onStoreChange);
+
+  return () => {
+    window.removeEventListener("storage", onStoreChange);
+    window.removeEventListener(themeChangeEvent, onStoreChange);
+    mediaQuery.removeEventListener("change", onStoreChange);
+  };
+}
+
+function getServerThemeSnapshot(): Theme {
+  return "light";
+}
+
 export function ThemeToggle({
   className = "",
 }: ThemeToggleProps) {
-  const [theme, setTheme] = useState<"light" | "dark">(() => {
-    if (typeof window === "undefined") {
-      return "light";
-    }
-
-    const storedTheme = window.localStorage.getItem("studora-theme");
-    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-
-    return (
-      storedTheme === "dark" || storedTheme === "light"
-        ? storedTheme
-        : prefersDark
-          ? "dark"
-          : "light"
-    );
-  });
-
-  useEffect(() => {
-    document.documentElement.classList.toggle("dark", theme === "dark");
-  }, [theme]);
-
+  const theme = useSyncExternalStore(
+    subscribeToThemeChanges,
+    resolveTheme,
+    getServerThemeSnapshot,
+  );
   const isDark = theme === "dark";
 
   const toggleTheme = () => {
     const nextTheme = isDark ? "light" : "dark";
+
     document.documentElement.classList.toggle("dark", nextTheme === "dark");
     window.localStorage.setItem("studora-theme", nextTheme);
-    setTheme(nextTheme);
+    window.dispatchEvent(new Event(themeChangeEvent));
   };
 
   return (

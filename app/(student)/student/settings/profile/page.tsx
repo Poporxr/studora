@@ -1,4 +1,8 @@
 import { requireStudentUser } from "@/lib/auth/current-user";
+import {
+  getLatestProfileImageUrls,
+  getResolvedProfileImageUrl,
+} from "@/lib/profile-images";
 
 import { PersonalProfileForm } from "../../_components/student-settings-edit-forms";
 
@@ -28,13 +32,19 @@ function getInitials({
 
 export default async function StudentSettingsProfilePage() {
   const user = await requireStudentUser();
+  const profileImageUrls = await getLatestProfileImageUrls([user.id]);
 
   return (
     <PersonalProfileForm
       initialValues={{
         bio: user.studentProfile?.bio ?? "",
         firstName: user.firstName ?? "",
-        imageUrl: user.imageUrl ?? "",
+        imageUrl:
+          getResolvedProfileImageUrl({
+            fallbackUrl: user.imageUrl,
+            latestImageUrls: profileImageUrls,
+            userId: user.id,
+          }) ?? "",
         initials: getInitials(user),
         lastName: user.lastName ?? "",
         username: user.username ?? "",

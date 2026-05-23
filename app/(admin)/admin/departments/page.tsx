@@ -29,8 +29,8 @@ const dateFormatter = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
 });
 
-function departmentHref(code: string) {
-  return `/admin/departments/${code.toLowerCase()}`;
+function departmentHref(id: string) {
+  return `/admin/departments/${id}`;
 }
 
 function formatNumber(value: number) {
@@ -65,19 +65,15 @@ function getSearchParamNumber(value: string | string[] | undefined) {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
 }
 
-function normalizeCode(value: string | null | undefined) {
-  return value?.replace(/[^a-zA-Z0-9]/g, "").toUpperCase() ?? null;
-}
-
 function departmentPageHref(
-  facultyCode: string | null,
+  facultyId: string | null,
   searchQuery: string | null,
   page: number,
 ) {
   const params = new URLSearchParams();
 
-  if (facultyCode) {
-    params.set("faculty", facultyCode);
+  if (facultyId) {
+    params.set("faculty", facultyId);
   }
 
   if (searchQuery) {
@@ -147,11 +143,11 @@ function SelectFilter({ label }: { label: string }) {
 }
 
 async function getAdminDepartmentsPageData({
-  facultyCode,
+  facultyId,
   page,
   searchQuery,
 }: {
-  facultyCode: string | null;
+  facultyId: string | null;
   page: number;
   searchQuery: string | null;
 }) {
@@ -159,15 +155,13 @@ async function getAdminDepartmentsPageData({
   const tomorrow = addDays(today, 1);
   const thirtyDaysAgo = addDays(today, -29);
   const previousThirtyDaysAgo = addDays(today, -59);
-  const normalizedFacultyCode = normalizeCode(facultyCode);
+  const selectedFacultyId = facultyId?.trim() || null;
   const normalizedQuery = searchQuery?.trim() || null;
   const currentPage = Math.max(1, page);
   const skip = (currentPage - 1) * adminTablePageSize;
   const departmentWhere: Prisma.DepartmentWhereInput = {
     deletedAt: null,
-    ...(normalizedFacultyCode
-      ? { faculty: { code: normalizedFacultyCode } }
-      : {}),
+    ...(selectedFacultyId ? { facultyId: selectedFacultyId } : {}),
     ...(normalizedQuery
       ? {
           OR: [
@@ -186,6 +180,7 @@ async function getAdminDepartmentsPageData({
   const [
     departments,
     filteredDepartments,
+    facultyOptions,
     totalDepartments,
     currentDepartments,
     previousDepartments,
@@ -220,6 +215,16 @@ async function getAdminDepartmentsPageData({
       },
     }),
     prisma.department.count({ where: departmentWhere }),
+    prisma.faculty.findMany({
+      where: { deletedAt: null, isActive: true },
+      select: {
+        id: true,
+        name: true,
+        universityId: true,
+        university: { select: { name: true, shortName: true } },
+      },
+      orderBy: [{ university: { name: "asc" } }, { name: "asc" }],
+    }),
     prisma.department.count({ where: { deletedAt: null } }),
     prisma.department.count({
       where: { deletedAt: null, createdAt: { gte: thirtyDaysAgo, lt: tomorrow } },
@@ -303,6 +308,12 @@ async function getAdminDepartmentsPageData({
   }
 
   return {
+    facultyOptions: facultyOptions.map((faculty) => ({
+      id: faculty.id,
+      label: faculty.name,
+      universityId: faculty.universityId,
+      universityLabel: faculty.university.shortName ?? faculty.university.name,
+    })),
     pagination: {
       currentPage,
       hasNextPage: currentPage * adminTablePageSize < filteredDepartments,
@@ -313,7 +324,7 @@ async function getAdminDepartmentsPageData({
       ),
     },
     searchQuery: normalizedQuery,
-    selectedFacultyCode: normalizedFacultyCode,
+    selectedFacultyId,
     stats: [
       {
         label: "Departments",
@@ -391,11 +402,12 @@ export default async function AdminDepartmentsPage({
   const {
     stats,
     departments,
+    facultyOptions,
     pagination,
     searchQuery,
-    selectedFacultyCode,
+    selectedFacultyId,
   } = await getAdminDepartmentsPageData({
-    facultyCode: getSearchParamValue(query.faculty),
+      facultyId: getSearchParamValue(query.faculty),
     page: getSearchParamNumber(query.page),
     searchQuery: getSearchParamValue(query.q),
   });
@@ -412,8 +424,8 @@ export default async function AdminDepartmentsPage({
             Departments
           </h1>
           <p className="mt-1.5 text-[13px] text-slate-400">
-            {selectedFacultyCode
-              ? `Showing departments mapped to faculty ${selectedFacultyCode}.`
+            {selectedFacultyId
+              ? "Showing departments mapped to the selected faculty."
               : "Manage academic departments, course ownership, and faculty mapping."}
           </p>
         </div>
@@ -423,7 +435,7 @@ export default async function AdminDepartmentsPage({
             <Download size={14} />
             Export Departments
           </button>
-          <AddDepartmentModal />
+          <AddDepartmentModal faculties={facultyOptions} />
         </div>
       </div>
 
@@ -478,11 +490,11 @@ export default async function AdminDepartmentsPage({
               action="/admin/departments"
               className="flex h-9 min-w-0 items-center gap-2 rounded-[10px] border border-[#25314d] bg-[#0b1120] px-3 sm:w-[320px] lg:w-[420px]"
             >
-              {selectedFacultyCode ? (
+              {selectedFacultyId ? (
                 <input
                   type="hidden"
                   name="faculty"
-                  value={selectedFacultyCode}
+                  value={selectedFacultyId}
                 />
               ) : null}
               <Search size={15} className="shrink-0 text-slate-500" />
@@ -589,7 +601,7 @@ export default async function AdminDepartmentsPage({
                         actions={[
                           {
                             label: "View department",
-                            href: departmentHref(department.code),
+                            href: departmentHref(department.id),
                           },
                           { label: "Edit department" },
                           { label: "Manage courses" },
@@ -617,12 +629,12 @@ export default async function AdminDepartmentsPage({
             href={
               pagination.hasPreviousPage
                 ? departmentPageHref(
-                    selectedFacultyCode,
+                    selectedFacultyId,
                     searchQuery,
                     pagination.currentPage - 1,
                   )
                 : departmentPageHref(
-                    selectedFacultyCode,
+                    selectedFacultyId,
                     searchQuery,
                     pagination.currentPage,
                   )
@@ -647,7 +659,7 @@ export default async function AdminDepartmentsPage({
             ) : (
               <Link
                 key={item}
-                href={departmentPageHref(selectedFacultyCode, searchQuery, item)}
+                href={departmentPageHref(selectedFacultyId, searchQuery, item)}
                 aria-current={
                   item === pagination.currentPage ? "page" : undefined
                 }
@@ -665,12 +677,12 @@ export default async function AdminDepartmentsPage({
             href={
               pagination.hasNextPage
                 ? departmentPageHref(
-                    selectedFacultyCode,
+                    selectedFacultyId,
                     searchQuery,
                     pagination.currentPage + 1,
                   )
                 : departmentPageHref(
-                    selectedFacultyCode,
+                    selectedFacultyId,
                     searchQuery,
                     pagination.currentPage,
                   )

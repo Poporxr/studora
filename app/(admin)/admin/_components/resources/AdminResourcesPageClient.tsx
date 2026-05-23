@@ -192,13 +192,13 @@ function SelectFilter({
         />
       </summary>
       <div className="absolute right-0 top-10 z-50 w-60 overflow-hidden rounded-[12px] border border-[#25314d] bg-[#0b1120] py-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.35)]">
-        {options.map((option) => {
+        {options.map((option, index) => {
           const currentValue = filters[filterKey];
           const isSelected = currentValue === option.value;
 
           return (
             <Link
-              key={option.value ?? "all"}
+              key={`${filterKey}-${option.value ?? "all"}-${index}`}
               href={resourceHref(filters, {
                 [filterKey]: option.value,
                 page: 1,
@@ -269,6 +269,22 @@ export function AdminResourcesPageClient({
     document.addEventListener("mousedown", handlePointerDown);
     return () => document.removeEventListener("mousedown", handlePointerDown);
   }, []);
+
+  async function uploadResource(formData: FormData) {
+    const response = await fetch("/api/admin/resources", {
+      body: formData,
+      method: "POST",
+    });
+    const payload = (await response.json().catch(() => null)) as {
+      error?: string;
+    } | null;
+
+    if (!response.ok) {
+      throw new Error(payload?.error ?? "Could not upload this resource.");
+    }
+
+    router.refresh();
+  }
 
   return (
     <div className="mx-auto w-full max-w-[1240px] space-y-4">
@@ -648,6 +664,7 @@ export function AdminResourcesPageClient({
         description="Choose course materials, notes, past questions, slides, or supporting files to stage for resource review."
         accept=".pdf,.doc,.docx,.ppt,.pptx,.zip,.png,.jpg,.jpeg"
         onClose={() => setUploadOpen(false)}
+        onUpload={uploadResource}
       />
     </div>
   );

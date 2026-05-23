@@ -2,7 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
-  ArrowLeft,
   BookOpen,
   BriefcaseBusiness,
   CheckCircle2,
@@ -23,6 +22,7 @@ import {
 } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import { isUserApprovedVerified } from "@/lib/user-verifications";
+import { AdminBackButton } from "../../_components/AdminBackButton";
 import { AdminUserActions } from "../../_components/users/AdminUserActions";
 
 const dateFormatter = new Intl.DateTimeFormat("en-US", {
@@ -346,12 +346,12 @@ export default async function AdminUserDetailPage({
     <div className="mx-auto w-full max-w-[1280px] space-y-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex min-w-0 items-center gap-2 text-[13px] text-slate-400">
-          <Link
-            href="/admin/users"
+          <AdminBackButton
             className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-[#26314f] bg-[#0b1120] text-slate-200 transition hover:border-violet-500/30 hover:bg-[#10172a]"
+            iconClassName=""
+            iconSize={15}
           >
-            <ArrowLeft size={15} />
-          </Link>
+          </AdminBackButton>
           <span className="hidden sm:inline">Users</span>
           <span className="hidden text-slate-600 sm:inline">/</span>
           <span className="truncate font-medium text-slate-100">{user.name}</span>

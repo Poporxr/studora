@@ -29,8 +29,8 @@ const dateFormatter = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
 });
 
-function facultyHref(code: string) {
-  return `/admin/faculties/${code.toLowerCase()}`;
+function facultyHref(id: string) {
+  return `/admin/faculties/${id}`;
 }
 
 function facultyPageHref(searchQuery: string | null, page: number) {
@@ -163,6 +163,7 @@ async function getAdminFacultiesPageData({
   const [
     faculties,
     filteredFaculties,
+    institutionOptions,
     totalFaculties,
     currentFaculties,
     previousFaculties,
@@ -196,6 +197,11 @@ async function getAdminFacultiesPageData({
       },
     }),
     prisma.faculty.count({ where: facultyWhere }),
+    prisma.institution.findMany({
+      where: { deletedAt: null, isActive: true },
+      select: { id: true, name: true, shortName: true },
+      orderBy: { name: "asc" },
+    }),
     prisma.faculty.count({ where: { deletedAt: null } }),
     prisma.faculty.count({
       where: { deletedAt: null, createdAt: { gte: thirtyDaysAgo, lt: tomorrow } },
@@ -272,6 +278,12 @@ async function getAdminFacultiesPageData({
   }
 
   return {
+    institutionOptions: institutionOptions.map((institution) => ({
+      id: institution.id,
+      label: institution.shortName
+        ? `${institution.name} (${institution.shortName})`
+        : institution.name,
+    })),
     searchQuery: normalizedQuery,
     pagination: {
       currentPage,
@@ -348,7 +360,7 @@ export default async function AdminFacultiesPage({
   searchParams: Promise<{ page?: string | string[]; q?: string | string[] }>;
 }) {
   const query = await searchParams;
-  const { stats, faculties, pagination, searchQuery } =
+  const { stats, faculties, institutionOptions, pagination, searchQuery } =
     await getAdminFacultiesPageData({
       page: getSearchParamNumber(query.page),
       searchQuery: getSearchParamValue(query.q),
@@ -375,7 +387,7 @@ export default async function AdminFacultiesPage({
             <Download size={14} />
             Export Faculties
           </button>
-          <AddFacultyModal />
+          <AddFacultyModal institutions={institutionOptions} />
         </div>
       </div>
 
@@ -531,7 +543,7 @@ export default async function AdminFacultiesPage({
                         ariaLabel={`Open actions for ${faculty.name}`}
                         menuWidth="w-48"
                         actions={[
-                          { label: "View faculty", href: facultyHref(faculty.code) },
+                          { label: "View faculty", href: facultyHref(faculty.id) },
                           { label: "Edit faculty" },
                           { label: "Manage departments" },
                           { label: "Archive faculty", tone: "danger" },

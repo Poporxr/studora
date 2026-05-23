@@ -54,25 +54,96 @@ function isUuid(value: string) {
   );
 }
 
+async function streamStoredFile({
+  download,
+  fileKey,
+  fileName,
+  mimeType,
+  notFoundMessage,
+}: {
+  download: boolean;
+  fileKey: string;
+  fileName: string;
+  mimeType: string | null;
+  notFoundMessage: string;
+}) {
+  const bucketName = getBucketName();
+
+  if (!bucketName) {
+    return new Response("R2_BUCKET_NAME or S3_BUCKET_NAME is not configured.", {
+      status: 500,
+    });
+  }
+
+  const object = await getS3Client().send(
+    new GetObjectCommand({
+      Bucket: bucketName,
+      Key: fileKey,
+    }),
+  );
+
+  if (!object.Body) {
+    return new Response(notFoundMessage, { status: 502 });
+  }
+
+  return new Response(object.Body.transformToWebStream(), {
+    headers: {
+      "Cache-Control": "private, no-store",
+      "Content-Disposition": getContentDisposition({
+        download,
+        fileName,
+      }),
+      "Content-Type": object.ContentType || mimeType || "application/octet-stream",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}
+
 export async function GET(request: Request) {
   await requireAdminUser();
 
   const requestUrl = new URL(request.url);
   const targetUrl = requestUrl.searchParams.get("url");
+  const resourceId = requestUrl.searchParams.get("resourceId");
   const submissionId = requestUrl.searchParams.get("submissionId");
   const download = requestUrl.searchParams.get("download") === "1";
+
+  if (resourceId) {
+    if (!isUuid(resourceId)) {
+      return new Response("Invalid resource id.", { status: 400 });
+    }
+
+    const resourceFile = await prisma.resourceFile.findFirst({
+      where: {
+        resourceId,
+        resource: {
+          deletedAt: null,
+        },
+      },
+      orderBy: { sortOrder: "asc" },
+      select: {
+        fileKey: true,
+        fileName: true,
+        mimeType: true,
+      },
+    });
+
+    if (!resourceFile) {
+      return new Response("Resource file not found.", { status: 404 });
+    }
+
+    return streamStoredFile({
+      download,
+      fileKey: resourceFile.fileKey,
+      fileName: resourceFile.fileName,
+      mimeType: resourceFile.mimeType,
+      notFoundMessage: "Resource file is empty.",
+    });
+  }
 
   if (submissionId) {
     if (!isUuid(submissionId)) {
       return new Response("Invalid submission id.", { status: 400 });
-    }
-
-    const bucketName = getBucketName();
-
-    if (!bucketName) {
-      return new Response("R2_BUCKET_NAME or S3_BUCKET_NAME is not configured.", {
-        status: 500,
-      });
     }
 
     const submissionFile = await prisma.resourceSubmissionFile.findFirst({
@@ -94,32 +165,12 @@ export async function GET(request: Request) {
       return new Response("Submission file not found.", { status: 404 });
     }
 
-    const object = await getS3Client().send(
-      new GetObjectCommand({
-        Bucket: bucketName,
-        Key: submissionFile.fileKey,
-      }),
-    );
-
-    if (!object.Body) {
-      return new Response("Submission file is empty.", { status: 502 });
-    }
-
-    const body = object.Body.transformToWebStream();
-
-    return new Response(body, {
-      headers: {
-        "Cache-Control": "private, no-store",
-        "Content-Disposition": getContentDisposition({
-          download,
-          fileName: submissionFile.fileName,
-        }),
-        "Content-Type":
-          object.ContentType ||
-          submissionFile.mimeType ||
-          "application/octet-stream",
-        "X-Content-Type-Options": "nosniff",
-      },
+    return streamStoredFile({
+      download,
+      fileKey: submissionFile.fileKey,
+      fileName: submissionFile.fileName,
+      mimeType: submissionFile.mimeType,
+      notFoundMessage: "Submission file is empty.",
     });
   }
 

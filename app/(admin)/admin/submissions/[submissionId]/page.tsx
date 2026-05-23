@@ -1,9 +1,7 @@
 import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import {
-  ArrowLeft,
   BookOpen,
   CalendarDays,
   Check,
@@ -20,6 +18,7 @@ import {
   SubmissionStatus as PrismaSubmissionStatus,
 } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
+import { AdminBackButton } from "../../_components/AdminBackButton";
 import { AdminSubmissionDetailActions } from "../../_components/submissions/AdminSubmissionDetailActions";
 import { AdminSubmissionPdfPreview } from "../../_components/submissions/AdminSubmissionPdfPreview";
 
@@ -578,13 +577,11 @@ export default async function AdminSubmissionDetailPage({
       <div className="space-y-2">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <Link
-              href="/admin/submissions"
+            <AdminBackButton
               className="mb-2 inline-flex w-fit items-center gap-2 text-[13px] font-medium text-slate-400 transition hover:text-slate-100"
             >
-              <ArrowLeft className="h-4 w-4" />
               Back to submissions
-            </Link>
+            </AdminBackButton>
             <h1 className="text-[26px] font-semibold tracking-[-0.04em] text-slate-50">
               Submission Review
             </h1>

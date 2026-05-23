@@ -179,8 +179,8 @@ function SelectFilter({
   );
 }
 
-function courseHref(code: string) {
-  return `/admin/courses/${code.toLowerCase().replace(/\s+/g, "")}`;
+function courseHref(id: string) {
+  return `/admin/courses/${id}`;
 }
 
 function formatNumber(value: number) {
@@ -213,10 +213,6 @@ function getSearchParamNumber(value: string | string[] | undefined) {
   const parsed = Number.parseInt(getSearchParamValue(value) ?? "", 10);
 
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
-}
-
-function normalizeCode(value: string | null | undefined) {
-  return value?.replace(/[^a-zA-Z0-9]/g, "").toUpperCase() ?? null;
 }
 
 function normalizeStatus(value: string | null | undefined) {
@@ -281,20 +277,18 @@ async function getAdminCoursesPageData({
   const tomorrow = addDays(today, 1);
   const thirtyDaysAgo = addDays(today, -29);
   const previousThirtyDaysAgo = addDays(today, -59);
-  const normalizedDepartmentCode = normalizeCode(departmentCode);
-  const normalizedFacultyCode = normalizeCode(facultyCode);
-  const normalizedLevelCode = normalizeCode(levelCode);
+  const selectedDepartmentId = departmentCode?.trim() || null;
+  const selectedFacultyId = facultyCode?.trim() || null;
+  const selectedLevelId = levelCode?.trim() || null;
   const normalizedStatus = normalizeStatus(status);
   const normalizedQuery = searchQuery?.trim() || null;
   const currentPage = Math.max(1, page);
   const skip = (currentPage - 1) * adminTablePageSize;
   const courseWhere: Prisma.CourseWhereInput = {
     deletedAt: null,
-    ...(normalizedDepartmentCode
-      ? { department: { code: normalizedDepartmentCode } }
-      : {}),
-    ...(normalizedFacultyCode ? { faculty: { code: normalizedFacultyCode } } : {}),
-    ...(normalizedLevelCode ? { level: { code: normalizedLevelCode } } : {}),
+    ...(selectedDepartmentId ? { departmentId: selectedDepartmentId } : {}),
+    ...(selectedFacultyId ? { facultyId: selectedFacultyId } : {}),
+    ...(selectedLevelId ? { levelId: selectedLevelId } : {}),
     ...(normalizedStatus ? { isActive: normalizedStatus === "active" } : {}),
     ...(normalizedQuery
       ? {
@@ -311,6 +305,8 @@ async function getAdminCoursesPageData({
     courses,
     filteredCourses,
     facultyOptions,
+    departmentOptions,
+    institutionOptions,
     levelOptions,
     totalCourses,
     currentCourses,
@@ -346,12 +342,27 @@ async function getAdminCoursesPageData({
     prisma.course.count({ where: courseWhere }),
     prisma.faculty.findMany({
       where: { deletedAt: null, courses: { some: { deletedAt: null } } },
-      select: { code: true, name: true },
+      select: { id: true, name: true, university: { select: { shortName: true } } },
+      orderBy: { name: "asc" },
+    }),
+    prisma.department.findMany({
+      where: { deletedAt: null, isActive: true },
+      select: {
+        facultyId: true,
+        id: true,
+        name: true,
+        universityId: true,
+      },
+      orderBy: { name: "asc" },
+    }),
+    prisma.institution.findMany({
+      where: { deletedAt: null, isActive: true },
+      select: { id: true, name: true, shortName: true },
       orderBy: { name: "asc" },
     }),
     prisma.academicLevel.findMany({
-      where: { courses: { some: { deletedAt: null } } },
-      select: { code: true, name: true },
+      where: { university: { deletedAt: null, isActive: true } },
+      select: { code: true, id: true, name: true, universityId: true },
       orderBy: { rank: "asc" },
     }),
     prisma.course.count({ where: { deletedAt: null } }),
@@ -451,15 +462,45 @@ async function getAdminCoursesPageData({
       },
     }),
   ]);
-  const uniqueFacultyOptions = Array.from(
-    new Map(facultyOptions.map((faculty) => [faculty.code, faculty])).values(),
-  );
+  const courseFormFaculties = await prisma.faculty.findMany({
+    where: { deletedAt: null, isActive: true },
+    select: {
+      id: true,
+      name: true,
+      universityId: true,
+    },
+    orderBy: { name: "asc" },
+  });
 
   return {
+    courseFormOptions: {
+      departments: departmentOptions.map((department) => ({
+        facultyId: department.facultyId,
+        id: department.id,
+        label: department.name,
+        universityId: department.universityId,
+      })),
+      faculties: courseFormFaculties.map((faculty) => ({
+        id: faculty.id,
+        label: faculty.name,
+        universityId: faculty.universityId,
+      })),
+      institutions: institutionOptions.map((institution) => ({
+        id: institution.id,
+        label: institution.shortName
+          ? `${institution.name} (${institution.shortName})`
+          : institution.name,
+      })),
+      levels: levelOptions.map((level) => ({
+        id: level.id,
+        label: level.name,
+        universityId: level.universityId,
+      })),
+    },
     filters: {
-      department: normalizedDepartmentCode,
-      faculty: normalizedFacultyCode,
-      level: normalizedLevelCode,
+      department: selectedDepartmentId,
+      faculty: selectedFacultyId,
+      level: selectedLevelId,
       page: currentPage,
       query: normalizedQuery,
       status: normalizedStatus,
@@ -474,18 +515,20 @@ async function getAdminCoursesPageData({
     filterOptions: {
       faculties: [
         { key: "all-faculties", label: "All Faculties", value: null },
-        ...uniqueFacultyOptions.map((faculty) => ({
-          key: faculty.code,
-          label: faculty.name,
-          value: faculty.code,
+        ...facultyOptions.map((faculty) => ({
+          key: faculty.id,
+          label: faculty.university.shortName
+            ? `${faculty.name} (${faculty.university.shortName})`
+            : faculty.name,
+          value: faculty.id,
         })),
       ],
       levels: [
         { key: "all-levels", label: "All Levels", value: null },
         ...levelOptions.map((level) => ({
-          key: level.code,
+          key: level.id,
           label: level.name,
-          value: level.code,
+          value: level.id,
         })),
       ],
       statuses: [
@@ -571,7 +614,7 @@ export default async function AdminCoursesPage({
   }>;
 }) {
   const query = await searchParams;
-  const { stats, courses, filters, filterOptions, pagination } =
+  const { stats, courses, courseFormOptions, filters, filterOptions, pagination } =
     await getAdminCoursesPageData({
       departmentCode: getSearchParamValue(query.department),
       facultyCode: getSearchParamValue(query.faculty),
@@ -611,7 +654,7 @@ export default async function AdminCoursesPage({
             <Download size={14} />
             Export Courses
           </button>
-          <AddCourseModal />
+          <AddCourseModal {...courseFormOptions} />
         </div>
       </div>
 
@@ -808,7 +851,7 @@ export default async function AdminCoursesPage({
                         ariaLabel={`Open actions for ${course.title}`}
                         menuWidth="w-40"
                         actions={[
-                          { label: "View course", href: courseHref(course.code) },
+                          { label: "View course", href: courseHref(course.id) },
                           { label: "Edit details" },
                           { label: "Manage resources" },
                           { label: "Archive course", tone: "danger" },

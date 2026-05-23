@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 
-import { DefaultImage } from "../../default-image";
+import { StudentAccountMenuTrigger } from "../../student-account-drawer";
 import { StudentNotificationsTrigger } from "../../student-notifications";
 import { StudentSectionHeader } from "../../student-section-header";
 import { StudentToolsPageQuickPickCard } from "./student-tools-page-quick-pick-card";
@@ -60,12 +60,10 @@ export function StudentToolsPageClient() {
               dotClassName="absolute right-[7px] top-[7px] h-2 w-2 rounded-full bg-[var(--student-accent-soft)]0"
               srLabel="Open notifications"
             />
-            <DefaultImage
-              alt="Student profile image"
-              variant="avatar"
-              initials="D"
-              tone="violet"
-              className="h-11 w-11 shrink-0 rounded-full border border-[var(--student-border)]"
+            <StudentAccountMenuTrigger
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] shadow-[var(--student-shadow)] transition hover:border-[var(--student-accent-border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--student-app-bg)]"
+              imageClassName="h-10 w-10 rounded-full object-cover"
+              fallbackClassName="h-10 w-10 rounded-full"
             />
           </div>
         </div>

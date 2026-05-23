@@ -27,6 +27,10 @@ import {
 } from "@/app/generated/prisma/client";
 import { ConvexHttpClient } from "convex/browser";
 import prisma from "@/lib/prisma";
+import {
+  getLatestProfileImageUrls,
+  getResolvedProfileImageUrl,
+} from "@/lib/profile-images";
 import { isUserApprovedVerified } from "@/lib/user-verifications";
 import { api } from "@/convex/_generated/api";
 
@@ -578,13 +582,20 @@ async function getPublicProfile(profileId: string): Promise<StudentPublicProfile
         user.username ||
         user.email;
       const department = user.studentProfile?.department;
-      const isVerified = await isUserApprovedVerified(user.id);
+      const [isVerified, profileImageUrls] = await Promise.all([
+        isUserApprovedVerified(user.id),
+        getLatestProfileImageUrls([user.id]),
+      ]);
 
       return {
         id: user.id,
         name,
         handle: user.username ? `@${user.username}` : getHandle(name),
-        imageUrl: user.imageUrl,
+        imageUrl: getResolvedProfileImageUrl({
+          fallbackUrl: user.imageUrl,
+          latestImageUrls: profileImageUrls,
+          userId: user.id,
+        }),
         initials: getInitials(name),
         university:
           department?.university?.shortName ??
@@ -912,12 +923,12 @@ function ProfileUploadCard({
             alt={`${profile.name} profile image`}
             width={44}
             height={44}
-            className="h-10 w-10 shrink-0 rounded-2xl object-cover ring-2 ring-[var(--student-accent-border)] ring-offset-2 ring-offset-white transition-transform duration-150 hover:scale-105 dark:ring-[var(--student-accent-border)] dark:ring-offset-[var(--student-app-bg)] sm:h-11 sm:w-11 sm:rounded-[14px]"
+            className="h-12 w-12 shrink-0 rounded-2xl object-cover transition-transform duration-150 hover:scale-105 sm:rounded-[14px]"
             unoptimized
           />
         ) : (
           <div
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--student-accent)] text-[12px] font-black text-white ring-2 ring-[var(--student-accent-border)] ring-offset-2 ring-offset-white transition-transform duration-150 hover:scale-105 dark:ring-[var(--student-accent-border)] dark:ring-offset-[var(--student-app-bg)] sm:h-11 sm:w-11 sm:rounded-[14px]"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--student-accent)] text-[12px] font-black text-white transition-transform duration-150 hover:scale-105 sm:rounded-[14px]"
           >
             {profile.initials}
           </div>
@@ -1057,11 +1068,11 @@ function ProfileCommentCard({
             alt={`${profile.name} profile image`}
             width={36}
             height={36}
-            className="h-9 w-9 rounded-full object-cover ring-2 ring-white dark:ring-[var(--student-app-bg)]"
+            className="h-10 w-10 rounded-full object-cover"
             unoptimized
           />
         ) : (
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--student-accent)] text-[11px] font-black text-white ring-2 ring-white dark:ring-[var(--student-app-bg)]">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--student-accent)] text-[11px] font-black text-white">
             {profile.initials}
           </div>
         )}
@@ -1273,9 +1284,9 @@ export async function StudentPublicProfileView({
                     <ProfileImageZoom
                       src={profile.imageUrl}
                       alt={`${profile.name} profile image`}
-                      width={92}
-                      height={92}
-                      className="h-[92px] w-[92px] rounded-full border-4 border-white bg-[var(--student-accent-soft)] object-cover shadow-sm dark:border-[var(--student-app-bg)] dark:bg-[var(--student-surface)]"
+                      width={100}
+                      height={100}
+                      className="h-[100px] w-[100px] rounded-full bg-[var(--student-accent-soft)] object-cover shadow-sm dark:bg-[var(--student-surface)]"
                     />
                   ) : (
                     <DefaultImage
@@ -1283,7 +1294,7 @@ export async function StudentPublicProfileView({
                       variant="avatar"
                       initials={profile.initials}
                       tone="violet"
-                      className="h-[92px] w-[92px] rounded-full border-4 border-white bg-[var(--student-accent-soft)] shadow-sm dark:border-[var(--student-app-bg)] dark:bg-[var(--student-surface)] [&>div>span]:text-[24px] [&>div>span]:font-black"
+                      className="h-[100px] w-[100px] rounded-full bg-[var(--student-accent-soft)] shadow-sm dark:bg-[var(--student-surface)] [&>div>span]:text-[24px] [&>div>span]:font-black"
                     />
                   )}
 

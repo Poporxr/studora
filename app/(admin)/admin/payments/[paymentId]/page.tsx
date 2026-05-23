@@ -1,10 +1,8 @@
 import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import {
-  ArrowLeft,
   ArrowUpRight,
   CalendarDays,
   CreditCard,
@@ -23,6 +21,7 @@ import {
   SubscriptionStatus,
 } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
+import { AdminBackButton } from "../../_components/AdminBackButton";
 
 export const revalidate = 120;
 
@@ -366,13 +365,11 @@ export default async function AdminPaymentDetailPage({
     <div className="mx-auto w-full max-w-[1320px] space-y-4">
       <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
         <div className="space-y-2">
-          <Link
-            href="/admin/payments"
+          <AdminBackButton
             className="inline-flex w-fit items-center gap-2 text-[13px] font-medium text-slate-400 transition hover:text-slate-100"
           >
-            <ArrowLeft className="h-4 w-4" />
             Back to payments
-          </Link>
+          </AdminBackButton>
           <h1 className="text-[26px] font-semibold tracking-[-0.04em] text-slate-50 sm:text-[32px]">
             Payment #{payment.invoice}
           </h1>

@@ -6,6 +6,7 @@ import { Check, Search, SlidersHorizontal, X } from "lucide-react";
 
 import { StudentCourseResourcesPagination } from "./student-course-resources-pagination";
 import { StudentMobileCourseCard } from "./student-mobile-course-card";
+import { StudentAccountMenuTrigger } from "./student-account-drawer";
 import { StudentNotificationsTrigger } from "./student-notifications";
 import type { StudentCourseSummary } from "./student-course-data";
 import { usePaginatedItems } from "./use-paginated-items";
@@ -172,31 +173,26 @@ export function StudentCoursesClient({
             Courses
           </h1>
 
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              aria-label="Focus course search"
-              onClick={() => {
-                document.getElementById("student-course-search")?.focus();
-              }}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--student-text)] transition hover:bg-[var(--student-surface-alt)]"
-            >
-              <Search className="h-[22px] w-[22px]" strokeWidth={2} />
-            </button>
-
+          <div className="flex items-center gap-2.5 md:hidden">
             <StudentNotificationsTrigger
               className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--student-text)] transition hover:bg-[var(--student-surface-alt)]"
               iconClassName="h-[22px] w-[22px]"
               dotClassName="absolute right-[7px] top-[7px] h-2 w-2 rounded-full bg-[var(--student-accent-soft)]0"
               srLabel="Open notifications"
             />
+
+            <StudentAccountMenuTrigger
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-[var(--student-surface-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)]"
+              imageClassName="h-9 w-9 rounded-full object-cover"
+              fallbackClassName="h-9 w-9 rounded-full"
+            />
           </div>
         </div>
 
         <div className="flex items-center gap-3">
-          <label className="flex min-w-0 flex-1 items-center gap-3 rounded-[18px] bg-[var(--student-surface)] px-4 py-3 shadow-[var(--student-shadow)] ring-1 ring-black/5 transition focus-within:ring-2 focus-within:ring-[var(--student-accent-border)] dark:ring-white/8">
+          <label className="flex min-w-0 flex-1 items-center gap-3 rounded-[18px] border border-[var(--student-border)] bg-white px-4 py-3 shadow-[var(--student-shadow)] transition focus-within:border-[var(--student-accent-border)] focus-within:bg-white dark:bg-[var(--student-surface)] dark:focus-within:bg-[var(--student-surface)]">
             <Search
-              className="h-5 w-5 shrink-0 text-[var(--student-text-muted)]"
+              className="h-5 w-5 shrink-0 text-slate-400 dark:text-[var(--student-text-muted)]"
               strokeWidth={2}
             />
             <input
@@ -208,7 +204,7 @@ export function StudentCoursesClient({
                 resetPage();
               }}
               placeholder="Search courses..."
-              className="min-w-0 flex-1 bg-transparent text-[15px] text-[var(--student-text)] outline-none placeholder:text-[var(--student-text-muted)]"
+              className="min-w-0 flex-1 bg-transparent text-[15px] text-slate-950 outline-none placeholder:text-slate-400 dark:text-[var(--student-text)] dark:placeholder:text-[var(--student-text-soft)]"
             />
             {search ? (
               <button

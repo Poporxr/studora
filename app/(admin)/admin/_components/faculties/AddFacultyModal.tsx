@@ -1,18 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
 import {
   Building2,
   Check,
   ChevronDown,
   Hash,
   Landmark,
-  Mail,
   Plus,
   ScrollText,
-  UserRound,
   X,
 } from "lucide-react";
+
+import { useToast } from "@/components/providers/toast-provider";
+import { createFaculty } from "../academic-record-actions";
+
+export type FacultyInstitutionOption = {
+  id: string;
+  label: string;
+};
 
 function RequiredMark() {
   return <span className="ml-1 text-rose-400">*</span>;
@@ -45,13 +52,45 @@ function inputClassName(extra = "") {
   return `h-9 w-full rounded-[8px] border border-[#33415f] bg-[#0b1120]/62 text-[12.5px] text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-cyan-400/55 focus:ring-2 focus:ring-cyan-400/10 ${extra}`;
 }
 
-export function AddFacultyModal() {
+export function AddFacultyModal({
+  institutions,
+}: {
+  institutions: FacultyInstitutionOption[];
+}) {
+  const router = useRouter();
+  const { showToast } = useToast();
   const [open, setOpen] = useState(false);
   const [description, setDescription] = useState("");
+  const [isPending, startTransition] = useTransition();
 
   function closeModal() {
+    if (isPending) return;
     setOpen(false);
     setDescription("");
+  }
+
+  function submitFaculty(formData: FormData) {
+    startTransition(async () => {
+      const result = await createFaculty(formData);
+
+      if (result.error) {
+        showToast({
+          title: "Faculty not created",
+          description: result.error,
+          variant: "error",
+        });
+        return;
+      }
+
+      showToast({
+        title: "Faculty created",
+        description: "The faculty is now available for departments and courses.",
+        variant: "success",
+      });
+      setOpen(false);
+      setDescription("");
+      router.refresh();
+    });
   }
 
   return (
@@ -80,11 +119,8 @@ export function AddFacultyModal() {
           />
 
           <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              closeModal();
-            }}
-            className="relative flex max-h-[calc(100vh-1.5rem)] w-full max-w-[860px] flex-col overflow-hidden rounded-[15px] border border-[#425371] bg-[radial-gradient(circle_at_top_left,rgba(99,102,241,0.16),transparent_24%),linear-gradient(180deg,#13213b_0%,#0a1224_100%)] shadow-[0_28px_90px_rgba(0,0,0,0.5)]"
+            action={submitFaculty}
+            className="relative flex max-h-[calc(100vh-1.5rem)] w-full max-w-[760px] flex-col overflow-hidden rounded-[15px] border border-[#425371] bg-[radial-gradient(circle_at_top_left,rgba(99,102,241,0.16),transparent_24%),linear-gradient(180deg,#13213b_0%,#0a1224_100%)] shadow-[0_28px_90px_rgba(0,0,0,0.5)]"
           >
             <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-4 sm:px-5">
               <div className="flex items-start justify-between gap-3">
@@ -100,7 +136,7 @@ export function AddFacultyModal() {
                       Add Faculty
                     </h2>
                     <p className="mt-0.5 text-[12px] leading-5 text-slate-400">
-                      Create a new faculty in the university
+                      Create a faculty record with the fields required by the schema.
                     </p>
                   </div>
                 </div>
@@ -118,89 +154,64 @@ export function AddFacultyModal() {
               <div className="mt-3.5 border-t border-[#263650]" />
 
               <div className="mt-4 grid gap-4 lg:grid-cols-2 lg:gap-x-6">
-                <FieldShell
-                  label="Faculty Name"
-                  required
-                  hint="Use the official faculty name as recognized by the university."
-                >
+                <FieldShell label="University" required>
                   <div className="relative">
-                    <Building2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    <input
-                      id="faculty-name"
-                      name="facultyName"
+                    <Landmark className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <select
+                      name="universityId"
                       required
-                      placeholder="Enter faculty name"
-                      className={inputClassName("pl-10 pr-3")}
-                    />
+                      defaultValue=""
+                      className={inputClassName("appearance-none pl-10 pr-9")}
+                    >
+                      <option value="" disabled>
+                        Select university
+                      </option>
+                      {institutions.map((institution) => (
+                        <option key={institution.id} value={institution.id}>
+                          {institution.label}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   </div>
                 </FieldShell>
 
-                <FieldShell
-                  label="Faculty Code"
-                  required
-                  hint="Unique code to identify the faculty."
-                >
+                <FieldShell label="Faculty Code" required hint="Unique within the selected university.">
                   <div className="relative">
                     <Hash className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     <input
-                      id="faculty-code"
-                      name="facultyCode"
+                      name="code"
                       required
-                      placeholder="e.g., ENG"
+                      placeholder="e.g., SCI"
                       className={inputClassName("pl-10 pr-3 uppercase")}
                     />
                   </div>
                 </FieldShell>
 
-                <FieldShell
-                  label="Dean / Faculty Head"
-                  required
-                  hint="Enter the full name of the dean or faculty head."
-                >
-                  <div className="relative">
-                    <UserRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    <input
-                      id="faculty-dean"
-                      name="dean"
-                      required
-                      placeholder="Enter dean or faculty head name"
-                      className={inputClassName("pl-10 pr-3")}
-                    />
-                  </div>
-                </FieldShell>
-
-                <FieldShell
-                  label="Contact Email"
-                  required
-                  hint="Official email used for faculty communication."
-                >
-                  <div className="relative">
-                    <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    <input
-                      id="faculty-contact-email"
-                      name="contactEmail"
-                      required
-                      type="email"
-                      placeholder="dean.engineering@studora.edu"
-                      className={inputClassName("pl-10 pr-3")}
-                    />
-                  </div>
-                </FieldShell>
+                <div className="lg:col-span-2">
+                  <FieldShell label="Faculty Name" required>
+                    <div className="relative">
+                      <Building2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                      <input
+                        name="name"
+                        required
+                        placeholder="Faculty of Science"
+                        className={inputClassName("pl-10 pr-3")}
+                      />
+                    </div>
+                  </FieldShell>
+                </div>
 
                 <div className="lg:col-span-2">
-                  <FieldShell
-                    label="Description"
-                    hint="Include the mission, vision or focus areas of the faculty."
-                  >
+                  <FieldShell label="Description" hint="Optional context shown in admin views.">
                     <div className="relative">
                       <ScrollText className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
                       <textarea
-                        id="faculty-description"
                         name="description"
                         value={description}
                         onChange={(event) => setDescription(event.target.value.slice(0, 500))}
                         placeholder="Enter a brief description of the faculty..."
-                        className="min-h-[72px] w-full resize-none rounded-[8px] border border-[#33415f] bg-[#0b1120]/62 py-2.5 pl-10 pr-14 text-[12.5px] leading-5 text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-cyan-400/55 focus:ring-2 focus:ring-cyan-400/10"
+                        className="min-h-[76px] w-full resize-none rounded-[8px] border border-[#33415f] bg-[#0b1120]/62 py-2.5 pl-10 pr-14 text-[12.5px] leading-5 text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-cyan-400/55 focus:ring-2 focus:ring-cyan-400/10"
                       />
                       <span className="absolute bottom-2.5 right-3 text-[11px] text-slate-500">
                         {description.length} / 500
@@ -209,19 +220,17 @@ export function AddFacultyModal() {
                   </FieldShell>
                 </div>
 
-                <FieldShell label="Status" required hint="Set the current status of the faculty.">
+                <FieldShell label="Status" required>
                   <div className="relative">
                     <span className="absolute left-3 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full bg-emerald-400" />
                     <select
-                      id="faculty-status"
                       name="status"
                       required
-                      defaultValue="Active"
+                      defaultValue="active"
                       className={inputClassName("appearance-none pl-10 pr-9")}
                     >
-                      <option>Active</option>
-                      <option>Review</option>
-                      <option>Draft</option>
+                      <option value="active">Active</option>
+                      <option value="inactive">Inactive</option>
                     </select>
                     <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   </div>
@@ -235,17 +244,19 @@ export function AddFacultyModal() {
               <button
                 type="button"
                 onClick={closeModal}
-                className="inline-flex h-10 items-center justify-center rounded-[9px] border border-[#52617a] bg-transparent px-5 text-[12.5px] font-semibold text-slate-100 transition hover:border-cyan-400/35 hover:bg-white/[0.03]"
+                disabled={isPending}
+                className="inline-flex h-10 items-center justify-center rounded-[9px] border border-[#52617a] bg-transparent px-5 text-[12.5px] font-semibold text-slate-100 transition hover:border-cyan-400/35 hover:bg-white/[0.03] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Cancel
               </button>
 
               <button
                 type="submit"
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-[9px] border border-indigo-400/30 bg-gradient-to-br from-indigo-500 to-violet-600 px-6 text-[12.5px] font-semibold text-white shadow-[0_16px_30px_rgba(79,70,229,0.25)] transition hover:from-indigo-400 hover:to-violet-500"
+                disabled={isPending || institutions.length === 0}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-[9px] border border-indigo-400/30 bg-gradient-to-br from-indigo-500 to-violet-600 px-6 text-[12.5px] font-semibold text-white shadow-[0_16px_30px_rgba(79,70,229,0.25)] transition hover:from-indigo-400 hover:to-violet-500 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Check className="h-4 w-4" strokeWidth={2.3} />
-                Create Faculty
+                {isPending ? "Creating..." : "Create Faculty"}
               </button>
             </div>
           </form>

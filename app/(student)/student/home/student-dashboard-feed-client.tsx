@@ -10,9 +10,9 @@ import {
   BookOpenText,
   Bookmark,
   Check,
+  SquarePen,
   MessageCircle,
   MoreHorizontal,
-  Plus,
   Eye,
   Repeat2,
   TrendingUp,
@@ -29,6 +29,7 @@ import {
 import { DefaultImage } from "../_components/default-image";
 import { ExpandableDescription } from "../_components/expandable-description";
 import { LocalLikeButton } from "../_components/local-like-button";
+import { useStudentAccountDrawer } from "../_components/student-account-drawer";
 import { StudentNotificationsTrigger } from "../_components/student-notifications";
 import {
   buildStudentPostSnapshot,
@@ -287,7 +288,7 @@ function FeedAction({
   onMouseEnter?: () => void;
   onTouchStart?: () => void;
 }) {
-  const className = `group inline-flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12px] font-semibold transition-all duration-150 ${
+  const className = `group inline-flex min-w-0 items-center gap-1 rounded-full px-2.5 py-1.5 text-[12px] font-semibold transition-all duration-150 ${
     accent
       ? "text-[var(--student-accent)] hover:bg-[var(--student-accent-soft)] hover:text-[var(--student-accent-strong)]"
       : "text-[var(--student-text-soft)] hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
@@ -295,10 +296,10 @@ function FeedAction({
   const content = (
     <>
       <Icon
-        className="h-[15px] w-[15px] shrink-0 transition-transform duration-150 group-hover:scale-110"
+        className="h-4 w-4 shrink-0 transition-transform duration-150 group-hover:scale-110"
         strokeWidth={2}
       />
-      {label ? <span className="tabular-nums">{label}</span> : null}
+      {label ? <span className="text-[11px] tabular-nums">{label}</span> : null}
     </>
   );
 
@@ -325,7 +326,6 @@ function FeedAction({
 }
 
 function DeptAvatar({ item }: { item: StudentDashboardFeedItem }) {
-  const tone = toneConfig[item.departmentTone];
   if (item.authorImageUrl) {
     return (
       <Link
@@ -338,7 +338,7 @@ function DeptAvatar({ item }: { item: StudentDashboardFeedItem }) {
           alt={`${item.author} profile image`}
           width={44}
           height={44}
-          className={`h-10 w-10 rounded-full object-cover ring-2 ring-offset-2 ring-offset-[var(--student-app-bg)] transition-transform duration-150 hover:scale-105 sm:h-11 sm:w-11 md:h-9 md:w-9 ${tone.ring}`}
+          className="h-11 w-11 rounded-full object-cover transition-transform duration-150 hover:scale-105 md:h-10 md:w-10"
           unoptimized
         />
       </Link>
@@ -349,7 +349,7 @@ function DeptAvatar({ item }: { item: StudentDashboardFeedItem }) {
     <Link
       href={item.authorProfileHref}
       aria-label={`Open ${item.author} profile`}
-      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[12px] font-black ring-2 ring-offset-2 ring-offset-[var(--student-app-bg)] transition-transform duration-150 hover:scale-105 sm:h-11 sm:w-11 md:h-9 md:w-9 md:text-[11px] ${tone.avatar} ${tone.ring}`}
+      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[12px] font-black transition-transform duration-150 hover:scale-105 md:h-10 md:w-10 md:text-[11px] ${toneConfig[item.departmentTone].avatar}`}
     >
       {item.departmentInitials}
     </Link>
@@ -736,10 +736,12 @@ function DesktopRightRailSkeleton() {
 }
 
 function FeedCard({
+  active,
   item,
   showUniversity,
   viewer,
 }: {
+  active: boolean;
   item: StudentDashboardFeedItem;
   showUniversity: boolean;
   viewer: StudentDashboardViewer;
@@ -773,7 +775,15 @@ function FeedCard({
   }, []);
 
   return (
-    <article className="group relative border-b border-[var(--student-border)] px-4 py-4 transition-colors hover:bg-[var(--student-surface-alt)] sm:px-6 md:px-5 md:py-4">
+    <article
+      data-feed-item-id={item.id}
+      data-active={active}
+      className={`group relative border-b border-[var(--student-border)] px-4 pb-1.5 pt-4 transition-colors duration-300 sm:px-6 md:px-5 md:pb-1.5 md:pt-4 ${
+        active
+          ? "bg-[var(--student-surface-alt)]"
+          : "hover:bg-[var(--student-surface-alt)]"
+      }`}
+    >
       <div className="flex gap-3 md:gap-4">
         <div className="flex flex-col items-center gap-2 pt-0.5">
           <DeptAvatar item={item} />
@@ -889,12 +899,12 @@ function FeedCard({
           </Link>
 
           {/* Badge */}
-          <div className="mt-3">
+          <div className="mt-2.5">
             <BadgePill label={item.badge} tone={item.departmentTone} />
           </div>
 
           {/* Actions */}
-          <div className="mt-2 flex items-center gap-0.5">
+          <div className="mt-1.5 flex items-center gap-2">
             <FeedAction
               icon={MessageCircle}
               label={item.comments}
@@ -909,8 +919,8 @@ function FeedCard({
               live={false}
               resourceId={item.id}
               viewerUserId={viewer.userId}
-              className="group inline-flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12px] font-semibold text-[var(--student-text-soft)] transition-all duration-150 hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
-              iconClassName="h-[15px] w-[15px]"
+              className="group inline-flex min-w-0 items-center gap-1 rounded-full px-2.5 py-1.5 text-[12px] font-semibold text-[var(--student-text-soft)] transition-all duration-150 hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
+              iconClassName="h-4 w-4"
             />
             <FeedAction icon={BarChart3} label={item.views} />
             <span className="flex-1" />
@@ -1013,6 +1023,7 @@ export function StudentDashboardFeedClient({
   initialFeed?: FeedApiResponse;
   viewer: StudentDashboardViewer;
 }) {
+  const accountDrawer = useStudentAccountDrawer();
   const feedSessionKey = getFeedSessionKey(viewer.userId);
   const storedFeedSessionRef = useRef<StoredFeedSession | null>(null);
   const [activeFeedTab, setActiveFeedTab] = useState<FeedTabId>(
@@ -1023,6 +1034,9 @@ export function StudentDashboardFeedClient({
   );
   const [rightRail, setRightRail] = useState<StudentDashboardRightRailData | null>(
     null,
+  );
+  const [activeFeedItemId, setActiveFeedItemId] = useState<string | null>(
+    initialFeed?.items[0]?.id ?? null,
   );
   const activeFeedPage = feedPages[activeFeedTab];
   const activeFeedItems = activeFeedPage.items;
@@ -1401,6 +1415,62 @@ export function StudentDashboardFeedClient({
     loadFeedPage,
   ]);
 
+  useEffect(() => {
+    const feedElement = feedRef.current;
+    const cards = Array.from(
+      feedElement?.querySelectorAll<HTMLElement>("[data-feed-item-id]") ?? [],
+    );
+
+    if (cards.length === 0) {
+      setActiveFeedItemId(null);
+      return;
+    }
+
+    const ratios = new Map<string, number>();
+    const setMostVisibleCard = () => {
+      let nextId = cards[0]?.dataset.feedItemId ?? null;
+      let bestRatio = -1;
+
+      for (const card of cards) {
+        const id = card.dataset.feedItemId;
+        if (!id) continue;
+
+        const ratio = ratios.get(id) ?? 0;
+        if (ratio > bestRatio) {
+          bestRatio = ratio;
+          nextId = id;
+        }
+      }
+
+      setActiveFeedItemId((current) => (current === nextId ? current : nextId));
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const id = (entry.target as HTMLElement).dataset.feedItemId;
+          if (id) ratios.set(id, entry.intersectionRatio);
+        }
+
+        setMostVisibleCard();
+      },
+      {
+        root: window.innerWidth >= 768 ? feedElement : null,
+        threshold: [0, 0.25, 0.5, 0.75, 1],
+      },
+    );
+
+    for (const card of cards) {
+      const id = card.dataset.feedItemId;
+      if (id) ratios.set(id, 0);
+      observer.observe(card);
+    }
+
+    setMostVisibleCard();
+
+    return () => observer.disconnect();
+  }, [activeFeedItems, activeFeedTab]);
+
   const initialLoading =
     activeFeedPage.status === "loading" && activeFeedItems.length === 0;
   const loadingMore =
@@ -1415,14 +1485,21 @@ export function StudentDashboardFeedClient({
         }`}
       >
         {/* Mobile top bar */}
-        <div className="flex h-12 items-center justify-between gap-3 px-4 md:hidden">
-          <Link href="/student/profile" className="relative shrink-0">
+        <div className="flex h-14 items-center justify-between gap-3 px-4 pt-1 md:hidden">
+          <button
+            type="button"
+            onClick={accountDrawer.open}
+            aria-label="Open account menu"
+            aria-haspopup="dialog"
+            aria-controls="student-account-drawer"
+            className="relative shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--student-app-bg)]"
+          >
             <ViewerAvatar
               viewer={viewer}
-              className="h-9 w-9 rounded-full ring-2 ring-[var(--student-accent-border)] ring-offset-1 ring-offset-[var(--student-app-bg)]"
+              className="h-9 w-9 rounded-full"
             />
             <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-[var(--student-app-bg)] bg-[var(--student-accent)]" />
-          </Link>
+          </button>
 
           <Link href="/student/home" className="text-[var(--student-text)]">
             <StudoraLogo compact className="h-8 w-auto" />
@@ -1467,7 +1544,7 @@ export function StudentDashboardFeedClient({
       </header>
 
       {/* ── BODY ──────────────────────────────────────────────────────── */}
-      <div className="pt-[88px] md:flex md:min-h-0 md:flex-1 md:overflow-hidden md:pt-0">
+      <div className="pt-[96px] md:flex md:min-h-0 md:flex-1 md:overflow-hidden md:pt-0">
         <div className="md:mx-auto md:flex md:h-full md:w-full md:max-w-[1180px] xl:max-w-[1280px]">
 
           {/* FEED COLUMN */}
@@ -1491,6 +1568,7 @@ export function StudentDashboardFeedClient({
               activeFeedItems.map((item) => (
                 <FeedCard
                   key={`${activeFeedTab}-${item.href}`}
+                  active={activeFeedItemId === item.id}
                   item={item}
                   showUniversity={showUniversity}
                   viewer={viewer}
@@ -1523,9 +1601,9 @@ export function StudentDashboardFeedClient({
       <Link
         href="/student/home/upload"
         aria-label="Create or upload resource"
-        className="fixed bottom-[5.5rem] right-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--student-accent)] text-white shadow-[0_12px_32px_rgba(29,155,240,0.35)] transition-all duration-200 hover:scale-105 hover:bg-[var(--student-accent-strong)] active:scale-95 md:hidden"
+        className="fixed bottom-[5.65rem] right-5 z-30 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--student-accent)] text-white shadow-[0_12px_28px_rgba(29,155,240,0.32)] transition-all duration-200 hover:scale-105 hover:bg-[var(--student-accent-strong)] active:scale-95 md:hidden"
       >
-        <Plus className="h-7 w-7" strokeWidth={2.5} />
+        <SquarePen className="h-5 w-5" strokeWidth={2.7} />
       </Link>
     </div>
   );

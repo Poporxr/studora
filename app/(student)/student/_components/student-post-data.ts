@@ -8,6 +8,10 @@ import { ConvexHttpClient } from "convex/browser";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
 import { cachedJson } from "@/lib/redis";
+import {
+  getLatestProfileImageUrls,
+  getResolvedProfileImageUrl,
+} from "@/lib/profile-images";
 import { isUserApprovedVerified } from "@/lib/user-verifications";
 import { api } from "@/convex/_generated/api";
 
@@ -335,6 +339,9 @@ export async function getResourceComments(resourceId: string): Promise<StudentPo
       },
     });
     const usersById = new Map(users.map((user) => [user.id, user]));
+    const profileImageUrls = await getLatestProfileImageUrls(
+      users.map((user) => user.id),
+    );
     const repliesByParentId = new Map<string, StudentPostReply[]>();
     const rootComments: StudentPostComment[] = [];
 
@@ -345,7 +352,11 @@ export async function getResourceComments(resourceId: string): Promise<StudentPo
         authorUserId: comment.authorUserId,
         author: getAuthorName(author),
         handle: getAuthorHandle(author),
-        avatarImageUrl: author?.imageUrl ?? null,
+        avatarImageUrl: getResolvedProfileImageUrl({
+          fallbackUrl: author?.imageUrl,
+          latestImageUrls: profileImageUrls,
+          userId: author?.id,
+        }),
         avatarInitials: getInitials(getAuthorName(author)),
         profileHref: author ? `/student/user-profile/${author.id}` : undefined,
         body: comment.body,
@@ -640,6 +651,11 @@ async function getStudentPostFresh(
   const authorVerified = resource.author?.id
     ? await isUserApprovedVerified(resource.author.id)
     : false;
+  const profileImageUrls = await getLatestProfileImageUrls([
+    ...(resource.author?.id ? [resource.author.id] : []),
+    user.id,
+    ...topContributors.map((contributor) => contributor.id),
+  ]);
 
   return {
     id: resource.id,
@@ -648,7 +664,11 @@ async function getStudentPostFresh(
       resource.course?.title ??
       formatResourceType(resource.type),
     author,
-    authorImageUrl: resource.author?.imageUrl ?? null,
+    authorImageUrl: getResolvedProfileImageUrl({
+      fallbackUrl: resource.author?.imageUrl,
+      latestImageUrls: profileImageUrls,
+      userId: resource.author?.id,
+    }),
     authorProfileHref: getAuthorProfileHref({
       authorId: resource.author?.id ?? null,
       fallback: author,
@@ -681,7 +701,11 @@ async function getStudentPostFresh(
     title: resource.title,
     universityName,
     views: formatCompactNumber(resource.viewCount || resource._count.views),
-    viewerImageUrl: user.imageUrl,
+    viewerImageUrl: getResolvedProfileImageUrl({
+      fallbackUrl: user.imageUrl,
+      latestImageUrls: profileImageUrls,
+      userId: user.id,
+    }),
     viewerInitials: getInitials(getAuthorName(user)),
     viewerUserId: user.id,
     commentsList,
@@ -701,7 +725,11 @@ async function getStudentPostFresh(
         href: `/student/user-profile/${contributor.id}`,
         name,
         handle: getAuthorHandle(contributor),
-        imageUrl: contributor.imageUrl,
+        imageUrl: getResolvedProfileImageUrl({
+          fallbackUrl: contributor.imageUrl,
+          latestImageUrls: profileImageUrls,
+          userId: contributor.id,
+        }),
         initials: getInitials(name),
         meta:
           contributor.studentProfile?.department?.name ??

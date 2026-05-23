@@ -78,8 +78,12 @@ export function StudentTopbar({ user }: StudentTopbarProps) {
           dotClassName="absolute right-[7px] top-[7px] h-[6px] w-[6px] rounded-full border-[1.5px] border-[var(--student-surface)] bg-[var(--student-accent)]"
         />
 
-        {user.imageUrl ? (
-          <Link href="/student/profile" aria-label="Open student profile">
+        <Link
+          href="/student/profile"
+          aria-label="Open student profile"
+          className="shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--student-shell)]"
+        >
+          {user.imageUrl ? (
             <Image
               src={user.imageUrl}
               alt="Student profile image"
@@ -88,9 +92,7 @@ export function StudentTopbar({ user }: StudentTopbarProps) {
               className="h-[34px] w-[34px] rounded-full border border-[var(--student-border)] object-cover"
               unoptimized
             />
-          </Link>
-        ) : (
-          <div title={user.email} aria-label="Student account">
+          ) : (
             <DefaultImage
               alt="Student profile image"
               variant="avatar"
@@ -98,8 +100,8 @@ export function StudentTopbar({ user }: StudentTopbarProps) {
               tone="violet"
               className="h-[34px] w-[34px] rounded-full border border-[var(--student-border)]"
             />
-          </div>
-        )}
+          )}
+        </Link>
       </div>
     </header>
   );

@@ -1,4 +1,8 @@
 import { requireStudentUser } from "@/lib/auth/current-user";
+import {
+  getLatestProfileImageUrls,
+  getResolvedProfileImageUrl,
+} from "@/lib/profile-images";
 
 import { StudentDashboardFeedClient } from "./student-dashboard-feed-client";
 
@@ -16,6 +20,7 @@ function getInitials(value: string) {
 
 export default async function HomePage() {
   const user = await requireStudentUser();
+  const profileImageUrls = await getLatestProfileImageUrls([user.id]);
   const name =
     [user.firstName, user.lastName].filter(Boolean).join(" ") ||
     user.username ||
@@ -24,7 +29,11 @@ export default async function HomePage() {
   return (
     <StudentDashboardFeedClient
       viewer={{
-        imageUrl: user.imageUrl,
+        imageUrl: getResolvedProfileImageUrl({
+          fallbackUrl: user.imageUrl,
+          latestImageUrls: profileImageUrls,
+          userId: user.id,
+        }),
         initials: getInitials(name),
         userId: user.id,
       }}
