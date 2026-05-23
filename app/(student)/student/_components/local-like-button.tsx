@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useQuery } from "convex/react";
 import { Heart } from "lucide-react";
 
@@ -59,6 +59,7 @@ export function LocalLikeButton({
   const [liked, setLiked] = useState(initialLiked);
   const [burstKey, setBurstKey] = useState(0);
   const [pending, setPending] = useState(false);
+  const pendingRef = useRef(false);
   const [override, setOverride] = useState<{
     count: number;
     liked: boolean;
@@ -76,7 +77,7 @@ export function LocalLikeButton({
       : formatCompactNumber(count);
 
   async function handleClick() {
-    if (pending) return;
+    if (pendingRef.current) return;
 
     const nextLiked = !liveLiked;
     const nextCount =
@@ -86,24 +87,24 @@ export function LocalLikeButton({
       setBurstKey((key) => key + 1);
     }
 
-    setLiked((current) => {
-      return !current;
-    });
+    setLiked(nextLiked);
     if (nextCount !== null) {
       setOverride({ count: nextCount, liked: nextLiked });
     }
 
     if (!resourceId) return;
 
+    pendingRef.current = true;
     setPending(true);
 
     try {
       const response = await fetch("/api/student/resource-reactions", {
+        body: JSON.stringify({ liked: nextLiked, resourceId }),
+        keepalive: true,
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ resourceId }),
       });
       const payload = (await response.json().catch(() => null)) as {
         count?: number;
@@ -122,6 +123,7 @@ export function LocalLikeButton({
         setOverride({ count, liked: liveLiked });
       }
     } finally {
+      pendingRef.current = false;
       setPending(false);
     }
   }

@@ -79,8 +79,8 @@ export function PdfPreviewCard({ resource }: { resource: StudentResourceDetail }
       </div>
 
       {canPreviewPdf ? (
-        <div className="mb-3 grid gap-2 px-1 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:px-1.5">
-          <div className="grid grid-cols-[36px_minmax(0,1fr)_36px] items-center gap-1 rounded-full border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-1 sm:inline-grid sm:min-w-[184px]">
+        <div className="mb-3 grid grid-cols-2 gap-2 px-1 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:px-1.5">
+          <div className="grid min-w-0 grid-cols-[36px_minmax(0,1fr)_36px] items-center gap-1 rounded-full border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-1 sm:inline-grid sm:min-w-[184px]">
             <button
               type="button"
               onClick={() => setPageNumber((current) => Math.max(1, current - 1))}
@@ -90,7 +90,7 @@ export function PdfPreviewCard({ resource }: { resource: StudentResourceDetail }
             >
               <ChevronLeft className="h-4 w-4" strokeWidth={2.4} />
             </button>
-            <span className="min-w-0 text-center text-[12px] font-semibold text-[var(--student-text-muted)]">
+            <span className="hidden min-w-0 text-center text-[12px] font-semibold text-[var(--student-text-muted)] min-[360px]:block">
               {pageNumber}/{pageCount || 1}
             </span>
             <button
@@ -108,7 +108,7 @@ export function PdfPreviewCard({ resource }: { resource: StudentResourceDetail }
             </button>
           </div>
 
-          <div className="grid grid-cols-[36px_minmax(52px,1fr)_36px_36px] items-center gap-1 rounded-full border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-1 sm:inline-grid sm:min-w-[188px]">
+          <div className="grid min-w-0 grid-cols-[32px_minmax(42px,1fr)_32px_32px] items-center gap-1 rounded-full border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-1 min-[390px]:grid-cols-[36px_minmax(52px,1fr)_36px_36px] sm:inline-grid sm:min-w-[188px]">
             <button
               type="button"
               onClick={() => setScale((current) => Math.max(0.7, current - 0.1))}

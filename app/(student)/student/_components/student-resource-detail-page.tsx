@@ -19,7 +19,6 @@ import { useEffect } from "react";
 
 import { StudentBackButton } from "./student-back-button";
 import { ExpandableDescription } from "./expandable-description";
-import { LocalLikeButton } from "./local-like-button";
 import { StudentResourceQuickActions } from "./student-resource-quick-actions";
 import type {
   StudentResourceDetail,
@@ -127,36 +126,46 @@ function ResourceProfileSummary({
     .join("")
     .slice(0, 2)
     .toUpperCase();
+  const profileContent = (
+    <>
+      {resource.authorImageUrl ? (
+        <Image
+          src={resource.authorImageUrl}
+          alt={`${resource.author} profile image`}
+          width={44}
+          height={44}
+          className="h-11 w-11 shrink-0 rounded-full object-cover shadow-[0_10px_24px_rgba(29,155,240,0.22)] ring-2 ring-[var(--student-surface)]"
+          unoptimized
+        />
+      ) : (
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-[13px] font-bold text-white shadow-[0_10px_24px_rgba(29,155,240,0.22)] ring-2 ring-[var(--student-surface)]">
+          {initials || "SL"}
+        </div>
+      )}
+      <div className="min-w-0">
+        <p className="truncate text-[14px] font-semibold text-[var(--student-text)] sm:text-[13px]">
+          {resource.author}
+        </p>
+        <p className="mt-0.5 truncate text-[11px] text-[var(--student-text-muted)]">
+          <span className="sm:hidden">Uploaded on {resource.uploadedDate}</span>
+          <span className="hidden sm:inline">Uploaded {resource.uploadedAt}</span>
+        </p>
+      </div>
+    </>
+  );
 
   return (
     <div className="flex min-w-0 items-center justify-between gap-3 rounded-[20px] bg-[var(--student-surface)] p-3 shadow-[var(--student-shadow)] ring-1 ring-black/5 sm:bg-transparent sm:p-0 sm:shadow-none sm:ring-0 dark:ring-white/8">
-      <div className="flex min-w-0 items-center gap-2.5">
-        {resource.authorImageUrl ? (
-          <Image
-            src={resource.authorImageUrl}
-            alt={`${resource.author} profile image`}
-            width={44}
-            height={44}
-            className="h-11 w-11 shrink-0 rounded-full object-cover shadow-[0_10px_24px_rgba(29,155,240,0.22)] ring-2 ring-[var(--student-surface)]"
-            unoptimized
-          />
-        ) : (
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-[13px] font-bold text-white shadow-[0_10px_24px_rgba(29,155,240,0.22)] ring-2 ring-[var(--student-surface)]">
-            {initials || "SL"}
-          </div>
-        )}
-        <div className="min-w-0">
-          <p className="truncate text-[14px] font-semibold text-[var(--student-text)] sm:text-[13px]">
-            {resource.author}
-          </p>
-          <p className="mt-0.5 truncate text-[11px] text-[var(--student-text-muted)]">
-            <span className="sm:hidden">
-              Uploaded on {resource.uploadedDate}
-            </span>
-            <span className="hidden sm:inline">Uploaded {resource.uploadedAt}</span>
-          </p>
-        </div>
-      </div>
+      {resource.authorProfileHref ? (
+        <Link
+          href={resource.authorProfileHref}
+          className="flex min-w-0 items-center gap-2.5 transition hover:opacity-85"
+        >
+          {profileContent}
+        </Link>
+      ) : (
+        <div className="flex min-w-0 items-center gap-2.5">{profileContent}</div>
+      )}
 
       <div className="flex shrink-0 items-center gap-1.5">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--student-surface-alt)] px-3 py-1.5 text-[12px] font-semibold text-[var(--student-text)] ring-1 ring-black/5 sm:rounded-[7px] sm:px-2 sm:py-1 sm:text-[11px] sm:font-normal sm:text-[var(--student-text-muted)] dark:ring-white/8">
@@ -222,7 +231,16 @@ function DetailsCard({ resource }: { resource: StudentResourceDetail }) {
         )}
       </DetailRow>
       <DetailRow icon={UserRound} label="Uploaded by">
-        <span className="truncate">{resource.author}</span>
+        {resource.authorProfileHref ? (
+          <Link
+            href={resource.authorProfileHref}
+            className="truncate text-[var(--student-accent)]"
+          >
+            {resource.author}
+          </Link>
+        ) : (
+          <span className="truncate">{resource.author}</span>
+        )}
       </DetailRow>
       <DetailRow icon={CalendarDays} label="Uploaded on">
         <span>{resource.uploadedDate}</span>
@@ -251,33 +269,44 @@ function RelatedResourceCard({
   resource: StudentResourceDetailRelated;
 }) {
   return (
-    <article className="relative rounded-[20px] bg-[var(--student-surface)] p-3.5 pr-12 shadow-[var(--student-shadow)] ring-1 ring-black/5 transition hover:bg-[var(--student-surface-alt)] dark:ring-white/8">
+    <article className="rounded-[20px] bg-[var(--student-surface)] p-3 shadow-[var(--student-shadow)] ring-1 ring-black/5 transition hover:bg-[var(--student-surface-alt)] dark:ring-white/8">
+      <div className="flex items-start gap-3">
+        <Link href={`/student/resource/${resource.id}`} className="shrink-0">
+          <ResourceFileIcon fileType={resource.fileType} compact />
+        </Link>
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-start justify-between gap-2">
+            <Link href={`/student/resource/${resource.id}`} className="min-w-0">
+              <span className="inline-flex rounded-full bg-[var(--student-accent-soft)] px-2.5 py-1 text-[9px] font-bold uppercase text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
+                {resource.category}
+              </span>
+              <h3 className="mt-2 line-clamp-2 text-[13px] font-semibold leading-5 text-[var(--student-text)]">
+                {resource.title}
+              </h3>
+            </Link>
+            <StudentResourceQuickActions
+              resourceId={resource.id}
+              title={resource.title}
+              fileUrl={resource.fileUrl}
+              downloadUrl={resource.downloadUrl}
+              buttonClassName="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--student-surface-alt)] text-[var(--student-text-muted)] ring-1 ring-black/5 transition hover:bg-[var(--student-surface)] hover:text-[var(--student-text)] dark:ring-white/8"
+            />
+          </div>
+          <div className="mt-3 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-medium text-[var(--student-text-muted)]">
+            <span className="truncate">{resource.author}</span>
+            <span className="h-1 w-1 rounded-full bg-[var(--student-text-soft)]" />
+            <span>{resource.size}</span>
+            <span className="h-1 w-1 rounded-full bg-[var(--student-text-soft)]" />
+            <span>{resource.fileType}</span>
+          </div>
+        </div>
+      </div>
       <Link
         href={`/student/resource/${resource.id}`}
-        className="flex min-w-0 items-center gap-3"
+        className="mt-3 flex h-9 items-center justify-center rounded-[12px] bg-[var(--student-surface-alt)] text-[12px] font-semibold text-[var(--student-text)] ring-1 ring-black/5 transition hover:text-[var(--student-accent)] dark:ring-white/8"
       >
-        <ResourceFileIcon fileType="FILE" compact />
-        <div className="min-w-0 flex-1">
-          <span className="inline-flex rounded-full bg-[var(--student-accent-soft)] px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.08em] text-[var(--student-accent)]">
-            {resource.category}
-          </span>
-          <h3 className="mt-1.5 line-clamp-1 text-[13px] font-semibold text-[var(--student-text)]">
-            {resource.title}
-          </h3>
-          <p className="mt-1 text-[11px] text-[var(--student-text-muted)]">
-            {resource.author} / {resource.size}
-          </p>
-        </div>
+        Open resource
       </Link>
-      <div className="absolute right-3 top-3">
-        <StudentResourceQuickActions
-          resourceId={resource.id}
-          title={resource.title}
-          fileUrl={resource.fileUrl}
-          downloadUrl={resource.downloadUrl}
-          buttonClassName="inline-flex h-8 w-8 items-center justify-center rounded-[10px] bg-[var(--student-surface-alt)] text-[var(--student-text-muted)] ring-1 ring-black/5 transition hover:bg-[var(--student-surface)] dark:ring-white/8"
-        />
-      </div>
     </article>
   );
 }
@@ -387,20 +416,10 @@ export function StudentResourceDetailPage({
 
           <div className="mt-5 grid gap-3 sm:mt-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
             <ResourceProfileSummary resource={resource} />
-
-            <div className="hidden sm:block">
-              <LocalLikeButton
-                initialLabel={resource.likes}
-                resourceId={resource.id}
-                showLabel={false}
-                viewerUserId={resource.viewerUserId}
-                className="group inline-flex h-[38px] w-[38px] items-center justify-center rounded-full bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] ring-1 ring-black/5 transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)] dark:ring-white/8"
-              />
-            </div>
           </div>
         </section>
 
-        <div className="grid grid-cols-[1fr_1fr_44px] gap-2">
+        <div className="grid grid-cols-2 gap-2">
           <PrimaryAction href={resource.downloadUrl ?? resource.fileUrl}>
             <Download className="h-4 w-4" strokeWidth={2.2} />
             Download
@@ -409,13 +428,6 @@ export function StudentResourceDetailPage({
             <Eye className="h-4 w-4" strokeWidth={2.2} />
             Preview
           </PrimaryAction>
-          <LocalLikeButton
-            initialLabel={resource.likes}
-            resourceId={resource.id}
-            showLabel={false}
-            viewerUserId={resource.viewerUserId}
-            className="group inline-flex h-[38px] w-[38px] items-center justify-center rounded-full bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] ring-1 ring-black/5 transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)] dark:ring-white/8"
-          />
         </div>
       </header>
 

@@ -49,10 +49,13 @@ export async function POST(request: Request) {
   }
 
   const payload = (await request.json().catch(() => null)) as {
+    liked?: unknown;
     resourceId?: unknown;
   } | null;
   const resourceId =
     typeof payload?.resourceId === "string" ? payload.resourceId.trim() : "";
+  const desiredLiked =
+    typeof payload?.liked === "boolean" ? payload.liked : undefined;
 
   if (!resourceId) {
     return NextResponse.json({ error: "Resource id is required." }, { status: 400 });
@@ -75,6 +78,7 @@ export async function POST(request: Request) {
 
   const result = await convex.mutation(api.resourceReactions.toggleLike, {
     clerkUserId: user.clerkId,
+    liked: desiredLiked,
     resourceId: resource.id,
     universityId: user.studentProfile?.universityId ?? resource.universityId,
     userId: user.id,

@@ -142,6 +142,7 @@ export type StudentResourceDetailRelated = {
   author: string;
   size: string;
   category: StudentCourseResourceType;
+  fileType: string;
   fileUrl?: string;
   downloadUrl?: string;
 };
@@ -153,6 +154,7 @@ export type StudentResourceDetail = {
   category: StudentCourseResourceType;
   author: string;
   authorImageUrl: string | null;
+  authorProfileHref?: string;
   uploadedAt: string;
   uploadedDate: string;
   downloads: string;
@@ -319,6 +321,9 @@ const getCachedStudentResourceDetail = unstable_cache(
         latestImageUrls: profileImageUrls,
         userId: resource.author?.id,
       }),
+      authorProfileHref: resource.author?.id
+        ? `/student/user-profile/${resource.author.id}`
+        : undefined,
       uploadedAt: formatRelativeTime(resource.publishedAt ?? resource.createdAt),
       uploadedDate: formatDate(resource.publishedAt ?? resource.createdAt),
       downloads: formatCount(resource.downloadCount, "Download"),
@@ -360,6 +365,7 @@ const getCachedStudentResourceDetail = unstable_cache(
           author: relatedAuthor,
           size: formatFileSize(relatedFile?.sizeBytes),
           category: formatResourceType(relatedResource.type),
+          fileType: getFileType(relatedFile?.fileName, relatedFile?.mimeType),
           fileUrl: relatedFile
             ? studentResourceFileProxyUrl(relatedResource.id)
             : (relatedResource.sourceUrl ?? undefined),

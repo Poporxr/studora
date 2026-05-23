@@ -24,6 +24,7 @@ export const getSummary = query({
 export const toggleLike = mutation({
   args: {
     clerkUserId: v.optional(v.string()),
+    liked: v.optional(v.boolean()),
     resourceId: v.string(),
     universityId: v.string(),
     userId: v.string(),
@@ -36,9 +37,11 @@ export const toggleLike = mutation({
       )
       .first();
 
-    if (existing) {
+    const shouldLike = typeof args.liked === "boolean" ? args.liked : !existing;
+
+    if (existing && !shouldLike) {
       await ctx.db.delete(existing._id);
-    } else {
+    } else if (!existing && shouldLike) {
       await ctx.db.insert("resourceReactions", {
         clerkUserId: args.clerkUserId,
         createdAt: Date.now(),
@@ -56,7 +59,7 @@ export const toggleLike = mutation({
 
     return {
       count: reactions.length,
-      liked: !existing,
+      liked: shouldLike,
     };
   },
 });
