@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  ChevronLeft,
+  ChevronRight,
   Expand,
   Minus,
   Plus,
@@ -57,16 +59,17 @@ export function PdfPreviewCard({ resource }: { resource: StudentResourceDetail }
     return () => observer.disconnect();
   }, []);
 
-  const previewWidth = Math.max(
-    240,
-    Math.min(containerWidth - 24, 1040) * scale,
-  );
+  const pageProgress = pageCount
+    ? Math.min(100, Math.max(0, (pageNumber / pageCount) * 100))
+    : 0;
+  const availableWidth = Math.max(248, containerWidth - 16);
+  const previewWidth = Math.max(220, Math.min(availableWidth, 1040) * scale);
   const canPreviewPdf =
     resource.fileUrl && resource.fileType.toLowerCase().includes("pdf");
 
   return (
-    <section className="rounded-[24px] bg-[var(--student-surface)] p-3.5 shadow-[var(--student-shadow)] ring-1 ring-black/5 dark:ring-white/8">
-      <div className="mb-3 flex items-center justify-between gap-3 px-1">
+    <section className="rounded-[22px] bg-[var(--student-surface)] p-2.5 shadow-[var(--student-shadow)] ring-1 ring-black/5 sm:rounded-[24px] sm:p-3.5 dark:ring-white/8">
+      <div className="mb-3 flex items-center justify-between gap-3 px-1 sm:px-1.5">
         <h2 className="text-[15px] font-semibold text-[var(--student-text)]">
           Preview
         </h2>
@@ -76,18 +79,18 @@ export function PdfPreviewCard({ resource }: { resource: StudentResourceDetail }
       </div>
 
       {canPreviewPdf ? (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
-          <div className="inline-flex min-w-0 items-center gap-1 rounded-full border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-1">
+        <div className="mb-3 grid gap-2 px-1 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:px-1.5">
+          <div className="grid grid-cols-[36px_minmax(0,1fr)_36px] items-center gap-1 rounded-full border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-1 sm:inline-grid sm:min-w-[184px]">
             <button
               type="button"
               onClick={() => setPageNumber((current) => Math.max(1, current - 1))}
               disabled={pageNumber <= 1}
               aria-label="Previous PDF page"
-              className="inline-flex h-8 min-w-8 items-center justify-center rounded-full px-2 text-[12px] font-semibold text-[var(--student-text)] transition hover:bg-[var(--student-surface)] disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--student-text)] transition hover:bg-[var(--student-surface)] disabled:cursor-not-allowed disabled:opacity-40"
             >
-              Prev
+              <ChevronLeft className="h-4 w-4" strokeWidth={2.4} />
             </button>
-            <span className="min-w-14 text-center text-[12px] font-semibold text-[var(--student-text-muted)]">
+            <span className="min-w-0 text-center text-[12px] font-semibold text-[var(--student-text-muted)]">
               {pageNumber}/{pageCount || 1}
             </span>
             <button
@@ -99,13 +102,13 @@ export function PdfPreviewCard({ resource }: { resource: StudentResourceDetail }
               }
               disabled={!pageCount || pageNumber >= pageCount}
               aria-label="Next PDF page"
-              className="inline-flex h-8 min-w-8 items-center justify-center rounded-full px-2 text-[12px] font-semibold text-[var(--student-text)] transition hover:bg-[var(--student-surface)] disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--student-text)] transition hover:bg-[var(--student-surface)] disabled:cursor-not-allowed disabled:opacity-40"
             >
-              Next
+              <ChevronRight className="h-4 w-4" strokeWidth={2.4} />
             </button>
           </div>
 
-          <div className="inline-flex items-center gap-1 rounded-full border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-1">
+          <div className="grid grid-cols-[36px_minmax(52px,1fr)_36px_36px] items-center gap-1 rounded-full border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-1 sm:inline-grid sm:min-w-[188px]">
             <button
               type="button"
               onClick={() => setScale((current) => Math.max(0.7, current - 0.1))}
@@ -114,7 +117,7 @@ export function PdfPreviewCard({ resource }: { resource: StudentResourceDetail }
             >
               <Minus className="h-3.5 w-3.5" strokeWidth={2.4} />
             </button>
-            <span className="min-w-12 text-center text-[12px] font-semibold text-[var(--student-text-muted)]">
+            <span className="min-w-0 text-center text-[12px] font-semibold text-[var(--student-text-muted)]">
               {Math.round(scale * 100)}%
             </span>
             <button
@@ -139,7 +142,7 @@ export function PdfPreviewCard({ resource }: { resource: StudentResourceDetail }
 
       <div
         ref={containerRef}
-        className="overflow-x-auto overflow-y-hidden rounded-[18px] bg-[var(--student-surface-alt)] p-2 ring-1 ring-black/5 dark:ring-white/8"
+        className="overflow-x-auto overflow-y-hidden rounded-[16px] bg-[var(--student-surface-alt)] p-1.5 ring-1 ring-black/5 sm:rounded-[18px] sm:p-2 dark:ring-white/8"
       >
         {canPreviewPdf ? (
           <Document
@@ -159,7 +162,7 @@ export function PdfPreviewCard({ resource }: { resource: StudentResourceDetail }
               setPageNumber((current) => Math.min(current, numPages));
             }}
           >
-            <div className="mx-auto w-fit overflow-hidden rounded-[10px] bg-[var(--student-surface)]">
+            <div className="mx-auto w-fit max-w-none overflow-hidden rounded-[10px] bg-[var(--student-surface)]">
               <PdfPage
                 pageNumber={pageNumber}
                 width={previewWidth}
@@ -179,9 +182,12 @@ export function PdfPreviewCard({ resource }: { resource: StudentResourceDetail }
         )}
       </div>
 
-      <div className="mt-3 flex items-center gap-3 px-1">
+      <div className="mt-3 flex items-center gap-2 px-1 sm:gap-3 sm:px-1.5">
         <div className="h-1.5 w-full rounded-full bg-[var(--student-surface-alt)]">
-          <div className="h-full w-[12%] rounded-full bg-[var(--student-accent)]" />
+          <div
+            className="h-full rounded-full bg-[var(--student-accent)] transition-[width]"
+            style={{ width: `${pageProgress || 8}%` }}
+          />
         </div>
         {resource.fileUrl ? (
           <a
