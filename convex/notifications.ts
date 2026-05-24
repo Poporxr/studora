@@ -66,6 +66,24 @@ export const markAllAsRead = mutation({
   },
 });
 
+export const markAsRead = mutation({
+  args: {
+    notificationId: v.id("liveNotifications"),
+    userId: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const notification = await ctx.db.get(args.notificationId);
+
+    if (!notification || notification.userId !== args.userId || notification.readAt) {
+      return;
+    }
+
+    await ctx.db.patch(args.notificationId, {
+      readAt: Date.now(),
+    });
+  },
+});
+
 export const remove = mutation({
   args: {
     notificationId: v.id("liveNotifications"),

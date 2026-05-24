@@ -126,7 +126,7 @@ async function updateUserStatus(
 
   await createStudentNotification({
     actionUrl:
-      nextStatus === UserStatus.ACTIVE ? "/student/updates" : communityGuidelinesPath,
+      nextStatus === UserStatus.ACTIVE ? "/student/home" : communityGuidelinesPath,
     body: notificationCopy.body,
     metadata: {
       communityGuidelinesPath,

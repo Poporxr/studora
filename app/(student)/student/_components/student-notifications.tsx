@@ -48,6 +48,14 @@ export type StudentNotificationInput = {
 
 const NOTIFICATIONS_DIALOG_ID = "student-notifications-panel";
 
+function sanitizeNotificationActionUrl(actionUrl?: string) {
+  if (!actionUrl || actionUrl.startsWith("/student/updates")) {
+    return undefined;
+  }
+
+  return actionUrl;
+}
+
 function formatNotificationTime(timestamp: number) {
   const diffMs = Date.now() - timestamp;
   const minutes = Math.max(1, Math.floor(diffMs / 60_000));
@@ -107,6 +115,7 @@ type StudentNotificationsContextValue = {
   addNotification: (input: StudentNotificationInput) => StudentNotification;
   deleteNotification: (notificationId: string) => void;
   markAllAsRead: () => void;
+  markNotificationAsRead: (notificationId: string) => void;
   unreadCount: number;
 };
 
@@ -155,6 +164,7 @@ export function StudentNotificationsProvider({
       }[]
     | undefined;
   const markLiveNotificationsRead = useMutation(api.notifications.markAllAsRead);
+  const markLiveNotificationRead = useMutation(api.notifications.markAsRead);
   const removeLiveNotification = useMutation(api.notifications.remove);
 
   useEffect(() => {
@@ -197,7 +207,7 @@ export function StudentNotificationsProvider({
         title,
         body,
         category,
-        actionUrl,
+        actionUrl: sanitizeNotificationActionUrl(actionUrl),
         time,
         unread,
       };
@@ -221,6 +231,28 @@ export function StudentNotificationsProvider({
     );
     void markLiveNotificationsRead({ userId });
   }, [markLiveNotificationsRead, userId]);
+
+  const markNotificationAsRead = useCallback(
+    (notificationId: string) => {
+      setNotifications((current) =>
+        current.map((notification) =>
+          notification.id === notificationId
+            ? { ...notification, unread: false }
+            : notification,
+        ),
+      );
+
+      if (liveNotifications?.some((notification) => notification._id === notificationId)) {
+        void markLiveNotificationRead({
+          notificationId: notificationId as Id<"liveNotifications">,
+          userId,
+        }).catch(() => {
+          // Local read state should still update if the live service is behind.
+        });
+      }
+    },
+    [liveNotifications, markLiveNotificationRead, userId],
+  );
 
   const deleteNotification = useCallback(
     (notificationId: string) => {
@@ -253,7 +285,7 @@ export function StudentNotificationsProvider({
     return liveNotifications
       .filter((notification) => !dismissedNotificationIds.has(notification._id))
       .map((notification): StudentNotification => ({
-        actionUrl: notification.actionUrl,
+        actionUrl: sanitizeNotificationActionUrl(notification.actionUrl),
         body: notification.body,
         category: notification.type.toLowerCase(),
         id: notification._id,
@@ -272,6 +304,7 @@ export function StudentNotificationsProvider({
       addNotification,
       deleteNotification,
       markAllAsRead,
+      markNotificationAsRead,
       unreadCount: visibleNotifications.filter((item) => item.unread).length,
     }),
     [
@@ -280,6 +313,7 @@ export function StudentNotificationsProvider({
       deleteNotification,
       isOpen,
       markAllAsRead,
+      markNotificationAsRead,
       visibleNotifications,
       open,
     ],
@@ -328,6 +362,7 @@ export function StudentNotificationsPanel() {
     close,
     deleteNotification,
     markAllAsRead,
+    markNotificationAsRead,
     notifications,
     unreadCount,
   } = useStudentNotifications();
@@ -425,6 +460,7 @@ export function StudentNotificationsPanel() {
                       <button
                         type="button"
                         onClick={() => {
+                          markNotificationAsRead(notification.id);
                           setExpandedNotificationId((current) =>
                             current === notification.id
                               ? null
@@ -530,7 +566,10 @@ export function StudentNotificationsPanel() {
                         {notification.actionUrl ? (
                           <Link
                             href={notification.actionUrl}
-                            onClick={close}
+                            onClick={() => {
+                              markNotificationAsRead(notification.id);
+                              close();
+                            }}
                             className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-[var(--student-shell)] px-2.5 py-1.5 text-[12px] font-semibold text-[var(--student-text)] transition hover:bg-[var(--student-surface-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)]"
                           >
                             Open update

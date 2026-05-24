@@ -9,6 +9,14 @@ function getConvexClient() {
   return convexUrl ? new ConvexHttpClient(convexUrl) : null;
 }
 
+function sanitizeActionUrl(actionUrl?: string) {
+  if (!actionUrl || actionUrl.startsWith("/student/updates")) {
+    return undefined;
+  }
+
+  return actionUrl;
+}
+
 export async function createStudentNotification({
   actionUrl,
   body,
@@ -24,9 +32,10 @@ export async function createStudentNotification({
   type: UpdateType;
   userId: string;
 }) {
+  const safeActionUrl = sanitizeActionUrl(actionUrl);
   const notification = await prisma.notification.create({
     data: {
-      actionUrl,
+      actionUrl: safeActionUrl,
       body,
       metadata,
       title,

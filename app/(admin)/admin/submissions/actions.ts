@@ -247,7 +247,7 @@ export async function rejectSubmission(
     }),
     prisma.notification.create({
       data: {
-        actionUrl: "/student/updates",
+        actionUrl: "/student/home/upload",
         body: `${fileName} was rejected. Reason: ${reviewerNote}`,
         metadata: {
           reason: reviewerNote,
