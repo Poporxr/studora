@@ -9,7 +9,7 @@ import {
   ChevronRight,
   CloudUpload,
   Globe2,
-  Lock,
+  Loader2,
   Shield,
   Upload,
   X,
@@ -17,10 +17,7 @@ import {
 
 import type { StudentResourceUploadCourseOption } from "@/lib/student-resource-upload-options";
 import { useToast } from "@/components/providers/toast-provider";
-import {
-  clampRateLimitedInput,
-  clientRateLimitedFetch,
-} from "@/lib/client-rate-limit";
+import { clampRateLimitedInput } from "@/lib/client-rate-limit";
 import { resourceUploadTextSchema } from "@/lib/resource-upload-validation";
 
 import { useStudentMobileNavVisibility } from "../_components/use-student-mobile-nav-visibility";
@@ -48,6 +45,8 @@ const STEPS = [
   { number: 3, label: "Review" },
 ];
 
+const MAX_UPLOAD_SIZE = 50 * 1024 * 1024;
+
 function formatSemester(value: number | null | undefined) {
   if (!value) {
     return "General";
@@ -61,6 +60,107 @@ function formatSemester(value: number | null | undefined) {
 
 function getErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : "Could not submit this resource.";
+}
+
+type PresignedUploadPayload = {
+  fileKey: string;
+  fileName: string;
+  uploadHeaders: Record<string, string>;
+  uploadUrl: string;
+};
+
+function uploadFileToR2({
+  file,
+  onProgress,
+  onUploadStats,
+  presignedUpload,
+}: {
+  file: File;
+  onUploadStats: (stats: { elapsedSeconds: number; mbps: number }) => void;
+  onProgress: (progress: number | null) => void;
+  presignedUpload: PresignedUploadPayload;
+}) {
+  const request = new XMLHttpRequest();
+  const startedAt = performance.now();
+  const promise = new Promise<void>((resolve, reject) => {
+    request.open("PUT", presignedUpload.uploadUrl);
+
+    for (const [key, value] of Object.entries(presignedUpload.uploadHeaders)) {
+      request.setRequestHeader(key, value);
+    }
+
+    request.upload.onprogress = (event) => {
+      if (!event.lengthComputable || event.total <= 0) {
+        onProgress(null);
+        return;
+      }
+
+      onProgress(Math.min(99, Math.round((event.loaded / event.total) * 100)));
+      const elapsedSeconds = Math.max((performance.now() - startedAt) / 1000, 0.1);
+      const uploadedMb = event.loaded / 1024 / 1024;
+
+      onUploadStats({
+        elapsedSeconds,
+        mbps: uploadedMb / elapsedSeconds,
+      });
+    };
+
+    request.upload.onload = () => {
+      onProgress(100);
+    };
+
+    request.onerror = () => {
+      reject(new Error("Direct storage upload failed. Check R2 CORS and try again."));
+    };
+
+    request.onabort = () => {
+      reject(new Error("Upload cancelled."));
+    };
+
+    request.onload = () => {
+      if (request.status < 200 || request.status >= 300) {
+        reject(new Error("Could not upload this file to storage."));
+        return;
+      }
+
+      resolve();
+    };
+
+    request.send(file);
+  });
+
+  return {
+    abort: () => request.abort(),
+    promise,
+  };
+}
+
+async function parseJsonResponse<T>(response: Response) {
+  const payload = (await response.json().catch(() => ({}))) as T & {
+    error?: string;
+  };
+
+  if (!response.ok) {
+    throw new Error(payload.error ?? "Could not submit this resource.");
+  }
+
+  return payload;
+}
+
+async function getPresignedUpload(file: File) {
+  const response = await fetch("/api/student/resource-submissions/presign", {
+    body: JSON.stringify({
+      fileName: file.name,
+      fileSize: file.size,
+      mimeType: file.type || "application/octet-stream",
+    }),
+    headers: {
+      "Content-Type": "application/json",
+    },
+    method: "POST",
+  });
+
+  return parseJsonResponse<PresignedUploadPayload>(response);
 }
 
 function StepIndicator({ currentStep }: { currentStep: UploadStep }) {
@@ -221,6 +321,7 @@ export function StudentDashboardUploadClient({
 }) {
   const { showToast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const uploadRequestRef = useRef<{ abort: () => void } | null>(null);
   const [step, setStep] = useState<UploadStep>(1);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [title, setTitle] = useState("");
@@ -232,6 +333,14 @@ export function StudentDashboardUploadClient({
   const [dragging, setDragging] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [uploadPhase, setUploadPhase] = useState<
+    "finalizing" | "idle" | "preparing" | "uploading"
+  >("idle");
+  const [uploadProgress, setUploadProgress] = useState<number | null>(0);
+  const [uploadStats, setUploadStats] = useState<{
+    elapsedSeconds: number;
+    mbps: number;
+  } | null>(null);
 
   useStudentMobileNavVisibility(true);
 
@@ -290,6 +399,11 @@ export function StudentDashboardUploadClient({
       return;
     }
 
+    if (file.size > MAX_UPLOAD_SIZE) {
+      setErrorMessage("Upload a file smaller than 50 MB.");
+      return;
+    }
+
     setSelectedFile(file);
     setErrorMessage("");
 
@@ -331,37 +445,48 @@ export function StudentDashboardUploadClient({
 
     setIsSubmitting(true);
     setErrorMessage("");
+    setUploadPhase("preparing");
+    setUploadProgress(0);
+    setUploadStats(null);
 
     try {
-      const formData = new FormData();
-      formData.set("file", selectedFile);
-      formData.set("title", title.trim());
-      formData.set("description", description.trim());
-      formData.set("category", category);
-      formData.set("courseId", courseId);
-      formData.set("semester", semester);
+      const presignedUpload = await getPresignedUpload(selectedFile);
+      const uploadRequest = uploadFileToR2({
+        file: selectedFile,
+        onProgress: setUploadProgress,
+        onUploadStats: setUploadStats,
+        presignedUpload,
+      });
 
-      const response = await clientRateLimitedFetch(
-        "/api/student/resource-submissions",
+      uploadRequestRef.current = uploadRequest;
+      setUploadPhase("uploading");
+      await uploadRequest.promise;
+      uploadRequestRef.current = null;
+      setUploadPhase("finalizing");
+
+      const completeResponse = await fetch(
+        "/api/student/resource-submissions/complete",
         {
-          body: formData,
+          body: JSON.stringify({
+            category,
+            courseId,
+            description: description.trim(),
+            fileKey: presignedUpload.fileKey,
+            fileName: presignedUpload.fileName,
+            fileSize: selectedFile.size,
+            mimeType: selectedFile.type || "application/octet-stream",
+            semester,
+            title: title.trim(),
+          }),
+          headers: {
+            "Content-Type": "application/json",
+          },
           method: "POST",
         },
-        {
-          key: "student-resource-submission",
-          limit: 3,
-          minIntervalMs: 2000,
-          windowMs: 60_000,
-        },
       );
-      const payload = (await response.json().catch(() => ({}))) as {
+      const payload = await parseJsonResponse<{
         emailSent?: boolean;
-        error?: string;
-      };
-
-      if (!response.ok) {
-        throw new Error(payload.error ?? "Could not submit this resource.");
-      }
+      }>(completeResponse);
 
       setSubmitted(true);
       showToast({
@@ -376,8 +501,14 @@ export function StudentDashboardUploadClient({
     } catch (error) {
       setErrorMessage(getErrorMessage(error));
     } finally {
+      uploadRequestRef.current = null;
       setIsSubmitting(false);
+      setUploadPhase("idle");
     }
+  }
+
+  function cancelUpload() {
+    uploadRequestRef.current?.abort();
   }
 
   return (
@@ -607,10 +738,6 @@ export function StudentDashboardUploadClient({
                     </p>
                   </div>
                 </div>
-                <span className="flex items-center gap-1 text-[11.5px] font-bold text-[var(--student-accent)] dark:text-[var(--student-accent)]">
-                  <Lock className="h-3 w-3" />
-                  Pending
-                </span>
               </div>
 
               {errorMessage ? (
@@ -619,6 +746,71 @@ export function StudentDashboardUploadClient({
                   <p className="text-[12.5px] font-bold text-red-700 dark:text-red-300">
                     {errorMessage}
                   </p>
+                </div>
+              ) : null}
+
+              {isSubmitting ? (
+                <div className="rounded-xl border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)]/70 px-4 py-3 dark:border-[var(--student-accent-border)]/20 dark:bg-[var(--student-accent-soft)]">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-[var(--student-accent)] shadow-sm dark:bg-[var(--student-surface)]">
+                        <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2.4} />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-[12.5px] font-black text-slate-900 dark:text-white">
+                          {uploadPhase === "preparing"
+                            ? "Preparing upload"
+                            : uploadPhase === "finalizing"
+                              ? "Completing submission"
+                              : "Uploading file"}
+                        </p>
+                        <p className="mt-0.5 truncate text-[11px] font-semibold text-slate-500 dark:text-[var(--student-text-muted)]">
+                          {uploadPhase === "preparing"
+                            ? "Requesting a secure storage link..."
+                            : uploadPhase === "finalizing"
+                              ? "Upload complete. Sending details for review..."
+                            : selectedFile?.name}
+                        </p>
+                      </div>
+                    </div>
+                    {uploadProgress !== null ? (
+                      <span className="shrink-0 text-[12px] font-black tabular-nums text-[var(--student-accent)]">
+                        {uploadProgress}%
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/70 dark:bg-black/25">
+                    <div
+                      className={`h-full rounded-full bg-[var(--student-accent)] transition-all duration-200 ${
+                        uploadProgress === null ? "w-1/2 animate-pulse" : ""
+                      }`}
+                      style={{
+                        width:
+                          uploadProgress === null
+                            ? undefined
+                            : `${Math.max(uploadProgress, 4)}%`,
+                      }}
+                    />
+                  </div>
+                  {uploadStats ? (
+                    <div className="mt-2 flex items-center justify-between gap-3 text-[11px] font-bold text-slate-500 dark:text-[var(--student-text-muted)]">
+                      <span>
+                        {uploadStats.mbps.toFixed(uploadStats.mbps >= 10 ? 0 : 1)} MB/s
+                      </span>
+                      <span>
+                        {Math.round(uploadStats.elapsedSeconds)}s elapsed
+                      </span>
+                    </div>
+                  ) : null}
+                  {uploadPhase === "uploading" ? (
+                    <button
+                      type="button"
+                      onClick={cancelUpload}
+                      className="mt-3 text-[11.5px] font-black text-slate-500 transition hover:text-red-600 dark:text-[var(--student-text-muted)] dark:hover:text-red-300"
+                    >
+                      Cancel upload
+                    </button>
+                  ) : null}
                 </div>
               ) : null}
 
@@ -659,8 +851,22 @@ export function StudentDashboardUploadClient({
           >
             {step === 3 ? (
               <>
-                <Upload className="h-4 w-4" />
-                {isSubmitting ? "Submitting..." : submitted ? "Submitted" : "Submit"}
+                {isSubmitting ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Upload className="h-4 w-4" />
+                )}
+                {isSubmitting
+                  ? uploadPhase === "preparing"
+                    ? "Preparing..."
+                    : uploadPhase === "finalizing"
+                    ? "Completing..."
+                    : uploadProgress !== null
+                      ? `Uploading ${uploadProgress}%`
+                      : "Uploading..."
+                  : submitted
+                    ? "Submitted"
+                    : "Submit"}
               </>
             ) : (
               <>

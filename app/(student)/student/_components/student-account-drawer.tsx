@@ -222,7 +222,7 @@ function AccountDrawerContent({
         role="dialog"
         aria-modal="true"
         aria-label="Student account menu"
-        className={`absolute inset-y-0 left-0 flex w-[min(78vw,292px)] flex-col border-r border-slate-200 bg-white text-slate-950 shadow-[0_24px_80px_rgba(15,23,42,0.18)] transition-transform duration-300 ease-out dark:border-white/10 dark:bg-[#050505] dark:text-white dark:shadow-[0_24px_80px_rgba(0,0,0,0.55)] ${
+        className={`absolute inset-y-0 left-0 flex w-[min(78vw,262px)] flex-col border-r border-slate-200 bg-white text-slate-950 shadow-[0_24px_80px_rgba(15,23,42,0.18)] transition-transform duration-300 ease-out dark:border-white/10 dark:bg-[#050505] dark:text-white dark:shadow-[0_24px_80px_rgba(0,0,0,0.55)] ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
