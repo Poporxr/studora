@@ -637,7 +637,7 @@ const avatarTones: Record<string, string> = {
 };
 
 const quickActions: { icon: LucideIcon; label: string; href: string; description: string }[] = [
-  { icon: FileText, label: "Upload resource", href: "/student/home/upload", description: "Share notes or past questions" },
+  { icon: FileText, label: "Home feed", href: "/student/home", description: "Share notes or past questions" },
   { icon: Download, label: "My downloads", href: "/student/downloads", description: "Files you've saved locally" },
   { icon: Bookmark, label: "Saved items", href: "/student/saved", description: "Resources you've bookmarked" },
 ];

@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
@@ -24,7 +23,7 @@ import {
 } from "@/lib/client-rate-limit";
 import { resourceUploadTextSchema } from "@/lib/resource-upload-validation";
 
-import { useStudentMobileNavVisibility } from "../../_components/use-student-mobile-nav-visibility";
+import { useStudentMobileNavVisibility } from "../_components/use-student-mobile-nav-visibility";
 
 type UploadStep = 1 | 2 | 3;
 
@@ -215,10 +214,11 @@ function PdfChip({
 
 export function StudentDashboardUploadClient({
   courses,
+  onClose,
 }: {
   courses: StudentResourceUploadCourseOption[];
+  onClose: () => void;
 }) {
-  const router = useRouter();
   const { showToast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState<UploadStep>(1);
@@ -282,18 +282,7 @@ export function StudentDashboardUploadClient({
   }
 
   function closeUpload() {
-    const canReturnInApp =
-      typeof window !== "undefined" &&
-      window.history.length > 1 &&
-      (window.history.state?.idx > 0 ||
-        document.referrer.startsWith(window.location.origin));
-
-    if (canReturnInApp) {
-      router.back();
-      return;
-    }
-
-    router.replace("/student/home");
+    onClose();
   }
 
   function handleFile(file: File | null | undefined) {

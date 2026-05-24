@@ -38,7 +38,6 @@ export function StudentShellClient({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const pathname = usePathname();
   const mainRef = useRef<HTMLElement>(null);
-  const previousPathnameRef = useRef(pathname);
   const isDashboardHome = pathname === "/student/home";
   const isDashboardSecondary = pathname.startsWith("/student/home/");
   const isSearchPage = pathname === "/student/search";
@@ -49,16 +48,6 @@ export function StudentShellClient({
   const useFeedChrome = useDashboardChrome || isPostPage || isPublicProfilePage;
 
   useEffect(() => {
-    const previousPathname = previousPathnameRef.current;
-    previousPathnameRef.current = pathname;
-
-    const isHomeUploadPath = (value: string) =>
-      value === "/student/home" || value === "/student/home/upload";
-
-    if (isHomeUploadPath(previousPathname) && isHomeUploadPath(pathname)) {
-      return;
-    }
-
     mainRef.current?.scrollTo({ top: 0, left: 0, behavior: "auto" });
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
   }, [pathname]);

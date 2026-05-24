@@ -13,7 +13,6 @@ import {
   Download,
   LogOut,
   Settings,
-  UploadCloud,
   UserRound,
   type LucideIcon,
 } from "lucide-react";
@@ -55,10 +54,10 @@ const primaryAccountItems: AccountLinkItem[] = [
     match: ["/student/profile", "/student/user-profile"],
   },
   {
-    href: "/student/home/upload",
-    icon: UploadCloud,
-    label: "Upload resource",
-    match: ["/student/home/upload"],
+    href: "/student/home",
+    icon: BarChart3,
+    label: "Home feed",
+    match: ["/student/home"],
   },
   {
     href: "/student/settings/downloads",

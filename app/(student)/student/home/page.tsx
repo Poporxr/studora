@@ -3,6 +3,7 @@ import {
   getLatestProfileImageUrls,
   getResolvedProfileImageUrl,
 } from "@/lib/profile-images";
+import { getStudentResourceUploadOptions } from "@/lib/student-resource-upload-options";
 
 import { StudentDashboardFeedClient } from "./student-dashboard-feed-client";
 
@@ -20,7 +21,10 @@ function getInitials(value: string) {
 
 export default async function HomePage() {
   const user = await requireStudentUser();
-  const profileImageUrls = await getLatestProfileImageUrls([user.id]);
+  const [profileImageUrls, uploadOptions] = await Promise.all([
+    getLatestProfileImageUrls([user.id]),
+    getStudentResourceUploadOptions(),
+  ]);
   const name =
     [user.firstName, user.lastName].filter(Boolean).join(" ") ||
     user.username ||
@@ -28,6 +32,7 @@ export default async function HomePage() {
 
   return (
     <StudentDashboardFeedClient
+      uploadCourses={uploadOptions.courses}
       viewer={{
         imageUrl: getResolvedProfileImageUrl({
           fallbackUrl: user.imageUrl,

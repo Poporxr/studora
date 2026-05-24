@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -37,6 +38,15 @@ import {
 } from "../_components/student-post-transfer";
 import { StudoraLogo } from "../_components/studora-logo";
 import { clientRateLimitedFetch } from "@/lib/client-rate-limit";
+import type { StudentResourceUploadCourseOption } from "@/lib/student-resource-upload-options";
+
+const StudentDashboardUploadClient = dynamic(
+  () =>
+    import("./student-dashboard-upload-client").then(
+      (mod) => mod.StudentDashboardUploadClient,
+    ),
+  { loading: () => null, ssr: false },
+);
 
 type FeedTab = {
   id: "my-university" | "across-universities";
@@ -437,7 +447,13 @@ function ViewerAvatar({
   );
 }
 
-function DesktopComposer({ viewer }: { viewer: StudentDashboardViewer }) {
+function DesktopComposer({
+  onUploadOpen,
+  viewer,
+}: {
+  onUploadOpen: () => void;
+  viewer: StudentDashboardViewer;
+}) {
   const composerTools = [
     { icon: FileImage, label: "Attach media" },
     { icon: Link2, label: "Attach link" },
@@ -456,6 +472,7 @@ function DesktopComposer({ viewer }: { viewer: StudentDashboardViewer }) {
         <div className="min-w-0 flex-1 rounded-2xl border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-4 py-3">
           <button
             type="button"
+            onClick={onUploadOpen}
             className="block w-full truncate text-left text-[15px] font-medium text-[var(--student-text-muted)]"
           >
             Share a note, handout, or past question
@@ -477,12 +494,13 @@ function DesktopComposer({ viewer }: { viewer: StudentDashboardViewer }) {
                 );
               })}
             </div>
-            <Link
-              href="/student/home/upload"
+            <button
+              type="button"
+              onClick={onUploadOpen}
               className="rounded-full bg-[var(--student-accent)] px-5 py-2 text-[13px] font-extrabold text-white shadow-[var(--student-shadow)] transition hover:bg-[var(--student-accent-strong)]"
             >
               Post
-            </Link>
+            </button>
           </div>
         </div>
       </div>
@@ -1021,9 +1039,11 @@ function FeedError({
 
 export function StudentDashboardFeedClient({
   initialFeed,
+  uploadCourses,
   viewer,
 }: {
   initialFeed?: FeedApiResponse;
+  uploadCourses: StudentResourceUploadCourseOption[];
   viewer: StudentDashboardViewer;
 }) {
   const accountDrawer = useStudentAccountDrawer();
@@ -1041,6 +1061,7 @@ export function StudentDashboardFeedClient({
   const [activeFeedItemId, setActiveFeedItemId] = useState<string | null>(
     initialFeed?.items[0]?.id ?? null,
   );
+  const [uploadOpen, setUploadOpen] = useState(false);
   const activeFeedPage = feedPages[activeFeedTab];
   const activeFeedItems = activeFeedPage.items;
   const showUniversity = activeFeedTab === "across-universities";
@@ -1115,6 +1136,24 @@ export function StudentDashboardFeedClient({
     },
     [getFeedScrollTarget],
   );
+
+  const openUpload = useCallback(() => {
+    const currentScrollTop = getFeedScrollTop();
+
+    scrollByTabRef.current[activeFeedTab] = currentScrollTop;
+    lastScrollTopRef.current = currentScrollTop;
+    setUploadOpen(true);
+  }, [activeFeedTab, getFeedScrollTop]);
+
+  const closeUpload = useCallback(() => {
+    const storedScrollTop =
+      scrollByTabRef.current[activeFeedTab] ?? lastScrollTopRef.current;
+
+    setUploadOpen(false);
+    window.requestAnimationFrame(() => {
+      setFeedScrollTop(storedScrollTop);
+    });
+  }, [activeFeedTab, setFeedScrollTop]);
 
   const handleFeedTabChange = useCallback(
     (tab: FeedTabId) => {
@@ -1579,7 +1618,7 @@ export function StudentDashboardFeedClient({
               activeFeedTab={activeFeedTab}
               onFeedTabChange={handleFeedTabChange}
             />
-            <DesktopComposer viewer={viewer} />
+            <DesktopComposer onUploadOpen={openUpload} viewer={viewer} />
             {initialLoading ? (
               <FeedSkeletonList />
             ) : activeFeedPage.error && activeFeedItems.length === 0 ? (
@@ -1621,13 +1660,21 @@ export function StudentDashboardFeedClient({
       </div>
 
       {/* ── FAB (mobile) ──────────────────────────────────────────────── */}
-      <Link
-        href="/student/home/upload"
+      <button
+        type="button"
+        onClick={openUpload}
         aria-label="Create or upload resource"
         className="fixed bottom-[5.65rem] right-5 z-30 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--student-accent)] text-white shadow-[0_12px_28px_rgba(29,155,240,0.32)] transition-all duration-200 hover:scale-105 hover:bg-[var(--student-accent-strong)] active:scale-95 md:hidden"
       >
         <SquarePen className="h-5 w-5" strokeWidth={2.7} />
-      </Link>
+      </button>
+
+      {uploadOpen ? (
+        <StudentDashboardUploadClient
+          courses={uploadCourses}
+          onClose={closeUpload}
+        />
+      ) : null}
     </div>
   );
 }
