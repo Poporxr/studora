@@ -3,8 +3,10 @@ import type {
   StudentDashboardViewer,
 } from "../home/student-dashboard-feed-client";
 import type { StudentPost } from "./student-post-data";
+import type { StudentPostComment } from "./student-post-data";
 
 const postSnapshotPrefix = "studora:post-snapshot:";
+const commentsSnapshotPrefix = "studora:comments-snapshot:";
 
 function compactLabelToNumber(label: string) {
   const normalized = label.trim().toLowerCase().replace(/,/g, "");
@@ -99,6 +101,39 @@ export function writeStudentPostSnapshot(post: StudentPost) {
 
   try {
     window.sessionStorage.setItem(getPostSnapshotKey(post.id), JSON.stringify(post));
+  } catch {
+    // Session storage can be unavailable in restricted browser modes.
+  }
+}
+
+function getCommentsSnapshotKey(postId: string) {
+  return `${commentsSnapshotPrefix}${postId}`;
+}
+
+export function readStudentCommentsSnapshot(postId: string) {
+  if (typeof window === "undefined") return null;
+
+  try {
+    const rawSnapshot = window.sessionStorage.getItem(getCommentsSnapshotKey(postId));
+    if (!rawSnapshot) return null;
+
+    return JSON.parse(rawSnapshot) as StudentPostComment[];
+  } catch {
+    return null;
+  }
+}
+
+export function writeStudentCommentsSnapshot(
+  postId: string,
+  comments: StudentPostComment[],
+) {
+  if (typeof window === "undefined") return;
+
+  try {
+    window.sessionStorage.setItem(
+      getCommentsSnapshotKey(postId),
+      JSON.stringify(comments),
+    );
   } catch {
     // Session storage can be unavailable in restricted browser modes.
   }

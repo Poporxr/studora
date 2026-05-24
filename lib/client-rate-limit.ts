@@ -73,18 +73,20 @@ export function clientRateLimitedFetch(
     }
   }
 
-  const request = fetch(input, init);
-
   if (options.dedupe) {
+    const request = fetch(input, init);
+
     inflightRequests.set(options.key, request);
     request.finally(() => {
       if (inflightRequests.get(options.key) === request) {
         inflightRequests.delete(options.key);
       }
     });
+
+    return request.then((response) => response.clone());
   }
 
-  return request;
+  return fetch(input, init);
 }
 
 export function clampRateLimitedInput(value: string, maxLength: number) {

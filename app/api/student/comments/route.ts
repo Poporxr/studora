@@ -67,7 +67,7 @@ export async function GET(request: Request) {
   const user = await requireStudentUser();
   const limit = await rateLimit({
     key: `studora:ratelimit:comments-read:${user.id}`,
-    limit: 90,
+    limit: 240,
     windowSeconds: 60,
   });
 

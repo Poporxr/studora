@@ -3,9 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { MouseEvent as ReactMouseEvent } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowUpFromLine,
+  ArrowLeft,
   BarChart3,
   Bookmark,
   Check,
@@ -24,6 +26,7 @@ import {
   Sparkles,
   TrendingUp,
   UsersRound,
+  RefreshCw,
 } from "lucide-react";
 
 import { clientRateLimitedFetch, clampRateLimitedInput } from "@/lib/client-rate-limit";
@@ -31,7 +34,12 @@ import { ExpandableDescription } from "./expandable-description";
 import { LocalLikeButton } from "./local-like-button";
 import { StudentBackButton } from "./student-back-button";
 import type { StudentPost, StudentPostComment } from "./student-post-data";
-import { readStudentPostSnapshot, writeStudentPostSnapshot } from "./student-post-transfer";
+import {
+  readStudentCommentsSnapshot,
+  readStudentPostSnapshot,
+  writeStudentCommentsSnapshot,
+  writeStudentPostSnapshot,
+} from "./student-post-transfer";
 
 type CommentStatus = "sending" | "sent" | "failed";
 
@@ -140,9 +148,21 @@ function Avatar({
   );
 }
 
-export function StudentPostPage({ postId }: { postId: string }) {
+export function StudentPostPage({
+  initialCommentsActive = true,
+  initialPost,
+  mode = "page",
+  onClose,
+  postId,
+}: {
+  initialCommentsActive?: boolean;
+  initialPost?: StudentPost | null;
+  mode?: "overlay" | "page";
+  onClose?: () => void;
+  postId: string;
+}) {
   const [post, setPost] = useState<StudentPost | null>(() =>
-    readStudentPostSnapshot(postId),
+    initialPost ?? readStudentPostSnapshot(postId),
   );
   const [status, setStatus] = useState<"loading" | "ready" | "error">(() =>
     post ? "ready" : "loading",
@@ -165,8 +185,8 @@ export function StudentPostPage({ postId }: { postId: string }) {
           {
             dedupe: true,
             key: `student-post:${postId}`,
-            limit: 10,
-            minIntervalMs: 400,
+            limit: 30,
+            minIntervalMs: 150,
             windowMs: 10_000,
           },
         );
@@ -204,7 +224,14 @@ export function StudentPostPage({ postId }: { postId: string }) {
   }, [post, postId]);
 
   if (post) {
-    return <StudentPostContent post={post} />;
+    return (
+      <StudentPostContent
+        initialCommentsActive={initialCommentsActive}
+        mode={mode}
+        onClose={onClose}
+        post={post}
+      />
+    );
   }
 
   if (status === "error") {
@@ -235,13 +262,16 @@ export function StudentPostPage({ postId }: { postId: string }) {
 function ActionButton({
   icon: Icon,
   label,
+  onClick,
 }: {
   icon: LucideIcon;
   label?: string;
+  onClick?: (event: ReactMouseEvent<HTMLButtonElement>) => void;
 }) {
   return (
     <button
       type="button"
+      onClick={onClick}
       className="inline-flex min-w-0 items-center gap-1.5 rounded-full px-2 py-1.5 text-[12px] font-semibold text-[var(--student-text-soft)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
     >
       <Icon className="h-4 w-4" strokeWidth={2} />
@@ -927,7 +957,17 @@ function CommentSkeletonList() {
   );
 }
 
-function StudentPostContent({ post }: { post: StudentPost }) {
+function StudentPostContent({
+  initialCommentsActive,
+  mode,
+  onClose,
+  post,
+}: {
+  initialCommentsActive: boolean;
+  mode: "overlay" | "page";
+  onClose?: () => void;
+  post: StudentPost;
+}) {
   const [draftComment, setDraftComment] = useState("");
   const [composerError, setComposerError] = useState<string | null>(null);
   const [deletedCommentIds, setDeletedCommentIds] = useState<Set<string>>(
@@ -943,10 +983,12 @@ function StudentPostContent({ post }: { post: StudentPost }) {
   );
   const submitLockRef = useRef(false);
   const [loadedComments, setLoadedComments] = useState<StudentPostComment[] | null>(
-    null,
+    () => readStudentCommentsSnapshot(post.id),
   );
+  const [commentsActive, setCommentsActive] = useState(initialCommentsActive);
   const [commentsError, setCommentsError] = useState<string | null>(null);
-  const commentsLoading = loadedComments === null;
+  const commentsSectionRef = useRef<HTMLElement | null>(null);
+  const commentsLoading = commentsActive && loadedComments === null;
   const commentsList = useMemo(
     () => {
       const savedComments = loadedComments ?? [];
@@ -974,7 +1016,29 @@ function StudentPostContent({ post }: { post: StudentPost }) {
       : replyingTo.id
     : null;
 
+  function activateComments({ scroll = false }: { scroll?: boolean } = {}) {
+    setCommentsActive(true);
+
+    if (scroll) {
+      window.requestAnimationFrame(() => {
+        commentsSectionRef.current?.scrollIntoView({
+          block: "start",
+          behavior: "smooth",
+        });
+      });
+    }
+  }
+
+  function reloadComments() {
+    setCommentsActive(true);
+    setCommentsError(null);
+    setLoadedComments(null);
+  }
+
   useEffect(() => {
+    if (!commentsActive) return;
+    if (loadedComments !== null) return;
+
     let cancelled = false;
 
     async function loadComments() {
@@ -990,8 +1054,8 @@ function StudentPostContent({ post }: { post: StudentPost }) {
           {
             dedupe: true,
             key: `student-comments:${post.id}`,
-            limit: 12,
-            minIntervalMs: 400,
+            limit: 80,
+            minIntervalMs: 0,
             windowMs: 10_000,
           },
         );
@@ -1005,6 +1069,7 @@ function StudentPostContent({ post }: { post: StudentPost }) {
         }
 
         if (!cancelled) {
+          writeStudentCommentsSnapshot(post.id, payload.comments);
           setLoadedComments(payload.comments);
         }
       } catch (error) {
@@ -1022,7 +1087,7 @@ function StudentPostContent({ post }: { post: StudentPost }) {
     return () => {
       cancelled = true;
     };
-  }, [post.id]);
+  }, [commentsActive, loadedComments, post.id]);
 
   async function sendOptimisticComment({
     body,
@@ -1113,6 +1178,7 @@ function StudentPostContent({ post }: { post: StudentPost }) {
     }, 0);
 
     setComposerError(null);
+    activateComments();
     const temporaryComment = createTemporaryComment({ body, post });
     setOptimisticComments((comments) => [temporaryComment, ...comments]);
     setDraftComment("");
@@ -1145,6 +1211,7 @@ function StudentPostContent({ post }: { post: StudentPost }) {
       post,
     });
 
+    activateComments();
     setOptimisticComments((comments) => [temporaryComment, ...comments]);
     setReplyDraft("");
     setReplyingTo(null);
@@ -1221,11 +1288,22 @@ function StudentPostContent({ post }: { post: StudentPost }) {
           <div className="grid min-h-[100dvh] min-w-0 flex-1 grid-rows-[auto_minmax(0,1fr)_auto] overflow-x-hidden bg-[var(--student-surface)] md:h-full md:min-h-0 md:border-x md:border-[var(--student-border)]">
           <header className="sticky top-0 z-30 bg-[var(--student-shell)] backdrop-blur-xl md:border-b md:border-[var(--student-border)]">
             <div className="flex h-16 items-center justify-between px-3 sm:px-4">
-              <StudentBackButton
-                historyOnly
-                label="Go back"
-                className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
-              />
+              {mode === "overlay" && onClose ? (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Close post"
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
+                >
+                  <ArrowLeft className="h-5 w-5" strokeWidth={2.4} />
+                </button>
+              ) : (
+                <StudentBackButton
+                  historyOnly
+                  label="Go back"
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
+                />
+              )}
 
               <div className="min-w-0 text-center">
                 <h1 className="text-[16px] font-extrabold text-[var(--student-text)]">
@@ -1317,7 +1395,11 @@ function StudentPostContent({ post }: { post: StudentPost }) {
               </div>
 
               <div className="mt-4 flex flex-wrap items-center justify-between gap-x-1 gap-y-1 border-y border-[var(--student-border)] py-2">
-                <ActionButton icon={MessageCircle} label={commentCountLabel} />
+                <ActionButton
+                  icon={MessageCircle}
+                  label={commentCountLabel}
+                  onClick={() => activateComments({ scroll: true })}
+                />
                 <ActionButton icon={Repeat2} label={post.reposts} />
                 <LocalLikeButton
                   initialLabel={post.likes}
@@ -1332,7 +1414,10 @@ function StudentPostContent({ post }: { post: StudentPost }) {
               </div>
             </article>
 
-            <section className="border-b border-[var(--student-border)] px-4 py-4 sm:px-5">
+            <section
+              ref={commentsSectionRef}
+              className="border-b border-[var(--student-border)] px-4 py-4 sm:px-5"
+            >
               <div className="flex items-center justify-between">
                 <h2 className="text-[15px] font-extrabold text-[var(--student-text)]">
                   Comments
@@ -1347,12 +1432,43 @@ function StudentPostContent({ post }: { post: StudentPost }) {
                 </button>
               </div>
 
-              {commentsError ? (
-                <p className="mt-3 rounded-xl bg-rose-50 px-3.5 py-2 text-[12px] font-semibold text-rose-600 dark:bg-rose-500/10 dark:text-rose-300">
-                  {commentsError}
-                </p>
+              {!commentsActive ? (
+                <div className="mt-4 rounded-2xl border border-dashed border-[var(--student-border)] bg-[var(--student-surface-alt)] px-4 py-6 text-center">
+                  <MessageCircle
+                    className="mx-auto h-5 w-5 text-[var(--student-text-soft)]"
+                    strokeWidth={2.2}
+                  />
+                  <p className="mt-2 text-[13px] font-bold text-[var(--student-text)]">
+                    Comments are paused
+                  </p>
+                  <p className="mt-1 text-[12px] leading-5 text-[var(--student-text-muted)]">
+                    Open comments when you are ready to read or reply.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => activateComments()}
+                    className="mt-4 inline-flex h-9 items-center justify-center rounded-full bg-[var(--student-accent)] px-4 text-[12px] font-black text-white transition hover:bg-[var(--student-accent-strong)]"
+                  >
+                    View comments
+                  </button>
+                </div>
               ) : null}
 
+              {commentsActive && commentsError ? (
+                <div className="mt-3 rounded-xl bg-rose-50 px-3.5 py-3 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300">
+                  <p className="text-[12px] font-semibold">{commentsError}</p>
+                  <button
+                    type="button"
+                    onClick={reloadComments}
+                    className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-full bg-white px-3 text-[11.5px] font-black text-rose-600 transition hover:bg-rose-100 dark:bg-white/10 dark:text-rose-200 dark:hover:bg-white/15"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" strokeWidth={2.4} />
+                    Reload comments
+                  </button>
+                </div>
+              ) : null}
+
+              {commentsActive ? (
               <div className="mt-4 divide-y divide-[var(--student-border)]">
                 {commentsLoading && commentsList.length === 0 ? (
                   <CommentSkeletonList />
@@ -1405,6 +1521,7 @@ function StudentPostContent({ post }: { post: StudentPost }) {
                   </div>
                 )}
               </div>
+              ) : null}
             </section>
           </main>
 
@@ -1426,6 +1543,7 @@ function StudentPostContent({ post }: { post: StudentPost }) {
                   }
                   placeholder="Add a comment..."
                   rows={1}
+                  onFocus={() => activateComments()}
                   className="max-h-28 min-h-8 min-w-0 flex-1 resize-none bg-transparent py-1 text-[13px] font-medium leading-6 text-[var(--student-text)] outline-none placeholder:text-[var(--student-text-soft)]"
                   onKeyDown={(event) => {
                     if (event.key === "Enter" && !event.shiftKey) {

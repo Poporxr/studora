@@ -13,7 +13,7 @@ export async function GET(
   const user = await requireStudentUser();
   const limited = await checkApiRateLimit({
     key: `studora:ratelimit:student-post:${user.id}`,
-    limit: 80,
+    limit: 180,
     message: "Too many post requests. Try again shortly.",
     windowSeconds: 60,
   });

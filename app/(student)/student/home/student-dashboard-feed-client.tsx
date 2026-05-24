@@ -4,6 +4,10 @@ import Image from "next/image";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type {
+  MouseEvent as ReactMouseEvent,
+  TouchEvent as ReactTouchEvent,
+} from "react";
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowUpFromLine,
@@ -35,8 +39,13 @@ import { useStudentAccountDrawer } from "../_components/student-account-drawer";
 import { StudentNotificationsTrigger } from "../_components/student-notifications";
 import {
   buildStudentPostSnapshot,
+  writeStudentCommentsSnapshot,
   writeStudentPostSnapshot,
 } from "../_components/student-post-transfer";
+import type {
+  StudentPost,
+  StudentPostComment,
+} from "../_components/student-post-data";
 import { StudoraLogo } from "../_components/studora-logo";
 import { clientRateLimitedFetch } from "@/lib/client-rate-limit";
 import type { StudentResourceUploadCourseOption } from "@/lib/student-resource-upload-options";
@@ -49,6 +58,14 @@ const StudentDashboardUploadClient = dynamic(
   { loading: () => null, ssr: false },
 );
 
+const StudentPostPage = dynamic(
+  () =>
+    import("../_components/student-post-page").then(
+      (mod) => mod.StudentPostPage,
+    ),
+  { loading: () => <PostOverlayLoading />, ssr: false },
+);
+
 type FeedTab = {
   id: "my-university" | "across-universities";
   label: string;
@@ -58,6 +75,33 @@ type FeedTab = {
 type UploadOptionsState =
   | { courses: StudentResourceUploadCourseOption[]; error: null; status: "ready" }
   | { courses: null; error: string | null; status: "idle" | "loading" | "error" };
+
+type SelectedPostState = {
+  commentsActive: boolean;
+  post: StudentPost;
+};
+
+function PostOverlayLoading() {
+  return (
+    <div className="flex min-h-full w-full items-center justify-center bg-[var(--student-app-bg)]">
+      <div className="w-full max-w-[640px] animate-[student-post-panel-in_120ms_cubic-bezier(0.2,0.8,0.2,1)] bg-[var(--student-surface)] px-5 py-6 md:min-h-full md:border-x md:border-[var(--student-border)]">
+        <div className="flex items-center justify-between">
+          <div className="h-9 w-9 rounded-full bg-[var(--student-surface-alt)]" />
+          <div className="h-4 w-16 rounded-full bg-[var(--student-surface-alt)]" />
+          <div className="h-9 w-9 rounded-full bg-[var(--student-surface-alt)]" />
+        </div>
+        <div className="mt-8 flex gap-3">
+          <div className="h-11 w-11 rounded-full bg-[var(--student-surface-alt)]" />
+          <div className="min-w-0 flex-1 space-y-3">
+            <div className="h-4 w-2/3 rounded-full bg-[var(--student-surface-alt)]" />
+            <div className="h-6 w-full rounded-full bg-[var(--student-surface-alt)]" />
+            <div className="h-24 rounded-2xl bg-[var(--student-surface-alt)]" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export type StudentDashboardFeedItem = {
   id: string;
@@ -301,9 +345,9 @@ function FeedAction({
   label?: string;
   accent?: boolean;
   href?: string;
-  onClick?: () => void;
+  onClick?: (event: ReactMouseEvent<HTMLAnchorElement>) => void;
   onMouseEnter?: () => void;
-  onTouchStart?: () => void;
+  onTouchStart?: (event: ReactTouchEvent<HTMLAnchorElement>) => void;
 }) {
   const className = `group inline-flex min-w-0 items-center gap-1 rounded-full px-2.5 py-1.5 text-[12px] font-semibold transition-all duration-150 ${
     accent
@@ -763,18 +807,43 @@ function DesktopRightRailSkeleton() {
 function FeedCard({
   active,
   item,
+  onOpenPost,
   showUniversity,
   viewer,
 }: {
   active: boolean;
   item: StudentDashboardFeedItem;
+  onOpenPost: (post: StudentPost, options?: { commentsActive?: boolean }) => void;
   showUniversity: boolean;
   viewer: StudentDashboardViewer;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const getPostSnapshot = () => buildStudentPostSnapshot({ item, viewer });
+
   const handlePostNavigation = () => {
-    writeStudentPostSnapshot(buildStudentPostSnapshot({ item, viewer }));
+    writeStudentPostSnapshot(getPostSnapshot());
+  };
+
+  const handlePostOpen = (
+    event: ReactMouseEvent<HTMLAnchorElement>,
+    options?: { commentsActive?: boolean },
+  ) => {
+    handlePostNavigation();
+
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    onOpenPost(getPostSnapshot(), options);
   };
 
   useEffect(() => {
@@ -901,7 +970,7 @@ function FeedCard({
           <Link
             href={item.href}
             className="mt-2.5 block"
-            onClick={handlePostNavigation}
+            onClick={(event) => handlePostOpen(event)}
             onMouseEnter={handlePostNavigation}
             onTouchStart={handlePostNavigation}
           >
@@ -916,7 +985,7 @@ function FeedCard({
           <Link
             href={item.href}
             className="mt-2.5 block"
-            onClick={handlePostNavigation}
+            onClick={(event) => handlePostOpen(event)}
             onMouseEnter={handlePostNavigation}
             onTouchStart={handlePostNavigation}
           >
@@ -934,7 +1003,9 @@ function FeedCard({
               icon={MessageCircle}
               label={item.comments}
               href={item.href}
-              onClick={handlePostNavigation}
+              onClick={(event) =>
+                handlePostOpen(event, { commentsActive: true })
+              }
               onMouseEnter={handlePostNavigation}
               onTouchStart={handlePostNavigation}
             />
@@ -1130,6 +1201,9 @@ export function StudentDashboardFeedClient({
     initialFeed?.items[0]?.id ?? null,
   );
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [selectedPost, setSelectedPost] = useState<SelectedPostState | null>(
+    null,
+  );
   const [uploadOptions, setUploadOptions] = useState<UploadOptionsState>({
     courses: null,
     error: null,
@@ -1265,6 +1339,58 @@ export function StudentDashboardFeedClient({
       scrollByTabRef.current[activeFeedTab] ?? lastScrollTopRef.current;
 
     setUploadOpen(false);
+    window.requestAnimationFrame(() => {
+      setFeedScrollTop(storedScrollTop);
+    });
+  }, [activeFeedTab, setFeedScrollTop]);
+
+  const openPost = useCallback(
+    (post: StudentPost, options?: { commentsActive?: boolean }) => {
+      const currentScrollTop = getFeedScrollTop();
+      const commentsActive = Boolean(options?.commentsActive);
+
+      scrollByTabRef.current[activeFeedTab] = currentScrollTop;
+      lastScrollTopRef.current = currentScrollTop;
+      writeStudentPostSnapshot(post);
+      setSelectedPost({
+        commentsActive,
+        post,
+      });
+
+      if (commentsActive) {
+        const params = new URLSearchParams({ resourceId: post.id });
+
+        void clientRateLimitedFetch(
+          `/api/student/comments?${params.toString()}`,
+          { cache: "no-store" },
+          {
+            dedupe: true,
+            key: `student-comments:${post.id}`,
+            limit: 80,
+            minIntervalMs: 0,
+            windowMs: 10_000,
+          },
+        )
+          .then(async (response) => {
+            const payload = (await response.json().catch(() => null)) as {
+              comments?: StudentPostComment[];
+            } | null;
+
+            if (response.ok && payload?.comments) {
+              writeStudentCommentsSnapshot(post.id, payload.comments);
+            }
+          })
+          .catch(() => {});
+      }
+    },
+    [activeFeedTab, getFeedScrollTop],
+  );
+
+  const closePost = useCallback(() => {
+    const storedScrollTop =
+      scrollByTabRef.current[activeFeedTab] ?? lastScrollTopRef.current;
+
+    setSelectedPost(null);
     window.requestAnimationFrame(() => {
       setFeedScrollTop(storedScrollTop);
     });
@@ -1654,7 +1780,7 @@ export function StudentDashboardFeedClient({
     activeFeedPage.status === "loading" && activeFeedItems.length > 0;
 
   return (
-    <div className="bg-[var(--student-app-bg)] pb-[7rem] md:flex md:h-full md:pb-0 md:flex-col md:overflow-hidden">
+    <div className="relative bg-[var(--student-app-bg)] pb-[7rem] md:flex md:h-full md:pb-0 md:flex-col md:overflow-hidden">
       {/* ── MOBILE HEADER ─────────────────────────────────────────────── */}
       <header
         className={`fixed inset-x-0 top-0 z-40 bg-[var(--student-shell)] backdrop-blur-xl transition-transform duration-300 ease-out will-change-transform md:hidden ${
@@ -1747,6 +1873,7 @@ export function StudentDashboardFeedClient({
                   key={`${activeFeedTab}-${item.href}`}
                   active={activeFeedItemId === item.id}
                   item={item}
+                  onOpenPost={openPost}
                   showUniversity={showUniversity}
                   viewer={viewer}
                 />
@@ -1798,6 +1925,21 @@ export function StudentDashboardFeedClient({
             status={uploadOptions.status === "error" ? "error" : "loading"}
           />
         )
+      ) : null}
+
+      {selectedPost ? (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-[var(--student-app-bg)] md:absolute md:inset-0 md:z-40 md:overflow-hidden md:bg-[var(--student-app-bg)]">
+          <div className="h-full min-h-full animate-[student-post-panel-in_120ms_cubic-bezier(0.2,0.8,0.2,1)]">
+            <StudentPostPage
+              key={selectedPost.post.id}
+              initialCommentsActive={selectedPost.commentsActive}
+              initialPost={selectedPost.post}
+              mode="overlay"
+              onClose={closePost}
+              postId={selectedPost.post.id}
+            />
+          </div>
+        </div>
       ) : null}
     </div>
   );
