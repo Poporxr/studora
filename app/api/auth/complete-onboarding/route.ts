@@ -1,5 +1,6 @@
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
+import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import {
   AuthSyncConflictError,
   syncClerkUser,
@@ -40,6 +41,15 @@ export async function POST(request: Request) {
   if (!userId) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
+
+  const limited = await checkApiRateLimit({
+    key: `studora:ratelimit:complete-onboarding:${userId}`,
+    limit: 8,
+    message: "Too many onboarding attempts. Try again shortly.",
+    windowSeconds: 60,
+  });
+
+  if (limited) return limited;
 
   let payload: CompleteOnboardingPayload;
 

@@ -19,6 +19,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
+import { clientRateLimitedFetch } from "@/lib/client-rate-limit";
 import { AdminConfirmModal } from "../AdminConfirmModal";
 import { AdminUploadModal } from "../AdminUploadModal";
 
@@ -271,10 +272,19 @@ export function AdminResourcesPageClient({
   }, []);
 
   async function uploadResource(formData: FormData) {
-    const response = await fetch("/api/admin/resources", {
-      body: formData,
-      method: "POST",
-    });
+    const response = await clientRateLimitedFetch(
+      "/api/admin/resources",
+      {
+        body: formData,
+        method: "POST",
+      },
+      {
+        key: "admin-resource-upload",
+        limit: 5,
+        minIntervalMs: 2000,
+        windowMs: 60_000,
+      },
+    );
     const payload = (await response.json().catch(() => null)) as {
       error?: string;
     } | null;

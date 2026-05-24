@@ -65,6 +65,22 @@ async function revalidateCommentSurfaces() {
 
 export async function GET(request: Request) {
   const user = await requireStudentUser();
+  const limit = await rateLimit({
+    key: `studora:ratelimit:comments-read:${user.id}`,
+    limit: 90,
+    windowSeconds: 60,
+  });
+
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Too many comment requests. Try again shortly." },
+      {
+        headers: { "Retry-After": String(limit.resetSeconds) },
+        status: 429,
+      },
+    );
+  }
+
   const requestUrl = new URL(request.url);
   const resourceId = requestUrl.searchParams.get("resourceId")?.trim();
 

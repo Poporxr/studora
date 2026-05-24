@@ -6,12 +6,24 @@ import {
   logStudentHomeTiming,
   type StudentHomeFeedTab,
 } from "@/lib/student-home-feed";
+import { checkApiRateLimit } from "@/lib/api-rate-limit";
+import { requireStudentUser } from "@/lib/auth/current-user";
 
 export const dynamic = "force-dynamic";
 
 const tabs = new Set<StudentHomeFeedTab>(["my-university", "across-universities"]);
 
 export async function GET(request: Request) {
+  const user = await requireStudentUser();
+  const limited = await checkApiRateLimit({
+    key: `studora:ratelimit:home-feed:${user.id}`,
+    limit: 90,
+    message: "Too many feed requests. Try again shortly.",
+    windowSeconds: 60,
+  });
+
+  if (limited) return limited;
+
   const timing = createStudentHomeTiming();
   const responseStart = performance.now();
   const { searchParams } = new URL(request.url);

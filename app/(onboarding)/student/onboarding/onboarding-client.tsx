@@ -18,6 +18,10 @@ import {
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 import { StudoraLogo } from "@/app/(student)/student/_components/studora-logo";
+import {
+  clampRateLimitedInput,
+  clientRateLimitedFetch,
+} from "@/lib/client-rate-limit";
 
 type InstitutionTypeValue = "UNIVERSITY" | "POLYTECHNIC" | "COLLEGE_OF_EDUCATION";
 type Step = 1 | 2 | 3 | 4 | 5 | 6 | "complete";
@@ -405,17 +409,26 @@ export function StudentOnboardingClient({
     setSaveError("");
 
     try {
-      const response = await fetch("/api/auth/complete-onboarding", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          institutionId: selectedInstitution.id,
-          facultyId: selectedFaculty.id,
-          departmentId: selectedDepartment.id,
-          levelId: selectedLevel.id,
-          currentTermId: selectedTerm.id,
-        }),
-      });
+      const response = await clientRateLimitedFetch(
+        "/api/auth/complete-onboarding",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            institutionId: selectedInstitution.id,
+            facultyId: selectedFaculty.id,
+            departmentId: selectedDepartment.id,
+            levelId: selectedLevel.id,
+            currentTermId: selectedTerm.id,
+          }),
+        },
+        {
+          key: "complete-onboarding",
+          limit: 4,
+          minIntervalMs: 1500,
+          windowMs: 60_000,
+        },
+      );
       const payload = (await response.json().catch(() => null)) as {
         error?: string;
         redirectTo?: string;
@@ -584,7 +597,9 @@ export function StudentOnboardingClient({
               <div className="mt-5">
                 <SearchField
                   value={institutionSearch}
-                  onChange={setInstitutionSearch}
+                  onChange={(value) =>
+                    setInstitutionSearch(clampRateLimitedInput(value, 80))
+                  }
                   placeholder="Search institution"
                 />
               </div>
@@ -621,7 +636,9 @@ export function StudentOnboardingClient({
               <div className="mt-5">
                 <SearchField
                   value={facultySearch}
-                  onChange={setFacultySearch}
+                  onChange={(value) =>
+                    setFacultySearch(clampRateLimitedInput(value, 80))
+                  }
                   placeholder="Search faculty"
                 />
               </div>
@@ -650,7 +667,9 @@ export function StudentOnboardingClient({
               <div className="mt-5">
                 <SearchField
                   value={departmentSearch}
-                  onChange={setDepartmentSearch}
+                  onChange={(value) =>
+                    setDepartmentSearch(clampRateLimitedInput(value, 80))
+                  }
                   placeholder="Search department"
                 />
               </div>

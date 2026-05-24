@@ -23,6 +23,7 @@ import { useAuth, useSignIn, useSignUp } from "@clerk/nextjs";
 import type { ChangeEvent, FormEvent, ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { StudoraLogo } from "@/app/(student)/student/_components/studora-logo";
+import { clientRateLimitedFetch, clampRateLimitedInput } from "@/lib/client-rate-limit";
 
 type AuthMode = "login" | "signup";
 type AuthPageProps = { mode: AuthMode; initialNotice?: string };
@@ -319,25 +320,44 @@ function AuthForm({
 
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
     const { name, type, value, checked } = event.target;
+    const maxLengthByName: Record<string, number> = {
+      email: 160,
+      firstName: 60,
+      lastName: 60,
+      matricNumber: 40,
+      password: 128,
+    };
     setValues((current) => ({
       ...current,
-      [name]: type === "checkbox" ? checked : value,
+      [name]:
+        type === "checkbox"
+          ? checked
+          : clampRateLimitedInput(value, maxLengthByName[name] ?? 160),
     }));
   }
 
   function handleCodeChange(event: ChangeEvent<HTMLInputElement>) {
-    setVerificationCode(event.target.value);
+    setVerificationCode(clampRateLimitedInput(event.target.value, 12));
   }
 
   async function syncStudentMetadata(matno: string) {
     const matricNumber = validateMatricNumber(matno);
-    const response = await fetch("/api/auth/student-metadata", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
+    const response = await clientRateLimitedFetch(
+      "/api/auth/student-metadata",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ matno: matricNumber }),
       },
-      body: JSON.stringify({ matno: matricNumber }),
-    });
+      {
+        key: "auth-student-metadata",
+        limit: 4,
+        minIntervalMs: 1500,
+        windowMs: 60_000,
+      },
+    );
     const payload = (await response.json().catch(() => null)) as { error?: string } | null;
 
     if (!response.ok) {

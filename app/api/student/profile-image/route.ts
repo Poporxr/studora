@@ -2,6 +2,7 @@ import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { NextResponse } from "next/server";
 
 import { UploadedDocumentPurpose } from "@/app/generated/prisma/client";
+import { checkApiRateLimit, getRateLimitIpKey } from "@/lib/api-rate-limit";
 import prisma from "@/lib/prisma";
 
 export const runtime = "nodejs";
@@ -36,6 +37,17 @@ export async function GET(request: Request) {
   const requestUrl = new URL(request.url);
   const userId = requestUrl.searchParams.get("userId")?.trim();
   const imageId = requestUrl.searchParams.get("imageId")?.trim();
+  const rateLimitKey = userId
+    ? `user:${userId}`
+    : `ip:${getRateLimitIpKey(request)}`;
+  const limited = await checkApiRateLimit({
+    key: `studora:ratelimit:profile-image:${rateLimitKey}`,
+    limit: imageId ? 240 : 80,
+    message: "Too many image requests. Try again shortly.",
+    windowSeconds: 60,
+  });
+
+  if (limited) return limited;
 
   if (!userId) {
     return NextResponse.json({ error: "User id is required." }, { status: 400 });

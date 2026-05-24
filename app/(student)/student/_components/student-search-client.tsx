@@ -20,6 +20,10 @@ import {
   X,
 } from "lucide-react";
 
+import {
+  clampRateLimitedInput,
+  clientRateLimitedFetch,
+} from "@/lib/client-rate-limit";
 import { ExpandableDescription } from "./expandable-description";
 import { StudentAccountMenuTrigger } from "./student-account-drawer";
 import type {
@@ -105,11 +109,18 @@ export function StudentSearchClient({
       setIsSearching(true);
 
       try {
-        const response = await fetch(
+        const response = await clientRateLimitedFetch(
           `/api/student/search?q=${encodeURIComponent(query.trim())}`,
           {
             signal: controller.signal,
             headers: { Accept: "application/json" },
+          },
+          {
+            dedupe: true,
+            key: `student-search:${normalizedQuery}`,
+            limit: 12,
+            minIntervalMs: 250,
+            windowMs: 10_000,
           },
         );
 
@@ -139,7 +150,7 @@ export function StudentSearchClient({
       controller.abort();
       window.clearTimeout(timeout);
     };
-  }, [data, hasQuery, query]);
+  }, [data, hasQuery, normalizedQuery, query]);
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -721,7 +732,9 @@ function SearchForm({
         spellCheck={false}
         value={query}
         onFocus={onFocus}
-        onChange={(event) => onQueryChange(event.target.value)}
+        onChange={(event) =>
+          onQueryChange(clampRateLimitedInput(event.target.value, 80))
+        }
         placeholder={placeholder}
         className="min-w-0 flex-1 bg-transparent text-[14.5px] font-medium text-[var(--student-text)] outline-none placeholder:text-[var(--student-text-muted)]"
       />

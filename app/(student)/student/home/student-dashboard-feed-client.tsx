@@ -36,6 +36,7 @@ import {
   writeStudentPostSnapshot,
 } from "../_components/student-post-transfer";
 import { StudoraLogo } from "../_components/studora-logo";
+import { clientRateLimitedFetch } from "@/lib/client-rate-limit";
 
 type FeedTab = {
   id: "my-university" | "across-universities";
@@ -1153,9 +1154,19 @@ export function StudentDashboardFeedClient({
           params.set("cursor", cursor);
         }
 
-        const response = await fetch(`/api/student/home-feed?${params.toString()}`, {
-          cache: "no-store",
-        });
+        const response = await clientRateLimitedFetch(
+          `/api/student/home-feed?${params.toString()}`,
+          {
+            cache: "no-store",
+          },
+          {
+            dedupe: true,
+            key: `student-home-feed:${requestKey}`,
+            limit: 18,
+            minIntervalMs: 200,
+            windowMs: 10_000,
+          },
+        );
 
         if (!response.ok) {
           throw new Error("The latest resources could not be fetched.");
@@ -1207,9 +1218,19 @@ export function StudentDashboardFeedClient({
 
     async function loadRightRail() {
       try {
-        const response = await fetch("/api/student/home-right-rail", {
-          cache: "no-store",
-        });
+        const response = await clientRateLimitedFetch(
+          "/api/student/home-right-rail",
+          {
+            cache: "no-store",
+          },
+          {
+            dedupe: true,
+            key: "student-home-right-rail",
+            limit: 6,
+            minIntervalMs: 500,
+            windowMs: 30_000,
+          },
+        );
         const payload = (await response.json().catch(() => null)) as {
           rightRail?: StudentDashboardRightRailData;
         } | null;

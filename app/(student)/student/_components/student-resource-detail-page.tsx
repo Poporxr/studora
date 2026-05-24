@@ -17,6 +17,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useEffect } from "react";
 
+import { clientRateLimitedFetch } from "@/lib/client-rate-limit";
 import { StudentBackButton } from "./student-back-button";
 import { ExpandableDescription } from "./expandable-description";
 import { StudentResourceQuickActions } from "./student-resource-quick-actions";
@@ -319,12 +320,22 @@ export function StudentResourceDetailPage({
   useEffect(() => {
     const controller = new AbortController();
 
-    void fetch("/api/student/resource-view", {
-      body: JSON.stringify({ resourceId: resource.id }),
-      headers: { "Content-Type": "application/json" },
-      method: "POST",
-      signal: controller.signal,
-    }).catch(() => {
+    void clientRateLimitedFetch(
+      "/api/student/resource-view",
+      {
+        body: JSON.stringify({ resourceId: resource.id }),
+        headers: { "Content-Type": "application/json" },
+        method: "POST",
+        signal: controller.signal,
+      },
+      {
+        dedupe: true,
+        key: `resource-view:${resource.id}`,
+        limit: 3,
+        minIntervalMs: 5000,
+        windowMs: 60_000,
+      },
+    ).catch(() => {
       // View tracking should not block studying if the analytics request fails.
     });
 

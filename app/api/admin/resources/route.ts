@@ -9,6 +9,7 @@ import {
   ResourceVisibility,
   UploadedDocumentPurpose,
 } from "@/app/generated/prisma/client";
+import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { requireAdminUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
 import { invalidateCacheScopes } from "@/lib/redis";
@@ -121,6 +122,15 @@ async function getUniqueSlug(title: string) {
 export async function POST(request: Request) {
   try {
     const admin = await requireAdminUser();
+    const limited = await checkApiRateLimit({
+      key: `studora:ratelimit:admin-resource-upload:${admin.id}`,
+      limit: 20,
+      message: "Too many admin upload attempts. Try again shortly.",
+      windowSeconds: 60 * 60,
+    });
+
+    if (limited) return limited;
+
     const formData = await request.formData();
     const file = formData.get("file");
     const title = getString(formData, "title");

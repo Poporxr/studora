@@ -1,5 +1,6 @@
 import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
 
+import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { requireAdminUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
 
@@ -100,7 +101,15 @@ async function streamStoredFile({
 }
 
 export async function GET(request: Request) {
-  await requireAdminUser();
+  const admin = await requireAdminUser();
+  const limited = await checkApiRateLimit({
+    key: `studora:ratelimit:admin-pdf-preview:${admin.id}`,
+    limit: 120,
+    message: "Too many preview requests. Try again shortly.",
+    windowSeconds: 60,
+  });
+
+  if (limited) return limited;
 
   const requestUrl = new URL(request.url);
   const targetUrl = requestUrl.searchParams.get("url");

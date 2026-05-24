@@ -26,6 +26,7 @@ import {
   UsersRound,
 } from "lucide-react";
 
+import { clientRateLimitedFetch, clampRateLimitedInput } from "@/lib/client-rate-limit";
 import { ExpandableDescription } from "./expandable-description";
 import { LocalLikeButton } from "./local-like-button";
 import { StudentBackButton } from "./student-back-button";
@@ -158,9 +159,16 @@ export function StudentPostPage({ postId }: { postId: string }) {
       setError(null);
 
       try {
-        const response = await fetch(
+        const response = await clientRateLimitedFetch(
           `/api/student/post/${encodeURIComponent(postId)}`,
           { cache: "no-store" },
+          {
+            dedupe: true,
+            key: `student-post:${postId}`,
+            limit: 10,
+            minIntervalMs: 400,
+            windowMs: 10_000,
+          },
         );
         const payload = (await response.json().catch(() => null)) as {
           error?: string;
@@ -974,9 +982,19 @@ function StudentPostContent({ post }: { post: StudentPost }) {
 
       try {
         const params = new URLSearchParams({ resourceId: post.id });
-        const response = await fetch(`/api/student/comments?${params.toString()}`, {
-          cache: "no-store",
-        });
+        const response = await clientRateLimitedFetch(
+          `/api/student/comments?${params.toString()}`,
+          {
+            cache: "no-store",
+          },
+          {
+            dedupe: true,
+            key: `student-comments:${post.id}`,
+            limit: 12,
+            minIntervalMs: 400,
+            windowMs: 10_000,
+          },
+        );
         const payload = (await response.json().catch(() => null)) as {
           comments?: StudentPostComment[];
           error?: string;
@@ -1024,7 +1042,7 @@ function StudentPostContent({ post }: { post: StudentPost }) {
     );
 
     try {
-      const response = await fetch("/api/student/comments", {
+      const response = await clientRateLimitedFetch("/api/student/comments", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -1034,6 +1052,11 @@ function StudentPostContent({ post }: { post: StudentPost }) {
           parentCommentId,
           resourceId: post.id,
         }),
+      }, {
+        key: `student-comment-create:${post.id}`,
+        limit: 6,
+        minIntervalMs: 800,
+        windowMs: 30_000,
       });
       const payload = (await response.json().catch(() => null)) as {
         comment?: SavedCommentPayload;
@@ -1138,7 +1161,7 @@ function StudentPostContent({ post }: { post: StudentPost }) {
     setDeletingCommentIds((current) => new Set(current).add(commentId));
 
     try {
-      const response = await fetch("/api/student/comments", {
+      const response = await clientRateLimitedFetch("/api/student/comments", {
         method: "DELETE",
         headers: {
           "Content-Type": "application/json",
@@ -1147,6 +1170,11 @@ function StudentPostContent({ post }: { post: StudentPost }) {
           commentId,
           resourceId: post.id,
         }),
+      }, {
+        key: `student-comment-delete:${post.id}`,
+        limit: 10,
+        minIntervalMs: 400,
+        windowMs: 30_000,
       });
       const payload = (await response.json().catch(() => null)) as {
         error?: string;
@@ -1351,7 +1379,9 @@ function StudentPostContent({ post }: { post: StudentPost }) {
                             setReplyingTo(null);
                             setReplyDraft("");
                           }}
-                          onChange={setReplyDraft}
+                          onChange={(value) =>
+                            setReplyDraft(clampRateLimitedInput(value, 2000))
+                          }
                           onSubmit={submitReply}
                           post={post}
                           replyingTo={replyingTo}
@@ -1388,7 +1418,11 @@ function StudentPostContent({ post }: { post: StudentPost }) {
               <div className="flex min-w-0 flex-1 items-end rounded-[22px] bg-[var(--student-surface-alt)] px-4 py-[9.5px]">
                 <textarea
                   value={draftComment}
-                  onChange={(event) => setDraftComment(event.target.value)}
+                  onChange={(event) =>
+                    setDraftComment(
+                      clampRateLimitedInput(event.target.value, 2000),
+                    )
+                  }
                   placeholder="Add a comment..."
                   rows={1}
                   className="max-h-28 min-h-8 min-w-0 flex-1 resize-none bg-transparent py-1 text-[13px] font-medium leading-6 text-[var(--student-text)] outline-none placeholder:text-[var(--student-text-soft)]"

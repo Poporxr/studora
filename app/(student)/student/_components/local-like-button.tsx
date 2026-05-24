@@ -5,6 +5,7 @@ import { useQuery } from "convex/react";
 import { Heart } from "lucide-react";
 
 import { api } from "@/convex/_generated/api";
+import { clientRateLimitedFetch } from "@/lib/client-rate-limit";
 
 function parseCompactNumber(value?: string) {
   if (!value) return null;
@@ -98,14 +99,23 @@ export function LocalLikeButton({
     setPending(true);
 
     try {
-      const response = await fetch("/api/student/resource-reactions", {
-        body: JSON.stringify({ liked: nextLiked, resourceId }),
-        keepalive: true,
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
+      const response = await clientRateLimitedFetch(
+        "/api/student/resource-reactions",
+        {
+          body: JSON.stringify({ liked: nextLiked, resourceId }),
+          keepalive: true,
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
         },
-      });
+        {
+          key: `resource-reaction:${resourceId}`,
+          limit: 12,
+          minIntervalMs: 350,
+          windowMs: 30_000,
+        },
+      );
       const payload = (await response.json().catch(() => null)) as {
         count?: number;
         liked?: boolean;

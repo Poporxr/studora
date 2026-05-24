@@ -16,6 +16,7 @@ import NavBar from "@/components/NavBar";
 import PublicPageShell from "@/components/PublicPageShell";
 import { useToast } from "@/components/providers/toast-provider";
 import { Spinner } from "@/components/ui/spinner";
+import { clientRateLimitedFetch, clampRateLimitedInput } from "@/lib/client-rate-limit";
 import { type WaitlistInput, waitlistSchema } from "@/lib/waitlist-schema";
 
 type WaitlistFormState = WaitlistInput;
@@ -63,7 +64,12 @@ export default function WaitlistPage() {
     key: K,
     value: WaitlistFormState[K],
   ) {
-    setForm((prev) => ({ ...prev, [key]: value }));
+    const limits: Record<keyof WaitlistFormState, number> = {
+      department: 100,
+      email: 254,
+      universityName: 140,
+    };
+    setForm((prev) => ({ ...prev, [key]: clampRateLimitedInput(value, limits[key]) }));
   }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -87,12 +93,18 @@ export default function WaitlistPage() {
         return;
       }
 
-      const response = await fetch("/api/waitlist", {
-        method: "POST",
+      const response = await clientRateLimitedFetch("/api/waitlist", {
+        body: JSON.stringify(parsed.data),
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(parsed.data),
+        method: "POST",
+      }, {
+        dedupe: true,
+        key: `waitlist:${parsed.data.email.toLowerCase()}`,
+        limit: 2,
+        minIntervalMs: 3000,
+        windowMs: 60_000,
       });
 
       const result = (await response.json()) as {
