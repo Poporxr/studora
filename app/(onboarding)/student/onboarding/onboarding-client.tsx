@@ -6,9 +6,9 @@ import {
   ArrowRight,
   Building2,
   Check,
+  ChevronDown,
   GraduationCap,
   Landmark,
-  LibraryBig,
   Loader2,
   MapPin,
   School,
@@ -16,7 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { StudoraLogo } from "@/app/(student)/student/_components/studora-logo";
 import {
   clampRateLimitedInput,
@@ -24,7 +24,7 @@ import {
 } from "@/lib/client-rate-limit";
 
 type InstitutionTypeValue = "UNIVERSITY" | "POLYTECHNIC" | "COLLEGE_OF_EDUCATION";
-type Step = 1 | 2 | 3 | 4 | 5 | 6 | "complete";
+type Step = 1 | 2 | 3 | 4 | 5 | 6 | "confirm" | "complete";
 
 type OnboardingDepartment = {
   id: string;
@@ -82,14 +82,12 @@ type InitialSelection = {
   currentTermId: string;
 };
 
-const stepLabels = [
-  "Type",
-  "Institution",
-  "Faculty",
-  "Department",
-  "Level",
-  "Session",
-] as const;
+type SearchSelectOption = {
+  id: string;
+  title: string;
+  subtitle?: string;
+  icon?: LucideIcon;
+};
 
 const typeIcons: Record<InstitutionTypeValue, LucideIcon> = {
   UNIVERSITY: Landmark,
@@ -130,56 +128,31 @@ function clearStoredHomeFeedSessions() {
 function OnboardingLogo() {
   return (
     <Link href="/student" aria-label="Studora home" className="inline-flex w-fit">
-      <StudoraLogo compact className="h-9 w-auto text-[var(--student-text)]" />
+      <StudoraLogo compact className="h-9 w-auto text-slate-950" />
     </Link>
   );
 }
 
-function SearchField({
-  value,
-  onChange,
-  placeholder,
+function StepHeader({
+  eyebrow,
+  title,
+  description,
 }: {
-  value: string;
-  onChange: (value: string) => void;
-  placeholder: string;
+  eyebrow: string;
+  title: string;
+  description: string;
 }) {
   return (
-    <label className="flex h-11 items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 text-slate-500 focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-100">
-      <Search className="h-4 w-4 shrink-0" strokeWidth={2} />
-      <input
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        placeholder={placeholder}
-        className="w-full border-none bg-transparent text-sm text-slate-950 outline-none placeholder:text-slate-400"
-      />
-    </label>
-  );
-}
-
-function ProgressRail({ step }: { step: Exclude<Step, "complete"> }) {
-  return (
-    <div className="grid grid-cols-6 gap-2">
-      {stepLabels.map((label, index) => {
-        const number = index + 1;
-        const active = number <= step;
-        return (
-          <div key={label} className="min-w-0">
-            <div
-              className={`h-1.5 rounded-full ${
-                active ? "bg-indigo-600" : "bg-slate-200"
-              }`}
-            />
-            <p
-              className={`mt-2 truncate text-[11px] font-semibold ${
-                active ? "text-slate-900" : "text-slate-400"
-              }`}
-            >
-              {label}
-            </p>
-          </div>
-        );
-      })}
+    <div>
+      <p className="text-[11px] font-black uppercase tracking-[0.12em] text-indigo-600">
+        {eyebrow}
+      </p>
+      <h1 className="mt-3 text-[1.9rem] font-black leading-[1.05] tracking-tight text-slate-950 sm:text-[2.35rem]">
+        {title}
+      </h1>
+      <p className="mt-3 max-w-[54ch] text-[14px] leading-6 text-slate-500">
+        {description}
+      </p>
     </div>
   );
 }
@@ -201,15 +174,15 @@ function OptionButton({
     <button
       type="button"
       onClick={onClick}
-      className={`grid min-h-16 w-full grid-cols-[auto_1fr_auto] items-center gap-3 rounded-lg border px-3 py-3 text-left transition ${
+      className={`grid min-h-16 w-full grid-cols-[auto_1fr_auto] items-center gap-3 rounded-[16px] border px-3 py-3 text-left transition ${
         selected
-          ? "border-indigo-500 bg-indigo-50 text-slate-950"
+          ? "border-indigo-500 bg-indigo-50 text-slate-950 shadow-[0_12px_28px_rgba(79,70,229,0.12)]"
           : "border-slate-200 bg-white text-slate-800 hover:border-indigo-300"
       }`}
     >
       {Icon ? (
         <span
-          className={`flex h-9 w-9 items-center justify-center rounded-md ${
+          className={`flex h-9 w-9 items-center justify-center rounded-[12px] ${
             selected ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-600"
           }`}
         >
@@ -217,9 +190,9 @@ function OptionButton({
         </span>
       ) : null}
       <span className="min-w-0">
-        <span className="block truncate text-sm font-semibold">{title}</span>
+        <span className="block truncate text-sm font-black">{title}</span>
         {subtitle ? (
-          <span className="mt-0.5 block truncate text-xs text-slate-500">
+          <span className="mt-0.5 block truncate text-xs font-medium text-slate-500">
             {subtitle}
           </span>
         ) : null}
@@ -235,9 +208,165 @@ function OptionButton({
   );
 }
 
+function SearchSelect({
+  emptyMessage,
+  label,
+  onSearch,
+  onSelect,
+  options,
+  placeholder,
+  search,
+  selectedId,
+}: {
+  emptyMessage: string;
+  label: string;
+  onSearch: (value: string) => void;
+  onSelect: (id: string) => void;
+  options: SearchSelectOption[];
+  placeholder: string;
+  search: string;
+  selectedId: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const listboxId = useId();
+  const rootRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+
+    function handlePointerDown(event: PointerEvent) {
+      if (!rootRef.current?.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div ref={rootRef} className="relative mt-8">
+      <label className="mb-2 block text-[12px] font-black uppercase tracking-[0.08em] text-slate-700">
+        {label} <span className="text-indigo-600">*</span>
+      </label>
+      <div
+        className={`group flex h-14 items-center gap-3 rounded-[16px] border bg-white px-4 text-slate-500 shadow-sm transition ${
+          open
+            ? "border-indigo-500 ring-2 ring-indigo-100"
+            : "border-slate-200 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-100"
+        }`}
+      >
+        <Search
+          className={`h-[18px] w-[18px] shrink-0 ${
+            open ? "text-indigo-600" : "group-focus-within:text-indigo-600"
+          }`}
+          strokeWidth={2.4}
+        />
+        <input
+          aria-controls={listboxId}
+          aria-expanded={open}
+          aria-haspopup="listbox"
+          role="combobox"
+          value={search}
+          onChange={(event) => {
+            onSearch(event.target.value);
+            setOpen(true);
+          }}
+          onFocus={() => setOpen(true)}
+          placeholder={placeholder}
+          className="min-w-0 flex-1 border-none bg-transparent text-[15px] font-medium text-slate-950 outline-none placeholder:text-slate-400"
+        />
+        <span className="h-7 w-px bg-slate-200" />
+        <button
+          type="button"
+          aria-label={open ? "Close options" : "Open options"}
+          onClick={() => setOpen((current) => !current)}
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] text-slate-600 hover:bg-slate-100"
+        >
+          <ChevronDown
+            className={`h-5 w-5 transition ${open ? "rotate-180" : ""}`}
+            strokeWidth={2.4}
+          />
+        </button>
+      </div>
+
+      {open ? (
+        <div
+          id={listboxId}
+          role="listbox"
+          className="absolute left-0 right-0 top-[calc(100%+10px)] z-20 max-h-[42dvh] overflow-y-auto rounded-[16px] border border-slate-200 bg-white shadow-[0_20px_45px_rgba(15,23,42,0.12)]"
+        >
+          {options.length === 0 ? (
+            <div className="px-4 py-8 text-center text-sm font-semibold text-slate-500">
+              {emptyMessage}
+            </div>
+          ) : null}
+          {options.map((option) => {
+            const selected = selectedId === option.id;
+            const Icon = option.icon;
+
+            return (
+              <button
+                key={option.id}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                onClick={() => {
+                  onSelect(option.id);
+                  onSearch(option.title);
+                  setOpen(false);
+                }}
+                className={`flex min-h-14 w-full items-center gap-3 border-b border-slate-100 px-4 py-3 text-left transition last:border-b-0 ${
+                  selected
+                    ? "bg-indigo-50 text-slate-950"
+                    : "text-slate-800 hover:bg-slate-50"
+                }`}
+              >
+                {Icon ? (
+                  <Icon
+                    className={`h-4.5 w-4.5 shrink-0 ${
+                      selected ? "text-indigo-600" : "text-slate-400"
+                    }`}
+                    strokeWidth={2.4}
+                  />
+                ) : null}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] font-semibold">
+                    {option.title}
+                  </span>
+                  {option.subtitle ? (
+                    <span className="mt-0.5 block truncate text-xs font-medium text-slate-500">
+                      {option.subtitle}
+                    </span>
+                  ) : null}
+                </span>
+                {selected ? (
+                  <Check
+                    className="h-5 w-5 shrink-0 text-indigo-600"
+                    strokeWidth={2.8}
+                  />
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function EmptyState({ message }: { message: string }) {
   return (
-    <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm font-medium text-slate-500">
+    <div className="rounded-[16px] border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm font-semibold text-slate-500">
       {message}
     </div>
   );
@@ -246,8 +375,8 @@ function EmptyState({ message }: { message: string }) {
 function SummaryItem({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-4 border-b border-slate-100 py-3 last:border-b-0">
-      <span className="text-sm text-slate-500">{label}</span>
-      <span className="truncate text-right text-sm font-semibold text-slate-950">
+      <span className="text-sm font-medium text-slate-500">{label}</span>
+      <span className="min-w-0 truncate text-right text-sm font-black text-slate-950">
         {value}
       </span>
     </div>
@@ -270,7 +399,7 @@ function NavButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex h-11 items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold transition disabled:cursor-not-allowed ${
+      className={`inline-flex h-11 items-center justify-center gap-2 rounded-[14px] px-4 text-sm font-black transition disabled:cursor-not-allowed ${
         variant === "primary"
           ? "bg-indigo-600 text-white hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-400"
           : "border border-slate-200 bg-white text-slate-800 hover:border-indigo-300 hover:bg-indigo-50 disabled:text-slate-400"
@@ -279,6 +408,16 @@ function NavButton({
       {children}
     </button>
   );
+}
+
+function previousStep(step: Step): Step {
+  if (step === "confirm") return 6;
+  if (typeof step === "number") return Math.max(1, step - 1) as Step;
+  return 1;
+}
+
+function nextStep(step: Exclude<Step, "confirm" | "complete">): Step {
+  return step === 6 ? "confirm" : ((step + 1) as Step);
 }
 
 export function StudentOnboardingClient({
@@ -320,7 +459,9 @@ export function StudentOnboardingClient({
     () =>
       institutionsForType.filter((institution) =>
         matchesSearch(
-          `${institution.name} ${institution.shortName ?? ""} ${institution.state ?? ""}`,
+          `${institution.name} ${institution.shortName ?? ""} ${
+            institution.state ?? ""
+          }`,
           institutionSearch,
         ),
       ),
@@ -364,6 +505,30 @@ export function StudentOnboardingClient({
       selectedTerm,
   );
 
+  const institutionOptions = filteredInstitutions.map((institution) => ({
+    id: institution.id,
+    title: institution.name,
+    subtitle: [
+      institution.shortName,
+      institution.ownership,
+      institution.city ?? institution.state,
+    ]
+      .filter(Boolean)
+      .join(" / "),
+    icon: MapPin,
+  }));
+  const facultyOptions = filteredFaculties.map((faculty) => ({
+    id: faculty.id,
+    title: faculty.name,
+    subtitle: `${faculty.departments.length} departments`,
+    icon: GraduationCap,
+  }));
+  const departmentOptions = filteredDepartments.map((department) => ({
+    id: department.id,
+    title: department.name,
+    icon: School,
+  }));
+
   function resetFromType(type: InstitutionTypeValue) {
     setSelectedType(type);
     setSelectedInstitutionId("");
@@ -391,6 +556,16 @@ export function StudentOnboardingClient({
     setSelectedFacultyId(id);
     setSelectedDepartmentId("");
     setDepartmentSearch("");
+  }
+
+  function canContinueFromCurrentStep() {
+    if (step === 1) return Boolean(selectedType);
+    if (step === 2) return Boolean(selectedInstitution);
+    if (step === 3) return Boolean(selectedFaculty);
+    if (step === 4) return Boolean(selectedDepartment);
+    if (step === 5) return Boolean(selectedLevel);
+    if (step === 6) return Boolean(selectedTerm);
+    return false;
   }
 
   async function finishSetup() {
@@ -456,28 +631,35 @@ export function StudentOnboardingClient({
 
   if (step === "complete") {
     return (
-      <main className="min-h-dvh bg-slate-50 px-4 py-6 text-slate-950">
+      <main
+        className="min-h-dvh bg-white px-4 py-6 text-slate-950"
+        style={{ colorScheme: "light" }}
+      >
         <section className="mx-auto flex min-h-[calc(100dvh-3rem)] w-full max-w-xl flex-col justify-center">
-          <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-            <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+          <div className="rounded-[20px] border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+            <div className="flex h-12 w-12 items-center justify-center rounded-[16px] bg-emerald-50 text-emerald-700">
               <Check className="h-6 w-6" strokeWidth={2.6} />
             </div>
-            <h1 className="mt-6 text-2xl font-bold tracking-tight">
+            <h1 className="mt-6 text-2xl font-black tracking-tight">
               Onboarding complete
             </h1>
-            <div className="mt-6 rounded-lg border border-slate-200 px-4">
+            <div className="mt-6 rounded-[16px] border border-slate-200 px-4">
               <SummaryItem label="Institution" value={selectedInstitution?.name ?? ""} />
               <SummaryItem label="Faculty" value={selectedFaculty?.name ?? ""} />
               <SummaryItem label="Department" value={selectedDepartment?.name ?? ""} />
               <SummaryItem label="Level" value={selectedLevel?.name ?? ""} />
               <SummaryItem
                 label="Session"
-                value={selectedTerm ? `${selectedTerm.session}, ${semesterLabel(selectedTerm.semester)}` : ""}
+                value={
+                  selectedTerm
+                    ? `${selectedTerm.session}, ${semesterLabel(selectedTerm.semester)}`
+                    : ""
+                }
               />
             </div>
             <Link
               href="/student/home"
-              className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-md bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700"
+              className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-[14px] bg-indigo-600 px-4 text-sm font-black text-white hover:bg-indigo-700"
             >
               Go to dashboard
             </Link>
@@ -487,15 +669,16 @@ export function StudentOnboardingClient({
     );
   }
 
-  const currentStep = step;
-
   if (data.error) {
     return (
-      <main className="min-h-dvh bg-slate-50 px-4 py-6 text-slate-950">
+      <main
+        className="min-h-dvh bg-white px-4 py-6 text-slate-950"
+        style={{ colorScheme: "light" }}
+      >
         <section className="mx-auto flex min-h-[calc(100dvh-3rem)] w-full max-w-xl flex-col justify-center">
-          <div className="rounded-lg border border-rose-200 bg-white p-6 shadow-sm sm:p-8">
+          <div className="rounded-[20px] border border-rose-200 bg-white p-6 shadow-sm sm:p-8">
             <OnboardingLogo />
-            <div className="mt-8 rounded-lg bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
+            <div className="mt-8 rounded-[16px] bg-rose-50 px-4 py-3 text-sm font-black text-rose-700">
               {data.error}
             </div>
             <p className="mt-4 text-sm leading-6 text-slate-600">
@@ -506,7 +689,7 @@ export function StudentOnboardingClient({
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-md bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700"
+              className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-[14px] bg-indigo-600 px-4 text-sm font-black text-white hover:bg-indigo-700"
             >
               Reload onboarding
             </button>
@@ -517,50 +700,23 @@ export function StudentOnboardingClient({
   }
 
   return (
-    <main className="min-h-dvh bg-slate-50 text-slate-950">
-      <header className="border-b border-slate-200 bg-white px-4 py-4 sm:px-6 lg:px-8">
-        <div className="mx-auto flex max-w-6xl items-center justify-between">
+    <main className="min-h-dvh bg-white text-slate-950" style={{ colorScheme: "light" }}>
+      <header className="border-b border-slate-200 bg-white px-4 py-4 sm:px-6">
+        <div className="flex items-center lg:px-2">
           <OnboardingLogo />
-          <span className="text-xs font-semibold text-slate-500">
-            Step {currentStep} of 6
-          </span>
         </div>
       </header>
 
-      <section className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[280px_1fr] lg:px-8">
-        <aside className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm lg:sticky lg:top-6 lg:h-fit">
-          <ProgressRail step={currentStep} />
-          <div className="mt-6 rounded-lg border border-slate-200 px-4">
-            <SummaryItem label="Type" value={typeName(selectedType)} />
-            <SummaryItem label="Institution" value={selectedInstitution?.shortName ?? selectedInstitution?.name ?? "Not selected"} />
-            <SummaryItem label="Faculty" value={selectedFaculty?.name ?? "Not selected"} />
-            <SummaryItem label="Department" value={selectedDepartment?.name ?? "Not selected"} />
-            <SummaryItem label="Level" value={selectedLevel?.name ?? "Not selected"} />
-            <SummaryItem
-              label="Session"
-              value={selectedTerm ? `${selectedTerm.session}, ${semesterLabel(selectedTerm.semester)}` : "Not selected"}
-            />
-          </div>
-        </aside>
-
-        <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:p-6 lg:p-8">
-          {currentStep === 1 ? (
+      <section className="mx-auto flex min-h-[calc(100dvh-73px)] w-full max-w-2xl flex-col px-4 py-6 sm:px-6 sm:py-8">
+        <section className="flex-1">
+          {step === 1 ? (
             <div>
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
-                  <LibraryBig className="h-5 w-5" />
-                </div>
-                <div>
-                  <h1 className="text-xl font-bold tracking-tight">
-                    Select institution type
-                  </h1>
-                  <p className="mt-1 text-sm text-slate-500">
-                    Choose the category your school belongs to.
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-6 grid gap-3 md:grid-cols-3">
+              <StepHeader
+                eyebrow="Institution type"
+                title="What kind of school are you in?"
+                description="This narrows the list so you only see institutions that fit your academic path."
+              />
+              <div className="mt-6 grid gap-3">
                 {data.institutionTypes.map((item) => {
                   const Icon = typeIcons[item.value];
                   const count = data.institutions.filter(
@@ -582,121 +738,78 @@ export function StudentOnboardingClient({
             </div>
           ) : null}
 
-          {currentStep === 2 ? (
+          {step === 2 ? (
             <div>
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <h1 className="text-xl font-bold tracking-tight">
-                    Select {typeName(selectedType).toLowerCase()}
-                  </h1>
-                  <p className="mt-1 text-sm text-slate-500">
-                    Pick your current institution.
-                  </p>
-                </div>
-              </div>
-              <div className="mt-5">
-                <SearchField
-                  value={institutionSearch}
-                  onChange={(value) =>
-                    setInstitutionSearch(clampRateLimitedInput(value, 80))
-                  }
-                  placeholder="Search institution"
-                />
-              </div>
-              <div className="mt-5 grid max-h-[52vh] gap-3 overflow-y-auto pr-1 lg:grid-cols-2">
-                {filteredInstitutions.length === 0 ? (
-                  <EmptyState message="No institutions match this selection." />
-                ) : null}
-                {filteredInstitutions.map((institution) => (
-                  <OptionButton
-                    key={institution.id}
-                    title={institution.name}
-                    subtitle={[
-                      institution.shortName,
-                      institution.ownership,
-                      institution.city ?? institution.state,
-                    ]
-                      .filter(Boolean)
-                      .join(" / ")}
-                    icon={MapPin}
-                    selected={selectedInstitutionId === institution.id}
-                    onClick={() => selectInstitution(institution.id)}
-                  />
-                ))}
-              </div>
+              <StepHeader
+                eyebrow={typeName(selectedType)}
+                title="Find your school"
+                description="Search by name, short name, or location. Your school helps personalize resources and campus context."
+              />
+              <SearchSelect
+                emptyMessage="No institutions match this search."
+                label="School"
+                onSearch={(value) =>
+                  setInstitutionSearch(clampRateLimitedInput(value, 80))
+                }
+                onSelect={selectInstitution}
+                options={institutionOptions}
+                placeholder="Search across institutions..."
+                search={institutionSearch}
+                selectedId={selectedInstitutionId}
+              />
             </div>
           ) : null}
 
-          {currentStep === 3 ? (
+          {step === 3 ? (
             <div>
-              <h1 className="text-xl font-bold tracking-tight">Select faculty</h1>
-              <p className="mt-1 text-sm text-slate-500">
-                {selectedInstitution?.name}
-              </p>
-              <div className="mt-5">
-                <SearchField
-                  value={facultySearch}
-                  onChange={(value) =>
-                    setFacultySearch(clampRateLimitedInput(value, 80))
-                  }
-                  placeholder="Search faculty"
-                />
-              </div>
-              <div className="mt-5 grid max-h-[52vh] gap-3 overflow-y-auto pr-1 lg:grid-cols-2">
-                {filteredFaculties.length === 0 ? (
-                  <EmptyState message="No faculties are available for this institution." />
-                ) : null}
-                {filteredFaculties.map((faculty) => (
-                  <OptionButton
-                    key={faculty.id}
-                    title={faculty.name}
-                    subtitle={`${faculty.departments.length} departments`}
-                    icon={GraduationCap}
-                    selected={selectedFacultyId === faculty.id}
-                    onClick={() => selectFaculty(faculty.id)}
-                  />
-                ))}
-              </div>
+              <StepHeader
+                eyebrow="Faculty"
+                title="Choose your faculty"
+                description="This connects you to the broad academic area your department belongs to."
+              />
+              <SearchSelect
+                emptyMessage="No faculties are available for this institution."
+                label="Faculty"
+                onSearch={(value) => setFacultySearch(clampRateLimitedInput(value, 80))}
+                onSelect={selectFaculty}
+                options={facultyOptions}
+                placeholder="Search faculties..."
+                search={facultySearch}
+                selectedId={selectedFacultyId}
+              />
             </div>
           ) : null}
 
-          {currentStep === 4 ? (
+          {step === 4 ? (
             <div>
-              <h1 className="text-xl font-bold tracking-tight">Select department</h1>
-              <p className="mt-1 text-sm text-slate-500">{selectedFaculty?.name}</p>
-              <div className="mt-5">
-                <SearchField
-                  value={departmentSearch}
-                  onChange={(value) =>
-                    setDepartmentSearch(clampRateLimitedInput(value, 80))
-                  }
-                  placeholder="Search department"
-                />
-              </div>
-              <div className="mt-5 grid max-h-[52vh] gap-3 overflow-y-auto pr-1 lg:grid-cols-2">
-                {filteredDepartments.length === 0 ? (
-                  <EmptyState message="No departments are available for this faculty." />
-                ) : null}
-                {filteredDepartments.map((department) => (
-                  <OptionButton
-                    key={department.id}
-                    title={department.name}
-                    icon={School}
-                    selected={selectedDepartmentId === department.id}
-                    onClick={() => setSelectedDepartmentId(department.id)}
-                  />
-                ))}
-              </div>
+              <StepHeader
+                eyebrow="Department"
+                title="Select your department"
+                description="Your department is the main signal for courses, notes, past questions, and useful uploads."
+              />
+              <SearchSelect
+                emptyMessage="No departments are available for this faculty."
+                label="Department"
+                onSearch={(value) =>
+                  setDepartmentSearch(clampRateLimitedInput(value, 80))
+                }
+                onSelect={setSelectedDepartmentId}
+                options={departmentOptions}
+                placeholder="e.g. Computer Science"
+                search={departmentSearch}
+                selectedId={selectedDepartmentId}
+              />
             </div>
           ) : null}
 
-          {currentStep === 5 ? (
+          {step === 5 ? (
             <div>
-              <h1 className="text-xl font-bold tracking-tight">Select level</h1>
-              <p className="mt-1 text-sm text-slate-500">
-                Choose your current academic level.
-              </p>
-              <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <StepHeader
+                eyebrow="Level"
+                title="What level are you in?"
+                description="This keeps recommendations closer to your current year and course load."
+              />
+              <div className="mt-6 grid gap-3 sm:grid-cols-2">
                 {(selectedInstitution?.academicLevels ?? []).length === 0 ? (
                   <EmptyState message="No academic levels are available for this institution." />
                 ) : null}
@@ -713,15 +826,14 @@ export function StudentOnboardingClient({
             </div>
           ) : null}
 
-          {currentStep === 6 ? (
+          {step === 6 ? (
             <div>
-              <h1 className="text-xl font-bold tracking-tight">
-                Select current academic session
-              </h1>
-              <p className="mt-1 text-sm text-slate-500">
-                This sets your active semester and timetable context.
-              </p>
-              <div className="mt-5 grid max-h-[52vh] gap-3 overflow-y-auto pr-1 lg:grid-cols-2">
+              <StepHeader
+                eyebrow="Session"
+                title="Pick your current semester"
+                description="This sets the active academic period for feeds, tools, and timetable context."
+              />
+              <div className="mt-6 grid max-h-[50dvh] gap-3 overflow-y-auto pr-1">
                 {(selectedInstitution?.academicTerms ?? []).length === 0 ? (
                   <EmptyState message="No academic sessions are available for this institution." />
                 ) : null}
@@ -738,44 +850,72 @@ export function StudentOnboardingClient({
             </div>
           ) : null}
 
+          {step === "confirm" ? (
+            <div>
+              <StepHeader
+                eyebrow="Confirm"
+                title="Review your academic profile"
+                description="Check these details before we personalize your student workspace."
+              />
+              <div className="mt-6 rounded-[16px] border border-slate-200 px-4">
+                <SummaryItem label="Type" value={typeName(selectedType)} />
+                <SummaryItem
+                  label="Institution"
+                  value={selectedInstitution?.name ?? "Not selected"}
+                />
+                <SummaryItem
+                  label="Faculty"
+                  value={selectedFaculty?.name ?? "Not selected"}
+                />
+                <SummaryItem
+                  label="Department"
+                  value={selectedDepartment?.name ?? "Not selected"}
+                />
+                <SummaryItem label="Level" value={selectedLevel?.name ?? "Not selected"} />
+                <SummaryItem
+                  label="Session"
+                  value={
+                    selectedTerm
+                      ? `${selectedTerm.session}, ${semesterLabel(selectedTerm.semester)}`
+                      : "Not selected"
+                  }
+                />
+              </div>
+            </div>
+          ) : null}
+
           {saveError ? (
-            <p className="mt-6 rounded-lg bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
+            <p className="mt-6 rounded-[16px] bg-rose-50 px-4 py-3 text-sm font-black text-rose-700">
               {saveError}
             </p>
           ) : null}
-
-          <div className="mt-8 flex items-center justify-between gap-3 border-t border-slate-100 pt-5">
-            <NavButton
-              variant="secondary"
-              disabled={currentStep === 1 || isSaving}
-              onClick={() => setStep((Math.max(1, currentStep - 1) as Step))}
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Back
-            </NavButton>
-
-            {currentStep < 6 ? (
-              <NavButton
-                disabled={
-                  (currentStep === 1 && !selectedType) ||
-                  (currentStep === 2 && !selectedInstitution) ||
-                  (currentStep === 3 && !selectedFaculty) ||
-                  (currentStep === 4 && !selectedDepartment) ||
-                  (currentStep === 5 && !selectedLevel)
-                }
-                onClick={() => setStep((Math.min(6, currentStep + 1) as Step))}
-              >
-                Continue
-                <ArrowRight className="h-4 w-4" />
-              </NavButton>
-            ) : (
-              <NavButton disabled={!canFinish || isSaving} onClick={finishSetup}>
-                {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                {isSaving ? "Saving" : "Finish setup"}
-              </NavButton>
-            )}
-          </div>
         </section>
+
+        <div className="mt-4 flex items-center justify-between gap-3">
+          <NavButton
+            variant="secondary"
+            disabled={step === 1 || isSaving}
+            onClick={() => setStep(previousStep(step))}
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back
+          </NavButton>
+
+          {step === "confirm" ? (
+            <NavButton disabled={!canFinish || isSaving} onClick={finishSetup}>
+              {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              {isSaving ? "Saving" : "Finish setup"}
+            </NavButton>
+          ) : (
+            <NavButton
+              disabled={!canContinueFromCurrentStep() || isSaving}
+              onClick={() => setStep(nextStep(step))}
+            >
+              Next
+              <ArrowRight className="h-4 w-4" />
+            </NavButton>
+          )}
+        </div>
       </section>
     </main>
   );
