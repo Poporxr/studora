@@ -57,6 +57,7 @@ export function buildStudentPostSnapshot({
     fileType: getFileType(item),
     handle: item.authorHandle,
     likes: item.likes,
+    viewerLiked: item.viewerLiked,
     pages: item.pages,
     postedAt: item.time,
     previewHref: item.previewHref,

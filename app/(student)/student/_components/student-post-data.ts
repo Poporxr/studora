@@ -253,6 +253,7 @@ export type StudentPost = {
   fileType: string;
   handle: string;
   likes: string;
+  viewerLiked?: boolean;
   pages: string;
   postedAt: string;
   previewHref: string;
@@ -282,6 +283,28 @@ function getConvexClient() {
   const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL ?? process.env.CONVEX_URL;
 
   return convexUrl ? new ConvexHttpClient(convexUrl) : null;
+}
+
+async function getViewerLikedResource(resourceId: string, userId: string) {
+  const convex = getConvexClient();
+
+  if (!convex) {
+    return false;
+  }
+
+  try {
+    const likedResourceIds = await convex.query(
+      api.resourceReactions.getViewerLikedMany,
+      {
+        resourceIds: [resourceId],
+        userId,
+      },
+    );
+
+    return likedResourceIds.includes(resourceId);
+  } catch {
+    return false;
+  }
 }
 
 function getAuthorName(author: {
@@ -656,6 +679,7 @@ async function getStudentPostFresh(
     user.id,
     ...topContributors.map((contributor) => contributor.id),
   ]);
+  const viewerLiked = await getViewerLikedResource(resource.id, user.id);
 
   return {
     id: resource.id,
@@ -690,6 +714,7 @@ async function getStudentPostFresh(
       : firstFile?.fileName?.split(".").pop()?.toUpperCase() || "FILE",
     handle: getAuthorHandle(resource.author),
     likes: formatCompactNumber(resource.reactionCount),
+    viewerLiked,
     pages: formatPages(firstFile?.pageCount),
     postedAt: formatRelativeTime(postedDate),
     previewHref: `/student/resource/${resource.id}`,

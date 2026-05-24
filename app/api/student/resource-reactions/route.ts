@@ -19,6 +19,43 @@ function getConvexClient() {
   return convexUrl ? new ConvexHttpClient(convexUrl) : null;
 }
 
+async function setResourceLike({
+  clerkUserId,
+  convex,
+  desiredLiked,
+  resourceId,
+  universityId,
+  userId,
+}: {
+  clerkUserId?: string;
+  convex: ConvexHttpClient;
+  desiredLiked?: boolean;
+  resourceId: string;
+  universityId: string;
+  userId: string;
+}) {
+  if (typeof desiredLiked === "boolean") {
+    const summary = await convex.query(api.resourceReactions.getSummary, {
+      resourceId,
+      userId,
+    });
+
+    if (summary.viewerLiked === desiredLiked) {
+      return {
+        count: summary.count,
+        liked: summary.viewerLiked,
+      };
+    }
+  }
+
+  return convex.mutation(api.resourceReactions.toggleLike, {
+    clerkUserId,
+    resourceId,
+    universityId,
+    userId,
+  });
+}
+
 async function revalidateReactionSurfaces() {
   revalidateTag("student-resources", "max");
   revalidateTag("student-courses", "max");
@@ -76,9 +113,10 @@ export async function POST(request: Request) {
     );
   }
 
-  const result = await convex.mutation(api.resourceReactions.toggleLike, {
+  const result = await setResourceLike({
     clerkUserId: user.clerkId,
-    liked: desiredLiked,
+    convex,
+    desiredLiked,
     resourceId: resource.id,
     universityId: user.studentProfile?.universityId ?? resource.universityId,
     userId: user.id,

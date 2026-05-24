@@ -21,6 +21,36 @@ export const getSummary = query({
   },
 });
 
+export const getViewerLikedMany = query({
+  args: {
+    resourceIds: v.array(v.string()),
+    userId: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    if (!args.userId || args.resourceIds.length === 0) {
+      return [];
+    }
+
+    const uniqueResourceIds = Array.from(new Set(args.resourceIds)).slice(0, 100);
+    const likedResourceIds: string[] = [];
+
+    for (const resourceId of uniqueResourceIds) {
+      const existing = await ctx.db
+        .query("resourceReactions")
+        .withIndex("by_resource_user", (q) =>
+          q.eq("resourceId", resourceId).eq("userId", args.userId as string),
+        )
+        .first();
+
+      if (existing) {
+        likedResourceIds.push(resourceId);
+      }
+    }
+
+    return likedResourceIds;
+  },
+});
+
 export const toggleLike = mutation({
   args: {
     clerkUserId: v.optional(v.string()),

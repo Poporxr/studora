@@ -61,6 +61,7 @@ export type StudentDashboardFeedItem = {
   fileSize: string;
   href: string;
   likes: string;
+  viewerLiked?: boolean;
   meta: string;
   pages: string;
   previewHref: string;
@@ -917,6 +918,7 @@ function FeedCard({
             <FeedAction icon={Repeat2} label={item.reposts} />
             <LocalLikeButton
               initialLabel={item.likes}
+              initialLiked={Boolean(item.viewerLiked)}
               live={false}
               resourceId={item.id}
               viewerUserId={viewer.userId}

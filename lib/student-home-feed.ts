@@ -4,6 +4,8 @@ import {
   ResourceVisibility,
   type Prisma,
 } from "@/app/generated/prisma/client";
+import { ConvexHttpClient } from "convex/browser";
+import { api } from "@/convex/_generated/api";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
 import { cachedJson } from "@/lib/redis";
@@ -447,6 +449,51 @@ const resourceInclude = {
 
 type HomeResource = Prisma.ResourceGetPayload<{ include: typeof resourceInclude }>;
 
+function getConvexClient() {
+  const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL ?? process.env.CONVEX_URL;
+
+  return convexUrl ? new ConvexHttpClient(convexUrl) : null;
+}
+
+async function getViewerLikedResourceIds(resourceIds: string[], userId: string) {
+  const convex = getConvexClient();
+
+  if (!convex || resourceIds.length === 0) {
+    return new Set<string>();
+  }
+
+  try {
+    const likedResourceIds = await convex.query(
+      api.resourceReactions.getViewerLikedMany,
+      {
+        resourceIds,
+        userId,
+      },
+    );
+
+    return new Set(likedResourceIds);
+  } catch {
+    return new Set<string>();
+  }
+}
+
+function applyViewerLikedToFeedPage(
+  page: StudentHomeFeedPage,
+  likedResourceIds: Set<string>,
+): StudentHomeFeedPage {
+  if (likedResourceIds.size === 0) {
+    return page;
+  }
+
+  return {
+    ...page,
+    items: page.items.map((item) => ({
+      ...item,
+      viewerLiked: likedResourceIds.has(item.id),
+    })),
+  };
+}
+
 function getBaseWhere(now = new Date()): Prisma.ResourceWhereInput {
   return {
     deletedAt: null,
@@ -661,7 +708,7 @@ export async function getStudentHomeFeedPage({
     context ?? (await getStudentHomeContext({ timing }));
   const pageSize = Math.min(Math.max(limit, 1), MAX_PAGE_SIZE);
 
-  return cachedJson({
+  const page = await cachedJson({
     key: [
       tab,
       resolvedContext.studentUniversityId ?? "no-university",
@@ -687,6 +734,12 @@ export async function getStudentHomeFeedPage({
         timing,
       }),
   });
+  const likedResourceIds = await getViewerLikedResourceIds(
+    page.items.map((item) => item.id),
+    resolvedContext.userId,
+  );
+
+  return applyViewerLikedToFeedPage(page, likedResourceIds);
 }
 
 async function getStudentHomeFeedPageFresh({

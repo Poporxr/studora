@@ -26,6 +26,7 @@ import {
   ResourceVisibility,
 } from "@/app/generated/prisma/client";
 import { ConvexHttpClient } from "convex/browser";
+import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
 import {
   getLatestProfileImageUrls,
@@ -910,9 +911,11 @@ function FeedAction({
 function ProfileUploadCard({
   profile,
   resource,
+  viewerUserId,
 }: {
   profile: StudentPublicProfileData;
   resource: StudentPublicProfileResource;
+  viewerUserId: string;
 }) {
   return (
     <article className="group relative border-b border-slate-100 px-4 py-4 transition-colors hover:bg-slate-50/60 dark:border-[var(--student-border)] dark:hover:bg-[var(--student-surface-alt)] sm:px-6">
@@ -1004,6 +1007,7 @@ function ProfileUploadCard({
             <LocalLikeButton
               initialLabel={resource.likes}
               resourceId={resource.id}
+              viewerUserId={viewerUserId}
               className="group inline-flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12px] font-semibold text-slate-400 transition-all duration-150 hover:bg-slate-100 hover:text-slate-700 dark:text-[var(--student-text-soft)] dark:hover:bg-[var(--student-surface-alt)] dark:hover:text-[var(--student-text-muted)]"
               iconClassName="h-[15px] w-[15px]"
             />
@@ -1144,6 +1148,7 @@ export async function StudentPublicProfileView({
   isOwnProfile?: boolean;
 }) {
   const query = await searchParams;
+  const viewer = await requireStudentUser();
   const profile = await getPublicProfile(profileId);
   if (!profile) {
     notFound();
@@ -1442,6 +1447,7 @@ export async function StudentPublicProfileView({
                       key={resource.id}
                       profile={profile}
                       resource={resource}
+                      viewerUserId={viewer.id}
                     />
                   ))
                 : null}

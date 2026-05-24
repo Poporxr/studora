@@ -1321,6 +1321,7 @@ function StudentPostContent({ post }: { post: StudentPost }) {
                 <ActionButton icon={Repeat2} label={post.reposts} />
                 <LocalLikeButton
                   initialLabel={post.likes}
+                  initialLiked={Boolean(post.viewerLiked)}
                   resourceId={post.id}
                   viewerUserId={post.viewerUserId}
                   className="group inline-flex min-w-0 items-center gap-1.5 rounded-full px-2 py-1.5 text-[12px] font-semibold text-[var(--student-text-soft)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
