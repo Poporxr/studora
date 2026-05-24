@@ -25,6 +25,7 @@ import {
   School,
   Type,
   CalendarDays,
+  X,
 } from "lucide-react";
 
 import { DefaultImage } from "../_components/default-image";
@@ -53,6 +54,10 @@ type FeedTab = {
   label: string;
   icon: LucideIcon;
 };
+
+type UploadOptionsState =
+  | { courses: StudentResourceUploadCourseOption[]; error: null; status: "ready" }
+  | { courses: null; error: string | null; status: "idle" | "loading" | "error" };
 
 export type StudentDashboardFeedItem = {
   id: string;
@@ -1037,13 +1042,76 @@ function FeedError({
   );
 }
 
+function UploadOptionsOverlay({
+  error,
+  onClose,
+  onRetry,
+  status,
+}: {
+  error: string | null;
+  onClose: () => void;
+  onRetry: () => void;
+  status: "loading" | "error";
+}) {
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col bg-[var(--student-app-bg)] md:items-center md:justify-center md:bg-slate-950/55 md:p-6 md:backdrop-blur-sm">
+      <div className="flex min-h-0 w-full flex-1 flex-col bg-[var(--student-app-bg)] md:max-w-[520px] md:flex-none md:overflow-hidden md:rounded-[24px] md:border md:border-white/15 md:shadow-[0_24px_80px_rgba(15,23,42,0.36)]">
+        <header className="flex h-13 shrink-0 items-center justify-between border-b border-slate-100 px-4 dark:border-[var(--student-border)] md:px-5">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close upload"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-[var(--student-text-muted)] dark:hover:bg-[var(--student-surface-alt)] dark:hover:text-[var(--student-text)]"
+          >
+            <X className="h-4 w-4" strokeWidth={2.5} />
+          </button>
+          <p className="text-[13px] font-black text-slate-900 dark:text-white">
+            Upload Resource
+          </p>
+          <span className="h-8 w-8" />
+        </header>
+
+        <div className="flex flex-1 items-center justify-center px-6 py-12 text-center">
+          <div className="max-w-sm">
+            {status === "loading" ? (
+              <>
+                <div className="mx-auto h-9 w-9 animate-spin rounded-full border-[3px] border-slate-200 border-t-[var(--student-accent)] dark:border-white/15 dark:border-t-[var(--student-accent)]" />
+                <p className="mt-4 text-[13px] font-black text-slate-900 dark:text-white">
+                  Preparing upload
+                </p>
+                <p className="mt-1.5 text-[12px] font-semibold leading-5 text-slate-500 dark:text-[var(--student-text-muted)]">
+                  Loading your courses and upload options.
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="text-[13px] font-black text-slate-900 dark:text-white">
+                  Could not prepare upload
+                </p>
+                <p className="mt-1.5 text-[12px] font-semibold leading-5 text-slate-500 dark:text-[var(--student-text-muted)]">
+                  {error ?? "Check your connection and try again."}
+                </p>
+                <button
+                  type="button"
+                  onClick={onRetry}
+                  className="mt-4 inline-flex h-10 items-center justify-center rounded-full bg-[var(--student-accent)] px-5 text-[12.5px] font-black text-white transition hover:bg-[var(--student-accent-strong)]"
+                >
+                  Try again
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function StudentDashboardFeedClient({
   initialFeed,
-  uploadCourses,
   viewer,
 }: {
   initialFeed?: FeedApiResponse;
-  uploadCourses: StudentResourceUploadCourseOption[];
   viewer: StudentDashboardViewer;
 }) {
   const accountDrawer = useStudentAccountDrawer();
@@ -1062,6 +1130,11 @@ export function StudentDashboardFeedClient({
     initialFeed?.items[0]?.id ?? null,
   );
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [uploadOptions, setUploadOptions] = useState<UploadOptionsState>({
+    courses: null,
+    error: null,
+    status: "idle",
+  });
   const activeFeedPage = feedPages[activeFeedTab];
   const activeFeedItems = activeFeedPage.items;
   const showUniversity = activeFeedTab === "across-universities";
@@ -1143,7 +1216,49 @@ export function StudentDashboardFeedClient({
     scrollByTabRef.current[activeFeedTab] = currentScrollTop;
     lastScrollTopRef.current = currentScrollTop;
     setUploadOpen(true);
-  }, [activeFeedTab, getFeedScrollTop]);
+
+    if (uploadOptions.status === "ready" || uploadOptions.status === "loading") {
+      return;
+    }
+
+    setUploadOptions({ courses: null, error: null, status: "loading" });
+    void clientRateLimitedFetch(
+      "/api/student/resource-upload-options",
+      { method: "GET" },
+      {
+        key: "student-resource-upload-options",
+        limit: 10,
+        minIntervalMs: 500,
+        windowMs: 60_000,
+      },
+    )
+      .then(async (response) => {
+        const payload = (await response.json().catch(() => ({}))) as {
+          courses?: StudentResourceUploadCourseOption[];
+          error?: string;
+        };
+
+        if (!response.ok) {
+          throw new Error(payload.error ?? "Could not load upload options.");
+        }
+
+        setUploadOptions({
+          courses: payload.courses ?? [],
+          error: null,
+          status: "ready",
+        });
+      })
+      .catch((error) => {
+        setUploadOptions({
+          courses: null,
+          error:
+            error instanceof Error
+              ? error.message
+              : "Could not load upload options.",
+          status: "error",
+        });
+      });
+  }, [activeFeedTab, getFeedScrollTop, uploadOptions.status]);
 
   const closeUpload = useCallback(() => {
     const storedScrollTop =
@@ -1670,10 +1785,19 @@ export function StudentDashboardFeedClient({
       </button>
 
       {uploadOpen ? (
-        <StudentDashboardUploadClient
-          courses={uploadCourses}
-          onClose={closeUpload}
-        />
+        uploadOptions.status === "ready" ? (
+          <StudentDashboardUploadClient
+            courses={uploadOptions.courses}
+            onClose={closeUpload}
+          />
+        ) : (
+          <UploadOptionsOverlay
+            error={uploadOptions.error}
+            onClose={closeUpload}
+            onRetry={openUpload}
+            status={uploadOptions.status === "error" ? "error" : "loading"}
+          />
+        )
       ) : null}
     </div>
   );

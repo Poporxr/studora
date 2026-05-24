@@ -7,8 +7,9 @@ export type StudentResourceUploadCourseOption = {
   semester: number | null;
 };
 
-export async function getStudentResourceUploadOptions() {
-  const user = await requireStudentUser();
+export async function getStudentResourceUploadOptionsForUser(
+  user: Awaited<ReturnType<typeof requireStudentUser>>,
+) {
   const profile = user.studentProfile;
 
   if (!profile?.universityId) {
@@ -38,4 +39,10 @@ export async function getStudentResourceUploadOptions() {
       semester: course.semester,
     })),
   };
+}
+
+export async function getStudentResourceUploadOptions() {
+  const user = await requireStudentUser();
+
+  return getStudentResourceUploadOptionsForUser(user);
 }
