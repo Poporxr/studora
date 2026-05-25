@@ -23,28 +23,28 @@ import {
 } from "./student-profile-saved-data";
 
 type SortOption =
-  | "Latest saved"
-  | "Oldest saved"
+  | "Latest clipped"
+  | "Oldest clipped"
   | "Title A-Z"
   | "Title Z-A";
 
 const sortOptions: SortOption[] = [
-  "Latest saved",
-  "Oldest saved",
+  "Latest clipped",
+  "Oldest clipped",
   "Title A-Z",
   "Title Z-A",
 ];
 
 export function StudentProfileSavedClient() {
-  const [kindFilter, setKindFilter] = useState<"All Saved" | StudentSavedItemKind>(
-    "All Saved",
+  const [kindFilter, setKindFilter] = useState<"All Clipped" | StudentSavedItemKind>(
+    "All Clipped",
   );
-  const [sortBy, setSortBy] = useState<SortOption>("Latest saved");
+  const [sortBy, setSortBy] = useState<SortOption>("Latest clipped");
   const [showSearch, setShowSearch] = useState(false);
   const [search, setSearch] = useState("");
 
-  const kindOptions: Array<"All Saved" | StudentSavedItemKind> = [
-    "All Saved",
+  const kindOptions: Array<"All Clipped" | StudentSavedItemKind> = [
+    "All Clipped",
     ...Array.from(new Set(studentSavedItems.map((item) => item.kind))),
   ];
 
@@ -53,7 +53,7 @@ export function StudentProfileSavedClient() {
   const filteredItems = useMemo(() => {
     const filtered = studentSavedItems.filter((item) => {
       const query = search.trim().toLowerCase();
-      const matchesKind = kindFilter === "All Saved" || item.kind === kindFilter;
+      const matchesKind = kindFilter === "All Clipped" || item.kind === kindFilter;
       const matchesSearch =
         !query ||
         item.title.toLowerCase().includes(query) ||
@@ -65,13 +65,13 @@ export function StudentProfileSavedClient() {
     });
 
     return [...filtered].sort((left, right) => {
-      if (sortBy === "Latest saved") {
+      if (sortBy === "Latest clipped") {
         return (
           new Date(right.savedAtIso).getTime() - new Date(left.savedAtIso).getTime()
         );
       }
 
-      if (sortBy === "Oldest saved") {
+      if (sortBy === "Oldest clipped") {
         return (
           new Date(left.savedAtIso).getTime() - new Date(right.savedAtIso).getTime()
         );
@@ -94,7 +94,7 @@ export function StudentProfileSavedClient() {
   } = usePaginatedItems(filteredItems, STUDENT_PROFILE_SAVED_PAGE_SIZE);
 
   const activeFilterCount =
-    (kindFilter === "All Saved" ? 0 : 1) + (search.trim() ? 1 : 0);
+    (kindFilter === "All Clipped" ? 0 : 1) + (search.trim() ? 1 : 0);
 
   const cycleSort = () => {
     const currentIndex = sortOptions.indexOf(sortBy);
@@ -104,7 +104,7 @@ export function StudentProfileSavedClient() {
   };
 
   const clearFilters = () => {
-    setKindFilter("All Saved");
+    setKindFilter("All Clipped");
     setSearch("");
     resetPage();
   };
@@ -137,7 +137,7 @@ export function StudentProfileSavedClient() {
 
             <button
               type="button"
-              aria-label="Share saved items"
+              aria-label="Share clipped items"
               className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
             >
               <Share2 className="h-4 w-4" strokeWidth={2} />
@@ -152,18 +152,18 @@ export function StudentProfileSavedClient() {
             </span>
 
             <h1 className="mt-2.5 text-[28px] font-medium leading-none tracking-tight text-[var(--student-text)]">
-              Saved Items
+              Clipped
             </h1>
 
             <p className="mt-1.5 max-w-[38rem] text-[14px] leading-[1.55] text-[var(--student-text-muted)]">
-              Your bookmarks, saved reads, and pinned study material in one calm,
+              Your clipped resources and pinned study material in one calm,
               quick-access space.
             </p>
 
             <div className="mt-3 flex flex-wrap gap-2">
               <StudentCourseStatChip
                 value={String(studentSavedItems.length)}
-                label="saved"
+                label="clipped"
               />
               <StudentCourseStatChip
                 value={String(verifiedCount)}
@@ -183,7 +183,7 @@ export function StudentProfileSavedClient() {
                 Course Library
               </p>
               <p className="mt-1 text-[14px] font-medium text-[var(--student-text)]">
-                Save more materials
+                Clip more materials
               </p>
             </div>
 
@@ -217,11 +217,11 @@ export function StudentProfileSavedClient() {
       <section className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex flex-wrap gap-2">
-            {kindFilter !== "All Saved" ? (
+            {kindFilter !== "All Clipped" ? (
               <button
                 type="button"
                 onClick={() => {
-                  setKindFilter("All Saved");
+                  setKindFilter("All Clipped");
                   resetPage();
                 }}
                 className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-3 py-1.5 text-[12px] font-medium text-[var(--student-accent)] transition"
@@ -270,7 +270,7 @@ export function StudentProfileSavedClient() {
                 setSearch(event.target.value);
                 resetPage();
               }}
-              placeholder="Search saved items"
+              placeholder="Search clipped items"
               className="w-full bg-transparent text-[14px] text-[var(--student-text)] outline-none placeholder:text-[var(--student-text-muted)]"
             />
             {search ? (
@@ -290,7 +290,7 @@ export function StudentProfileSavedClient() {
 
         <div className="flex items-center justify-between gap-3">
           <p className="text-[12px] text-[var(--student-text-muted)]">
-            {filteredItems.length} saved items found
+            {filteredItems.length} clipped items found
           </p>
 
           <button
@@ -312,10 +312,10 @@ export function StudentProfileSavedClient() {
         ) : (
           <div className="rounded-[20px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-10 text-center shadow-[var(--student-shadow)]">
             <h2 className="text-[15px] font-semibold text-[var(--student-text)]">
-              No matching saved items
+              No matching clipped items
             </h2>
             <p className="mt-1 text-[13px] leading-6 text-[var(--student-text-muted)]">
-              Try another saved type or search keyword.
+              Try another clipped type or search keyword.
             </p>
           </div>
         )}

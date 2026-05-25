@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  Bookmark,
   Combine,
   House,
   Search,
@@ -39,6 +40,12 @@ export const studentNavItems: StudentNavItem[] = [
     label: "Tools",
     icon: Sparkles,
     match: [`${STUDENT_BASE_PATH}/tools`],
+  },
+  {
+    href: `${STUDENT_BASE_PATH}/bookmarks`,
+    label: "Bookmarks",
+    icon: Bookmark,
+    match: [`${STUDENT_BASE_PATH}/bookmarks`],
   },
   {
     href: `${STUDENT_BASE_PATH}/search`,

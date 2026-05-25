@@ -959,7 +959,7 @@ export function AcademicProfileForm({
             </h2>
             <p className="mt-2 text-[13px] leading-6 text-[var(--student-text-muted)]">
               Changing your university, faculty, or department may update your
-              courses, feed, and recommendations. Saved resources and bookmarks
+              courses, feed, and recommendations. Clipped resources and bookmarks
               will not be deleted.
             </p>
             <div className="mt-5 flex justify-end gap-3">

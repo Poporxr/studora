@@ -13,7 +13,6 @@ import {
   ArrowUpFromLine,
   BarChart3,
   BookOpenText,
-  Bookmark,
   Check,
   SquarePen,
   MessageCircle,
@@ -35,6 +34,7 @@ import {
 import { DefaultImage } from "../_components/default-image";
 import { ExpandableDescription } from "../_components/expandable-description";
 import { LocalLikeButton } from "../_components/local-like-button";
+import { PostBookmarkButton } from "../_components/post-bookmark-button";
 import { useStudentAccountDrawer } from "../_components/student-account-drawer";
 import { StudentNotificationsTrigger } from "../_components/student-notifications";
 import {
@@ -122,6 +122,7 @@ export type StudentDashboardFeedItem = {
   href: string;
   likes: string;
   viewerLiked?: boolean;
+  viewerBookmarked?: boolean;
   meta: string;
   pages: string;
   previewHref: string;
@@ -1068,7 +1069,11 @@ function FeedCard({
             />
             <FeedAction icon={BarChart3} label={item.views} />
             <span className="flex-1" />
-            <FeedAction icon={Bookmark} accent />
+            <PostBookmarkButton
+              initialBookmarked={Boolean(item.viewerBookmarked)}
+              resourceId={item.id}
+              className="group inline-flex min-w-0 items-center gap-1 rounded-full px-2.5 py-1.5 text-[12px] font-semibold text-[var(--student-text-soft)] transition-all duration-150 hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)] disabled:opacity-70"
+            />
             <FeedAction icon={ArrowUpFromLine} accent />
           </div>
         </div>

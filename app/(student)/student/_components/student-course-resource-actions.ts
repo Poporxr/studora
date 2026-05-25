@@ -90,6 +90,6 @@ export async function bookmarkStudentCourseResource(
   return {
     ok: true,
     bookmarked: true,
-    message: existingBookmark ? "Already saved" : "Saved to bookmarks",
+    message: existingBookmark ? "Already clipped" : "Clipped",
   };
 }

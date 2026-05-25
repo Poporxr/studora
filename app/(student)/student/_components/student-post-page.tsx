@@ -9,7 +9,6 @@ import {
   ArrowUpFromLine,
   ArrowLeft,
   BarChart3,
-  Bookmark,
   Check,
   ChevronDown,
   Download,
@@ -32,6 +31,7 @@ import {
 import { clientRateLimitedFetch, clampRateLimitedInput } from "@/lib/client-rate-limit";
 import { ExpandableDescription } from "./expandable-description";
 import { LocalLikeButton } from "./local-like-button";
+import { PostBookmarkButton } from "./post-bookmark-button";
 import { StudentBackButton } from "./student-back-button";
 import type { StudentPost, StudentPostComment } from "./student-post-data";
 import {
@@ -1428,7 +1428,11 @@ function StudentPostContent({
                   className="group inline-flex min-w-0 items-center gap-1.5 rounded-full px-2 py-1.5 text-[12px] font-semibold text-[var(--student-text-soft)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
                 />
                 <ActionButton icon={BarChart3} label={post.views} />
-                <ActionButton icon={Bookmark} />
+                <PostBookmarkButton
+                  initialBookmarked={Boolean(post.viewerBookmarked)}
+                  resourceId={post.id}
+                  className="group inline-flex min-w-0 items-center gap-1.5 rounded-full px-2 py-1.5 text-[12px] font-semibold text-[var(--student-text-soft)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)] disabled:opacity-70"
+                />
                 <ActionButton icon={ArrowUpFromLine} />
               </div>
             </article>

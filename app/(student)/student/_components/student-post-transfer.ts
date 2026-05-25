@@ -70,6 +70,7 @@ export function buildStudentPostSnapshot({
     handle: item.authorHandle,
     likes: item.likes,
     viewerLiked: item.viewerLiked,
+    viewerBookmarked: item.viewerBookmarked,
     pages: item.pages,
     postedAt: item.time,
     previewHref: item.previewHref,

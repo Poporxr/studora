@@ -713,7 +713,7 @@ const avatarTones: Record<string, string> = {
 const quickActions: { icon: LucideIcon; label: string; href: string; description: string }[] = [
   { icon: FileText, label: "Home feed", href: "/student/home", description: "Share notes or past questions" },
   { icon: Download, label: "My downloads", href: "/student/downloads", description: "Files you've saved locally" },
-  { icon: Bookmark, label: "Saved items", href: "/student/saved", description: "Resources you've bookmarked" },
+  { icon: Bookmark, label: "Clipped", href: "/student/settings/saved", description: "Resources you've clipped" },
 ];
 
 const achievementList: Array<{

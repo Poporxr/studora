@@ -494,6 +494,48 @@ function applyViewerLikedToFeedPage(
   };
 }
 
+function applyViewerBookmarkedToFeedPage(
+  page: StudentHomeFeedPage,
+  bookmarkedResourceIds: Set<string>,
+): StudentHomeFeedPage {
+  if (bookmarkedResourceIds.size === 0) {
+    return page;
+  }
+
+  return {
+    ...page,
+    items: page.items.map((item) => ({
+      ...item,
+      viewerBookmarked: bookmarkedResourceIds.has(item.id),
+    })),
+  };
+}
+
+async function getViewerBookmarkedPostIds(resourceIds: string[], userId: string) {
+  if (resourceIds.length === 0) return new Set<string>();
+
+  const postBookmarkDelegate = (
+    prisma as typeof prisma & {
+      postBookmark?: typeof prisma.postBookmark;
+    }
+  ).postBookmark;
+
+  if (!postBookmarkDelegate) {
+    console.warn("[student-home] postBookmark delegate unavailable; skipping bookmark state");
+    return new Set<string>();
+  }
+
+  const bookmarks = await postBookmarkDelegate.findMany({
+    where: {
+      resourceId: { in: resourceIds },
+      userId,
+    },
+    select: { resourceId: true },
+  });
+
+  return new Set(bookmarks.map((bookmark) => bookmark.resourceId));
+}
+
 function getBaseWhere(now = new Date()): Prisma.ResourceWhereInput {
   return {
     deletedAt: null,
@@ -764,12 +806,16 @@ export async function getStudentHomeFeedPage({
         timing,
       }),
   });
-  const likedResourceIds = await getViewerLikedResourceIds(
-    page.items.map((item) => item.id),
-    resolvedContext.userId,
-  );
+  const pageResourceIds = page.items.map((item) => item.id);
+  const [likedResourceIds, bookmarkedResourceIds] = await Promise.all([
+    getViewerLikedResourceIds(pageResourceIds, resolvedContext.userId),
+    getViewerBookmarkedPostIds(pageResourceIds, resolvedContext.userId),
+  ]);
 
-  const pageWithViewerState = applyViewerLikedToFeedPage(page, likedResourceIds);
+  const pageWithViewerState = applyViewerBookmarkedToFeedPage(
+    applyViewerLikedToFeedPage(page, likedResourceIds),
+    bookmarkedResourceIds,
+  );
   logFeedAvatarDebug({
     items: pageWithViewerState.items,
     viewerId: resolvedContext.userId,

@@ -46,8 +46,8 @@ export const studyItems = [
   },
   {
     href: "/student/settings/saved",
-    title: "Saved Items",
-    description: "View your bookmarks and favorites",
+    title: "Clipped",
+    description: "View your clipped materials and files",
     icon: Bookmark,
   },
   {

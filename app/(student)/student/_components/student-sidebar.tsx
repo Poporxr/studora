@@ -114,7 +114,9 @@ function SidebarNotificationsButton() {
 const sidebarNavGroups = [
   {
     label: "Overview",
-    items: studentNavItems.filter((item) => item.href === "/student/home"),
+    items: studentNavItems.filter((item) =>
+      ["/student/home", "/student/bookmarks"].includes(item.href),
+    ),
   },
   {
     label: "Study",

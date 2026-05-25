@@ -66,9 +66,15 @@ const primaryAccountItems: AccountLinkItem[] = [
     match: ["/student/settings/downloads"],
   },
   {
-    href: "/student/settings/saved",
+    href: "/student/bookmarks",
     icon: Bookmark,
     label: "Bookmarks",
+    match: ["/student/bookmarks"],
+  },
+  {
+    href: "/student/settings/saved",
+    icon: Bookmark,
+    label: "Clipped",
     match: ["/student/settings/saved"],
   },
 ];

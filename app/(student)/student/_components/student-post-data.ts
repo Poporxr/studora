@@ -255,6 +255,7 @@ export type StudentPost = {
   handle: string;
   likes: string;
   viewerLiked?: boolean;
+  viewerBookmarked?: boolean;
   pages: string;
   postedAt: string;
   previewHref: string;
@@ -693,6 +694,26 @@ async function getStudentPostFresh(
     ...topContributors.map((contributor) => contributor.id),
   ]);
   const viewerLiked = await getViewerLikedResource(resource.id, user.id);
+  const postBookmarkDelegate = (
+    prisma as typeof prisma & {
+      postBookmark?: typeof prisma.postBookmark;
+    }
+  ).postBookmark;
+  const viewerBookmark = postBookmarkDelegate
+    ? await postBookmarkDelegate.findUnique({
+        where: {
+          userId_resourceId: {
+            resourceId: resource.id,
+            userId: user.id,
+          },
+        },
+        select: { id: true },
+      })
+    : null;
+
+  if (!postBookmarkDelegate) {
+    console.warn("[student-post] postBookmark delegate unavailable; skipping bookmark state");
+  }
   const authorImageUrl = getResolvedProfileImageUrl({
     fallbackUrl: resource.author?.imageUrl,
     latestImageUrls: profileImageUrls,
@@ -738,6 +759,7 @@ async function getStudentPostFresh(
     handle: getAuthorHandle(resource.author),
     likes: formatCompactNumber(resource.reactionCount),
     viewerLiked,
+    viewerBookmarked: Boolean(viewerBookmark),
     pages: formatPages(firstFile?.pageCount),
     postedAt: formatRelativeTime(postedDate),
     previewHref: `/student/resource/${resource.id}`,

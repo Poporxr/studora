@@ -73,13 +73,13 @@ export function StudentResourceQuickActions({
       if (result.ok) {
         setSaved(result.bookmarked);
         showToast({
-          title: "Saved to bookmarks",
-          description: `${title} is now in your saved materials.`,
+          title: "Clipped",
+          description: `${title} is now in Clipped.`,
           variant: "success",
         });
       } else {
         showToast({
-          title: "Could not save material",
+          title: "Could not clip material",
           description: result.message,
           variant: "error",
         });
@@ -189,10 +189,10 @@ export function StudentResourceQuickActions({
               <Bookmark className="h-3.5 w-3.5" strokeWidth={2} />
             )}
             {saved
-              ? "Saved to bookmarks"
+              ? "Clipped"
               : isPending
-                ? "Saving..."
-                : "Save to bookmark"}
+                ? "Clipping..."
+                : "Clip"}
           </button>
 
           <button

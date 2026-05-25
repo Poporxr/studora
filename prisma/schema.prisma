@@ -306,6 +306,7 @@ model User {
   resourceSubmissions   ResourceSubmission[] @relation("ResourceSubmitter")
   reviewedSubmissions   ResourceSubmission[] @relation("ResourceSubmissionReviewer")
   resourceBookmarks     ResourceBookmark[]
+  postBookmarks         PostBookmark[]
   resourceDownloads     ResourceDownload[]
   resourceViews         ResourceView[]
   blogPosts             BlogPost[]           @relation("BlogPostAuthor")
@@ -622,6 +623,7 @@ model Resource {
   files          ResourceFile[]
   pastQuestion   PastQuestionMeta?
   bookmarks      ResourceBookmark[]
+  postBookmarks  PostBookmark[]
   downloads      ResourceDownload[]
   views          ResourceView[]
   moderationLogs ResourceModerationEvent[]
@@ -755,6 +757,20 @@ model ResourceBookmark {
 
   @@unique([userId, resourceId])
   @@index([resourceId])
+}
+
+model PostBookmark {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @db.Uuid
+  resourceId String   @db.Uuid
+  createdAt  DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resource Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, resourceId])
+  @@index([resourceId])
+  @@index([userId, createdAt])
 }
 
 model ResourceDownload {

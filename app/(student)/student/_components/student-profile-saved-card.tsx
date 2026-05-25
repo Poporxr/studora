@@ -5,7 +5,6 @@ import {
   ChevronRight,
   FileQuestion,
   FileText,
-  Layers3,
   Newspaper,
   Presentation,
 } from "lucide-react";
@@ -17,28 +16,28 @@ function getSavedKindMeta(kind: StudentSavedItem["kind"]) {
     case "Lecture Notes":
       return {
         icon: FileText,
-        label: "Saved Note",
+        label: "Clipped Note",
         tone:
           "border-emerald-200/80 bg-[linear-gradient(180deg,#f0fdf4_0%,#dcfce7_100%)] text-emerald-700",
       };
     case "Past Questions":
       return {
         icon: FileQuestion,
-        label: "Saved Past Qs",
+        label: "Clipped Past Qs",
         tone:
           "border-violet-200/80 bg-[linear-gradient(180deg,#f5f3ff_0%,#ede9fe_100%)] text-violet-700",
       };
     case "Slides":
       return {
         icon: Presentation,
-        label: "Saved Slides",
+        label: "Clipped Slides",
         tone:
           "border-cyan-200/80 bg-[linear-gradient(180deg,#ecfeff_0%,#cffafe_100%)] text-cyan-700",
       };
     case "Blog Article":
       return {
         icon: Newspaper,
-        label: "Saved Read",
+        label: "Clipped Read",
         tone:
           "border-amber-200/80 bg-[linear-gradient(180deg,#fffbeb_0%,#fef3c7_100%)] text-amber-700",
       };
@@ -107,7 +106,7 @@ export function StudentProfileSavedCard({
             <SavedMetaPill label={item.savedAt} />
             <span className="inline-flex items-center gap-1 rounded-[7px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-2 py-0.5 text-[10px] text-[var(--student-text-muted)]">
               <Bookmark className="h-3 w-3" strokeWidth={2.1} />
-              Saved
+              Clipped
             </span>
           </div>
         </div>

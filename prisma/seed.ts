@@ -545,6 +545,7 @@ async function clearAllData() {
   await prisma.blogTag.deleteMany();
   await prisma.blogCategory.deleteMany();
   await prisma.resourceModerationEvent.deleteMany();
+  await prisma.postBookmark.deleteMany();
   await prisma.resourceBookmark.deleteMany();
   await prisma.resourceDownload.deleteMany();
   await prisma.resourceView.deleteMany();

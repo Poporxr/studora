@@ -121,7 +121,7 @@ export function StudentProfileSecurityClient() {
             Change Password
           </h1>
           <p className="mt-1.5 max-w-[38rem] text-[14px] leading-[1.55] text-[var(--student-text-muted)]">
-            Update your password regularly to keep your saved resources and
+            Update your password regularly to keep your clipped resources and
             study history protected.
           </p>
         </div>

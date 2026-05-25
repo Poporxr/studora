@@ -138,7 +138,7 @@ export default async function SettingsPage() {
           Settings
         </h1>
         <p className="max-w-[42rem] text-[14px] leading-6 text-[var(--student-text-muted)]">
-          Manage your profile, account security, appearance, saved items, and
+          Manage your profile, account security, appearance, clipped items, and
           study activity.
         </p>
       </section>
