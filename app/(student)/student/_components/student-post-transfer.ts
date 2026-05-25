@@ -5,7 +5,7 @@ import type {
 import type { StudentPost } from "./student-post-data";
 import type { StudentPostComment } from "./student-post-data";
 
-const postSnapshotPrefix = "studora:post-snapshot:";
+const postSnapshotPrefix = "studora:post-snapshot:v2:";
 const commentsSnapshotPrefix = "studora:comments-snapshot:";
 
 function compactLabelToNumber(label: string) {
@@ -39,11 +39,21 @@ export function buildStudentPostSnapshot({
   item: StudentDashboardFeedItem;
   viewer: StudentDashboardViewer;
 }): StudentPost {
+  const authorImageUrl =
+    item.authorId &&
+    item.authorId !== viewer.userId &&
+    item.authorImageUrl &&
+    viewer.imageUrl &&
+    item.authorImageUrl === viewer.imageUrl
+      ? null
+      : item.authorImageUrl;
+
   return {
     id: item.id,
     authorMeta: item.meta,
     author: item.author,
-    authorImageUrl: item.authorImageUrl,
+    authorId: item.authorId,
+    authorImageUrl,
     authorProfileHref: item.authorProfileHref,
     authorVerified: item.authorVerified,
     avatarInitials: item.departmentInitials,

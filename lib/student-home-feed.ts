@@ -630,6 +630,11 @@ function mapResources({
 }): StudentDashboardFeedItem[] {
   return resources.map((resource, index): StudentDashboardFeedItem => {
     const authorName = getAuthorName(resource.author);
+    const authorImageUrl = getResolvedProfileImageUrl({
+      fallbackUrl: resource.author?.imageUrl,
+      latestImageUrls: profileImageUrls,
+      userId: resource.author?.id,
+    });
     const firstFile = resource.files[0];
     const courseCode = resource.course?.code ?? formatResourceType(resource.type);
     const courseTitle = resource.course?.title ?? formatResourceType(resource.type);
@@ -650,12 +655,9 @@ function mapResources({
     return {
       id: resource.id,
       author: authorName,
+      authorId: resource.author?.id ?? null,
       authorHandle: resource.author ? getAuthorHandle(resource.author) : "@studora",
-      authorImageUrl: getResolvedProfileImageUrl({
-        fallbackUrl: resource.author?.imageUrl,
-        latestImageUrls: profileImageUrls,
-        userId: resource.author?.id,
-      }),
+      authorImageUrl,
       authorProfileHref: getAuthorProfileHref({
         authorId: resource.author?.id ?? null,
         departmentCode: resource.course?.department?.code,
@@ -689,6 +691,35 @@ function mapResources({
       views: formatCompactNumber(resource.viewCount || resource._count.views),
     };
   });
+}
+
+function maskAvatarUrl(value: string | null | undefined) {
+  if (!value) return null;
+  if (value.startsWith("/api/student/profile-image")) return "profile-image-proxy";
+
+  try {
+    return `external:${new URL(value).hostname}`;
+  } catch {
+    return "relative-or-invalid";
+  }
+}
+
+function logFeedAvatarDebug({
+  items,
+  viewerId,
+}: {
+  items: StudentDashboardFeedItem[];
+  viewerId: string;
+}) {
+  for (const item of items) {
+    console.info("[student-feed-avatar]", {
+      viewerId,
+      resourceId: item.id,
+      authorId: item.authorId,
+      authorImage: maskAvatarUrl(item.authorImageUrl),
+      finalAvatarImage: maskAvatarUrl(item.authorImageUrl),
+    });
+  }
 }
 
 export async function getStudentHomeFeedPage({
@@ -738,7 +769,13 @@ export async function getStudentHomeFeedPage({
     resolvedContext.userId,
   );
 
-  return applyViewerLikedToFeedPage(page, likedResourceIds);
+  const pageWithViewerState = applyViewerLikedToFeedPage(page, likedResourceIds);
+  logFeedAvatarDebug({
+    items: pageWithViewerState.items,
+    viewerId: resolvedContext.userId,
+  });
+
+  return pageWithViewerState;
 }
 
 async function getStudentHomeFeedPageFresh({

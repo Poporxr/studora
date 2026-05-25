@@ -106,6 +106,7 @@ function PostOverlayLoading() {
 export type StudentDashboardFeedItem = {
   id: string;
   author: string;
+  authorId: string | null;
   authorHandle: string;
   authorImageUrl: string | null;
   authorProfileHref: string;
@@ -192,7 +193,7 @@ type StoredFeedSession = {
   scrollTop: number;
 };
 
-const feedSessionKeyPrefix = "studora:student-home-feed";
+const feedSessionKeyPrefix = "studora:student-home-feed:v2";
 
 function getFeedSessionKey(userId: string) {
   return `${feedSessionKeyPrefix}:${userId}`;
@@ -386,8 +387,54 @@ function FeedAction({
   );
 }
 
-function DeptAvatar({ item }: { item: StudentDashboardFeedItem }) {
-  if (item.authorImageUrl) {
+function maskAvatarUrl(value: string | null | undefined) {
+  if (!value) return null;
+  if (value.startsWith("/api/student/profile-image")) return "profile-image-proxy";
+
+  try {
+    return `external:${new URL(value).hostname}`;
+  } catch {
+    return "relative-or-invalid";
+  }
+}
+
+function getCardAvatarImageUrl(
+  item: StudentDashboardFeedItem,
+  viewer: StudentDashboardViewer,
+) {
+  if (
+    item.authorId &&
+    item.authorId !== viewer.userId &&
+    item.authorImageUrl &&
+    viewer.imageUrl &&
+    item.authorImageUrl === viewer.imageUrl
+  ) {
+    return null;
+  }
+
+  return item.authorImageUrl;
+}
+
+function DeptAvatar({
+  item,
+  viewer,
+}: {
+  item: StudentDashboardFeedItem;
+  viewer: StudentDashboardViewer;
+}) {
+  const avatarImageUrl = getCardAvatarImageUrl(item, viewer);
+
+  useEffect(() => {
+    console.info("[student-feed-avatar-render]", {
+      viewerId: viewer.userId,
+      resourceId: item.id,
+      authorId: item.authorId,
+      authorImage: maskAvatarUrl(item.authorImageUrl),
+      finalAvatarImage: maskAvatarUrl(avatarImageUrl),
+    });
+  }, [avatarImageUrl, item.authorId, item.authorImageUrl, item.id, viewer.userId]);
+
+  if (avatarImageUrl) {
     return (
       <Link
         href={item.authorProfileHref}
@@ -395,7 +442,7 @@ function DeptAvatar({ item }: { item: StudentDashboardFeedItem }) {
         className="shrink-0"
       >
         <Image
-          src={item.authorImageUrl}
+          src={avatarImageUrl}
           alt={`${item.author} profile image`}
           width={44}
           height={44}
@@ -880,7 +927,7 @@ function FeedCard({
     >
       <div className="flex gap-3 md:gap-4">
         <div className="flex flex-col items-center gap-2 pt-0.5">
-          <DeptAvatar item={item} />
+          <DeptAvatar item={item} viewer={viewer} />
         </div>
 
         <div className="min-w-0 flex-1 pb-0.5">

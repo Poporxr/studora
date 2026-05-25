@@ -148,6 +148,17 @@ function Avatar({
   );
 }
 
+function maskAvatarUrl(value: string | null | undefined) {
+  if (!value) return null;
+  if (value.startsWith("/api/student/profile-image")) return "profile-image-proxy";
+
+  try {
+    return `external:${new URL(value).hostname}`;
+  } catch {
+    return "relative-or-invalid";
+  }
+}
+
 export function StudentPostPage({
   initialCommentsActive = true,
   initialPost,
@@ -170,12 +181,10 @@ export function StudentPostPage({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (post) return;
-
     let cancelled = false;
 
     async function loadPostDetails() {
-      setStatus("loading");
+      setStatus((current) => (current === "ready" ? current : "loading"));
       setError(null);
 
       try {
@@ -221,7 +230,7 @@ export function StudentPostPage({
     return () => {
       cancelled = true;
     };
-  }, [post, postId]);
+  }, [postId]);
 
   if (post) {
     return (
@@ -1015,6 +1024,16 @@ function StudentPostContent({
       ? replyingTo.parentCommentId
       : replyingTo.id
     : null;
+
+  useEffect(() => {
+    console.info("[student-post-avatar-render]", {
+      viewerId: post.viewerUserId,
+      postId: post.id,
+      authorId: post.authorId,
+      authorImage: maskAvatarUrl(post.authorImageUrl),
+      finalAvatarImage: maskAvatarUrl(post.authorImageUrl),
+    });
+  }, [post.authorId, post.authorImageUrl, post.id, post.viewerUserId]);
 
   function activateComments({ scroll = false }: { scroll?: boolean } = {}) {
     setCommentsActive(true);

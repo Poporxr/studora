@@ -62,6 +62,11 @@ type ProfileTab = (typeof tabs)[number];
 
 type StudentPublicProfileResource = {
   id: string;
+  authorId: string | null;
+  author: string;
+  authorHandle: string;
+  authorImageUrl: string | null;
+  authorInitials: string;
   title: string;
   description: string;
   href: string;
@@ -238,15 +243,35 @@ type ProfileResourceRecord = Awaited<
 
 function mapResource(
   resource: ProfileResourceRecord,
+  profileImageUrls: Map<string, string>,
 ): StudentPublicProfileResource {
   const file = resource.files[0];
   const courseCode = resource.course?.code ?? formatResourceType(resource.type);
   const description =
     resource.description ??
     `A ${formatResourceType(resource.type).toLowerCase()} resource for ${courseCode}.`;
+  const author =
+    [resource.author?.firstName, resource.author?.lastName]
+      .filter(Boolean)
+      .join(" ") ||
+    resource.author?.username ||
+    resource.author?.email ||
+    resource.sourceName ||
+    "Studora Library";
 
   return {
     id: resource.id,
+    authorId: resource.author?.id ?? null,
+    author,
+    authorHandle: resource.author?.username
+      ? `@${resource.author.username}`
+      : getHandle(author),
+    authorImageUrl: getResolvedProfileImageUrl({
+      fallbackUrl: resource.author?.imageUrl,
+      latestImageUrls: profileImageUrls,
+      userId: resource.author?.id,
+    }),
+    authorInitials: getInitials(author),
     title: resource.title,
     description,
     href: `/student/post/${resource.id}`,
@@ -297,6 +322,16 @@ async function getProfileResources(where: {
           },
         },
       },
+      author: {
+        select: {
+          email: true,
+          firstName: true,
+          id: true,
+          imageUrl: true,
+          lastName: true,
+          username: true,
+        },
+      },
       files: {
         orderBy: { sortOrder: "asc" },
         select: {
@@ -319,6 +354,42 @@ async function getProfileResources(where: {
     orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
     take: 24,
   });
+}
+
+function maskAvatarUrl(value: string | null | undefined) {
+  if (!value) return null;
+  if (value.startsWith("/api/student/profile-image")) return "profile-image-proxy";
+
+  try {
+    return `external:${new URL(value).hostname}`;
+  } catch {
+    return "relative-or-invalid";
+  }
+}
+
+async function mapProfileResources(
+  resources: ProfileResourceRecord[],
+  viewerId: string,
+) {
+  const authorIds = resources
+    .map((resource) => resource.author?.id)
+    .filter(Boolean) as string[];
+  const profileImageUrls = await getLatestProfileImageUrls(authorIds);
+  const mappedResources = resources.slice(0, 12).map((resource) =>
+    mapResource(resource, profileImageUrls),
+  );
+
+  for (const resource of mappedResources) {
+    console.info("[student-profile-feed-avatar]", {
+      viewerId,
+      resourceId: resource.id,
+      uploaderId: resource.authorId,
+      uploaderImage: maskAvatarUrl(resource.authorImageUrl),
+      finalAvatarImage: maskAvatarUrl(resource.authorImageUrl),
+    });
+  }
+
+  return mappedResources;
 }
 
 function getStats(resources: ProfileResourceRecord[]) {
@@ -470,7 +541,10 @@ async function getSuggestedPeople(args: {
   });
 }
 
-async function getPublicProfile(profileId: string): Promise<StudentPublicProfileData | null> {
+async function getPublicProfile(
+  profileId: string,
+  viewerId: string,
+): Promise<StudentPublicProfileData | null> {
   const decodedProfileId = decodeURIComponent(profileId);
 
   if (decodedProfileId.startsWith("dept-")) {
@@ -520,7 +594,7 @@ async function getPublicProfile(profileId: string): Promise<StudentPublicProfile
         isVerified: false,
         stats: getStats(resources),
         badges: [`Top Uploader in ${department.code}`],
-        resources: resources.slice(0, 12).map(mapResource),
+        resources: await mapProfileResources(resources, viewerId),
         comments: [],
         suggestedPeople,
       };
@@ -616,7 +690,7 @@ async function getPublicProfile(profileId: string): Promise<StudentPublicProfile
           ...(isVerified ? ["Verified Contributor"] : []),
           department?.code ? `Top Uploader in ${department.code}` : "Top Uploader",
         ],
-        resources: resources.slice(0, 12).map(mapResource),
+        resources: await mapProfileResources(resources, viewerId),
         comments,
         suggestedPeople,
       };
@@ -917,13 +991,17 @@ function ProfileUploadCard({
   resource: StudentPublicProfileResource;
   viewerUserId: string;
 }) {
+  const uploaderName = resource.author || profile.name;
+  const uploaderHandle = resource.authorHandle || profile.handle;
+  const uploaderInitials = resource.authorInitials || profile.initials;
+
   return (
     <article className="group relative border-b border-slate-100 px-4 py-4 transition-colors hover:bg-slate-50/60 dark:border-[var(--student-border)] dark:hover:bg-[var(--student-surface-alt)] sm:px-6">
       <div className="flex gap-3 sm:gap-4">
-        {profile.imageUrl ? (
+        {resource.authorImageUrl ? (
           <Image
-            src={profile.imageUrl}
-            alt={`${profile.name} profile image`}
+            src={resource.authorImageUrl}
+            alt={`${uploaderName} profile image`}
             width={44}
             height={44}
             className="h-12 w-12 shrink-0 rounded-2xl object-cover transition-transform duration-150 hover:scale-105 sm:rounded-[14px]"
@@ -933,7 +1011,7 @@ function ProfileUploadCard({
           <div
             className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--student-accent)] text-[12px] font-black text-white transition-transform duration-150 hover:scale-105 sm:rounded-[14px]"
           >
-            {profile.initials}
+            {uploaderInitials}
           </div>
         )}
 
@@ -942,7 +1020,7 @@ function ProfileUploadCard({
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
                 <span className="truncate text-[13.5px] font-extrabold text-slate-900 sm:text-[14px] dark:text-white">
-                  {profile.name}
+                  {uploaderName}
                 </span>
                 {profile.isVerified ? (
                   <span
@@ -953,7 +1031,7 @@ function ProfileUploadCard({
                   </span>
                 ) : null}
                 <span className="text-[12px] text-slate-400 dark:text-slate-500">
-                  {profile.handle}
+                  {uploaderHandle}
                 </span>
                 <span className="text-slate-300 dark:text-slate-600">.</span>
                 <span className="text-[12px] text-slate-400 dark:text-slate-500">
@@ -1149,7 +1227,7 @@ export async function StudentPublicProfileView({
 }) {
   const query = await searchParams;
   const viewer = await requireStudentUser();
-  const profile = await getPublicProfile(profileId);
+  const profile = await getPublicProfile(profileId, viewer.id);
   if (!profile) {
     notFound();
   }

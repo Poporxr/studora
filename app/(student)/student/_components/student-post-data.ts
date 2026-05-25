@@ -238,6 +238,7 @@ export type StudentPost = {
   id: string;
   authorMeta: string;
   author: string;
+  authorId: string | null;
   authorImageUrl: string | null;
   authorProfileHref: string;
   authorVerified: boolean;
@@ -329,6 +330,17 @@ function getAuthorHandle(author: { email: string; username: string | null } | nu
   const emailHandle = author?.email.split("@")[0];
 
   return emailHandle ? `@${emailHandle}` : "@studora";
+}
+
+function maskAvatarUrl(value: string | null | undefined) {
+  if (!value) return null;
+  if (value.startsWith("/api/student/profile-image")) return "profile-image-proxy";
+
+  try {
+    return `external:${new URL(value).hostname}`;
+  } catch {
+    return "relative-or-invalid";
+  }
 }
 
 export async function getResourceComments(resourceId: string): Promise<StudentPostComment[]> {
@@ -423,6 +435,7 @@ export async function getStudentPost(
       user.studentProfile?.departmentId ?? "no-department",
       postId,
       includeComments ? "with-comments" : "no-comments",
+      "author-avatar-v2",
     ].join(":"),
     scope: "student-post",
     ttlSeconds: 60,
@@ -680,6 +693,19 @@ async function getStudentPostFresh(
     ...topContributors.map((contributor) => contributor.id),
   ]);
   const viewerLiked = await getViewerLikedResource(resource.id, user.id);
+  const authorImageUrl = getResolvedProfileImageUrl({
+    fallbackUrl: resource.author?.imageUrl,
+    latestImageUrls: profileImageUrls,
+    userId: resource.author?.id,
+  });
+
+  console.info("[student-post-avatar]", {
+    viewerId: user.id,
+    postId: resource.id,
+    authorId: resource.author?.id ?? null,
+    authorImage: maskAvatarUrl(authorImageUrl),
+    finalAvatarImage: maskAvatarUrl(authorImageUrl),
+  });
 
   return {
     id: resource.id,
@@ -688,11 +714,8 @@ async function getStudentPostFresh(
       resource.course?.title ??
       formatResourceType(resource.type),
     author,
-    authorImageUrl: getResolvedProfileImageUrl({
-      fallbackUrl: resource.author?.imageUrl,
-      latestImageUrls: profileImageUrls,
-      userId: resource.author?.id,
-    }),
+    authorId: resource.author?.id ?? null,
+    authorImageUrl,
     authorProfileHref: getAuthorProfileHref({
       authorId: resource.author?.id ?? null,
       fallback: author,

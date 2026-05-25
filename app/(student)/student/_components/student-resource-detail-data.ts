@@ -130,6 +130,17 @@ function getFileType(fileName?: string | null, mimeType?: string | null) {
   return "FILE";
 }
 
+function maskAvatarUrl(value: string | null | undefined) {
+  if (!value) return null;
+  if (value.startsWith("/api/student/profile-image")) return "profile-image-proxy";
+
+  try {
+    return `external:${new URL(value).hostname}`;
+  } catch {
+    return "relative-or-invalid";
+  }
+}
+
 function isUuid(value: string) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
     value,
@@ -152,6 +163,7 @@ export type StudentResourceDetail = {
   title: string;
   description: string;
   category: StudentCourseResourceType;
+  authorId: string | null;
   author: string;
   authorImageUrl: string | null;
   authorProfileHref?: string;
@@ -308,6 +320,12 @@ const getCachedStudentResourceDetail = unstable_cache(
         })
       : [];
 
+    const authorImageUrl = getResolvedProfileImageUrl({
+      fallbackUrl: resource.author?.imageUrl,
+      latestImageUrls: profileImageUrls,
+      userId: resource.author?.id,
+    });
+
     return {
       id: resource.id,
       title: primaryFile?.fileName ?? resource.title,
@@ -315,12 +333,9 @@ const getCachedStudentResourceDetail = unstable_cache(
         resource.description ??
         "A course resource from the Studora library, ready for preview, download, and later revision.",
       category: formatResourceType(resource.type),
+      authorId: resource.author?.id ?? null,
       author: authorName,
-      authorImageUrl: getResolvedProfileImageUrl({
-        fallbackUrl: resource.author?.imageUrl,
-        latestImageUrls: profileImageUrls,
-        userId: resource.author?.id,
-      }),
+      authorImageUrl,
       authorProfileHref: resource.author?.id
         ? `/student/user-profile/${resource.author.id}`
         : undefined,
@@ -377,7 +392,7 @@ const getCachedStudentResourceDetail = unstable_cache(
       }),
     };
   },
-  ["student-resource-detail"],
+  ["student-resource-detail-v2"],
   { revalidate: 300, tags: ["student-resources"] },
 );
 
@@ -399,11 +414,12 @@ export async function getStudentResourceDetail(
 
   const courseIds = enrollments.map((enrollment) => enrollment.courseId);
 
-  return cachedJson({
+  const resource = await cachedJson({
     key: [
       user.id,
       resourceId,
       courseIds.length ? courseIds.sort().join(",") : "no-courses",
+      "author-avatar-v2",
     ].join(":"),
     scope: "student-resource",
     ttlSeconds: 180,
@@ -414,4 +430,16 @@ export async function getStudentResourceDetail(
         userId: user.id,
       }),
   });
+
+  if (resource) {
+    console.info("[student-resource-avatar]", {
+      viewerId: user.id,
+      resourceId: resource.id,
+      uploaderId: resource.authorId,
+      uploaderImage: maskAvatarUrl(resource.authorImageUrl),
+      finalAvatarImage: maskAvatarUrl(resource.authorImageUrl),
+    });
+  }
+
+  return resource;
 }
