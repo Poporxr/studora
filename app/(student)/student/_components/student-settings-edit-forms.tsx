@@ -367,15 +367,18 @@ export function PersonalProfileForm({
   >({});
   const [submitted, setSubmitted] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const [pendingCropFile, setPendingCropFile] = useState<File | null>(null);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [cropDialogOpen, setCropDialogOpen] = useState(false);
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
   const [previewUrl, setPreviewUrl] = useState(initialValues.imageUrl);
+  const [cropPreviewUrl, setCropPreviewUrl] = useState<string | null>(null);
   const [selectedImageName, setSelectedImageName] = useState("profile-image.jpg");
   const [selectedImageType, setSelectedImageType] = useState("image/jpeg");
   const payloadRef = useRef<HTMLInputElement>(null);
   const profileImageInputRef = useRef<HTMLInputElement>(null);
   const objectUrlRef = useRef<string | null>(null);
+  const cropObjectUrlRef = useRef<string | null>(null);
   const changedPayload = getTouchedChangedPayload(
     values,
     originalValues,
@@ -388,6 +391,7 @@ export function PersonalProfileForm({
   useEffect(() => {
     return () => {
       if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+      if (cropObjectUrlRef.current) URL.revokeObjectURL(cropObjectUrlRef.current);
     };
   }, []);
 
@@ -407,17 +411,53 @@ export function PersonalProfileForm({
     setPreviewUrl(objectUrl);
   }
 
-  function handleImageChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0] ?? null;
-
+  function clearCommittedImageSelection() {
     if (objectUrlRef.current) {
       URL.revokeObjectURL(objectUrlRef.current);
       objectUrlRef.current = null;
     }
 
+    setImageFile(null);
+    setPreviewUrl(initialValues.imageUrl);
+
+    if (profileImageInputRef.current) {
+      profileImageInputRef.current.value = "";
+    }
+  }
+
+  function clearCropSelection() {
+    if (cropObjectUrlRef.current) {
+      URL.revokeObjectURL(cropObjectUrlRef.current);
+      cropObjectUrlRef.current = null;
+    }
+
+    setPendingCropFile(null);
+    setCropPreviewUrl(null);
+    setCropDialogOpen(false);
+    setCroppedAreaPixels(null);
+
+    if (profileImageInputRef.current) {
+      if (imageFile) {
+        const dataTransfer = new DataTransfer();
+        dataTransfer.items.add(imageFile);
+        profileImageInputRef.current.files = dataTransfer.files;
+      } else {
+        profileImageInputRef.current.value = "";
+      }
+    }
+  }
+
+  function handleImageChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+
+    if (cropObjectUrlRef.current) {
+      URL.revokeObjectURL(cropObjectUrlRef.current);
+      cropObjectUrlRef.current = null;
+    }
+
     if (!file) {
-      setImageFile(null);
-      setPreviewUrl(initialValues.imageUrl);
+      clearCropSelection();
+      clearCommittedImageSelection();
       setErrors((current) => {
         const next = { ...current };
         delete next.profileImage;
@@ -427,26 +467,47 @@ export function PersonalProfileForm({
     }
 
     const imageError = validateProfileImageFile(file);
+
+    if (imageError) {
+      setPendingCropFile(null);
+      setCropPreviewUrl(null);
+      setCropDialogOpen(false);
+      setCroppedAreaPixels(null);
+      setErrors((current) => ({ ...current, profileImage: imageError }));
+
+      if (profileImageInputRef.current) {
+        if (imageFile) {
+          const dataTransfer = new DataTransfer();
+          dataTransfer.items.add(imageFile);
+          profileImageInputRef.current.files = dataTransfer.files;
+        } else {
+          profileImageInputRef.current.value = "";
+        }
+      }
+
+      return;
+    }
+
     const objectUrl = URL.createObjectURL(file);
 
-    objectUrlRef.current = objectUrl;
-    setImageFile(file);
+    cropObjectUrlRef.current = objectUrl;
+    setPendingCropFile(file);
     setSelectedImageName(file.name || "profile-image.jpg");
     setSelectedImageType(file.type || "image/jpeg");
-    setPreviewUrl(objectUrl);
+    setCropPreviewUrl(objectUrl);
     setCrop({ x: 0, y: 0 });
     setCroppedAreaPixels(null);
-    setCropDialogOpen(!imageError);
-    setErrors((current) => ({ ...current, profileImage: imageError ?? undefined }));
+    setCropDialogOpen(true);
+    setErrors((current) => ({ ...current, profileImage: undefined }));
   }
 
   async function applyImageCrop() {
-    if (!previewUrl || !croppedAreaPixels) return;
+    if (!cropPreviewUrl || !pendingCropFile || !croppedAreaPixels) return;
 
     try {
       const croppedFile = await createCroppedImageFile({
         fileName: selectedImageName,
-        imageSrc: previewUrl,
+        imageSrc: cropPreviewUrl,
         mimeType: selectedImageType,
         pixelCrop: croppedAreaPixels,
       });
@@ -459,7 +520,7 @@ export function PersonalProfileForm({
 
       setImageFile(croppedFile);
       setPreviewObjectUrl(croppedFile);
-      setCropDialogOpen(false);
+      clearCropSelection();
 
       if (profileImageInputRef.current) {
         const dataTransfer = new DataTransfer();
@@ -562,9 +623,9 @@ export function PersonalProfileForm({
           </div>
         </div>
 
-        {cropDialogOpen && previewUrl ? (
-          <div className="fixed inset-0 z-[110] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-6">
-            <div className="w-full max-w-[520px] rounded-t-3xl border border-[var(--student-border)] bg-[var(--student-shell-strong)] p-4 shadow-2xl sm:rounded-3xl">
+        {cropDialogOpen && cropPreviewUrl ? (
+          <div className="fixed inset-0 z-[110] flex items-end justify-center bg-black/70 px-3 pb-[calc(env(safe-area-inset-bottom,0px)+5.75rem)] pt-4 backdrop-blur-sm sm:items-center sm:p-6 md:p-8">
+            <div className="max-h-[calc(100dvh-7rem)] w-full max-w-[520px] overflow-y-auto rounded-3xl border border-[var(--student-border)] bg-[var(--student-shell-strong)] p-4 shadow-2xl sm:max-h-[calc(100dvh-3rem)] sm:p-5 md:max-w-[560px]">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <h3 className="text-[15px] font-extrabold text-[var(--student-text)]">
@@ -576,16 +637,16 @@ export function PersonalProfileForm({
                 </div>
                 <button
                   type="button"
-                  onClick={() => setCropDialogOpen(false)}
+                  onClick={clearCropSelection}
                   className="rounded-full px-3 py-1.5 text-[12px] font-bold text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
                 >
                   Cancel
                 </button>
               </div>
 
-              <div className="relative mt-4 h-[320px] overflow-hidden rounded-2xl bg-black">
+              <div className="relative mt-4 h-[min(58dvh,320px)] min-h-[220px] overflow-hidden rounded-2xl bg-black sm:h-[320px] md:h-[360px]">
                 <Cropper
-                  image={previewUrl}
+                  image={cropPreviewUrl}
                   crop={crop}
                   zoom={1}
                   aspect={1}
@@ -596,18 +657,18 @@ export function PersonalProfileForm({
                 />
               </div>
 
-              <div className="mt-4 flex justify-end gap-2">
+              <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <button
                   type="button"
-                  onClick={() => setCropDialogOpen(false)}
-                  className="rounded-full border border-[var(--student-border)] px-4 py-2 text-[12px] font-bold text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
+                  onClick={clearCropSelection}
+                  className="inline-flex h-10 items-center justify-center rounded-full border border-[var(--student-border)] px-4 text-[12px] font-bold text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
                 >
-                  Keep original
+                  Cancel
                 </button>
                 <button
                   type="button"
                   onClick={() => void applyImageCrop()}
-                  className="rounded-full bg-[var(--student-accent)] px-4 py-2 text-[12px] font-extrabold text-white transition hover:bg-[var(--student-accent-strong)]"
+                  className="inline-flex h-10 items-center justify-center rounded-full bg-[var(--student-accent)] px-4 text-[12px] font-extrabold text-white transition hover:bg-[var(--student-accent-strong)]"
                 >
                   Use crop
                 </button>

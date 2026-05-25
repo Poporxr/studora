@@ -6,6 +6,7 @@ import { checkApiRateLimit, getRateLimitIpKey } from "@/lib/api-rate-limit";
 import prisma from "@/lib/prisma";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 function getRequiredEnv(name: string) {
   const value = process.env[name];

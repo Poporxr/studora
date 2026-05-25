@@ -724,7 +724,6 @@ export async function getStudentHomeFeedPage({
       }),
     scope: "student-home",
     ttlSeconds: 45,
-    versioned: false,
     getFresh: () =>
       getStudentHomeFeedPageFresh({
         context: resolvedContext,
@@ -848,7 +847,6 @@ export async function getStudentHomeRightRailData({
       }),
     scope: "student-home",
     ttlSeconds: 120,
-    versioned: false,
     getFresh: () => getStudentHomeRightRailDataFresh(resolvedContext, timing),
   });
 }
