@@ -5,14 +5,15 @@ import { NextResponse } from "next/server";
 
 import {
   ResourceType,
+  UpdateType,
   UploadedDocumentPurpose,
   UserRole,
 } from "@/app/generated/prisma/client";
 import { getCurrentDbUser } from "@/lib/auth/current-user";
-import { sendResourceSubmissionReceivedEmail } from "@/lib/email/send-resource-submission-received-email";
 import prisma from "@/lib/prisma";
 import { invalidateCacheScopes, rateLimit } from "@/lib/redis";
 import { resourceUploadTextSchema } from "@/lib/resource-upload-validation";
+import { createStudentNotification } from "@/lib/student-notification-delivery";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -94,17 +95,6 @@ function getPublicUrl(fileKey: string) {
   }
 
   return `${baseUrl.replace(/\/$/, "")}/${fileKey}`;
-}
-
-function formatUserName(user: {
-  email: string;
-  firstName: string | null;
-  lastName: string | null;
-  username: string | null;
-}) {
-  const name = [user.firstName, user.lastName].filter(Boolean).join(" ").trim();
-
-  return name || user.username || user.email;
 }
 
 export async function POST(request: Request) {
@@ -278,24 +268,30 @@ export async function POST(request: Request) {
       return createdSubmission;
     });
     await invalidateCacheScopes(["student-home", "student-search"]);
-    let emailSent = false;
+    let notificationSent = true;
 
     try {
-      await sendResourceSubmissionReceivedEmail({
-        category,
-        courseCode: course?.code ?? "",
-        recipientEmail: user.email,
-        recipientName: formatUserName(user),
-        submissionTitle: title,
+      await createStudentNotification({
+        actionUrl: "/student/home",
+        body: `${title} was submitted for admin review.`,
+        metadata: {
+          category,
+          courseCode: course?.code ?? "",
+          submissionId: submission.id,
+          status: submission.status,
+        },
+        title: "Resource submitted",
+        type: UpdateType.RESOURCE,
+        userId: user.id,
       });
-      emailSent = true;
-    } catch (emailError) {
-      console.error("Resource upload confirmation email failed", emailError);
+    } catch (notificationError) {
+      notificationSent = false;
+      console.error("Resource upload in-app notification failed", notificationError);
     }
 
     return NextResponse.json(
       {
-        emailSent,
+        notificationSent,
         submission,
       },
       {

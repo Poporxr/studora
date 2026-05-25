@@ -21,6 +21,10 @@ import {
   UserStatus,
 } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
+import {
+  getLatestProfileImageUrls,
+  getResolvedProfileImageUrl,
+} from "@/lib/profile-images";
 import { isUserApprovedVerified } from "@/lib/user-verifications";
 import { AdminBackButton } from "../../_components/AdminBackButton";
 import { AdminUserActions } from "../../_components/users/AdminUserActions";
@@ -222,7 +226,10 @@ async function getAdminUserDetailData(userId: string) {
   const department = user.studentProfile?.department?.name ?? "Unassigned";
   const level = user.studentProfile?.level?.name ?? "Unassigned";
   const matricNo = user.studentProfile?.matricNumber ?? "N/A";
-  const studentVerified = await isUserApprovedVerified(user.id);
+  const [studentVerified, profileImageUrls] = await Promise.all([
+    isUserApprovedVerified(user.id),
+    getLatestProfileImageUrls([user.id]),
+  ]);
   const about =
     user.studentProfile?.bio ??
     (user.role === UserRole.ADMIN
@@ -250,7 +257,11 @@ async function getAdminUserDetailData(userId: string) {
     email: user.email,
     faculty,
     id: user.id,
-    imageUrl: user.imageUrl,
+    imageUrl: getResolvedProfileImageUrl({
+      fallbackUrl: user.imageUrl,
+      latestImageUrls: profileImageUrls,
+      userId: user.id,
+    }),
     joined: dateFormatter.format(user.createdAt),
     lastActive: user.lastSignInAt
       ? dateTimeFormatter.format(user.lastSignInAt)

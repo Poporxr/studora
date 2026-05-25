@@ -20,6 +20,10 @@ import {
 } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import {
+  getLatestProfileImageUrls,
+  getResolvedProfileImageUrl,
+} from "@/lib/profile-images";
+import {
   countApprovedVerifiedUsers,
   getApprovedVerificationUserIds,
 } from "@/lib/user-verifications";
@@ -355,9 +359,11 @@ async function getAdminUsersPageData({
       })),
     ] satisfies UserFilterOption[],
   };
-  const verifiedUserIds = await getApprovedVerificationUserIds(
-    users.map((user) => user.id),
-  );
+  const userIds = users.map((user) => user.id);
+  const [verifiedUserIds, profileImageUrls] = await Promise.all([
+    getApprovedVerificationUserIds(userIds),
+    getLatestProfileImageUrls(userIds),
+  ]);
 
   return {
     filterOptions,
@@ -371,7 +377,11 @@ async function getAdminUsersPageData({
         email: user.email,
         faculty: user.studentProfile?.faculty?.name ?? "Unassigned",
         id: user.id,
-        imageUrl: user.imageUrl,
+        imageUrl: getResolvedProfileImageUrl({
+          fallbackUrl: user.imageUrl,
+          latestImageUrls: profileImageUrls,
+          userId: user.id,
+        }),
         joined: dateFormatter.format(user.createdAt),
         name,
         role: formatEnumLabel(user.role),

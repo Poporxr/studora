@@ -23,6 +23,10 @@ import {
   type Prisma,
 } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
+import {
+  getLatestProfileImageUrls,
+  getResolvedProfileImageUrl,
+} from "@/lib/profile-images";
 import { AdminPaymentRowActions } from "../_components/payments/AdminPaymentRowActions";
 import { AdminUsersSelectFilter } from "../_components/users/AdminUsersSelectFilter";
 
@@ -299,6 +303,7 @@ async function getAdminPaymentsPageData({
           select: {
             email: true,
             firstName: true,
+            id: true,
             imageUrl: true,
             lastName: true,
             username: true,
@@ -377,6 +382,9 @@ async function getAdminPaymentsPageData({
       })),
     ] satisfies PaymentFilterOption[],
   };
+  const paymentUserImageUrls = await getLatestProfileImageUrls(
+    payments.map((payment) => payment.user.id),
+  );
 
   return {
     filterOptions,
@@ -414,7 +422,11 @@ async function getAdminPaymentsPageData({
         date: dateFormatter.format(payment.paidAt ?? payment.createdAt),
         email: payment.user.email,
         id: payment.id,
-        imageUrl: payment.user.imageUrl,
+        imageUrl: getResolvedProfileImageUrl({
+          fallbackUrl: payment.user.imageUrl,
+          latestImageUrls: paymentUserImageUrls,
+          userId: payment.user.id,
+        }),
         invoice: payment.invoice?.invoiceNo ?? payment.reference,
         method: payment.method ? formatEnumLabel(payment.method) : "Unknown",
         plan: payment.plan?.name ?? "No plan",

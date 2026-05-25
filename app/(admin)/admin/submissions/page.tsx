@@ -22,6 +22,10 @@ import {
   type Prisma,
 } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
+import {
+  getLatestProfileImageUrls,
+  getResolvedProfileImageUrl,
+} from "@/lib/profile-images";
 import { AdminSubmissionRowActions } from "../_components/submissions/AdminSubmissionRowActions";
 
 export const revalidate = 120;
@@ -388,6 +392,7 @@ async function getAdminSubmissionsPageData({
           select: {
             email: true,
             firstName: true,
+            id: true,
             imageUrl: true,
             lastName: true,
             role: true,
@@ -466,6 +471,9 @@ async function getAdminSubmissionsPageData({
       })),
     ] satisfies SubmissionFilterOption[],
   };
+  const submitterImageUrls = await getLatestProfileImageUrls(
+    submissions.map((submission) => submission.submitter.id),
+  );
 
   return {
     rows: submissions.map((submission, index) => {
@@ -490,7 +498,11 @@ async function getAdminSubmissionsPageData({
         statusTone: getStatusTone(submission.status),
         submittedAt: dateFormatter.format(submission.createdAt),
         submittedBy: submitterName,
-        submittedByImageUrl: submission.submitter.imageUrl,
+        submittedByImageUrl: getResolvedProfileImageUrl({
+          fallbackUrl: submission.submitter.imageUrl,
+          latestImageUrls: submitterImageUrls,
+          userId: submission.submitter.id,
+        }),
         submittedByMeta: formatEnumLabel(submission.submitter.role),
         type: formatEnumLabel(submission.type),
         avatarTone: getAvatarTone(index),

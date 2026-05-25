@@ -517,9 +517,9 @@ async function getPublicProfile(profileId: string): Promise<StudentPublicProfile
         program: department.name,
         level: topLevel,
         bio: `${department.name} resources and uploads shared across levels.`,
-        isVerified: true,
+        isVerified: false,
         stats: getStats(resources),
-        badges: ["Verified Contributor", `Top Uploader in ${department.code}`],
+        badges: [`Top Uploader in ${department.code}`],
         resources: resources.slice(0, 12).map(mapResource),
         comments: [],
         suggestedPeople,
@@ -1344,9 +1344,14 @@ export async function StudentPublicProfileView({
                   <h1 className="truncate text-[20px] font-extrabold leading-tight tracking-tight text-slate-900 dark:text-white">
                     {profile.name}
                   </h1>
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)]">
-                    <Check className="h-3 w-3 text-white" strokeWidth={3} />
-                  </span>
+                  {profile.isVerified ? (
+                    <span
+                      className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)]"
+                      title="Verified student"
+                    >
+                      <Check className="h-3 w-3 text-white" strokeWidth={3} />
+                    </span>
+                  ) : null}
                 </div>
                 <p className="mt-0.5 text-[14px] text-slate-500 dark:text-slate-400">
                   {profile.handle}
@@ -1390,23 +1395,24 @@ export async function StudentPublicProfileView({
                 </div>
 
                 <div className="mt-3 flex flex-wrap gap-1.5">
-                  {profile.badges.map((badge, index) => (
-                    <span
-                      key={badge}
-                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                        index % 2 === 0
-                          ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400"
-                          : "bg-[var(--student-accent-soft)] text-[var(--student-accent)]"
-                      }`}
-                    >
-                      {index % 2 === 0 ? (
-                        <ShieldCheck className="h-3 w-3" strokeWidth={2.5} />
-                      ) : (
-                        <Star className="h-3 w-3" strokeWidth={2.5} />
-                      )}
-                      {badge}
-                    </span>
-                  ))}
+                  {profile.badges.map((badge) => {
+                    const isVerificationBadge = badge === "Verified Contributor";
+                    const BadgeIcon = isVerificationBadge ? ShieldCheck : Star;
+
+                    return (
+                      <span
+                        key={badge}
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                          isVerificationBadge
+                            ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400"
+                            : "bg-[var(--student-accent-soft)] text-[var(--student-accent)]"
+                        }`}
+                      >
+                        <BadgeIcon className="h-3 w-3" strokeWidth={2.5} />
+                        {badge}
+                      </span>
+                    );
+                  })}
                 </div>
               </div>
             </section>

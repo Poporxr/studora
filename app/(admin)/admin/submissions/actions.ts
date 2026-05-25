@@ -10,15 +10,11 @@ import {
   UpdateType,
 } from "@/app/generated/prisma/client";
 import { requireAdminUser } from "@/lib/auth/current-user";
-import {
-  sendSubmissionApprovedEmail,
-  sendSubmissionRejectedEmail,
-} from "@/lib/email/send-submission-review-email";
 import prisma from "@/lib/prisma";
 import { invalidateCacheScopes } from "@/lib/redis";
+import { createStudentNotification } from "@/lib/student-notification-delivery";
 
 type SubmissionActionResult = {
-  emailSent: boolean;
   message: string;
 };
 
@@ -33,22 +29,10 @@ function slugify(value: string) {
   return slug || "resource";
 }
 
-function formatUserName(user: {
-  email: string;
-  firstName: string | null;
-  lastName: string | null;
-  username: string | null;
-}) {
-  const name = [user.firstName, user.lastName].filter(Boolean).join(" ").trim();
-
-  return name || user.username || user.email;
-}
-
 async function getSubmissionForReview(submissionId: string) {
   const submission = await prisma.resourceSubmission.findFirst({
     where: { id: submissionId, deletedAt: null },
     include: {
-      course: { select: { code: true } },
       files: {
         orderBy: { sortOrder: "asc" },
         select: {
@@ -64,11 +48,7 @@ async function getSubmissionForReview(submissionId: string) {
       },
       submitter: {
         select: {
-          email: true,
-          firstName: true,
           id: true,
-          lastName: true,
-          username: true,
         },
       },
     },
@@ -96,11 +76,10 @@ export async function approveSubmission(
   }
 
   const fileName = submission.files[0]?.fileName ?? submission.title;
-  const uploaderName = formatUserName(submission.submitter);
   const now = new Date();
   const slug = `${slugify(submission.title)}-${submission.id.slice(0, 8)}`;
 
-  await prisma.$transaction(async (tx) => {
+  const resource = await prisma.$transaction(async (tx) => {
     const resource = await tx.resource.create({
       data: {
         authorId: submission.submitter.id,
@@ -161,20 +140,20 @@ export async function approveSubmission(
       },
     });
 
-    await tx.notification.create({
-      data: {
-        actionUrl: `/student/resource/${resource.slug}`,
-        body: `${fileName} has been approved by an admin.`,
-        metadata: {
-          resourceId: resource.id,
-          submissionId,
-          status: SubmissionStatus.APPROVED,
-        },
-        title: "Submission approved",
-        type: UpdateType.RESOURCE,
-        userId: submission.submitter.id,
-      },
-    });
+    return resource;
+  });
+
+  await createStudentNotification({
+    actionUrl: `/student/resource/${resource.slug}`,
+    body: `${fileName} has been approved by an admin.`,
+    metadata: {
+      resourceId: resource.id,
+      submissionId,
+      status: SubmissionStatus.APPROVED,
+    },
+    title: "Submission approved",
+    type: UpdateType.RESOURCE,
+    userId: submission.submitter.id,
   });
 
   revalidatePath("/admin/submissions");
@@ -190,27 +169,9 @@ export async function approveSubmission(
     "student-course",
   ]);
 
-  try {
-    await sendSubmissionApprovedEmail({
-      courseCode: submission.course?.code ?? "",
-      recipientEmail: submission.submitter.email,
-      recipientName: uploaderName,
-      submissionTitle: fileName,
-    });
-
-    return {
-      emailSent: true,
-      message: "Submission approved. The uploader was emailed and notified in-app.",
-    };
-  } catch (error) {
-    return {
-      emailSent: false,
-      message:
-        error instanceof Error
-          ? `Submission approved and in-app notification sent, but email failed: ${error.message}`
-          : "Submission approved and in-app notification sent, but email failed.",
-    };
-  }
+  return {
+    message: "Submission approved. The uploader was notified in-app.",
+  };
 }
 
 export async function rejectSubmission(
@@ -218,6 +179,7 @@ export async function rejectSubmission(
   reason: string,
 ): Promise<SubmissionActionResult> {
   const reviewerNote = reason.trim();
+  const admin = await requireAdminUser();
 
   if (!reviewerNote) {
     throw new Error("A rejection reason is required.");
@@ -234,56 +196,34 @@ export async function rejectSubmission(
   }
 
   const fileName = submission.files[0]?.fileName ?? submission.title;
-  const uploaderName = formatUserName(submission.submitter);
 
-  await prisma.$transaction([
-    prisma.resourceSubmission.update({
-      where: { id: submissionId },
-      data: {
-        reviewerNote,
-        reviewedAt: new Date(),
-        status: SubmissionStatus.REJECTED,
-      },
-    }),
-    prisma.notification.create({
-      data: {
-        actionUrl: "/student/home",
-        body: `${fileName} was rejected. Reason: ${reviewerNote}`,
-        metadata: {
-          reason: reviewerNote,
-          submissionId,
-          status: SubmissionStatus.REJECTED,
-        },
-        title: "Submission rejected",
-        type: UpdateType.RESOURCE,
-        userId: submission.submitter.id,
-      },
-    }),
-  ]);
+  await prisma.resourceSubmission.update({
+    where: { id: submissionId },
+    data: {
+      reviewerNote,
+      reviewedAt: new Date(),
+      reviewedById: admin.id,
+      status: SubmissionStatus.REJECTED,
+    },
+  });
+
+  await createStudentNotification({
+    actionUrl: "/student/home",
+    body: `${fileName} was rejected. Reason: ${reviewerNote}`,
+    metadata: {
+      reason: reviewerNote,
+      submissionId,
+      status: SubmissionStatus.REJECTED,
+    },
+    title: "Submission rejected",
+    type: UpdateType.RESOURCE,
+    userId: submission.submitter.id,
+  });
 
   revalidatePath("/admin/submissions");
   revalidatePath(`/admin/submissions/${submissionId}`);
 
-  try {
-    await sendSubmissionRejectedEmail({
-      courseCode: submission.course?.code ?? "",
-      reason: reviewerNote,
-      recipientEmail: submission.submitter.email,
-      recipientName: uploaderName,
-      submissionTitle: fileName,
-    });
-
-    return {
-      emailSent: true,
-      message: "Submission rejected. The uploader was emailed and notified in-app.",
-    };
-  } catch (error) {
-    return {
-      emailSent: false,
-      message:
-        error instanceof Error
-          ? `Submission rejected and in-app notification sent, but email failed: ${error.message}`
-          : "Submission rejected and in-app notification sent, but email failed.",
-    };
-  }
+  return {
+    message: "Submission rejected. The uploader was notified in-app.",
+  };
 }

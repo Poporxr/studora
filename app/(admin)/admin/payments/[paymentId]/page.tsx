@@ -21,6 +21,10 @@ import {
   SubscriptionStatus,
 } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
+import {
+  getLatestProfileImageUrls,
+  getResolvedProfileImageUrl,
+} from "@/lib/profile-images";
 import { AdminBackButton } from "../../_components/AdminBackButton";
 
 export const revalidate = 120;
@@ -190,6 +194,7 @@ async function getPayment(paymentId: string) {
   }
 
   const userName = formatUserName(payment.user);
+  const profileImageUrls = await getLatestProfileImageUrls([payment.user.id]);
   const refundedCents = payment.refunds
     .filter((refund) => refund.status === PaymentStatus.REFUNDED)
     .reduce((total, refund) => total + refund.amountCents, 0);
@@ -219,7 +224,11 @@ async function getPayment(paymentId: string) {
     email: payment.user.email,
     fees: 0,
     id: payment.id,
-    imageUrl: payment.user.imageUrl,
+    imageUrl: getResolvedProfileImageUrl({
+      fallbackUrl: payment.user.imageUrl,
+      latestImageUrls: profileImageUrls,
+      userId: payment.user.id,
+    }),
     invoice: payment.invoice?.invoiceNo ?? payment.reference,
     items: [
       {

@@ -18,6 +18,10 @@ import {
   SubmissionStatus as PrismaSubmissionStatus,
 } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
+import {
+  getLatestProfileImageUrls,
+  getResolvedProfileImageUrl,
+} from "@/lib/profile-images";
 import { AdminBackButton } from "../../_components/AdminBackButton";
 import { AdminSubmissionDetailActions } from "../../_components/submissions/AdminSubmissionDetailActions";
 import { AdminSubmissionPdfPreview } from "../../_components/submissions/AdminSubmissionPdfPreview";
@@ -393,6 +397,7 @@ async function getDatabaseSubmission(
         select: {
           email: true,
           firstName: true,
+          id: true,
           imageUrl: true,
           lastName: true,
           role: true,
@@ -422,6 +427,9 @@ async function getDatabaseSubmission(
     timeStyle: "short",
   }).format(submission.createdAt);
   const submittedBy = formatUserName(submission.submitter);
+  const profileImageUrls = await getLatestProfileImageUrls([
+    submission.submitter.id,
+  ]);
   const department =
     submission.course?.department?.name ??
     submission.submitter.studentProfile?.department?.name ??
@@ -443,7 +451,11 @@ async function getDatabaseSubmission(
     resourceType: formatEnumLabel(submission.type),
     submittedAt,
     submittedBy,
-    submittedByImageUrl: submission.submitter.imageUrl,
+    submittedByImageUrl: getResolvedProfileImageUrl({
+      fallbackUrl: submission.submitter.imageUrl,
+      latestImageUrls: profileImageUrls,
+      userId: submission.submitter.id,
+    }),
     matricNo: submission.submitter.studentProfile?.matricNumber ?? "N/A",
     studentStatus: formatEnumLabel(submission.submitter.role),
     level:

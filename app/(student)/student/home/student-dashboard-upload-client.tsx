@@ -485,15 +485,15 @@ export function StudentDashboardUploadClient({
         },
       );
       const payload = await parseJsonResponse<{
-        emailSent?: boolean;
+        notificationSent?: boolean;
       }>(completeResponse);
 
       setSubmitted(true);
       showToast({
         description:
-          payload.emailSent === false
-            ? "Upload saved, but the confirmation email could not be sent."
-            : "We emailed you a confirmation and sent it to admin review.",
+          payload.notificationSent === false
+            ? "Upload saved, but the in-app notification could not be sent."
+            : "We sent it to admin review and added an in-app notification.",
         title: "Resource submitted",
         variant: "success",
       });
