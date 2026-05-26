@@ -47,16 +47,30 @@ async function main() {
           purpose: UploadedDocumentPurpose.PROFILE_IMAGE,
         },
         select: {
+          id: true,
           fileKey: true,
+          url: true,
         },
-        take: 1,
       },
     },
   });
 
-  let updated = 0;
+  let updatedDocuments = 0;
+  let updatedUsers = 0;
 
   for (const user of users) {
+    for (const image of user.uploadedDocuments) {
+      const imageUrl = publicUrlForKey(image.fileKey);
+
+      if (image.url === imageUrl) continue;
+
+      await prisma.uploadedDocument.update({
+        data: { url: imageUrl },
+        where: { id: image.id },
+      });
+      updatedDocuments += 1;
+    }
+
     const latestImage = user.uploadedDocuments[0];
     if (!latestImage) continue;
 
@@ -67,10 +81,12 @@ async function main() {
       data: { imageUrl },
       where: { id: user.id },
     });
-    updated += 1;
+    updatedUsers += 1;
   }
 
-  console.info(`Updated ${updated} user profile image URL${updated === 1 ? "" : "s"}.`);
+  console.info(
+    `Updated ${updatedUsers} user profile image URL${updatedUsers === 1 ? "" : "s"} and ${updatedDocuments} uploaded document URL${updatedDocuments === 1 ? "" : "s"}.`,
+  );
 }
 
 main()
