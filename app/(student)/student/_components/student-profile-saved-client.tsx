@@ -5,8 +5,8 @@ import { useMemo, useState } from "react";
 import {
   ArrowLeft,
   ArrowUpDown,
-  Bookmark,
   FolderOpen,
+  Paperclip,
   Search,
   Share2,
   X,
@@ -18,7 +18,7 @@ import { StudentProfileSavedCard } from "./student-profile-saved-card";
 import { usePaginatedItems } from "./use-paginated-items";
 import {
   STUDENT_PROFILE_SAVED_PAGE_SIZE,
-  studentSavedItems,
+  type StudentSavedItem,
   type StudentSavedItemKind,
 } from "./student-profile-saved-data";
 
@@ -35,7 +35,11 @@ const sortOptions: SortOption[] = [
   "Title Z-A",
 ];
 
-export function StudentProfileSavedClient() {
+export function StudentProfileSavedClient({
+  initialItems,
+}: {
+  initialItems: StudentSavedItem[];
+}) {
   const [kindFilter, setKindFilter] = useState<"All Clipped" | StudentSavedItemKind>(
     "All Clipped",
   );
@@ -45,13 +49,13 @@ export function StudentProfileSavedClient() {
 
   const kindOptions: Array<"All Clipped" | StudentSavedItemKind> = [
     "All Clipped",
-    ...Array.from(new Set(studentSavedItems.map((item) => item.kind))),
+    ...Array.from(new Set(initialItems.map((item) => item.kind))),
   ];
 
-  const verifiedCount = studentSavedItems.filter((item) => item.verified).length;
+  const verifiedCount = initialItems.filter((item) => item.verified).length;
 
   const filteredItems = useMemo(() => {
-    const filtered = studentSavedItems.filter((item) => {
+    const filtered = initialItems.filter((item) => {
       const query = search.trim().toLowerCase();
       const matchesKind = kindFilter === "All Clipped" || item.kind === kindFilter;
       const matchesSearch =
@@ -83,7 +87,7 @@ export function StudentProfileSavedClient() {
 
       return right.title.localeCompare(left.title);
     });
-  }, [kindFilter, search, sortBy]);
+  }, [initialItems, kindFilter, search, sortBy]);
 
   const {
     paginatedItems,
@@ -162,7 +166,7 @@ export function StudentProfileSavedClient() {
 
             <div className="mt-3 flex flex-wrap gap-2">
               <StudentCourseStatChip
-                value={String(studentSavedItems.length)}
+                value={String(initialItems.length)}
                 label="clipped"
               />
               <StudentCourseStatChip
@@ -188,7 +192,7 @@ export function StudentProfileSavedClient() {
             </div>
 
             <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-white">
-              <Bookmark className="h-4 w-4" strokeWidth={2} />
+              <Paperclip className="h-4 w-4" strokeWidth={2} />
             </span>
           </Link>
 

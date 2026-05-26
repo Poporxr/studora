@@ -10,11 +10,12 @@ import { invalidateCacheScopes } from "@/lib/redis";
 import { updateTag } from "next/cache";
 
 type BookmarkResult =
-  | { ok: true; bookmarked: true; message: string }
+  | { ok: true; bookmarked: boolean; message: string }
   | { ok: false; bookmarked: false; message: string };
 
 export async function bookmarkStudentCourseResource(
   resourceId: string,
+  clipped = true,
 ): Promise<BookmarkResult> {
   const user = await requireStudentUser();
   const departmentId = user.studentProfile?.departmentId;
@@ -66,7 +67,7 @@ export async function bookmarkStudentCourseResource(
     select: { id: true },
   });
 
-  if (!existingBookmark) {
+  if (clipped && !existingBookmark) {
     await prisma.$transaction([
       prisma.resourceBookmark.create({
         data: {
@@ -83,13 +84,31 @@ export async function bookmarkStudentCourseResource(
     ]);
   }
 
+  if (!clipped && existingBookmark) {
+    await prisma.$transaction([
+      prisma.resourceBookmark.delete({
+        where: { id: existingBookmark.id },
+      }),
+      prisma.resource.updateMany({
+        where: { id: resource.id, bookmarkCount: { gt: 0 } },
+        data: {
+          bookmarkCount: { decrement: 1 },
+        },
+      }),
+    ]);
+  }
+
   updateTag("student-resources");
   updateTag("student-courses");
   await invalidateCacheScopes(["student-resource", "student-course"]);
 
   return {
     ok: true,
-    bookmarked: true,
-    message: existingBookmark ? "Already clipped" : "Clipped",
+    bookmarked: clipped,
+    message: clipped
+      ? existingBookmark
+        ? "Already clipped"
+        : "Clipped"
+      : "Removed from Clipped",
   };
 }

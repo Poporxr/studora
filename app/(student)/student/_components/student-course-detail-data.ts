@@ -276,6 +276,7 @@ const getCachedStudentCourseDetail = unstable_cache(
       source: bookmark.resource.sourceName ?? "Course resource",
       savedAt: `Saved ${formatRelativeTime(bookmark.createdAt)}`,
       detail: bookmark.note ?? bookmark.resource.description ?? "Bookmarked for quick revision.",
+      href: `/student/resource/${bookmark.resourceId}`,
     })),
   };
   },

@@ -12,6 +12,7 @@ import {
   Check,
   Download,
   LogOut,
+  Paperclip,
   Settings,
   UserRound,
   type LucideIcon,
@@ -73,7 +74,7 @@ const primaryAccountItems: AccountLinkItem[] = [
   },
   {
     href: "/student/settings/saved",
-    icon: Bookmark,
+    icon: Paperclip,
     label: "Clipped",
     match: ["/student/settings/saved"],
   },

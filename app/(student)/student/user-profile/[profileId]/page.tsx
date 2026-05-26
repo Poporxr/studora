@@ -14,6 +14,7 @@ import {
   Mail,
   MessageCircle,
   MoreHorizontal,
+  Paperclip,
   Settings,
   Repeat2,
   ShieldCheck,
@@ -690,7 +691,7 @@ const avatarTones: Record<string, string> = {
 const quickActions: { icon: LucideIcon; label: string; href: string; description: string }[] = [
   { icon: FileText, label: "Home feed", href: "/student/home", description: "Share notes or past questions" },
   { icon: Download, label: "My downloads", href: "/student/downloads", description: "Files you've saved locally" },
-  { icon: Bookmark, label: "Clipped", href: "/student/settings/saved", description: "Resources you've clipped" },
+  { icon: Paperclip, label: "Clipped", href: "/student/settings/saved", description: "Resources you've clipped" },
 ];
 
 const achievementList: Array<{

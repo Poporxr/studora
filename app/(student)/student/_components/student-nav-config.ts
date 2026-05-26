@@ -3,6 +3,7 @@ import {
   Bookmark,
   Combine,
   House,
+  Paperclip,
   Search,
   Sparkles,
   UserRound,
@@ -46,6 +47,12 @@ export const studentNavItems: StudentNavItem[] = [
     label: "Bookmarks",
     icon: Bookmark,
     match: [`${STUDENT_BASE_PATH}/bookmarks`],
+  },
+  {
+    href: `${STUDENT_BASE_PATH}/settings/saved`,
+    label: "Clipped",
+    icon: Paperclip,
+    match: [`${STUDENT_BASE_PATH}/settings/saved`],
   },
   {
     href: `${STUDENT_BASE_PATH}/search`,

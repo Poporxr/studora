@@ -1,10 +1,10 @@
 import {
   Bell,
-  Bookmark,
   Download,
   FileText,
   GraduationCap,
   LockKeyhole,
+  Paperclip,
   ScrollText,
   ShieldCheck,
   UserRound,
@@ -48,7 +48,7 @@ export const studyItems = [
     href: "/student/settings/saved",
     title: "Clipped",
     description: "View your clipped materials and files",
-    icon: Bookmark,
+    icon: Paperclip,
   },
   {
     href: "/student/settings/statistics",

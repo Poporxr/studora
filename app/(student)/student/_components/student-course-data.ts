@@ -54,6 +54,7 @@ export type StudentCourseBookmark = {
   source: string;
   savedAt: string;
   detail: string;
+  href?: string;
 };
 
 export type StudentCourseDetail = {

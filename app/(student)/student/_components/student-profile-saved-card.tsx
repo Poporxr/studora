@@ -1,11 +1,11 @@
 import Link from "next/link";
 import {
   BadgeCheck,
-  Bookmark,
   ChevronRight,
   FileQuestion,
   FileText,
   Newspaper,
+  Paperclip,
   Presentation,
 } from "lucide-react";
 
@@ -105,7 +105,7 @@ export function StudentProfileSavedCard({
             <SavedMetaPill label={meta.label} />
             <SavedMetaPill label={item.savedAt} />
             <span className="inline-flex items-center gap-1 rounded-[7px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-2 py-0.5 text-[10px] text-[var(--student-text-muted)]">
-              <Bookmark className="h-3 w-3" strokeWidth={2.1} />
+              <Paperclip className="h-3 w-3" strokeWidth={2.1} />
               Clipped
             </span>
           </div>

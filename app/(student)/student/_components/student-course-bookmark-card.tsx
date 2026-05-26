@@ -1,4 +1,5 @@
-import { Bookmark, ChevronRight } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight, Paperclip } from "lucide-react";
 
 import type { StudentCourseBookmark } from "./student-course-data";
 
@@ -7,10 +8,10 @@ export function StudentCourseBookmarkCard({
 }: {
   bookmark: StudentCourseBookmark;
 }) {
-  return (
-    <article className="flex h-full gap-3.5 rounded-[var(--radius-lg)] border border-[var(--student-border)] bg-[var(--student-surface)] p-4 shadow-[var(--student-shadow)] transition hover:border-[var(--student-border-strong)]">
+  const content = (
+    <>
       <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--student-accent-soft)] text-[var(--student-accent)]">
-        <Bookmark className="h-4 w-4" strokeWidth={2} />
+        <Paperclip className="h-4 w-4" strokeWidth={2} />
       </div>
 
       <div className="min-w-0 flex-1">
@@ -31,13 +32,30 @@ export function StudentCourseBookmarkCard({
         </p>
       </div>
 
-      <button
-        type="button"
-        aria-label={`Open ${bookmark.title}`}
-        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface-alt)] text-[var(--student-text-muted)] transition hover:border-[var(--student-border-strong)] hover:bg-[var(--student-surface)]"
+      <span
+        aria-hidden
+        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface-alt)] text-[var(--student-text-muted)] transition group-hover:border-[var(--student-border-strong)] group-hover:bg-[var(--student-surface)]"
       >
         <ChevronRight className="h-[15px] w-[15px]" strokeWidth={2} />
-      </button>
+      </span>
+    </>
+  );
+
+  if (bookmark.href) {
+    return (
+      <Link
+        href={bookmark.href}
+        aria-label={`Open ${bookmark.title}`}
+        className="group flex h-full gap-3.5 rounded-[var(--radius-lg)] border border-[var(--student-border)] bg-[var(--student-surface)] p-4 shadow-[var(--student-shadow)] transition hover:border-[var(--student-border-strong)]"
+      >
+        {content}
+      </Link>
+    );
+  }
+
+  return (
+    <article className="group flex h-full gap-3.5 rounded-[var(--radius-lg)] border border-[var(--student-border)] bg-[var(--student-surface)] p-4 shadow-[var(--student-shadow)] transition hover:border-[var(--student-border-strong)]">
+      {content}
     </article>
   );
 }

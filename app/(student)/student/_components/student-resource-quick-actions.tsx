@@ -1,12 +1,12 @@
 "use client";
 
 import {
-  Bookmark,
   Check,
   Copy,
   Download,
   Eye,
   MoreVertical,
+  Paperclip,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -62,20 +62,24 @@ export function StudentResourceQuickActions({
   }, []);
 
   function handleSaveBookmark() {
-    if (saved || isPending) {
+    if (isPending) {
       setOpen(false);
       return;
     }
 
+    const nextSaved = !saved;
+
     startTransition(async () => {
-      const result = await bookmarkStudentCourseResource(resourceId);
+      const result = await bookmarkStudentCourseResource(resourceId, nextSaved);
 
       if (result.ok) {
         setSaved(result.bookmarked);
         showToast({
-          title: "Clipped",
-          description: `${title} is now in Clipped.`,
-          variant: "success",
+          title: result.bookmarked ? "Clipped" : "Removed from Clipped",
+          description: result.bookmarked
+            ? `${title} is now in Clipped.`
+            : `${title} was removed from Clipped.`,
+          variant: result.bookmarked ? "success" : "info",
         });
       } else {
         showToast({
@@ -178,20 +182,22 @@ export function StudentResourceQuickActions({
             type="button"
             role="menuitem"
             onClick={handleSaveBookmark}
-            disabled={saved || isPending}
+            disabled={isPending}
             className={`${menuItemClass} ${
-              saved || isPending ? "text-[var(--student-text-muted)]" : ""
+              saved || isPending ? "text-[var(--student-accent)]" : ""
             }`}
           >
             {saved ? (
               <Check className="h-3.5 w-3.5" strokeWidth={2} />
             ) : (
-              <Bookmark className="h-3.5 w-3.5" strokeWidth={2} />
+              <Paperclip className="h-3.5 w-3.5" strokeWidth={2} />
             )}
-            {saved
-              ? "Clipped"
-              : isPending
-                ? "Clipping..."
+            {isPending
+              ? saved
+                ? "Removing..."
+                : "Clipping..."
+              : saved
+                ? "Remove from Clipped"
                 : "Clip"}
           </button>
 
