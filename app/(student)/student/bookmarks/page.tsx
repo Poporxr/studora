@@ -10,6 +10,9 @@ export default async function StudentBookmarksPage() {
     <StudentBookmarksClient
       initialItems={data.items}
       initialNextCursor={data.nextCursor}
+      initialTotalBookmarks={data.totalBookmarks}
+      viewerImageUrl={data.viewerImageUrl}
+      viewerInitials={data.viewerInitials}
       viewerUserId={data.viewerUserId}
     />
   );

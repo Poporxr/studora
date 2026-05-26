@@ -100,6 +100,9 @@ export type StudentBookmarkedPost = {
 export type StudentBookmarksPageData = {
   items: StudentBookmarkedPost[];
   nextCursor: string | null;
+  totalBookmarks: number;
+  viewerImageUrl: string | null;
+  viewerInitials: string;
   viewerUserId: string;
 };
 
@@ -172,6 +175,19 @@ function getInitials(value: string) {
   if (parts.length === 0) return "ST";
 
   return parts.map((part) => part[0]).join("").toUpperCase();
+}
+
+function getUserName(user: {
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  username: string | null;
+}) {
+  return (
+    [user.firstName, user.lastName].filter(Boolean).join(" ") ||
+    user.username ||
+    user.email
+  );
 }
 
 function getAuthorName(author: BookmarkResource["author"], sourceName: string | null) {
@@ -276,6 +292,9 @@ export async function getStudentBookmarksPageData({
     return {
       items: [],
       nextCursor: null,
+      totalBookmarks: 0,
+      viewerImageUrl: user.imageUrl,
+      viewerInitials: getInitials(getUserName(user)),
       viewerUserId: user.id,
     };
   }
@@ -292,50 +311,55 @@ export async function getStudentBookmarksPageData({
     : [];
   const courseIds = enrollments.map((enrollment) => enrollment.courseId);
 
-  const bookmarks = await postBookmarkDelegate.findMany({
-    where: {
-      userId: user.id,
-      resource: {
-        deletedAt: null,
-        status: ResourceStatus.APPROVED,
-        AND: [
-          {
-            OR: [
-              { visibility: ResourceVisibility.PUBLIC },
-              { visibility: ResourceVisibility.STUDENTS_ONLY },
-              ...(courseIds.length > 0
-                ? [
-                    {
-                      visibility: ResourceVisibility.COURSE_ONLY,
-                      courseId: { in: courseIds },
-                    },
-                  ]
-                : []),
-            ],
-          },
-          {
-            OR: [
-              { courseId: null },
-              {
-                course: {
-                  isActive: true,
-                  deletedAt: null,
-                },
+  const bookmarkWhere: Prisma.PostBookmarkWhereInput = {
+    userId: user.id,
+    resource: {
+      deletedAt: null,
+      status: ResourceStatus.APPROVED,
+      AND: [
+        {
+          OR: [
+            { visibility: ResourceVisibility.PUBLIC },
+            { visibility: ResourceVisibility.STUDENTS_ONLY },
+            ...(courseIds.length > 0
+              ? [
+                  {
+                    visibility: ResourceVisibility.COURSE_ONLY,
+                    courseId: { in: courseIds },
+                  },
+                ]
+              : []),
+          ],
+        },
+        {
+          OR: [
+            { courseId: null },
+            {
+              course: {
+                isActive: true,
+                deletedAt: null,
               },
-            ],
-          },
-        ],
-      },
+            },
+          ],
+        },
+      ],
     },
-    include: {
-      resource: {
-        include: bookmarkResourceInclude,
+  };
+
+  const [bookmarks, totalBookmarks] = await Promise.all([
+    postBookmarkDelegate.findMany({
+      where: bookmarkWhere,
+      include: {
+        resource: {
+          include: bookmarkResourceInclude,
+        },
       },
-    },
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-    take: pageSize + 1,
-  });
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      take: pageSize + 1,
+    }),
+    postBookmarkDelegate.count({ where: bookmarkWhere }),
+  ]);
   const pageBookmarks = bookmarks.slice(0, pageSize);
   const authorIds = pageBookmarks
     .map((bookmark) => bookmark.resource.author?.id)
@@ -356,6 +380,9 @@ export async function getStudentBookmarksPageData({
     ),
     nextCursor:
       bookmarks.length > pageSize ? pageBookmarks.at(-1)?.id ?? null : null,
+    totalBookmarks,
+    viewerImageUrl: user.imageUrl,
+    viewerInitials: getInitials(getUserName(user)),
     viewerUserId: user.id,
   };
 }

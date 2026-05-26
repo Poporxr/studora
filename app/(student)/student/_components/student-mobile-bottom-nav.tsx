@@ -46,7 +46,7 @@ export function StudentMobileBottomNav() {
         {studentNavItems
           .filter(
             (item) =>
-              !["/student/bookmarks", "/student/settings/saved"].includes(
+              !["/student/bookmarks", "/student/clipped"].includes(
                 item.href,
               ),
           )

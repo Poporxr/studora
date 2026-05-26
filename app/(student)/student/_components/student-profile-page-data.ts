@@ -39,13 +39,13 @@ export const accountItems = [
 
 export const studyItems = [
   {
-    href: "/student/settings/downloads",
+    href: "/student/downloads",
     title: "Download History",
     description: "View your downloaded materials",
     icon: Download,
   },
   {
-    href: "/student/settings/saved",
+    href: "/student/clipped",
     title: "Clipped",
     description: "View your clipped materials and files",
     icon: Paperclip,

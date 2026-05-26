@@ -1,5 +1,4 @@
 import { requireStudentUser } from "@/lib/auth/current-user";
-import {ProfileTwoColumnLayout} from "./ProfileLayout";
 
 import { StudentPublicProfileView } from "../user-profile/[profileId]/page";
 
@@ -17,6 +16,7 @@ export default async function ProfilePage({
       profileId={user.id}
       searchParams={searchParams}
       isOwnProfile
+      viewer={user}
     />
   );
 }

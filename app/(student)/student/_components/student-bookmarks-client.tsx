@@ -2,7 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import type { MouseEvent as ReactMouseEvent } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowUpFromLine,
@@ -21,10 +24,116 @@ import {
 import { ExpandableDescription } from "./expandable-description";
 import { LocalLikeButton } from "./local-like-button";
 import { PostBookmarkButton } from "./post-bookmark-button";
-import { StudentBackButton } from "./student-back-button";
+import { StudentAccountMenuTrigger } from "./student-account-drawer";
 import type { StudentBookmarkedPost } from "./student-bookmarks-data";
+import { StudentCourseStatChip } from "./student-course-stat-chip";
+import { StudentNotificationsTrigger } from "./student-notifications";
+import {
+  writeStudentCommentsSnapshot,
+  writeStudentPostSnapshot,
+} from "./student-post-transfer";
+import type {
+  StudentPost,
+  StudentPostComment,
+} from "./student-post-data";
 import { useToast } from "@/components/providers/toast-provider";
 import { clientRateLimitedFetch } from "@/lib/client-rate-limit";
+
+const StudentPostPage = dynamic(
+  () =>
+    import("./student-post-page").then((mod) => mod.StudentPostPage),
+  { loading: () => <PostOverlayLoading />, ssr: false },
+);
+
+function PostOverlayLoading() {
+  return (
+    <div className="fixed inset-0 z-[70] bg-black/35 backdrop-blur-sm">
+      <div className="ml-auto flex h-full w-full max-w-[720px] flex-col bg-[var(--student-surface)] shadow-2xl">
+        <div className="h-16 border-b border-[var(--student-border)]" />
+        <div className="space-y-4 p-4">
+          <div className="h-7 w-2/3 animate-pulse rounded-full bg-[var(--student-surface-alt)]" />
+          <div className="h-24 animate-pulse rounded-2xl bg-[var(--student-surface-alt)]" />
+          <div className="h-40 animate-pulse rounded-2xl bg-[var(--student-surface-alt)]" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function compactLabelToNumber(label: string) {
+  const normalized = label.trim().toLowerCase().replace(/,/g, "");
+  const match = normalized.match(/^([\d.]+)\s*([km])?$/);
+
+  if (!match) return 0;
+
+  const value = Number(match[1]);
+  if (!Number.isFinite(value)) return 0;
+
+  if (match[2] === "m") return Math.round(value * 1_000_000);
+  if (match[2] === "k") return Math.round(value * 1_000);
+
+  return Math.round(value);
+}
+
+function getFileType(item: StudentBookmarkedPost) {
+  const fileName = item.previewTitle || item.title;
+  const extension = fileName.split(".").pop();
+
+  if (!extension || extension === fileName) return "PDF";
+
+  return extension.slice(0, 5).toUpperCase();
+}
+
+function buildBookmarkedPostSnapshot({
+  item,
+  viewerImageUrl,
+  viewerInitials,
+  viewerUserId,
+}: {
+  item: StudentBookmarkedPost;
+  viewerImageUrl: string | null;
+  viewerInitials: string;
+  viewerUserId: string;
+}): StudentPost {
+  return {
+    id: item.id,
+    authorMeta: item.category,
+    author: item.author,
+    authorId: null,
+    authorImageUrl: item.authorImageUrl,
+    authorProfileHref: item.authorProfileHref,
+    authorVerified: item.authorVerified,
+    avatarInitials: item.authorInitials,
+    badge: item.badge,
+    category: item.category,
+    comments: item.comments,
+    commentCount: compactLabelToNumber(item.comments),
+    commentsList: [],
+    courseTitle: item.category,
+    description: item.description,
+    fileName: item.previewTitle || item.title,
+    fileSize: item.fileSize,
+    fileType: getFileType(item),
+    handle: item.authorHandle,
+    likes: item.likes,
+    viewerLiked: item.viewerLiked,
+    viewerBookmarked: true,
+    pages: item.pages,
+    postedAt: item.timeAgo,
+    previewHref: item.previewHref,
+    relatedResources: [],
+    reposts: item.reposts,
+    tags: [item.category, item.badge, item.universityName].filter(Boolean).slice(0, 5),
+    timestamp: item.category,
+    title: item.title,
+    topContributors: [],
+    universityName: item.universityName,
+    views: item.views,
+    viewerImageUrl,
+    viewerInitials,
+    viewerUserId,
+  };
+}
 
 function Avatar({ item }: { item: StudentBookmarkedPost }) {
   if (item.authorImageUrl) {
@@ -91,11 +200,13 @@ function FeedAction({
   href,
   icon: Icon,
   label,
+  onClick,
 }: {
   accent?: boolean;
   href?: string;
   icon: LucideIcon;
   label?: string;
+  onClick?: (event: ReactMouseEvent<HTMLAnchorElement | HTMLButtonElement>) => void;
 }) {
   const className = `group inline-flex min-w-0 items-center gap-1 rounded-full px-2.5 py-1.5 text-[12px] font-semibold transition-all duration-150 ${
     accent
@@ -114,24 +225,16 @@ function FeedAction({
 
   if (href) {
     return (
-      <Link href={href} className={className} aria-label="Open post comments">
+      <Link href={href} className={className} aria-label="Open post comments" onClick={onClick}>
         {content}
       </Link>
     );
   }
 
   return (
-    <button type="button" className={className}>
+    <button type="button" className={className} onClick={onClick}>
       {content}
     </button>
-  );
-}
-
-function BadgePill({ label }: { label: string }) {
-  return (
-    <span className="inline-flex items-center text-[10px] font-black uppercase tracking-[0.1em] text-[var(--student-accent)]">
-      {label}
-    </span>
   );
 }
 
@@ -240,10 +343,12 @@ function PostMenu({ item }: { item: StudentBookmarkedPost }) {
 function BookmarkCard({
   item,
   onRemoved,
+  onOpenPost,
   viewerUserId,
 }: {
   item: StudentBookmarkedPost;
   onRemoved: (id: string) => void;
+  onOpenPost: (item: StudentBookmarkedPost, options?: { commentsActive?: boolean }) => void;
   viewerUserId: string;
 }) {
   return (
@@ -305,7 +410,14 @@ function BookmarkCard({
             <PostMenu item={item} />
           </div>
 
-          <Link href={item.href} className="mt-2.5 block">
+          <Link
+            href={item.href}
+            className="mt-2.5 block"
+            onClick={(event) => {
+              event.preventDefault();
+              onOpenPost(item);
+            }}
+          >
             <h2 className="text-[15px] font-extrabold leading-snug tracking-tight text-[var(--student-text)] sm:text-[17px] md:text-[14px]">
               {item.title}
             </h2>
@@ -314,11 +426,26 @@ function BookmarkCard({
             text={item.description}
             className="mt-1.5 text-[13px] leading-[1.65] text-[var(--student-text-muted)] md:text-[12px] md:leading-[1.6]"
           />
-          <Link href={item.href} className="mt-2.5 block">
+          <Link
+            href={item.href}
+            className="mt-2.5 block"
+            onClick={(event) => {
+              event.preventDefault();
+              onOpenPost(item);
+            }}
+          >
             <PdfPreview item={item} />
           </Link>
           <div className="mt-1.5 flex items-center gap-2">
-            <FeedAction icon={MessageCircle} label={item.comments} href={item.href} />
+            <FeedAction
+              icon={MessageCircle}
+              label={item.comments}
+              href={item.href}
+              onClick={(event) => {
+                event.preventDefault();
+                onOpenPost(item, { commentsActive: true });
+              }}
+            />
             <FeedAction icon={Repeat2} label={item.reposts} />
             <LocalLikeButton
               initialLabel={item.likes}
@@ -366,10 +493,16 @@ function EmptyBookmarks() {
 export function StudentBookmarksClient({
   initialItems,
   initialNextCursor,
+  initialTotalBookmarks,
+  viewerImageUrl,
+  viewerInitials,
   viewerUserId,
 }: {
   initialItems: StudentBookmarkedPost[];
   initialNextCursor: string | null;
+  initialTotalBookmarks: number;
+  viewerImageUrl: string | null;
+  viewerInitials: string;
   viewerUserId: string;
 }) {
   const [items, setItems] = useState(initialItems);
@@ -378,7 +511,54 @@ export function StudentBookmarksClient({
     null,
   );
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
+  const [totalBookmarks, setTotalBookmarks] = useState(initialTotalBookmarks);
+  const [selectedPost, setSelectedPost] = useState<{
+    commentsActive: boolean;
+    post: StudentPost;
+  } | null>(null);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
+
+  const openPost = useCallback(
+    (item: StudentBookmarkedPost, options?: { commentsActive?: boolean }) => {
+      const post = buildBookmarkedPostSnapshot({
+        item,
+        viewerImageUrl,
+        viewerInitials,
+        viewerUserId,
+      });
+      const commentsActive = Boolean(options?.commentsActive);
+
+      writeStudentPostSnapshot(post);
+      setSelectedPost({ commentsActive, post });
+
+      if (commentsActive) {
+        const params = new URLSearchParams({ resourceId: post.id });
+
+        void clientRateLimitedFetch(
+          `/api/student/comments?${params.toString()}`,
+          { cache: "no-store" },
+          {
+            dedupe: true,
+            key: `student-comments:${post.id}`,
+            limit: 80,
+            minIntervalMs: 0,
+            windowMs: 10_000,
+          },
+        )
+          .then(async (response) => {
+            const payload = (await response.json().catch(() => null)) as {
+              comments?: StudentPostComment[];
+            } | null;
+
+            if (response.ok && payload?.comments) {
+              writeStudentCommentsSnapshot(post.id, payload.comments);
+            }
+          })
+          .catch(() => {});
+      }
+    },
+    [viewerImageUrl, viewerInitials, viewerUserId],
+  );
 
   const loadMore = useCallback(async () => {
     if (!nextCursor || status === "loading") return;
@@ -428,6 +608,7 @@ export function StudentBookmarksClient({
 
     const item = removedItem;
     setRemovedItem(null);
+    setTotalBookmarks((current) => current + 1);
     setItems((current) =>
       current.some((currentItem) => currentItem.id === item.id)
         ? current
@@ -459,6 +640,7 @@ export function StudentBookmarksClient({
         throw new Error("Bookmark could not be restored.");
       }
     } catch {
+      setTotalBookmarks((current) => Math.max(0, current - 1));
       setItems((current) =>
         current.filter((currentItem) => currentItem.id !== item.id),
       );
@@ -484,25 +666,58 @@ export function StudentBookmarksClient({
     return () => observer.disconnect();
   }, [loadMore, nextCursor, status]);
 
+  const postOverlay = selectedPost
+    ? createPortal(
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-[var(--student-app-bg)]">
+          <div className="h-full min-h-full animate-[student-post-panel-in_120ms_cubic-bezier(0.2,0.8,0.2,1)]">
+            <StudentPostPage
+              key={selectedPost.post.id}
+              postId={selectedPost.post.id}
+              initialPost={selectedPost.post}
+              initialCommentsActive={selectedPost.commentsActive}
+              mode="overlay"
+              onClose={() => setSelectedPost(null)}
+            />
+          </div>
+        </div>,
+        document.body,
+      )
+    : null;
+
   return (
     <div className="min-h-full w-full max-w-full overflow-x-hidden bg-[var(--student-app-bg)] pb-[5.5rem] md:flex md:h-full md:flex-col md:overflow-hidden md:pb-0">
       <div className="w-full max-w-full overflow-x-hidden md:flex md:min-h-0 md:flex-1 md:overflow-hidden">
         <div className="mx-auto flex min-h-[100dvh] w-full max-w-[640px] min-w-0 overflow-x-hidden md:h-full md:min-h-0 md:max-w-[1180px] xl:max-w-[1280px]">
           <div className="grid min-h-[100dvh] min-w-0 flex-1 grid-rows-[auto_minmax(0,1fr)] overflow-x-hidden bg-[var(--student-surface)] md:h-full md:min-h-0 md:border-x md:border-[var(--student-border)]">
-            <header className="sticky top-0 z-30 bg-[var(--student-shell)] backdrop-blur-xl md:border-b md:border-[var(--student-border)]">
-              <div className="flex h-16 items-center gap-3 px-3 sm:px-4">
-                <StudentBackButton
-                  historyOnly
-                  label="Go back"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
-                />
-                <div className="min-w-0">
-                  <h1 className="text-[20px] font-black tracking-tight text-[var(--student-text)]">
+            <header className="sticky top-0 z-30 border-b border-[var(--student-border)] bg-[var(--student-shell)] px-4 pb-4 pt-5 backdrop-blur-xl sm:px-5">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-4">
+                  <h1 className="min-w-0 text-[30px] font-semibold leading-none tracking-tight text-[var(--student-text)] sm:text-[34px]">
                     Bookmarks
                   </h1>
-                  <p className="mt-0.5 text-[12px] font-medium text-[var(--student-text-muted)]">
-                    Posts you saved from the feed
-                  </p>
+
+                  <div className="flex items-center gap-2.5 md:hidden">
+                    <StudentNotificationsTrigger
+                      className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--student-text)] transition hover:bg-[var(--student-surface-alt)]"
+                      iconClassName="h-[22px] w-[22px]"
+                      dotClassName="absolute right-[7px] top-[7px] h-2 w-2 rounded-full bg-[var(--student-accent)]"
+                      srLabel="Open notifications"
+                    />
+
+                    <StudentAccountMenuTrigger
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-[var(--student-surface-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)]"
+                      imageClassName="h-9 w-9 rounded-full object-cover"
+                      fallbackClassName="h-9 w-9 rounded-full"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <StudentCourseStatChip
+                    value={String(totalBookmarks)}
+                    label="total bookmarks"
+                  />
+                  <StudentCourseStatChip value="Posts" label="saved type" />
                 </div>
               </div>
             </header>
@@ -530,7 +745,9 @@ export function StudentBookmarksClient({
                   <BookmarkCard
                     key={item.id}
                     item={item}
+                    onOpenPost={openPost}
                     onRemoved={(id) => {
+                      setTotalBookmarks((current) => Math.max(0, current - 1));
                       setItems((current) => {
                         const removed = current.find((currentItem) => currentItem.id === id);
                         if (removed) setRemovedItem(removed);
@@ -590,7 +807,7 @@ export function StudentBookmarksClient({
                   This page is for post bookmarks only. Saved files and direct resource saves stay in Clipped.
                 </p>
                 <Link
-                  href="/student/settings/saved"
+                  href="/student/clipped"
                   className="mt-4 inline-flex h-9 items-center rounded-full bg-[var(--student-text)] px-4 text-[12px] font-bold text-[var(--student-app-bg)] transition hover:opacity-90"
                 >
                   Open Clipped
@@ -611,6 +828,8 @@ export function StudentBookmarksClient({
           </aside>
         </div>
       </div>
+
+      {postOverlay}
     </div>
   );
 }

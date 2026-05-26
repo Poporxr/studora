@@ -49,10 +49,10 @@ export const studentNavItems: StudentNavItem[] = [
     match: [`${STUDENT_BASE_PATH}/bookmarks`],
   },
   {
-    href: `${STUDENT_BASE_PATH}/settings/saved`,
+    href: `${STUDENT_BASE_PATH}/clipped`,
     label: "Clipped",
     icon: Paperclip,
-    match: [`${STUDENT_BASE_PATH}/settings/saved`],
+    match: [`${STUDENT_BASE_PATH}/clipped`],
   },
   {
     href: `${STUDENT_BASE_PATH}/search`,

@@ -1,35 +1,32 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
-  ArrowLeft,
   ArrowUpDown,
-  Download,
-  FolderOpen,
   Search,
-  Share2,
   X,
 } from "lucide-react";
 
 import { StudentCourseResourcesPagination } from "./student-course-resources-pagination";
 import { StudentCourseStatChip } from "./student-course-stat-chip";
+import { StudentAccountMenuTrigger } from "./student-account-drawer";
 import { StudentProfileDownloadCard } from "./student-profile-download-card";
+import { StudentNotificationsTrigger } from "./student-notifications";
 import { usePaginatedItems } from "./use-paginated-items";
 import {
   STUDENT_PROFILE_DOWNLOADS_PAGE_SIZE,
-  studentDownloadedResources,
+  type StudentDownloadedResource,
 } from "./student-profile-downloads-data";
 
 type SortOption =
-  | "Latest downloaded"
-  | "Oldest downloaded"
+  | "Latest"
+  | "Oldest"
   | "Largest file"
   | "Smallest file";
 
 const sortOptions: SortOption[] = [
-  "Latest downloaded",
-  "Oldest downloaded",
+  "Latest",
+  "Oldest",
   "Largest file",
   "Smallest file",
 ];
@@ -48,28 +45,31 @@ function getSizeValue(size: string) {
   return numeric;
 }
 
-export function StudentProfileDownloadsClient() {
+export function StudentProfileDownloadsClient({
+  initialResources,
+}: {
+  initialResources: StudentDownloadedResource[];
+}) {
   const [fileTypeFilter, setFileTypeFilter] = useState("All File Types");
-  const [sortBy, setSortBy] = useState<SortOption>("Latest downloaded");
-  const [showSearch, setShowSearch] = useState(false);
+  const [sortBy, setSortBy] = useState<SortOption>("Latest");
   const [search, setSearch] = useState("");
 
   const fileTypeOptions = [
     "All File Types",
-    ...Array.from(new Set(studentDownloadedResources.map((resource) => resource.type))),
+    ...Array.from(new Set(initialResources.map((resource) => resource.type))),
   ];
 
-  const totalStorage = studentDownloadedResources.reduce(
+  const totalStorage = initialResources.reduce(
     (sum, resource) => sum + getSizeValue(resource.size),
     0,
   );
 
-  const verifiedCount = studentDownloadedResources.filter(
+  const verifiedCount = initialResources.filter(
     (resource) => resource.verified,
   ).length;
 
   const filteredResources = useMemo(() => {
-    const filtered = studentDownloadedResources.filter((resource) => {
+    const filtered = initialResources.filter((resource) => {
       const query = search.trim().toLowerCase();
       const matchesType =
         fileTypeFilter === "All File Types" || resource.type === fileTypeFilter;
@@ -83,14 +83,14 @@ export function StudentProfileDownloadsClient() {
     });
 
     return [...filtered].sort((left, right) => {
-      if (sortBy === "Latest downloaded") {
+      if (sortBy === "Latest") {
         return (
           new Date(right.downloadedAtIso).getTime() -
           new Date(left.downloadedAtIso).getTime()
         );
       }
 
-      if (sortBy === "Oldest downloaded") {
+      if (sortBy === "Oldest") {
         return (
           new Date(left.downloadedAtIso).getTime() -
           new Date(right.downloadedAtIso).getTime()
@@ -103,7 +103,7 @@ export function StudentProfileDownloadsClient() {
 
       return getSizeValue(left.size) - getSizeValue(right.size);
     });
-  }, [fileTypeFilter, search, sortBy]);
+  }, [fileTypeFilter, initialResources, search, sortBy]);
 
   const {
     paginatedItems: paginatedResources,
@@ -130,59 +130,39 @@ export function StudentProfileDownloadsClient() {
   };
 
   return (
-    <div className="space-y-5 pb-8">
-      <section className="space-y-5 pt-1">
-        <div className="flex items-center justify-between">
-          <Link
-            href="/student/settings"
-            aria-label="Back to profile"
-            className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
-          >
-            <ArrowLeft className="h-4 w-4" strokeWidth={2} />
-          </Link>
+    <div className="space-y-5 pb-8 pt-0 md:-mt-1">
+      <section className="space-y-4">
+        <div className="flex min-w-0 items-center justify-between gap-3">
+          <h1 className="min-w-0 truncate text-[28px] font-semibold leading-none tracking-tight text-[var(--student-text)] sm:text-[34px]">
+            Downloads
+          </h1>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              aria-label="Toggle search"
-              onClick={() => setShowSearch((value) => !value)}
-              className={`inline-flex h-[38px] w-[38px] items-center justify-center rounded-full border transition ${
-                showSearch
-                  ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] text-[var(--student-accent)]"
-                  : "border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] hover:bg-[var(--student-surface-alt)]"
-              }`}
-            >
-              <Search className="h-4 w-4" strokeWidth={2} />
-            </button>
+          <div className="flex shrink-0 items-center gap-2.5 md:hidden">
+            <StudentNotificationsTrigger
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--student-text)] transition hover:bg-[var(--student-surface-alt)]"
+              iconClassName="h-[22px] w-[22px]"
+              dotClassName="absolute right-[7px] top-[7px] h-2 w-2 rounded-full bg-[var(--student-accent)]"
+              srLabel="Open notifications"
+            />
 
-            <button
-              type="button"
-              aria-label="Share downloads"
-              className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
-            >
-              <Share2 className="h-4 w-4" strokeWidth={2} />
-            </button>
+            <StudentAccountMenuTrigger
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-[var(--student-surface-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)]"
+              imageClassName="h-9 w-9 rounded-full object-cover"
+              fallbackClassName="h-9 w-9 rounded-full"
+            />
           </div>
         </div>
 
-        <div className="space-y-4">
-          <div className="min-w-0 flex-1">
-            <span className="inline-flex items-center rounded-[6px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--student-text-muted)]">
-              Profile Library
-            </span>
-
-            <h1 className="mt-2.5 text-[28px] font-medium leading-none tracking-tight text-[var(--student-text)]">
-              Download History
-            </h1>
-
-            <p className="mt-1.5 max-w-[38rem] text-[14px] leading-[1.55] text-[var(--student-text-muted)]">
+        <div className="space-y-3">
+          <div className="min-w-0">
+            <p className="max-w-[38rem] text-[14px] leading-[1.55] text-[var(--student-text-muted)]">
               Your saved study files, kept in the same clean resource flow as the
               rest of the student app.
             </p>
 
             <div className="mt-3 flex flex-wrap gap-2">
               <StudentCourseStatChip
-                value={String(studentDownloadedResources.length)}
+                value={String(initialResources.length)}
                 label="downloads"
               />
               <StudentCourseStatChip
@@ -196,24 +176,35 @@ export function StudentProfileDownloadsClient() {
             </div>
           </div>
 
-          <Link
-            href="/student/courses"
-            className="flex items-center justify-between gap-4 rounded-[20px] border border-[var(--student-accent-border)] bg-[linear-gradient(135deg,var(--student-accent-soft),var(--student-surface))] px-4 py-3.5 shadow-[var(--student-shadow)] transition hover:border-[var(--student-accent)]"
-          >
-            <div className="min-w-0">
-              <p className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--student-accent)]">
-                <FolderOpen className="h-3.5 w-3.5" strokeWidth={2} />
-                Course Library
-              </p>
-              <p className="mt-1 text-[14px] font-medium text-[var(--student-text)]">
-                Browse more resources
-              </p>
-            </div>
-
-            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-white">
-              <Download className="h-4 w-4" strokeWidth={2} />
-            </span>
-          </Link>
+          <label className="flex h-11 items-center gap-3 rounded-[16px] border border-[var(--student-border)] bg-white px-3.5 shadow-[var(--student-shadow)] transition focus-within:border-[var(--student-accent-border)] focus-within:bg-white dark:bg-[var(--student-surface)] dark:focus-within:bg-[var(--student-surface)]">
+            <Search
+              className="h-4 w-4 shrink-0 text-slate-400 dark:text-[var(--student-text-muted)]"
+              strokeWidth={2}
+            />
+            <input
+              type="text"
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                resetPage();
+              }}
+              placeholder="Search downloads"
+              className="min-w-0 flex-1 bg-transparent text-[14px] text-slate-950 outline-none placeholder:text-slate-400 dark:text-[var(--student-text)] dark:placeholder:text-[var(--student-text-soft)]"
+            />
+            {search ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch("");
+                  resetPage();
+                }}
+                className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-black/5 text-[var(--student-text-muted)] dark:bg-white/8"
+                aria-label="Clear downloads search"
+              >
+                <X className="h-3.5 w-3.5" strokeWidth={2} />
+              </button>
+            ) : null}
+          </label>
 
           <div className="flex flex-wrap gap-2">
             {fileTypeOptions.map((option) => (
@@ -278,38 +269,6 @@ export function StudentProfileDownloadsClient() {
             </button>
           ) : null}
         </div>
-
-        {showSearch ? (
-          <label className="flex items-center gap-3 rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-3 shadow-[var(--student-shadow)] focus-within:border-[var(--student-accent-border)]">
-            <Search
-              className="h-4 w-4 text-[var(--student-text-muted)]"
-              strokeWidth={2}
-            />
-            <input
-              autoFocus
-              type="text"
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                resetPage();
-              }}
-              placeholder="Search downloads"
-              className="w-full bg-transparent text-[14px] text-[var(--student-text)] outline-none placeholder:text-[var(--student-text-muted)]"
-            />
-            {search ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearch("");
-                  resetPage();
-                }}
-                className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-black/5 text-[var(--student-text-muted)]"
-              >
-                <X className="h-3.5 w-3.5" strokeWidth={2} />
-              </button>
-            ) : null}
-          </label>
-        ) : null}
 
         <div className="flex items-center justify-between gap-3">
           <p className="text-[12px] text-[var(--student-text-muted)]">

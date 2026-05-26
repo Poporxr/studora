@@ -154,12 +154,14 @@ export function StudentPostPage({
   mode = "page",
   onClose,
   postId,
+  showRightRail = true,
 }: {
   initialCommentsActive?: boolean;
   initialPost?: StudentPost | null;
   mode?: "overlay" | "page";
   onClose?: () => void;
   postId: string;
+  showRightRail?: boolean;
 }) {
   const [post, setPost] = useState<StudentPost | null>(() =>
     initialPost ?? readStudentPostSnapshot(postId),
@@ -228,6 +230,7 @@ export function StudentPostPage({
         mode={mode}
         onClose={onClose}
         post={post}
+        showRightRail={showRightRail}
       />
     );
   }
@@ -960,11 +963,13 @@ function StudentPostContent({
   mode,
   onClose,
   post,
+  showRightRail,
 }: {
   initialCommentsActive: boolean;
   mode: "overlay" | "page";
   onClose?: () => void;
   post: StudentPost;
+  showRightRail: boolean;
 }) {
   const [draftComment, setDraftComment] = useState("");
   const [composerError, setComposerError] = useState<string | null>(null);
@@ -1582,7 +1587,9 @@ function StudentPostContent({
           </div>
         </div>
 
-        <PostRightRail commentCount={commentCountLabel} post={post} />
+        {showRightRail ? (
+          <PostRightRail commentCount={commentCountLabel} post={post} />
+        ) : null}
       </div>
     </div>
     </div>

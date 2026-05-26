@@ -102,12 +102,7 @@ export function StudentProfileSavedCard({
 
           <div className="mt-2.5 flex flex-wrap gap-1.5">
             <SavedMetaPill label={item.course} />
-            <SavedMetaPill label={meta.label} />
             <SavedMetaPill label={item.savedAt} />
-            <span className="inline-flex items-center gap-1 rounded-[7px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-2 py-0.5 text-[10px] text-[var(--student-text-muted)]">
-              <Paperclip className="h-3 w-3" strokeWidth={2.1} />
-              Clipped
-            </span>
           </div>
         </div>
       </div>

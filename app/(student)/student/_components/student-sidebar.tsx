@@ -115,7 +115,7 @@ const sidebarNavGroups = [
   {
     label: "Overview",
     items: studentNavItems.filter((item) =>
-      ["/student/home", "/student/bookmarks", "/student/settings/saved"].includes(
+      ["/student/home", "/student/bookmarks", "/student/clipped"].includes(
         item.href,
       ),
     ),

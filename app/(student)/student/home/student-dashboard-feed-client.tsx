@@ -1556,10 +1556,28 @@ export function StudentDashboardFeedClient({
       }
     }
 
-    void loadRightRail();
+    const schedule = (callback: IdleRequestCallback): number | ReturnType<typeof setTimeout> =>
+      "requestIdleCallback" in window
+        ? window.requestIdleCallback(callback, { timeout: 1800 })
+        : globalThis.setTimeout(
+            () => callback({ didTimeout: false, timeRemaining: () => 0 }),
+            250,
+          );
+    const cancel = (handle: number | ReturnType<typeof setTimeout>) => {
+      if ("cancelIdleCallback" in window) {
+        window.cancelIdleCallback(handle as number);
+        return;
+      }
+
+      globalThis.clearTimeout(handle);
+    };
+    const handle = schedule(() => {
+      void loadRightRail();
+    });
 
     return () => {
       cancelled = true;
+      cancel(handle);
     };
   }, []);
 

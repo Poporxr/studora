@@ -61,10 +61,10 @@ const primaryAccountItems: AccountLinkItem[] = [
     match: ["/student/home"],
   },
   {
-    href: "/student/settings/downloads",
+    href: "/student/downloads",
     icon: Download,
     label: "Downloads",
-    match: ["/student/settings/downloads"],
+    match: ["/student/downloads"],
   },
   {
     href: "/student/bookmarks",
@@ -73,10 +73,10 @@ const primaryAccountItems: AccountLinkItem[] = [
     match: ["/student/bookmarks"],
   },
   {
-    href: "/student/settings/saved",
+    href: "/student/clipped",
     icon: Paperclip,
     label: "Clipped",
-    match: ["/student/settings/saved"],
+    match: ["/student/clipped"],
   },
 ];
 
