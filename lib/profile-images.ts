@@ -1,10 +1,31 @@
 import { UploadedDocumentPurpose } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
+import { getR2PublicUrl } from "@/lib/r2-presigned-upload";
 
-export function profileImageProxyUrl(userId: string, imageId: string) {
-  const params = new URLSearchParams({ imageId, userId });
+function isProfileImageProxyUrl(value: string) {
+  return value.startsWith("/api/student/profile-image");
+}
 
-  return `/api/student/profile-image?${params.toString()}`;
+function getPublicProfileImageUrl({
+  fileKey,
+  url,
+}: {
+  fileKey: string;
+  url: string | null;
+}) {
+  if (url && !isProfileImageProxyUrl(url)) {
+    return url;
+  }
+
+  return getR2PublicUrl(fileKey);
+}
+
+function getPublicFallbackUrl(value: string | null | undefined) {
+  if (!value || isProfileImageProxyUrl(value)) {
+    return null;
+  }
+
+  return value;
 }
 
 export async function getLatestProfileImageUrls(userIds: string[]) {
@@ -23,15 +44,20 @@ export async function getLatestProfileImageUrls(userIds: string[]) {
     },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     select: {
-      id: true,
+      fileKey: true,
       ownerId: true,
+      url: true,
     },
   });
 
   for (const image of images) {
     if (!image.ownerId || imageUrls.has(image.ownerId)) continue;
 
-    imageUrls.set(image.ownerId, profileImageProxyUrl(image.ownerId, image.id));
+    const imageUrl = getPublicProfileImageUrl(image);
+
+    if (imageUrl) {
+      imageUrls.set(image.ownerId, imageUrl);
+    }
   }
 
   return imageUrls;
@@ -46,5 +72,7 @@ export function getResolvedProfileImageUrl({
   latestImageUrls: Map<string, string>;
   userId?: string | null;
 }) {
-  return userId ? (latestImageUrls.get(userId) ?? fallbackUrl ?? null) : null;
+  return userId
+    ? (latestImageUrls.get(userId) ?? getPublicFallbackUrl(fallbackUrl))
+    : null;
 }

@@ -11,7 +11,6 @@ import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
 import { invalidateCacheScopes } from "@/lib/redis";
 import { syncClerkUser } from "@/lib/auth/sync-clerk-user";
-import { profileImageProxyUrl } from "@/lib/profile-images";
 
 import {
   type AcademicProfileValues,
@@ -207,7 +206,7 @@ async function uploadProfileImage(file: File, userId: string) {
   const safeFileName = sanitizeFileName(file.name);
   const fileBuffer = Buffer.from(await file.arrayBuffer());
   const checksum = createHash("sha256").update(fileBuffer).digest("hex");
-  const fileKey = `profile-images/${userId}/${randomUUID()}-${safeFileName}`;
+  const fileKey = `avatars/${userId}/avatar-${randomUUID()}-${safeFileName}`;
 
   await getS3Client().send(
     new PutObjectCommand({
@@ -225,6 +224,10 @@ async function uploadProfileImage(file: File, userId: string) {
 
   const publicUrl = getPublicUrl(fileKey);
 
+  if (!publicUrl) {
+    throw new Error("R2_PUBLIC_BASE_URL or S3_PUBLIC_BASE_URL is required for profile image uploads.");
+  }
+
   return prisma.uploadedDocument.create({
     data: {
       checksum,
@@ -240,7 +243,6 @@ async function uploadProfileImage(file: File, userId: string) {
       url: publicUrl,
     },
     select: {
-      id: true,
       url: true,
     },
   });
@@ -345,9 +347,7 @@ export async function updatePersonalProfile(
       hasProfileImageChange && profileImage instanceof File
         ? await uploadProfileImage(profileImage, user.id)
         : null;
-    const imageUrl = uploadedImage
-      ? profileImageProxyUrl(user.id, uploadedImage.id)
-      : null;
+    const imageUrl = uploadedImage?.url ?? null;
     const userData: Prisma.UserUpdateInput = {};
     const studentProfileData: Prisma.StudentProfileUpdateInput = {};
     const operations: Prisma.PrismaPromise<unknown>[] = [];

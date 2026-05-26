@@ -130,17 +130,6 @@ function getFileType(fileName?: string | null, mimeType?: string | null) {
   return "FILE";
 }
 
-function maskAvatarUrl(value: string | null | undefined) {
-  if (!value) return null;
-  if (value.startsWith("/api/student/profile-image")) return "profile-image-proxy";
-
-  try {
-    return `external:${new URL(value).hostname}`;
-  } catch {
-    return "relative-or-invalid";
-  }
-}
-
 function isUuid(value: string) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
     value,
@@ -419,7 +408,7 @@ export async function getStudentResourceDetail(
       user.id,
       resourceId,
       courseIds.length ? courseIds.sort().join(",") : "no-courses",
-      "author-avatar-v2",
+      "author-avatar-v3",
     ].join(":"),
     scope: "student-resource",
     ttlSeconds: 180,
@@ -430,16 +419,6 @@ export async function getStudentResourceDetail(
         userId: user.id,
       }),
   });
-
-  if (resource) {
-    console.info("[student-resource-avatar]", {
-      viewerId: user.id,
-      resourceId: resource.id,
-      uploaderId: resource.authorId,
-      uploaderImage: maskAvatarUrl(resource.authorImageUrl),
-      finalAvatarImage: maskAvatarUrl(resource.authorImageUrl),
-    });
-  }
 
   return resource;
 }

@@ -356,20 +356,8 @@ async function getProfileResources(where: {
   });
 }
 
-function maskAvatarUrl(value: string | null | undefined) {
-  if (!value) return null;
-  if (value.startsWith("/api/student/profile-image")) return "profile-image-proxy";
-
-  try {
-    return `external:${new URL(value).hostname}`;
-  } catch {
-    return "relative-or-invalid";
-  }
-}
-
 async function mapProfileResources(
   resources: ProfileResourceRecord[],
-  viewerId: string,
 ) {
   const authorIds = resources
     .map((resource) => resource.author?.id)
@@ -378,16 +366,6 @@ async function mapProfileResources(
   const mappedResources = resources.slice(0, 12).map((resource) =>
     mapResource(resource, profileImageUrls),
   );
-
-  for (const resource of mappedResources) {
-    console.info("[student-profile-feed-avatar]", {
-      viewerId,
-      resourceId: resource.id,
-      uploaderId: resource.authorId,
-      uploaderImage: maskAvatarUrl(resource.authorImageUrl),
-      finalAvatarImage: maskAvatarUrl(resource.authorImageUrl),
-    });
-  }
 
   return mappedResources;
 }
@@ -543,7 +521,6 @@ async function getSuggestedPeople(args: {
 
 async function getPublicProfile(
   profileId: string,
-  viewerId: string,
 ): Promise<StudentPublicProfileData | null> {
   const decodedProfileId = decodeURIComponent(profileId);
 
@@ -594,7 +571,7 @@ async function getPublicProfile(
         isVerified: false,
         stats: getStats(resources),
         badges: [`Top Uploader in ${department.code}`],
-        resources: await mapProfileResources(resources, viewerId),
+        resources: await mapProfileResources(resources),
         comments: [],
         suggestedPeople,
       };
@@ -690,7 +667,7 @@ async function getPublicProfile(
           ...(isVerified ? ["Verified Contributor"] : []),
           department?.code ? `Top Uploader in ${department.code}` : "Top Uploader",
         ],
-        resources: await mapProfileResources(resources, viewerId),
+        resources: await mapProfileResources(resources),
         comments,
         suggestedPeople,
       };
@@ -1227,7 +1204,7 @@ export async function StudentPublicProfileView({
 }) {
   const query = await searchParams;
   const viewer = await requireStudentUser();
-  const profile = await getPublicProfile(profileId, viewer.id);
+  const profile = await getPublicProfile(profileId);
   if (!profile) {
     notFound();
   }

@@ -735,35 +735,6 @@ function mapResources({
   });
 }
 
-function maskAvatarUrl(value: string | null | undefined) {
-  if (!value) return null;
-  if (value.startsWith("/api/student/profile-image")) return "profile-image-proxy";
-
-  try {
-    return `external:${new URL(value).hostname}`;
-  } catch {
-    return "relative-or-invalid";
-  }
-}
-
-function logFeedAvatarDebug({
-  items,
-  viewerId,
-}: {
-  items: StudentDashboardFeedItem[];
-  viewerId: string;
-}) {
-  for (const item of items) {
-    console.info("[student-feed-avatar]", {
-      viewerId,
-      resourceId: item.id,
-      authorId: item.authorId,
-      authorImage: maskAvatarUrl(item.authorImageUrl),
-      finalAvatarImage: maskAvatarUrl(item.authorImageUrl),
-    });
-  }
-}
-
 export async function getStudentHomeFeedPage({
   context,
   cursor,
@@ -788,6 +759,7 @@ export async function getStudentHomeFeedPage({
       resolvedContext.departmentId ?? "no-department",
       cursor ?? "first",
       pageSize,
+      "author-avatar-v3",
     ].join(":"),
     onTiming: (event) =>
       timing?.record({
@@ -812,16 +784,10 @@ export async function getStudentHomeFeedPage({
     getViewerBookmarkedPostIds(pageResourceIds, resolvedContext.userId),
   ]);
 
-  const pageWithViewerState = applyViewerBookmarkedToFeedPage(
+  return applyViewerBookmarkedToFeedPage(
     applyViewerLikedToFeedPage(page, likedResourceIds),
     bookmarkedResourceIds,
   );
-  logFeedAvatarDebug({
-    items: pageWithViewerState.items,
-    viewerId: resolvedContext.userId,
-  });
-
-  return pageWithViewerState;
 }
 
 async function getStudentHomeFeedPageFresh({

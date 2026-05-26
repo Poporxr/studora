@@ -14,7 +14,7 @@ const nextConfig: NextConfig = {
       {
         protocol: "https",
         hostname: "file.studora.com.ng",
-        pathname: "/profile-images/**",
+        pathname: "/**",
       },
     ],
   },

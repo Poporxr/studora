@@ -388,17 +388,6 @@ function FeedAction({
   );
 }
 
-function maskAvatarUrl(value: string | null | undefined) {
-  if (!value) return null;
-  if (value.startsWith("/api/student/profile-image")) return "profile-image-proxy";
-
-  try {
-    return `external:${new URL(value).hostname}`;
-  } catch {
-    return "relative-or-invalid";
-  }
-}
-
 function getCardAvatarImageUrl(
   item: StudentDashboardFeedItem,
   viewer: StudentDashboardViewer,
@@ -424,16 +413,6 @@ function DeptAvatar({
   viewer: StudentDashboardViewer;
 }) {
   const avatarImageUrl = getCardAvatarImageUrl(item, viewer);
-
-  useEffect(() => {
-    console.info("[student-feed-avatar-render]", {
-      viewerId: viewer.userId,
-      resourceId: item.id,
-      authorId: item.authorId,
-      authorImage: maskAvatarUrl(item.authorImageUrl),
-      finalAvatarImage: maskAvatarUrl(avatarImageUrl),
-    });
-  }, [avatarImageUrl, item.authorId, item.authorImageUrl, item.id, viewer.userId]);
 
   if (avatarImageUrl) {
     return (

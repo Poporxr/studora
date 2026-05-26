@@ -333,17 +333,6 @@ function getAuthorHandle(author: { email: string; username: string | null } | nu
   return emailHandle ? `@${emailHandle}` : "@studora";
 }
 
-function maskAvatarUrl(value: string | null | undefined) {
-  if (!value) return null;
-  if (value.startsWith("/api/student/profile-image")) return "profile-image-proxy";
-
-  try {
-    return `external:${new URL(value).hostname}`;
-  } catch {
-    return "relative-or-invalid";
-  }
-}
-
 export async function getResourceComments(resourceId: string): Promise<StudentPostComment[]> {
   const convex = getConvexClient();
 
@@ -436,7 +425,7 @@ export async function getStudentPost(
       user.studentProfile?.departmentId ?? "no-department",
       postId,
       includeComments ? "with-comments" : "no-comments",
-      "author-avatar-v2",
+      "author-avatar-v3",
     ].join(":"),
     scope: "student-post",
     ttlSeconds: 60,
@@ -718,14 +707,6 @@ async function getStudentPostFresh(
     fallbackUrl: resource.author?.imageUrl,
     latestImageUrls: profileImageUrls,
     userId: resource.author?.id,
-  });
-
-  console.info("[student-post-avatar]", {
-    viewerId: user.id,
-    postId: resource.id,
-    authorId: resource.author?.id ?? null,
-    authorImage: maskAvatarUrl(authorImageUrl),
-    finalAvatarImage: maskAvatarUrl(authorImageUrl),
   });
 
   return {
