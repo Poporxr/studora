@@ -5,6 +5,7 @@ import {
   CreditCard,
   Building2,
   FileText,
+  Flag,
   FolderOpen,
   LayoutDashboard,
   ListChecks,
@@ -41,6 +42,7 @@ export const adminNavGroups: AdminNavGroup[] = [
       { href: "/admin/courses", label: "Courses", icon: BookOpen },
       { href: "/admin/resources", label: "Resources", icon: FolderOpen },
       { href: "/admin/submissions", label: "Submissions", icon: FileText },
+      { href: "/admin/reports", label: "Reports", icon: Flag },
     ],
   },
   {
