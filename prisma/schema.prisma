@@ -81,6 +81,23 @@ enum ModerationAction {
   RESTORED
 }
 
+enum ResourceReportReason {
+  INAPPROPRIATE
+  COPYRIGHT
+  MISLEADING
+  SPAM
+  WRONG_COURSE
+  BROKEN_FILE
+  OTHER
+}
+
+enum ResourceReportStatus {
+  OPEN
+  REVIEWING
+  RESOLVED
+  DISMISSED
+}
+
 enum ExamType {
   QUIZ
   TEST
@@ -326,6 +343,8 @@ model User {
   followers             Follow[]             @relation("FollowFollowing")
   userBadges            UserBadge[]
   savedItems            SavedItem[]
+  resourceReports       ResourceReport[]     @relation("ResourceReportReporter")
+  reviewedReports       ResourceReport[]     @relation("ResourceReportReviewer")
 
   @@index([role, status])
   @@index([deletedAt])
@@ -628,6 +647,7 @@ model Resource {
   views          ResourceView[]
   moderationLogs ResourceModerationEvent[]
   savedItems     SavedItem[]
+  reports        ResourceReport[]
 
   @@index([universityId, status, publishedAt])
   @@index([universityId, status, visibility, createdAt, id])
@@ -743,6 +763,31 @@ model ResourceModerationEvent {
 
   @@index([resourceId, createdAt])
   @@index([actorId])
+}
+
+model ResourceReport {
+  id             String               @id @default(uuid()) @db.Uuid
+  resourceId     String               @db.Uuid
+  reporterId     String               @db.Uuid
+  reviewedById   String?              @db.Uuid
+  reason         ResourceReportReason
+  note           String?
+  status         ResourceReportStatus @default(OPEN)
+  resolutionNote String?
+  metadata       Json?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  reviewedAt     DateTime?
+
+  resource   Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  reporter   User     @relation("ResourceReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reviewedBy User?    @relation("ResourceReportReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@unique([resourceId, reporterId])
+  @@index([resourceId, status, createdAt])
+  @@index([reporterId, createdAt])
+  @@index([status, createdAt])
+  @@index([reviewedById, reviewedAt])
 }
 
 model ResourceBookmark {

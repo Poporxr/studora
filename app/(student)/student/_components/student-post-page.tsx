@@ -13,6 +13,7 @@ import {
   ChevronDown,
   Download,
   Eye,
+  Flag,
   FileText,
   Heart,
   Image as ImageIcon,
@@ -33,6 +34,7 @@ import { ExpandableDescription } from "./expandable-description";
 import { LocalLikeButton } from "./local-like-button";
 import { PostBookmarkButton } from "./post-bookmark-button";
 import { StudentBackButton } from "./student-back-button";
+import { StudentResourceReportDialog } from "./student-resource-report-dialog";
 import type { StudentPost, StudentPostComment } from "./student-post-data";
 import {
   readStudentCommentsSnapshot,
@@ -281,8 +283,17 @@ function ActionButton({
   );
 }
 
-function PostMenu({ previewHref }: { previewHref: string }) {
+function PostMenu({
+  previewHref,
+  resourceId,
+  title,
+}: {
+  previewHref: string;
+  resourceId: string;
+  title: string;
+}) {
   const [open, setOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const ref = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -342,8 +353,30 @@ function PostMenu({ previewHref }: { previewHref: string }) {
             <Download className="h-3.5 w-3.5" strokeWidth={2.2} />
             Open material
           </Link>
+
+          <div className="my-1 h-px bg-[var(--student-border)]" />
+
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              setReportOpen(true);
+            }}
+            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] font-semibold text-rose-600 transition hover:bg-rose-500/10"
+          >
+            <Flag className="h-3.5 w-3.5" strokeWidth={2.2} />
+            Report resource
+          </button>
         </div>
       ) : null}
+
+      <StudentResourceReportDialog
+        open={reportOpen}
+        onClose={() => setReportOpen(false)}
+        resourceId={resourceId}
+        resourceTitle={title}
+      />
     </div>
   );
 }
@@ -1317,7 +1350,11 @@ function StudentPostContent({
                 </p>
               </div>
 
-              <PostMenu previewHref={post.previewHref} />
+              <PostMenu
+                previewHref={post.previewHref}
+                resourceId={post.id}
+                title={post.title}
+              />
             </div>
           </header>
 

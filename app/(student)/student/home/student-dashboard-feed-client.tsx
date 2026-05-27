@@ -20,6 +20,7 @@ import {
   MessageCircle,
   MoreHorizontal,
   Eye,
+  Flag,
   Repeat2,
   TrendingUp,
   UsersRound,
@@ -39,6 +40,7 @@ import { LocalLikeButton } from "../_components/local-like-button";
 import { PostBookmarkButton } from "../_components/post-bookmark-button";
 import { useStudentAccountDrawer } from "../_components/student-account-drawer";
 import { StudentNotificationsTrigger } from "../_components/student-notifications";
+import { StudentResourceReportDialog } from "../_components/student-resource-report-dialog";
 import {
   buildStudentPostSnapshot,
   writeStudentCommentsSnapshot,
@@ -883,6 +885,7 @@ function FeedCard({
   viewer: StudentDashboardViewer;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const getPostSnapshot = () => buildStudentPostSnapshot({ item, viewer });
 
@@ -934,15 +937,16 @@ function FeedCard({
   }, []);
 
   return (
-    <article
-      data-feed-item-id={item.id}
-      data-active={active}
-      className={`group relative border-b border-[var(--student-border)] px-4 pb-1.5 pt-4 transition-colors duration-300 sm:px-6 md:px-5 md:pb-1.5 md:pt-4 ${
-        active
-          ? "bg-[var(--student-surface-alt)]"
-          : "hover:bg-[var(--student-surface-alt)]"
-      }`}
-    >
+    <>
+      <article
+        data-feed-item-id={item.id}
+        data-active={active}
+        className={`group relative border-b border-[var(--student-border)] px-4 pb-1.5 pt-4 transition-colors duration-300 sm:px-6 md:px-5 md:pb-1.5 md:pt-4 ${
+          active
+            ? "bg-[var(--student-surface-alt)]"
+            : "hover:bg-[var(--student-surface-alt)]"
+        }`}
+      >
       <div className="flex gap-3 md:gap-4">
         <div className="flex flex-col items-center gap-2 pt-0.5">
           <DeptAvatar item={item} viewer={viewer} />
@@ -1026,6 +1030,19 @@ function FeedCard({
                     <Eye className="h-3.5 w-3.5" strokeWidth={2.2} />
                     Preview resource
                   </Link>
+                  <div className="my-1 h-px bg-[var(--student-border)]" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] font-semibold text-rose-600 transition hover:bg-rose-500/10"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setReportOpen(true);
+                    }}
+                  >
+                    <Flag className="h-3.5 w-3.5" strokeWidth={2.2} />
+                    Report resource
+                  </button>
                 </div>
               ) : null}
             </div>
@@ -1095,7 +1112,14 @@ function FeedCard({
           </div>
         </div>
       </div>
-    </article>
+      </article>
+      <StudentResourceReportDialog
+        open={reportOpen}
+        onClose={() => setReportOpen(false)}
+        resourceId={item.id}
+        resourceTitle={item.title}
+      />
+    </>
   );
 }
 

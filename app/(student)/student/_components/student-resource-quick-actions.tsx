@@ -5,6 +5,7 @@ import {
   Copy,
   Download,
   Eye,
+  Flag,
   MoreVertical,
   Paperclip,
 } from "lucide-react";
@@ -13,6 +14,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 
 import { useToast } from "@/components/providers/toast-provider";
 import { bookmarkStudentCourseResource } from "./student-course-resource-actions";
+import { StudentResourceReportDialog } from "./student-resource-report-dialog";
 
 type StudentResourceQuickActionsProps = {
   resourceId: string;
@@ -33,6 +35,7 @@ export function StudentResourceQuickActions({
 }: StudentResourceQuickActionsProps) {
   const { showToast } = useToast();
   const [open, setOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [saved, setSaved] = useState(Boolean(isBookmarked));
   const [copied, setCopied] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -214,8 +217,30 @@ export function StudentResourceQuickActions({
             )}
             {copied ? "Copied link" : "Copy link"}
           </button>
+
+          <div className="my-1 h-px bg-[var(--student-border)]" />
+
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              setReportOpen(true);
+            }}
+            className={`${menuItemClass} text-rose-600 hover:bg-rose-500/10`}
+          >
+            <Flag className="h-3.5 w-3.5" strokeWidth={2} />
+            Report resource
+          </button>
         </div>
       ) : null}
+
+      <StudentResourceReportDialog
+        open={reportOpen}
+        onClose={() => setReportOpen(false)}
+        resourceId={resourceId}
+        resourceTitle={title}
+      />
     </div>
   );
 }
