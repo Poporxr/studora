@@ -1,4 +1,10 @@
 import { z } from "zod";
+import {
+  validateDisplayNamePart,
+  validateMatricNumberPolicy,
+  validatePublicTextPolicy,
+  validateUsernamePolicy,
+} from "@/lib/student-content-policy";
 
 export const profileImageRules = {
   allowedTypes: ["image/jpeg", "image/png", "image/webp"],
@@ -6,17 +12,41 @@ export const profileImageRules = {
 };
 
 export const personalProfileSchema = z.object({
-  bio: z.string().trim().max(300, "Bio must be 300 characters or fewer."),
+  bio: z
+    .string()
+    .trim()
+    .max(300, "Bio must be 300 characters or fewer.")
+    .superRefine((value, context) => {
+      const validation = validatePublicTextPolicy(value, "Bio");
+
+      if (!validation.ok) {
+        context.addIssue({ code: "custom", message: validation.message });
+      }
+    }),
   firstName: z
     .string()
     .trim()
     .min(1, "First name is required.")
-    .max(80, "First name must be 80 characters or fewer."),
+    .max(80, "First name must be 80 characters or fewer.")
+    .superRefine((value, context) => {
+      const validation = validateDisplayNamePart(value, "First name");
+
+      if (!validation.ok) {
+        context.addIssue({ code: "custom", message: validation.message });
+      }
+    }),
   lastName: z
     .string()
     .trim()
     .min(1, "Last name is required.")
-    .max(80, "Last name must be 80 characters or fewer."),
+    .max(80, "Last name must be 80 characters or fewer.")
+    .superRefine((value, context) => {
+      const validation = validateDisplayNamePart(value, "Last name");
+
+      if (!validation.ok) {
+        context.addIssue({ code: "custom", message: validation.message });
+      }
+    }),
   username: z
     .string()
     .trim()
@@ -24,7 +54,14 @@ export const personalProfileSchema = z.object({
     .regex(
       /^[a-zA-Z0-9_.-]*$/,
       "Use only letters, numbers, dots, underscores, or hyphens.",
-    ),
+    )
+    .superRefine((value, context) => {
+      const validation = validateUsernamePolicy(value);
+
+      if (!validation.ok) {
+        context.addIssue({ code: "custom", message: validation.message });
+      }
+    }),
 });
 
 export const academicProfileSchema = z
@@ -54,7 +91,14 @@ export const academicProfileSchema = z
           .regex(
             /^[A-Z0-9/_-]+$/,
             "Use only letters, numbers, slashes, underscores, or hyphens.",
-          ),
+          )
+          .superRefine((value, context) => {
+            const validation = validateMatricNumberPolicy(value);
+
+            if (!validation.ok) {
+              context.addIssue({ code: "custom", message: validation.message });
+            }
+          }),
       ),
     universityId: z.string().trim().min(1, "Select your university."),
   })

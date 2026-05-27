@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import Script from "next/script";
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowUpFromLine,
@@ -43,6 +42,7 @@ import { ProfilePostPanelController } from "../../_components/profile-post-panel
 import { ProfilePostCommentsTrigger } from "../../_components/profile-post-comments-trigger";
 import { ProfileImageZoom } from "../../_components/profile-image-zoom";
 import { ProfileTwoColumnLayout } from "../../profile/ProfileLayout";
+import { PublicProfileScrollChrome } from "./public-profile-scroll-chrome";
 
 export const dynamic = "force-dynamic";
 
@@ -1241,68 +1241,7 @@ export async function StudentPublicProfileView({
 
   return (
     <div className="min-h-[100dvh] bg-[var(--student-app-bg)] md:h-full md:min-h-0 md:overflow-hidden">
-      <Script id="student-public-profile-scroll-chrome" strategy="afterInteractive">
-        {`
-          (() => {
-            const header = document.getElementById("student-public-profile-topbar");
-            const tabs = document.getElementById("student-public-profile-tabs");
-            const root = document.getElementById("student-public-profile-root");
-            if (!header || !root) return;
-
-            const desktopScroller = document.getElementById("student-public-profile-left-scroll");
-            const isDesktop = window.matchMedia("(min-width: 768px)").matches;
-            const scrollElement = isDesktop && desktopScroller ? desktopScroller : window;
-            let lastTop = scrollElement === window ? window.scrollY : scrollElement.scrollTop;
-            let accumulated = 0;
-
-            if (isDesktop) {
-              tabs?.classList.remove("top-14");
-              tabs?.classList.add("top-0");
-            }
-
-            const getTop = () => scrollElement === window ? window.scrollY : scrollElement.scrollTop;
-            const onScroll = () => {
-              const currentTop = Math.max(getTop(), 0);
-              const delta = currentTop - lastTop;
-
-              if (currentTop < 32) {
-                accumulated = 0;
-                header.classList.remove("-translate-y-full");
-                header.classList.add("translate-y-0");
-                if (!isDesktop) {
-                  tabs?.classList.remove("top-0");
-                  tabs?.classList.add("top-14");
-                }
-              } else if (Math.abs(delta) > 0) {
-                const changed = (delta > 0 && accumulated < 0) || (delta < 0 && accumulated > 0);
-                accumulated = changed ? delta : accumulated + delta;
-
-                if (accumulated > 30) {
-                  header.classList.add("-translate-y-full");
-                  header.classList.remove("translate-y-0");
-                  if (!isDesktop) {
-                    tabs?.classList.remove("top-14");
-                    tabs?.classList.add("top-0");
-                  }
-                  accumulated = 0;
-                } else if (accumulated < -30) {
-                  header.classList.remove("-translate-y-full");
-                  header.classList.add("translate-y-0");
-                  if (!isDesktop) {
-                    tabs?.classList.remove("top-0");
-                    tabs?.classList.add("top-14");
-                  }
-                  accumulated = 0;
-                }
-              }
-
-              lastTop = currentTop;
-            };
-
-            scrollElement.addEventListener("scroll", onScroll, { passive: true });
-          })();
-        `}
-      </Script>
+      <PublicProfileScrollChrome />
 
       <div
         id="student-public-profile-root"

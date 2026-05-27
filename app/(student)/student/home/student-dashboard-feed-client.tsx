@@ -6,6 +6,8 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   MouseEvent as ReactMouseEvent,
+  MutableRefObject,
+  RefObject,
   TouchEvent as ReactTouchEvent,
 } from "react";
 import type { LucideIcon } from "lucide-react";
@@ -190,11 +192,14 @@ type FeedApiResponse = {
 type StoredFeedSession = {
   activeFeedTab: FeedTabId;
   feedPages: Record<FeedTabId, FeedPageState>;
+  savedAt?: number;
   scrollByTab?: Partial<Record<FeedTabId, number>>;
   scrollTop: number;
 };
 
 const feedSessionKeyPrefix = "studora:student-home-feed:v2";
+const feedSessionMaxAgeMs = 10 * 60 * 1000;
+const maxStoredFeedItemsPerTab = 48;
 
 function getFeedSessionKey(userId: string) {
   return `${feedSessionKeyPrefix}:${userId}`;
@@ -244,6 +249,37 @@ function dedupeFeedItems(items: StudentDashboardFeedItem[]) {
   return deduped;
 }
 
+function normalizeStoredFeedPage(page?: FeedPageState): FeedPageState {
+  if (!page) return emptyFeedState();
+
+  const items = Array.isArray(page.items)
+    ? dedupeFeedItems(page.items).slice(0, maxStoredFeedItemsPerTab)
+    : [];
+  const status =
+    page.status === "loading" ? (items.length > 0 ? "ready" : "idle") : page.status;
+
+  return {
+    error: typeof page.error === "string" ? page.error : null,
+    hasFetched: Boolean(page.hasFetched),
+    items,
+    nextCursor: typeof page.nextCursor === "string" ? page.nextCursor : null,
+    status: status === "ready" || status === "idle" || status === "loading"
+      ? status
+      : items.length > 0
+        ? "ready"
+        : "idle",
+  };
+}
+
+function trimStoredFeedPages(
+  feedPages: Record<FeedTabId, FeedPageState>,
+): Record<FeedTabId, FeedPageState> {
+  return {
+    "across-universities": normalizeStoredFeedPage(feedPages["across-universities"]),
+    "my-university": normalizeStoredFeedPage(feedPages["my-university"]),
+  };
+}
+
 function readStoredFeedSession(key: string): StoredFeedSession | null {
   if (typeof window === "undefined") return null;
 
@@ -253,6 +289,14 @@ function readStoredFeedSession(key: string): StoredFeedSession | null {
 
     const parsed = JSON.parse(rawSession) as Partial<StoredFeedSession>;
     if (
+      typeof parsed.savedAt === "number" &&
+      Date.now() - parsed.savedAt > feedSessionMaxAgeMs
+    ) {
+      window.sessionStorage.removeItem(key);
+      return null;
+    }
+
+    if (
       parsed.activeFeedTab !== "my-university" &&
       parsed.activeFeedTab !== "across-universities"
     ) {
@@ -261,27 +305,14 @@ function readStoredFeedSession(key: string): StoredFeedSession | null {
 
     if (!parsed.feedPages) return null;
 
-    const feedPages = parsed.feedPages as Record<FeedTabId, FeedPageState>;
-
-    for (const tab of feedTabs) {
-      if (feedPages[tab.id]) {
-        feedPages[tab.id] = {
-          ...feedPages[tab.id],
-          items: dedupeFeedItems(feedPages[tab.id].items),
-        };
-      }
-
-      if (feedPages[tab.id]?.status === "loading") {
-        feedPages[tab.id] = {
-          ...feedPages[tab.id],
-          status: feedPages[tab.id].items.length > 0 ? "ready" : "idle",
-        };
-      }
-    }
+    const feedPages = trimStoredFeedPages(
+      parsed.feedPages as Record<FeedTabId, FeedPageState>,
+    );
 
     return {
       activeFeedTab: parsed.activeFeedTab,
       feedPages,
+      savedAt: parsed.savedAt,
       scrollByTab: parsed.scrollByTab ?? {
         [parsed.activeFeedTab]:
           typeof parsed.scrollTop === "number" ? parsed.scrollTop : 0,
@@ -297,7 +328,14 @@ function writeStoredFeedSession(key: string, session: StoredFeedSession) {
   if (typeof window === "undefined") return;
 
   try {
-    window.sessionStorage.setItem(key, JSON.stringify(session));
+    window.sessionStorage.setItem(
+      key,
+      JSON.stringify({
+        ...session,
+        feedPages: trimStoredFeedPages(session.feedPages),
+        savedAt: Date.now(),
+      }),
+    );
   } catch {
     // Session storage can be unavailable in restricted browser modes.
   }
@@ -1209,111 +1247,303 @@ function UploadOptionsOverlay({
   );
 }
 
-export function StudentDashboardFeedClient({
-  initialFeed,
+function MobileFeedHeader({
+  activeFeedTab,
+  chromeHidden,
+  onAccountOpen,
+  onFeedTabChange,
   viewer,
 }: {
-  initialFeed?: FeedApiResponse;
+  activeFeedTab: FeedTabId;
+  chromeHidden: boolean;
+  onAccountOpen: () => void;
+  onFeedTabChange: (tab: FeedTabId) => void;
   viewer: StudentDashboardViewer;
 }) {
-  const accountDrawer = useStudentAccountDrawer();
-  const feedSessionKey = getFeedSessionKey(viewer.userId);
-  const storedFeedSessionRef = useRef<StoredFeedSession | null>(null);
-  const [activeFeedTab, setActiveFeedTab] = useState<FeedTabId>(
-    "my-university",
+  return (
+    <header
+      className={`fixed inset-x-0 top-0 z-40 bg-[var(--student-shell)] backdrop-blur-xl transition-transform duration-300 ease-out will-change-transform md:hidden ${
+        chromeHidden ? "-translate-y-full" : "translate-y-0"
+      }`}
+    >
+      <div className="flex h-14 items-center justify-between gap-3 px-4 pt-1 md:hidden">
+        <button
+          type="button"
+          onClick={onAccountOpen}
+          aria-label="Open account menu"
+          aria-haspopup="dialog"
+          aria-controls="student-account-drawer"
+          className="relative shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--student-app-bg)]"
+        >
+          <ViewerAvatar viewer={viewer} className="h-9 w-9 rounded-full" />
+          <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-[var(--student-app-bg)] bg-[var(--student-accent)]" />
+        </button>
+
+        <Link href="/student/home" className="text-[var(--student-text)]">
+          <StudoraLogo compact className="h-8 w-auto" />
+        </Link>
+
+        <StudentNotificationsTrigger
+          className="relative flex h-9 w-9 items-center justify-center rounded-full text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)] focus-visible:outline-none"
+          iconClassName="h-5 w-5"
+          dotClassName="absolute right-1.5 top-1.5 h-2 w-2 rounded-full border-2 border-[var(--student-app-bg)] bg-[var(--student-accent)]"
+        />
+      </div>
+
+      <nav
+        className="grid h-10 grid-cols-2 items-stretch px-2 md:hidden"
+        aria-label="Feed filters"
+      >
+        {feedTabs.map((tab) => {
+          const Icon = tab.icon;
+          const active = activeFeedTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => onFeedTabChange(tab.id)}
+              aria-current={active ? "page" : undefined}
+              className={`relative flex items-center justify-center gap-1.5 text-[12.5px] font-bold transition-colors ${
+                active
+                  ? "text-[var(--student-accent)]"
+                  : "text-[var(--student-text-muted)] hover:text-[var(--student-text)]"
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5" strokeWidth={2.5} />
+              {tab.label}
+              {active ? (
+                <span className="absolute inset-x-4 bottom-0 h-[2px] rounded-t-full bg-[var(--student-accent)]" />
+              ) : null}
+            </button>
+          );
+        })}
+      </nav>
+    </header>
   );
-  const [feedPages, setFeedPages] = useState<Record<FeedTabId, FeedPageState>>(
-    () => getEmptyFeedPages(initialFeed),
+}
+
+function FeedRefreshBar({
+  count,
+  onClick,
+}: {
+  count: number;
+  onClick: () => void;
+}) {
+  if (count <= 0) return null;
+
+  return (
+    <div className="pointer-events-none fixed inset-x-0 top-[6.5rem] z-50 flex justify-center px-3 md:top-[4.75rem]">
+      <button
+        type="button"
+        onClick={onClick}
+        className="pointer-events-auto inline-flex h-7 max-w-[calc(100vw-2rem)] items-center justify-center gap-1.5 rounded-full bg-[var(--student-accent)] px-2.5 text-[10.5px] font-extrabold text-white shadow-[0_10px_28px_rgba(29,155,240,0.28)] ring-1 ring-white/20 transition hover:bg-[var(--student-accent-strong)] sm:h-8 sm:px-3 sm:text-[11px]"
+      >
+        <ArrowUpFromLine className="h-2.5 w-2.5 sm:h-3 sm:w-3" strokeWidth={2.7} />
+        Show {count === 1 ? "1 new post" : `${count} new posts`}
+      </button>
+    </div>
   );
-  const [rightRail, setRightRail] = useState<StudentDashboardRightRailData | null>(
-    null,
+}
+
+function StudentFeedList({
+  activeFeedItemId,
+  activeFeedItems,
+  activeFeedPage,
+  activeFeedTab,
+  loadMoreRef,
+  onOpenPost,
+  onRetry,
+  showUniversity,
+  viewer,
+}: {
+  activeFeedItemId: string | null;
+  activeFeedItems: StudentDashboardFeedItem[];
+  activeFeedPage: FeedPageState;
+  activeFeedTab: FeedTabId;
+  loadMoreRef: RefObject<HTMLDivElement | null>;
+  onOpenPost: (post: StudentPost, options?: { commentsActive?: boolean }) => void;
+  onRetry: (mode: "append" | "replace") => void;
+  showUniversity: boolean;
+  viewer: StudentDashboardViewer;
+}) {
+  const initialLoading =
+    activeFeedPage.status === "loading" && activeFeedItems.length === 0;
+  const loadingMore =
+    activeFeedPage.status === "loading" && activeFeedItems.length > 0;
+
+  return (
+    <>
+      {initialLoading ? (
+        <FeedSkeletonList />
+      ) : activeFeedPage.error && activeFeedItems.length === 0 ? (
+        <FeedError
+          message={activeFeedPage.error}
+          onRetry={() => onRetry("replace")}
+        />
+      ) : activeFeedItems.length > 0 ? (
+        activeFeedItems.map((item) => (
+          <FeedCard
+            key={`${activeFeedTab}-${item.href}`}
+            active={activeFeedItemId === item.id}
+            item={item}
+            onOpenPost={onOpenPost}
+            showUniversity={showUniversity}
+            viewer={viewer}
+          />
+        ))
+      ) : (
+        <EmptyFeed tab={activeFeedTab} />
+      )}
+      {loadingMore ? <FeedSkeletonList count={2} /> : null}
+      {activeFeedPage.error && activeFeedItems.length > 0 ? (
+        <div className="px-4 py-4 sm:px-6 md:px-5">
+          <button
+            type="button"
+            onClick={() => onRetry("append")}
+            className="flex w-full items-center justify-center rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-[12px] font-bold text-rose-700 transition hover:bg-rose-100 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300"
+          >
+            Retry loading more
+          </button>
+        </div>
+      ) : null}
+      <div ref={loadMoreRef} className="h-8" aria-hidden="true" />
+    </>
   );
-  const [activeFeedItemId, setActiveFeedItemId] = useState<string | null>(
-    initialFeed?.items[0]?.id ?? null,
+}
+
+function StudentFeedColumn({
+  activeFeedItemId,
+  activeFeedItems,
+  activeFeedPage,
+  activeFeedTab,
+  feedRef,
+  loadMoreRef,
+  newPostCount,
+  onFeedTabChange,
+  onOpenPost,
+  onRefresh,
+  onRetry,
+  onUploadOpen,
+  showUniversity,
+  viewer,
+}: {
+  activeFeedItemId: string | null;
+  activeFeedItems: StudentDashboardFeedItem[];
+  activeFeedPage: FeedPageState;
+  activeFeedTab: FeedTabId;
+  feedRef: RefObject<HTMLDivElement | null>;
+  loadMoreRef: RefObject<HTMLDivElement | null>;
+  newPostCount: number;
+  onFeedTabChange: (tab: FeedTabId) => void;
+  onOpenPost: (post: StudentPost, options?: { commentsActive?: boolean }) => void;
+  onRefresh: () => void;
+  onRetry: (mode: "append" | "replace") => void;
+  onUploadOpen: () => void;
+  showUniversity: boolean;
+  viewer: StudentDashboardViewer;
+}) {
+  return (
+    <section
+      ref={feedRef}
+      className="relative min-w-0 flex-1 md:h-full md:overflow-y-auto md:border-x md:border-[var(--student-border)] md:[-ms-overflow-style:none] md:[scrollbar-width:none] md:[&::-webkit-scrollbar]:hidden"
+    >
+      <FeedRefreshBar count={newPostCount} onClick={onRefresh} />
+      <DesktopFeedTabs
+        activeFeedTab={activeFeedTab}
+        onFeedTabChange={onFeedTabChange}
+      />
+      <DesktopComposer onUploadOpen={onUploadOpen} viewer={viewer} />
+      <StudentFeedList
+        activeFeedItemId={activeFeedItemId}
+        activeFeedItems={activeFeedItems}
+        activeFeedPage={activeFeedPage}
+        activeFeedTab={activeFeedTab}
+        loadMoreRef={loadMoreRef}
+        onOpenPost={onOpenPost}
+        onRetry={onRetry}
+        showUniversity={showUniversity}
+        viewer={viewer}
+      />
+    </section>
   );
+}
+
+function UploadLayer({
+  onClose,
+  onRetry,
+  uploadOpen,
+  uploadOptions,
+}: {
+  onClose: () => void;
+  onRetry: () => void;
+  uploadOpen: boolean;
+  uploadOptions: UploadOptionsState;
+}) {
+  if (!uploadOpen) return null;
+
+  if (uploadOptions.status === "ready") {
+    return (
+      <StudentDashboardUploadClient
+        courses={uploadOptions.courses}
+        onClose={onClose}
+      />
+    );
+  }
+
+  return (
+    <UploadOptionsOverlay
+      error={uploadOptions.error}
+      onClose={onClose}
+      onRetry={onRetry}
+      status={uploadOptions.status === "error" ? "error" : "loading"}
+    />
+  );
+}
+
+function PostOverlay({
+  onClose,
+  selectedPost,
+}: {
+  onClose: () => void;
+  selectedPost: SelectedPostState | null;
+}) {
+  if (!selectedPost) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-[var(--student-app-bg)] md:absolute md:inset-0 md:z-40 md:overflow-hidden md:bg-[var(--student-app-bg)]">
+      <div className="h-full min-h-full animate-[student-post-panel-in_120ms_cubic-bezier(0.2,0.8,0.2,1)]">
+        <StudentPostPage
+          key={selectedPost.post.id}
+          initialCommentsActive={selectedPost.commentsActive}
+          initialPost={selectedPost.post}
+          mode="overlay"
+          onClose={onClose}
+          postId={selectedPost.post.id}
+        />
+      </div>
+    </div>
+  );
+}
+
+function useStudentUploadOptions({
+  activeFeedTab,
+  getFeedScrollTop,
+  lastScrollTopRef,
+  scrollByTabRef,
+  setFeedScrollTop,
+}: {
+  activeFeedTab: FeedTabId;
+  getFeedScrollTop: () => number;
+  lastScrollTopRef: MutableRefObject<number>;
+  scrollByTabRef: MutableRefObject<Record<FeedTabId, number>>;
+  setFeedScrollTop: (scrollTop: number) => void;
+}) {
   const [uploadOpen, setUploadOpen] = useState(false);
-  const [selectedPost, setSelectedPost] = useState<SelectedPostState | null>(
-    null,
-  );
   const [uploadOptions, setUploadOptions] = useState<UploadOptionsState>({
     courses: null,
     error: null,
     status: "idle",
   });
-  const activeFeedPage = feedPages[activeFeedTab];
-  const activeFeedItems = activeFeedPage.items;
-  const showUniversity = activeFeedTab === "across-universities";
-
-  const feedRef = useRef<HTMLDivElement>(null);
-  const loadMoreRef = useRef<HTMLDivElement>(null);
-  const accumulatedDeltaRef = useRef(0);
-  const chromeHiddenRef = useRef(false);
-  const inFlightFeedRequestsRef = useRef<Set<string>>(new Set());
-  const lastScrollTopRef = useRef(0);
-  const scrollByTabRef = useRef<Record<FeedTabId, number>>({
-    "across-universities":
-      storedFeedSessionRef.current?.scrollByTab?.["across-universities"] ?? 0,
-    "my-university":
-      storedFeedSessionRef.current?.scrollByTab?.["my-university"] ??
-      (storedFeedSessionRef.current?.activeFeedTab === "my-university"
-        ? storedFeedSessionRef.current.scrollTop
-        : 0),
-  });
-  const restoredScrollRef = useRef(false);
-  const [chromeHidden, setChromeHidden] = useState(false);
-
-  useEffect(() => {
-    const storedSession = readStoredFeedSession(feedSessionKey);
-    if (!storedSession) return;
-
-    storedFeedSessionRef.current = storedSession;
-    scrollByTabRef.current = {
-      "across-universities":
-        storedSession.scrollByTab?.["across-universities"] ?? 0,
-      "my-university":
-        storedSession.scrollByTab?.["my-university"] ??
-        (storedSession.activeFeedTab === "my-university"
-          ? storedSession.scrollTop
-          : 0),
-    };
-    lastScrollTopRef.current = storedSession.scrollTop;
-    setActiveFeedTab(storedSession.activeFeedTab);
-    setFeedPages(storedSession.feedPages);
-  }, [feedSessionKey]);
-
-  const getFeedScrollTarget = useCallback(() => {
-    const feedElement = feedRef.current;
-    if (!feedElement) return null;
-
-    if (window.innerWidth >= 768) return feedElement;
-
-    return feedElement.closest("main") ?? window;
-  }, []);
-
-  const getFeedScrollTop = useCallback(() => {
-    const scrollTarget = getFeedScrollTarget();
-    if (!scrollTarget) return 0;
-
-    return scrollTarget instanceof Window
-      ? scrollTarget.scrollY
-      : scrollTarget.scrollTop;
-  }, [getFeedScrollTarget]);
-
-  const setFeedScrollTop = useCallback(
-    (scrollTop: number) => {
-      const scrollTarget = getFeedScrollTarget();
-      if (!scrollTarget) return;
-
-      if (scrollTarget instanceof Window) {
-        scrollTarget.scrollTo({ top: scrollTop, left: 0, behavior: "auto" });
-      } else {
-        scrollTarget.scrollTo({ top: scrollTop, left: 0, behavior: "auto" });
-      }
-
-      lastScrollTopRef.current = scrollTop;
-    },
-    [getFeedScrollTarget],
-  );
 
   const openUpload = useCallback(() => {
     const currentScrollTop = getFeedScrollTop();
@@ -1363,7 +1593,13 @@ export function StudentDashboardFeedClient({
           status: "error",
         });
       });
-  }, [activeFeedTab, getFeedScrollTop, uploadOptions.status]);
+  }, [
+    activeFeedTab,
+    getFeedScrollTop,
+    lastScrollTopRef,
+    scrollByTabRef,
+    uploadOptions.status,
+  ]);
 
   const closeUpload = useCallback(() => {
     const storedScrollTop =
@@ -1373,76 +1609,431 @@ export function StudentDashboardFeedClient({
     window.requestAnimationFrame(() => {
       setFeedScrollTop(storedScrollTop);
     });
-  }, [activeFeedTab, setFeedScrollTop]);
+  }, [activeFeedTab, lastScrollTopRef, scrollByTabRef, setFeedScrollTop]);
 
-  const openPost = useCallback(
-    (post: StudentPost, options?: { commentsActive?: boolean }) => {
-      const currentScrollTop = getFeedScrollTop();
-      const commentsActive = Boolean(options?.commentsActive);
+  return {
+    closeUpload,
+    openUpload,
+    uploadOpen,
+    uploadOptions,
+  };
+}
 
-      scrollByTabRef.current[activeFeedTab] = currentScrollTop;
-      lastScrollTopRef.current = currentScrollTop;
-      writeStudentPostSnapshot(post);
-      setSelectedPost({
-        commentsActive,
-        post,
-      });
+function useStudentFeedScroll({
+  activeFeedItems,
+  activeFeedPage,
+  activeFeedTab,
+  feedRef,
+  lastScrollTopRef,
+  loadFeedPage,
+  loadMoreRef,
+  persistFeedSession,
+  scrollByTabRef,
+  setActiveFeedItemId,
+  storedFeedSessionRef,
+}: {
+  activeFeedItems: StudentDashboardFeedItem[];
+  activeFeedPage: FeedPageState;
+  activeFeedTab: FeedTabId;
+  feedRef: RefObject<HTMLDivElement | null>;
+  lastScrollTopRef: MutableRefObject<number>;
+  loadFeedPage: (tab: FeedTabId, mode: "append" | "replace") => Promise<void>;
+  loadMoreRef: RefObject<HTMLDivElement | null>;
+  persistFeedSession: (mode?: "immediate" | "throttled") => void;
+  scrollByTabRef: MutableRefObject<Record<FeedTabId, number>>;
+  setActiveFeedItemId: (value: string | null | ((current: string | null) => string | null)) => void;
+  storedFeedSessionRef: MutableRefObject<StoredFeedSession | null>;
+}) {
+  const accumulatedDeltaRef = useRef(0);
+  const chromeHiddenRef = useRef(false);
+  const restoredScrollRef = useRef(false);
+  const [chromeHidden, setChromeHidden] = useState(false);
 
-      if (commentsActive) {
-        const params = new URLSearchParams({ resourceId: post.id });
+  const getFeedScrollTarget = useCallback(() => {
+    const feedElement = feedRef.current;
+    if (!feedElement) return null;
 
-        void clientRateLimitedFetch(
-          `/api/student/comments?${params.toString()}`,
-          { cache: "no-store" },
-          {
-            dedupe: true,
-            key: `student-comments:${post.id}`,
-            limit: 80,
-            minIntervalMs: 0,
-            windowMs: 10_000,
-          },
-        )
-          .then(async (response) => {
-            const payload = (await response.json().catch(() => null)) as {
-              comments?: StudentPostComment[];
-            } | null;
+    if (window.innerWidth >= 768) return feedElement;
 
-            if (response.ok && payload?.comments) {
-              writeStudentCommentsSnapshot(post.id, payload.comments);
-            }
-          })
-          .catch(() => {});
-      }
+    return feedElement.closest("main") ?? window;
+  }, [feedRef]);
+
+  const getFeedScrollTop = useCallback(() => {
+    const scrollTarget = getFeedScrollTarget();
+    if (!scrollTarget) return 0;
+
+    return scrollTarget instanceof Window
+      ? scrollTarget.scrollY
+      : scrollTarget.scrollTop;
+  }, [getFeedScrollTarget]);
+
+  const setFeedScrollTop = useCallback(
+    (scrollTop: number) => {
+      const scrollTarget = getFeedScrollTarget();
+      if (!scrollTarget) return;
+
+      scrollTarget.scrollTo({ top: scrollTop, left: 0, behavior: "auto" });
+      lastScrollTopRef.current = scrollTop;
     },
-    [activeFeedTab, getFeedScrollTop],
+    [getFeedScrollTarget, lastScrollTopRef],
   );
 
-  const closePost = useCallback(() => {
+  useEffect(() => {
+    const feedElement = feedRef.current;
+    const storedSession = storedFeedSessionRef.current;
+
+    if (!feedElement || !storedSession || restoredScrollRef.current) return;
+
     const storedScrollTop =
-      scrollByTabRef.current[activeFeedTab] ?? lastScrollTopRef.current;
+      storedSession.scrollByTab?.[activeFeedTab] ??
+      (storedSession.activeFeedTab === activeFeedTab ? storedSession.scrollTop : 0);
 
-    setSelectedPost(null);
-    window.requestAnimationFrame(() => {
+    if (activeFeedItems.length === 0 || storedScrollTop <= 0) return;
+
+    const frameId = window.requestAnimationFrame(() => {
       setFeedScrollTop(storedScrollTop);
+      restoredScrollRef.current = true;
     });
-  }, [activeFeedTab, setFeedScrollTop]);
 
-  const handleFeedTabChange = useCallback(
-    (tab: FeedTabId) => {
-      if (tab === activeFeedTab) return;
+    return () => window.cancelAnimationFrame(frameId);
+  }, [
+    activeFeedItems.length,
+    activeFeedTab,
+    feedRef,
+    setFeedScrollTop,
+    storedFeedSessionRef,
+  ]);
 
-      scrollByTabRef.current[activeFeedTab] = getFeedScrollTop();
-      setActiveFeedTab(tab);
-      window.requestAnimationFrame(() => {
-        setFeedScrollTop(scrollByTabRef.current[tab] ?? 0);
-      });
+  useEffect(() => {
+    const feedElement = feedRef.current;
+    if (!feedElement) return;
+
+    const isMd = () => window.innerWidth >= 768;
+    const getMobileScrollTarget = () => feedElement.closest("main") ?? window;
+    const getActiveScrollTarget = () =>
+      isMd() ? feedElement : getMobileScrollTarget();
+    const getScrollTop = () => {
+      const scrollTarget = getActiveScrollTarget();
+
+      return scrollTarget instanceof Window
+        ? scrollTarget.scrollY
+        : scrollTarget.scrollTop;
+    };
+    const getScrollProgress = () => {
+      const scrollTarget = getActiveScrollTarget();
+      const scrollTop =
+        scrollTarget instanceof Window ? scrollTarget.scrollY : scrollTarget.scrollTop;
+      const scrollHeight =
+        scrollTarget instanceof Window
+          ? document.documentElement.scrollHeight
+          : scrollTarget.scrollHeight;
+      const clientHeight =
+        scrollTarget instanceof Window ? window.innerHeight : scrollTarget.clientHeight;
+      const availableScroll = scrollHeight - clientHeight;
+
+      return availableScroll > 0 ? scrollTop / availableScroll : 0;
+    };
+
+    const syncMobileNav = (hidden: boolean) => {
+      if (chromeHiddenRef.current === hidden) return;
+      chromeHiddenRef.current = hidden;
+      setChromeHidden(hidden);
+      window.dispatchEvent(
+        new CustomEvent("student-mobile-nav-visibility", { detail: { hidden } }),
+      );
+    };
+
+    const handleScroll = () => {
+      const currentScrollTop = getScrollTop();
+      const delta = currentScrollTop - lastScrollTopRef.current;
+
+      if (currentScrollTop < 24) {
+        accumulatedDeltaRef.current = 0;
+        syncMobileNav(false);
+      } else if (Math.abs(delta) > 0) {
+        const directionChanged =
+          (delta > 0 && accumulatedDeltaRef.current < 0) ||
+          (delta < 0 && accumulatedDeltaRef.current > 0);
+        accumulatedDeltaRef.current = directionChanged
+          ? delta
+          : accumulatedDeltaRef.current + delta;
+
+        if (accumulatedDeltaRef.current > 28) {
+          syncMobileNav(true);
+          accumulatedDeltaRef.current = 0;
+        } else if (accumulatedDeltaRef.current < -28) {
+          syncMobileNav(false);
+          accumulatedDeltaRef.current = 0;
+        }
+      }
+
+      lastScrollTopRef.current = Math.max(currentScrollTop, 0);
+      scrollByTabRef.current[activeFeedTab] = lastScrollTopRef.current;
+
+      if (
+        getScrollProgress() > 0.5 &&
+        activeFeedPage.nextCursor &&
+        activeFeedPage.status !== "loading"
+      ) {
+        void loadFeedPage(activeFeedTab, "append");
+      }
+
+      persistFeedSession("throttled");
+    };
+
+    const mobileScrollTarget = getMobileScrollTarget();
+
+    lastScrollTopRef.current = getScrollTop();
+    feedElement.addEventListener("scroll", handleScroll, { passive: true });
+    mobileScrollTarget.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("resize", handleScroll);
+
+    return () => {
+      feedElement.removeEventListener("scroll", handleScroll);
+      mobileScrollTarget.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("resize", handleScroll);
+      syncMobileNav(false);
+    };
+  }, [
+    activeFeedPage.nextCursor,
+    activeFeedPage.status,
+    activeFeedTab,
+    feedRef,
+    lastScrollTopRef,
+    loadFeedPage,
+    persistFeedSession,
+    scrollByTabRef,
+  ]);
+
+  useEffect(() => {
+    const sentinel = loadMoreRef.current;
+    const feedElement = feedRef.current;
+
+    if (
+      !sentinel ||
+      !activeFeedPage.nextCursor ||
+      activeFeedPage.status === "loading"
+    ) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          void loadFeedPage(activeFeedTab, "append");
+        }
+      },
+      {
+        root: window.innerWidth >= 768 ? feedElement : null,
+        rootMargin: "480px 0px",
+      },
+    );
+
+    observer.observe(sentinel);
+
+    return () => observer.disconnect();
+  }, [
+    activeFeedPage.nextCursor,
+    activeFeedPage.status,
+    activeFeedTab,
+    feedRef,
+    loadFeedPage,
+    loadMoreRef,
+  ]);
+
+  useEffect(() => {
+    const feedElement = feedRef.current;
+    const cards = Array.from(
+      feedElement?.querySelectorAll<HTMLElement>("[data-feed-item-id]") ?? [],
+    );
+
+    if (cards.length === 0) {
+      setActiveFeedItemId(null);
+      return;
+    }
+
+    const ratios = new Map<string, number>();
+    const setMostVisibleCard = () => {
+      let nextId = cards[0]?.dataset.feedItemId ?? null;
+      let bestRatio = -1;
+
+      for (const card of cards) {
+        const id = card.dataset.feedItemId;
+        if (!id) continue;
+
+        const ratio = ratios.get(id) ?? 0;
+        if (ratio > bestRatio) {
+          bestRatio = ratio;
+          nextId = id;
+        }
+      }
+
+      setActiveFeedItemId((current) => (current === nextId ? current : nextId));
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const id = (entry.target as HTMLElement).dataset.feedItemId;
+          if (id) ratios.set(id, entry.intersectionRatio);
+        }
+
+        setMostVisibleCard();
+      },
+      {
+        root: window.innerWidth >= 768 ? feedElement : null,
+        threshold: [0, 0.25, 0.5, 0.75, 1],
+      },
+    );
+
+    for (const card of cards) {
+      const id = card.dataset.feedItemId;
+      if (id) ratios.set(id, 0);
+      observer.observe(card);
+    }
+
+    setMostVisibleCard();
+
+    return () => observer.disconnect();
+  }, [activeFeedItems, activeFeedTab, feedRef, setActiveFeedItemId]);
+
+  return {
+    chromeHidden,
+    getFeedScrollTop,
+    setFeedScrollTop,
+  };
+}
+
+export function StudentDashboardFeedClient({
+  initialFeed,
+  viewer,
+}: {
+  initialFeed?: FeedApiResponse;
+  viewer: StudentDashboardViewer;
+}) {
+  const accountDrawer = useStudentAccountDrawer();
+  const feedSessionKey = getFeedSessionKey(viewer.userId);
+  const storedFeedSessionRef = useRef<StoredFeedSession | null>(null);
+  const [activeFeedTab, setActiveFeedTab] = useState<FeedTabId>(
+    "my-university",
+  );
+  const [feedPages, setFeedPages] = useState<Record<FeedTabId, FeedPageState>>(
+    () => getEmptyFeedPages(initialFeed),
+  );
+  const [rightRail, setRightRail] = useState<StudentDashboardRightRailData | null>(
+    null,
+  );
+  const [activeFeedItemId, setActiveFeedItemId] = useState<string | null>(
+    initialFeed?.items[0]?.id ?? null,
+  );
+  const [selectedPost, setSelectedPost] = useState<SelectedPostState | null>(
+    null,
+  );
+  const [pendingRefresh, setPendingRefresh] = useState<FeedApiResponse | null>(
+    null,
+  );
+  const activeFeedPage = feedPages[activeFeedTab];
+  const acrossUniversitiesFeedPage = feedPages["across-universities"];
+  const activeFeedItems = activeFeedPage.items;
+  const pendingRefreshCount = pendingRefresh
+    ? Math.max(
+        1,
+        (() => {
+          const currentFirstId = activeFeedItems[0]?.id;
+          if (!currentFirstId) return pendingRefresh.items.length;
+
+          const currentFirstIndex = pendingRefresh.items.findIndex(
+            (item) => item.id === currentFirstId,
+          );
+
+          return currentFirstIndex > 0
+            ? currentFirstIndex
+            : pendingRefresh.items.length;
+        })(),
+      )
+    : 0;
+  const showUniversity = activeFeedTab === "across-universities";
+
+  const feedRef = useRef<HTMLDivElement>(null);
+  const activeFeedTabRef = useRef(activeFeedTab);
+  const feedPagesRef = useRef(feedPages);
+  const loadMoreRef = useRef<HTMLDivElement>(null);
+  const inFlightFeedRequestsRef = useRef<Set<string>>(new Set());
+  const lastScrollTopRef = useRef(0);
+  const storageWriteTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
+  const scrollByTabRef = useRef<Record<FeedTabId, number>>({
+    "across-universities":
+      storedFeedSessionRef.current?.scrollByTab?.["across-universities"] ?? 0,
+    "my-university":
+      storedFeedSessionRef.current?.scrollByTab?.["my-university"] ??
+      (storedFeedSessionRef.current?.activeFeedTab === "my-university"
+        ? storedFeedSessionRef.current.scrollTop
+        : 0),
+  });
+  activeFeedTabRef.current = activeFeedTab;
+  feedPagesRef.current = feedPages;
+
+  const persistFeedSession = useCallback(
+    (mode: "immediate" | "throttled" = "throttled") => {
+      const write = () => {
+        storageWriteTimeoutRef.current = null;
+        writeStoredFeedSession(feedSessionKey, {
+          activeFeedTab: activeFeedTabRef.current,
+          feedPages: feedPagesRef.current,
+          scrollByTab: scrollByTabRef.current,
+          scrollTop: lastScrollTopRef.current,
+        });
+      };
+
+      if (mode === "immediate") {
+        if (storageWriteTimeoutRef.current) {
+          clearTimeout(storageWriteTimeoutRef.current);
+          storageWriteTimeoutRef.current = null;
+        }
+        write();
+        return;
+      }
+
+      if (!storageWriteTimeoutRef.current) {
+        storageWriteTimeoutRef.current = setTimeout(write, 300);
+      }
     },
-    [activeFeedTab, getFeedScrollTop, setFeedScrollTop],
+    [feedSessionKey],
+  );
+
+  useEffect(() => {
+    const storedSession = readStoredFeedSession(feedSessionKey);
+    if (!storedSession) return;
+
+    storedFeedSessionRef.current = storedSession;
+    scrollByTabRef.current = {
+      "across-universities":
+        storedSession.scrollByTab?.["across-universities"] ?? 0,
+      "my-university":
+        storedSession.scrollByTab?.["my-university"] ??
+        (storedSession.activeFeedTab === "my-university"
+          ? storedSession.scrollTop
+          : 0),
+    };
+    lastScrollTopRef.current = storedSession.scrollTop;
+    setActiveFeedTab(storedSession.activeFeedTab);
+    setFeedPages(storedSession.feedPages);
+  }, [feedSessionKey]);
+
+  useEffect(
+    () => () => {
+      if (storageWriteTimeoutRef.current) {
+        clearTimeout(storageWriteTimeoutRef.current);
+      }
+    },
+    [],
   );
 
   const loadFeedPage = useCallback(
     async (tab: FeedTabId, mode: "append" | "replace") => {
-      const current = feedPages[tab];
+      const current = feedPagesRef.current[tab];
       const cursor = mode === "append" ? current.nextCursor : null;
       const requestKey = `${tab}:${mode}:${cursor ?? "first"}`;
 
@@ -1517,7 +2108,97 @@ export function StudentDashboardFeedClient({
         inFlightFeedRequestsRef.current.delete(requestKey);
       }
     },
-    [feedPages],
+    [],
+  );
+
+  const { chromeHidden, getFeedScrollTop, setFeedScrollTop } =
+    useStudentFeedScroll({
+      activeFeedItems,
+      activeFeedPage,
+      activeFeedTab,
+      feedRef,
+      lastScrollTopRef,
+      loadFeedPage,
+      loadMoreRef,
+      persistFeedSession,
+      scrollByTabRef,
+      setActiveFeedItemId,
+      storedFeedSessionRef,
+    });
+
+  const { closeUpload, openUpload, uploadOpen, uploadOptions } =
+    useStudentUploadOptions({
+      activeFeedTab,
+      getFeedScrollTop,
+      lastScrollTopRef,
+      scrollByTabRef,
+      setFeedScrollTop,
+    });
+
+  const openPost = useCallback(
+    (post: StudentPost, options?: { commentsActive?: boolean }) => {
+      const currentScrollTop = getFeedScrollTop();
+      const commentsActive = Boolean(options?.commentsActive);
+
+      scrollByTabRef.current[activeFeedTab] = currentScrollTop;
+      lastScrollTopRef.current = currentScrollTop;
+      writeStudentPostSnapshot(post);
+      setSelectedPost({
+        commentsActive,
+        post,
+      });
+
+      if (commentsActive) {
+        const params = new URLSearchParams({ resourceId: post.id });
+
+        void clientRateLimitedFetch(
+          `/api/student/comments?${params.toString()}`,
+          { cache: "no-store" },
+          {
+            dedupe: true,
+            key: `student-comments:${post.id}`,
+            limit: 80,
+            minIntervalMs: 0,
+            windowMs: 10_000,
+          },
+        )
+          .then(async (response) => {
+            const payload = (await response.json().catch(() => null)) as {
+              comments?: StudentPostComment[];
+            } | null;
+
+            if (response.ok && payload?.comments) {
+              writeStudentCommentsSnapshot(post.id, payload.comments);
+            }
+          })
+          .catch(() => {});
+      }
+    },
+    [activeFeedTab, getFeedScrollTop],
+  );
+
+  const closePost = useCallback(() => {
+    const storedScrollTop =
+      scrollByTabRef.current[activeFeedTab] ?? lastScrollTopRef.current;
+
+    setSelectedPost(null);
+    window.requestAnimationFrame(() => {
+      setFeedScrollTop(storedScrollTop);
+    });
+  }, [activeFeedTab, setFeedScrollTop]);
+
+  const handleFeedTabChange = useCallback(
+    (tab: FeedTabId) => {
+      if (tab === activeFeedTab) return;
+
+      scrollByTabRef.current[activeFeedTab] = getFeedScrollTop();
+      setPendingRefresh(null);
+      setActiveFeedTab(tab);
+      window.requestAnimationFrame(() => {
+        setFeedScrollTop(scrollByTabRef.current[tab] ?? 0);
+      });
+    },
+    [activeFeedTab, getFeedScrollTop, setFeedScrollTop],
   );
 
   useEffect(() => {
@@ -1525,6 +2206,65 @@ export function StudentDashboardFeedClient({
       void loadFeedPage(activeFeedTab, "replace");
     }
   }, [activeFeedPage.hasFetched, activeFeedPage.status, activeFeedTab, loadFeedPage]);
+
+  const checkForFreshFeed = useCallback(async () => {
+    const tab = activeFeedTabRef.current;
+    const currentFirstId = feedPagesRef.current[tab].items[0]?.id;
+    if (!currentFirstId) return;
+
+    try {
+      const params = new URLSearchParams({ limit: "12", tab });
+      const response = await clientRateLimitedFetch(
+        `/api/student/home-feed?${params.toString()}`,
+        { cache: "no-store" },
+        {
+          dedupe: true,
+          key: `student-home-feed-refresh:${tab}`,
+          limit: 6,
+          minIntervalMs: 8_000,
+          windowMs: 60_000,
+        },
+      );
+
+      if (!response.ok) return;
+
+      const payload = (await response.json()) as FeedApiResponse;
+      const nextFirstId = payload.items[0]?.id;
+
+      if (nextFirstId && nextFirstId !== currentFirstId) {
+        setPendingRefresh(payload);
+      }
+    } catch {
+      // Refresh checks are secondary; normal feed loading still handles errors.
+    }
+  }, []);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      void checkForFreshFeed();
+    }, 60_000);
+
+    return () => window.clearInterval(interval);
+  }, [checkForFreshFeed]);
+
+  const applyPendingRefresh = useCallback(() => {
+    if (!pendingRefresh) return;
+
+    setFeedPages((pages) => ({
+      ...pages,
+      [activeFeedTab]: {
+        error: null,
+        hasFetched: true,
+        items: dedupeFeedItems(pendingRefresh.items),
+        nextCursor: pendingRefresh.nextCursor,
+        status: "ready",
+      },
+    }));
+    setPendingRefresh(null);
+    window.requestAnimationFrame(() => {
+      setFeedScrollTop(0);
+    });
+  }, [activeFeedTab, pendingRefresh, setFeedScrollTop]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1598,352 +2338,54 @@ export function StudentDashboardFeedClient({
       globalThis.clearTimeout(handle);
     };
     const handle = schedule(() => {
-      const page = feedPages["across-universities"];
+      const page = feedPagesRef.current["across-universities"];
       if (!page.hasFetched && page.status === "idle") {
         void loadFeedPage("across-universities", "replace");
       }
     });
 
     return () => cancel(handle);
-  }, [feedPages, loadFeedPage]);
-
-  useEffect(() => {
-    writeStoredFeedSession(feedSessionKey, {
-      activeFeedTab,
-      feedPages,
-      scrollByTab: scrollByTabRef.current,
-      scrollTop: lastScrollTopRef.current,
-    });
-  }, [activeFeedTab, feedPages, feedSessionKey]);
-
-  useEffect(() => {
-    const feedElement = feedRef.current;
-    const storedSession = storedFeedSessionRef.current;
-
-    if (!feedElement || !storedSession || restoredScrollRef.current) return;
-
-    const storedScrollTop =
-      storedSession.scrollByTab?.[activeFeedTab] ??
-      (storedSession.activeFeedTab === activeFeedTab ? storedSession.scrollTop : 0);
-
-    if (activeFeedItems.length === 0 || storedScrollTop <= 0) return;
-
-    const restoreScroll = () => {
-      setFeedScrollTop(storedScrollTop);
-      restoredScrollRef.current = true;
-    };
-
-    const frameId = window.requestAnimationFrame(restoreScroll);
-
-    return () => window.cancelAnimationFrame(frameId);
-  }, [activeFeedItems.length, activeFeedTab, setFeedScrollTop]);
-
-  useEffect(() => {
-    const feedElement = feedRef.current;
-    if (!feedElement) return;
-
-    const isMd = () => window.innerWidth >= 768;
-    const getMobileScrollTarget = () =>
-      feedElement.closest("main") ?? window;
-    const getActiveScrollTarget = () =>
-      isMd() ? feedElement : getMobileScrollTarget();
-    const getScrollTop = () => {
-      const scrollTarget = getActiveScrollTarget();
-
-      return scrollTarget instanceof Window
-        ? scrollTarget.scrollY
-        : scrollTarget.scrollTop;
-    };
-    const getScrollProgress = () => {
-      const scrollTarget = getActiveScrollTarget();
-      const scrollTop =
-        scrollTarget instanceof Window ? scrollTarget.scrollY : scrollTarget.scrollTop;
-      const scrollHeight =
-        scrollTarget instanceof Window
-          ? document.documentElement.scrollHeight
-          : scrollTarget.scrollHeight;
-      const clientHeight =
-        scrollTarget instanceof Window ? window.innerHeight : scrollTarget.clientHeight;
-      const availableScroll = scrollHeight - clientHeight;
-
-      return availableScroll > 0 ? scrollTop / availableScroll : 0;
-    };
-
-    const syncMobileNav = (hidden: boolean) => {
-      if (chromeHiddenRef.current === hidden) return;
-      chromeHiddenRef.current = hidden;
-      setChromeHidden(hidden);
-      window.dispatchEvent(
-        new CustomEvent("student-mobile-nav-visibility", { detail: { hidden } }),
-      );
-    };
-
-    const handleScroll = () => {
-      const currentScrollTop = getScrollTop();
-      const delta = currentScrollTop - lastScrollTopRef.current;
-
-      if (currentScrollTop < 24) {
-        accumulatedDeltaRef.current = 0;
-        syncMobileNav(false);
-      } else if (Math.abs(delta) > 0) {
-        const directionChanged =
-          (delta > 0 && accumulatedDeltaRef.current < 0) ||
-          (delta < 0 && accumulatedDeltaRef.current > 0);
-        accumulatedDeltaRef.current = directionChanged
-          ? delta
-          : accumulatedDeltaRef.current + delta;
-
-        if (accumulatedDeltaRef.current > 28) {
-          syncMobileNav(true);
-          accumulatedDeltaRef.current = 0;
-        } else if (accumulatedDeltaRef.current < -28) {
-          syncMobileNav(false);
-          accumulatedDeltaRef.current = 0;
-        }
-      }
-      lastScrollTopRef.current = Math.max(currentScrollTop, 0);
-      scrollByTabRef.current[activeFeedTab] = lastScrollTopRef.current;
-      if (
-        getScrollProgress() > 0.5 &&
-        activeFeedPage.nextCursor &&
-        activeFeedPage.status !== "loading"
-      ) {
-        void loadFeedPage(activeFeedTab, "append");
-      }
-      writeStoredFeedSession(feedSessionKey, {
-        activeFeedTab,
-        feedPages,
-        scrollByTab: scrollByTabRef.current,
-        scrollTop: lastScrollTopRef.current,
-      });
-    };
-
-    const mobileScrollTarget = getMobileScrollTarget();
-
-    lastScrollTopRef.current = getScrollTop();
-    feedElement.addEventListener("scroll", handleScroll, { passive: true });
-    mobileScrollTarget.addEventListener("scroll", handleScroll, { passive: true });
-    window.addEventListener("resize", handleScroll);
-
-    return () => {
-      feedElement.removeEventListener("scroll", handleScroll);
-      mobileScrollTarget.removeEventListener("scroll", handleScroll);
-      window.removeEventListener("resize", handleScroll);
-      syncMobileNav(false);
-    };
-  }, [activeFeedPage.nextCursor, activeFeedPage.status, activeFeedTab, feedPages, feedSessionKey, loadFeedPage]);
-
-  useEffect(() => {
-    const sentinel = loadMoreRef.current;
-    const feedElement = feedRef.current;
-
-    if (
-      !sentinel ||
-      !activeFeedPage.nextCursor ||
-      activeFeedPage.status === "loading"
-    ) {
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          void loadFeedPage(activeFeedTab, "append");
-        }
-      },
-      {
-        root: window.innerWidth >= 768 ? feedElement : null,
-        rootMargin: "480px 0px",
-      },
-    );
-
-    observer.observe(sentinel);
-
-    return () => observer.disconnect();
   }, [
-    activeFeedPage.nextCursor,
-    activeFeedPage.status,
-    activeFeedTab,
+    acrossUniversitiesFeedPage.hasFetched,
+    acrossUniversitiesFeedPage.status,
     loadFeedPage,
   ]);
 
   useEffect(() => {
-    const feedElement = feedRef.current;
-    const cards = Array.from(
-      feedElement?.querySelectorAll<HTMLElement>("[data-feed-item-id]") ?? [],
-    );
-
-    if (cards.length === 0) {
-      setActiveFeedItemId(null);
-      return;
-    }
-
-    const ratios = new Map<string, number>();
-    const setMostVisibleCard = () => {
-      let nextId = cards[0]?.dataset.feedItemId ?? null;
-      let bestRatio = -1;
-
-      for (const card of cards) {
-        const id = card.dataset.feedItemId;
-        if (!id) continue;
-
-        const ratio = ratios.get(id) ?? 0;
-        if (ratio > bestRatio) {
-          bestRatio = ratio;
-          nextId = id;
-        }
-      }
-
-      setActiveFeedItemId((current) => (current === nextId ? current : nextId));
-    };
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          const id = (entry.target as HTMLElement).dataset.feedItemId;
-          if (id) ratios.set(id, entry.intersectionRatio);
-        }
-
-        setMostVisibleCard();
-      },
-      {
-        root: window.innerWidth >= 768 ? feedElement : null,
-        threshold: [0, 0.25, 0.5, 0.75, 1],
-      },
-    );
-
-    for (const card of cards) {
-      const id = card.dataset.feedItemId;
-      if (id) ratios.set(id, 0);
-      observer.observe(card);
-    }
-
-    setMostVisibleCard();
-
-    return () => observer.disconnect();
-  }, [activeFeedItems, activeFeedTab]);
-
-  const initialLoading =
-    activeFeedPage.status === "loading" && activeFeedItems.length === 0;
-  const loadingMore =
-    activeFeedPage.status === "loading" && activeFeedItems.length > 0;
+    persistFeedSession("immediate");
+  }, [activeFeedTab, feedPages, persistFeedSession]);
 
   return (
     <div className="relative bg-[var(--student-app-bg)] pb-[7rem] md:flex md:h-full md:pb-0 md:flex-col md:overflow-hidden">
       {/* ── MOBILE HEADER ─────────────────────────────────────────────── */}
-      <header
-        className={`fixed inset-x-0 top-0 z-40 bg-[var(--student-shell)] backdrop-blur-xl transition-transform duration-300 ease-out will-change-transform md:hidden ${
-          chromeHidden ? "-translate-y-full" : "translate-y-0"
-        }`}
-      >
-        {/* Mobile top bar */}
-        <div className="flex h-14 items-center justify-between gap-3 px-4 pt-1 md:hidden">
-          <button
-            type="button"
-            onClick={accountDrawer.open}
-            aria-label="Open account menu"
-            aria-haspopup="dialog"
-            aria-controls="student-account-drawer"
-            className="relative shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--student-app-bg)]"
-          >
-            <ViewerAvatar
-              viewer={viewer}
-              className="h-9 w-9 rounded-full"
-            />
-            <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-[var(--student-app-bg)] bg-[var(--student-accent)]" />
-          </button>
-
-          <Link href="/student/home" className="text-[var(--student-text)]">
-            <StudoraLogo compact className="h-8 w-auto" />
-          </Link>
-
-          <StudentNotificationsTrigger
-            className="relative flex h-9 w-9 items-center justify-center rounded-full text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)] focus-visible:outline-none"
-            iconClassName="h-5 w-5"
-            dotClassName="absolute right-1.5 top-1.5 h-2 w-2 rounded-full border-2 border-[var(--student-app-bg)] bg-[var(--student-accent)]"
-          />
-        </div>
-
-        {/* Mobile tab nav */}
-        <nav
-          className="grid h-10 grid-cols-2 items-stretch px-2 md:hidden"
-          aria-label="Feed filters"
-        >
-          {feedTabs.map((tab) => {
-            const Icon = tab.icon;
-            const active = activeFeedTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => handleFeedTabChange(tab.id)}
-                aria-current={active ? "page" : undefined}
-                className={`relative flex items-center justify-center gap-1.5 text-[12.5px] font-bold transition-colors ${
-                  active
-                    ? "text-[var(--student-accent)]"
-                    : "text-[var(--student-text-muted)] hover:text-[var(--student-text)]"
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" strokeWidth={2.5} />
-                {tab.label}
-                {active && (
-                  <span className="absolute inset-x-4 bottom-0 h-[2px] rounded-t-full bg-[var(--student-accent)]" />
-                )}
-              </button>
-            );
-          })}
-        </nav>
-      </header>
+      <MobileFeedHeader
+        activeFeedTab={activeFeedTab}
+        chromeHidden={chromeHidden}
+        onAccountOpen={accountDrawer.open}
+        onFeedTabChange={handleFeedTabChange}
+        viewer={viewer}
+      />
 
       {/* ── BODY ──────────────────────────────────────────────────────── */}
       <div className="pt-[96px] md:flex md:min-h-0 md:flex-1 md:overflow-hidden md:pt-0">
         <div className="md:mx-auto md:flex md:h-full md:w-full md:max-w-[1180px] xl:max-w-[1280px]">
 
-          {/* FEED COLUMN */}
-          <section
-            ref={feedRef}
-            className="min-w-0 flex-1 md:h-full md:overflow-y-auto md:border-x md:border-[var(--student-border)] md:[-ms-overflow-style:none] md:[scrollbar-width:none] md:[&::-webkit-scrollbar]:hidden"
-          >
-            <DesktopFeedTabs
-              activeFeedTab={activeFeedTab}
-              onFeedTabChange={handleFeedTabChange}
-            />
-            <DesktopComposer onUploadOpen={openUpload} viewer={viewer} />
-            {initialLoading ? (
-              <FeedSkeletonList />
-            ) : activeFeedPage.error && activeFeedItems.length === 0 ? (
-              <FeedError
-                message={activeFeedPage.error}
-                onRetry={() => void loadFeedPage(activeFeedTab, "replace")}
-              />
-            ) : activeFeedItems.length > 0 ? (
-              activeFeedItems.map((item) => (
-                <FeedCard
-                  key={`${activeFeedTab}-${item.href}`}
-                  active={activeFeedItemId === item.id}
-                  item={item}
-                  onOpenPost={openPost}
-                  showUniversity={showUniversity}
-                  viewer={viewer}
-                />
-              ))
-            ) : (
-              <EmptyFeed tab={activeFeedTab} />
-            )}
-            {loadingMore ? <FeedSkeletonList count={2} /> : null}
-            {activeFeedPage.error && activeFeedItems.length > 0 ? (
-              <div className="px-4 py-4 sm:px-6 md:px-5">
-                <button
-                  type="button"
-                  onClick={() => void loadFeedPage(activeFeedTab, "append")}
-                  className="flex w-full items-center justify-center rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-[12px] font-bold text-rose-700 transition hover:bg-rose-100 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300"
-                >
-                  Retry loading more
-                </button>
-              </div>
-            ) : null}
-            <div ref={loadMoreRef} className="h-8" aria-hidden="true" />
-          </section>
+          <StudentFeedColumn
+            activeFeedItemId={activeFeedItemId}
+            activeFeedItems={activeFeedItems}
+            activeFeedPage={activeFeedPage}
+            activeFeedTab={activeFeedTab}
+            feedRef={feedRef}
+            loadMoreRef={loadMoreRef}
+            newPostCount={pendingRefreshCount}
+            onFeedTabChange={handleFeedTabChange}
+            onOpenPost={openPost}
+            onRefresh={applyPendingRefresh}
+            onRetry={(mode) => void loadFeedPage(activeFeedTab, mode)}
+            onUploadOpen={openUpload}
+            showUniversity={showUniversity}
+            viewer={viewer}
+          />
 
           {/* RIGHT RAIL */}
           {rightRail ? <DesktopRightRail rightRail={rightRail} /> : <DesktopRightRailSkeleton />}
@@ -1960,36 +2402,14 @@ export function StudentDashboardFeedClient({
         <SquarePen className="h-5 w-5" strokeWidth={2.7} />
       </button>
 
-      {uploadOpen ? (
-        uploadOptions.status === "ready" ? (
-          <StudentDashboardUploadClient
-            courses={uploadOptions.courses}
-            onClose={closeUpload}
-          />
-        ) : (
-          <UploadOptionsOverlay
-            error={uploadOptions.error}
-            onClose={closeUpload}
-            onRetry={openUpload}
-            status={uploadOptions.status === "error" ? "error" : "loading"}
-          />
-        )
-      ) : null}
+      <UploadLayer
+        onClose={closeUpload}
+        onRetry={openUpload}
+        uploadOpen={uploadOpen}
+        uploadOptions={uploadOptions}
+      />
 
-      {selectedPost ? (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-[var(--student-app-bg)] md:absolute md:inset-0 md:z-40 md:overflow-hidden md:bg-[var(--student-app-bg)]">
-          <div className="h-full min-h-full animate-[student-post-panel-in_120ms_cubic-bezier(0.2,0.8,0.2,1)]">
-            <StudentPostPage
-              key={selectedPost.post.id}
-              initialCommentsActive={selectedPost.commentsActive}
-              initialPost={selectedPost.post}
-              mode="overlay"
-              onClose={closePost}
-              postId={selectedPost.post.id}
-            />
-          </div>
-        </div>
-      ) : null}
+      <PostOverlay onClose={closePost} selectedPost={selectedPost} />
     </div>
   );
 }

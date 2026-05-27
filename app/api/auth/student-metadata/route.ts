@@ -5,22 +5,16 @@ import {
   AuthSyncConflictError,
   syncClerkUser,
 } from "@/lib/auth/sync-clerk-user";
+import {
+  StudentContentPolicyError,
+  validateMatricNumberPolicy,
+} from "@/lib/student-content-policy";
 
 export const runtime = "nodejs";
 
 type StudentMetadataPayload = {
   matno?: string;
 };
-
-function normalizeMatricNumber(value: unknown) {
-  return typeof value === "string"
-    ? value.replace(/\s+/g, "").trim().toUpperCase()
-    : "";
-}
-
-function isEmailLike(value: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-}
 
 export async function POST(request: Request) {
   const { userId } = await auth();
@@ -49,21 +43,18 @@ export async function POST(request: Request) {
     );
   }
 
-  const matno = normalizeMatricNumber(payload.matno);
+  const matnoValidation = validateMatricNumberPolicy(
+    typeof payload.matno === "string" ? payload.matno : "",
+  );
 
-  if (!matno) {
+  if (!matnoValidation.ok) {
     return NextResponse.json(
-      { error: "Matric number is required." },
+      { error: matnoValidation.message },
       { status: 400 },
     );
   }
 
-  if (isEmailLike(matno)) {
-    return NextResponse.json(
-      { error: "Enter your matric number, not an email address." },
-      { status: 400 },
-    );
-  }
+  const matno = matnoValidation.value;
 
   try {
     const client = await clerkClient();
@@ -87,6 +78,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true, userId: dbUser.id });
   } catch (error) {
     if (error instanceof AuthSyncConflictError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status },
+      );
+    }
+
+    if (error instanceof StudentContentPolicyError) {
       return NextResponse.json(
         { error: error.message },
         { status: error.status },

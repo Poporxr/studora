@@ -7,6 +7,10 @@ import {
   syncStudentProfile,
 } from "@/lib/auth/sync-clerk-user";
 import prisma from "@/lib/prisma";
+import {
+  StudentContentPolicyError,
+  validateMatricNumberPolicy,
+} from "@/lib/student-content-policy";
 
 export const runtime = "nodejs";
 
@@ -23,16 +27,6 @@ type CompleteOnboardingPayload = {
 
 function normalize(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
-}
-
-function normalizeMatricNumber(value: unknown) {
-  return typeof value === "string"
-    ? value.replace(/\s+/g, "").trim().toUpperCase()
-    : "";
-}
-
-function isEmailLike(value: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
 export async function POST(request: Request) {
@@ -181,14 +175,17 @@ export async function POST(request: Request) {
       },
     });
     const dbUser = await syncClerkUser(updatedUser);
-    const matricNumber = normalizeMatricNumber(
-      updatedUser.unsafeMetadata.matricNumber ?? updatedUser.unsafeMetadata.matno,
-    );
+    const rawMatricNumber =
+      updatedUser.unsafeMetadata.matricNumber ?? updatedUser.unsafeMetadata.matno;
+    const matricNumberValidation =
+      typeof rawMatricNumber === "string"
+        ? validateMatricNumberPolicy(rawMatricNumber)
+        : null;
 
-    if (matricNumber) {
-      if (isEmailLike(matricNumber)) {
+    if (matricNumberValidation) {
+      if (!matricNumberValidation.ok) {
         return NextResponse.json(
-          { error: "Enter your matric number, not an email address." },
+          { error: matricNumberValidation.message },
           { status: 400 },
         );
       }
@@ -196,7 +193,7 @@ export async function POST(request: Request) {
       await syncStudentProfile({
         userId: dbUser.id,
         universityId: academicProfile.institutionId,
-        matricNumber,
+        matricNumber: matricNumberValidation.value,
         faculty: academicProfile.faculty,
         facultyId: academicProfile.facultyId,
         department: academicProfile.department,
@@ -215,6 +212,13 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     if (error instanceof AuthSyncConflictError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status },
+      );
+    }
+
+    if (error instanceof StudentContentPolicyError) {
       return NextResponse.json(
         { error: error.message },
         { status: error.status },

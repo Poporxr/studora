@@ -1,6 +1,12 @@
 import prisma from "@/lib/prisma";
 import { Prisma, UserRole } from "@/app/generated/prisma/client";
 import type { UserJSON } from "@clerk/nextjs/server";
+import {
+  StudentContentPolicyError,
+  validateDisplayNamePart,
+  validateMatricNumberPolicy,
+  validateUsernamePolicy,
+} from "@/lib/student-content-policy";
 
 export class AuthSyncConflictError extends Error {
   status = 409;
@@ -49,20 +55,47 @@ function stringOrNull(value: unknown) {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
-function normalizeMatricNumber(value: string) {
-  return value.replace(/\s+/g, "").trim().toUpperCase();
-}
-
-function isEmailLike(value: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-}
-
 export function toInputJson(value: unknown): Prisma.InputJsonValue {
   return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
 }
 
 function isUniqueConstraintError(error: unknown) {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
+}
+
+function validDisplayNameOrNull(
+  value: unknown,
+  label: "First name" | "Last name",
+) {
+  const trimmed = stringOrNull(value);
+
+  if (!trimmed) {
+    return null;
+  }
+
+  const validation = validateDisplayNamePart(trimmed, label);
+
+  if (!validation.ok) {
+    throw new StudentContentPolicyError(validation.message);
+  }
+
+  return validation.value;
+}
+
+function validUsernameOrNull(value: unknown) {
+  const trimmed = stringOrNull(value);
+
+  if (!trimmed) {
+    return null;
+  }
+
+  const validation = validateUsernamePolicy(trimmed);
+
+  if (!validation.ok) {
+    throw new StudentContentPolicyError(validation.message);
+  }
+
+  return validation.value || null;
 }
 
 export async function syncClerkUser(user: ClerkUserLike) {
@@ -74,12 +107,15 @@ export async function syncClerkUser(user: ClerkUserLike) {
 
   const email = primaryEmail.emailAddress.toLowerCase();
   const imageUrl = stringOrNull(user.imageUrl);
+  const firstName = validDisplayNameOrNull(user.firstName, "First name");
+  const lastName = validDisplayNameOrNull(user.lastName, "Last name");
+  const username = validUsernameOrNull(user.username);
   const createData = {
     clerkId: user.id,
     email,
-    firstName: user.firstName,
-    lastName: user.lastName,
-    username: stringOrNull(user.username),
+    firstName,
+    lastName,
+    username,
     imageUrl,
     role: resolveRole(user.publicMetadata.role),
     emailVerified: primaryEmail.verification?.status === "verified",
@@ -179,11 +215,13 @@ export async function syncStudentProfile({
   semesterNumber?: number | null;
   currentTermId?: string | null;
 }) {
-  const normalizedMatricNumber = normalizeMatricNumber(matricNumber);
+  const matricValidation = validateMatricNumberPolicy(matricNumber);
 
-  if (!normalizedMatricNumber || isEmailLike(normalizedMatricNumber)) {
-    throw new Error("A valid matric number is required before creating a student profile.");
+  if (!matricValidation.ok) {
+    throw new StudentContentPolicyError(matricValidation.message);
   }
+
+  const normalizedMatricNumber = matricValidation.value;
 
   const universityRecord = universityId
     ? await prisma.institution.findUnique({

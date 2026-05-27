@@ -24,6 +24,10 @@ import type { ChangeEvent, FormEvent, ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { StudoraLogo } from "@/app/(student)/student/_components/studora-logo";
 import { clientRateLimitedFetch, clampRateLimitedInput } from "@/lib/client-rate-limit";
+import {
+  validateDisplayNamePart,
+  validateMatricNumberPolicy,
+} from "@/lib/student-content-policy";
 
 type AuthMode = "login" | "signup";
 type AuthPageProps = { mode: AuthMode; initialNotice?: string };
@@ -101,26 +105,24 @@ function getClerkErrorMessage(error: unknown) {
   return "Something went wrong.";
 }
 
-function normalizeMatricNumber(value: string) {
-  return value.replace(/\s+/g, "").trim().toUpperCase();
-}
-
-function isEmailLike(value: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-}
-
 function validateMatricNumber(value: string) {
-  const matricNumber = normalizeMatricNumber(value);
+  const validation = validateMatricNumberPolicy(value);
 
-  if (!matricNumber) {
-    throw new Error("Matric number is required.");
+  if (!validation.ok) {
+    throw new Error(validation.message);
   }
 
-  if (isEmailLike(matricNumber)) {
-    throw new Error("Enter your matric number, not an email address.");
+  return validation.value;
+}
+
+function validateName(value: string, label: "First name" | "Last name") {
+  const validation = validateDisplayNamePart(value, label);
+
+  if (!validation.ok) {
+    throw new Error(validation.message);
   }
 
-  return matricNumber;
+  return validation.value;
 }
 
 function Field({
@@ -389,8 +391,8 @@ function AuthForm({
     if (!signUp) {
       return;
     }
-    const firstName = values.firstName.trim();
-    const lastName = values.lastName.trim();
+    const firstName = validateName(values.firstName, "First name");
+    const lastName = validateName(values.lastName, "Last name");
     const emailAddress = values.email.trim().toLowerCase();
     const matno = validateMatricNumber(values.matricNumber);
 

@@ -7,6 +7,80 @@ import type { StudentPostComment } from "./student-post-data";
 
 const postSnapshotPrefix = "studora:post-snapshot:v2:";
 const commentsSnapshotPrefix = "studora:comments-snapshot:";
+const postSnapshotIndexKey = "studora:post-snapshot:index:v1";
+const commentsSnapshotIndexKey = "studora:comments-snapshot:index:v1";
+const snapshotMaxAgeMs = 10 * 60 * 1000;
+const maxPostSnapshots = 24;
+const maxCommentSnapshots = 16;
+const maxStoredComments = 80;
+
+type SnapshotEnvelope<T> = {
+  savedAt: number;
+  value: T;
+};
+
+function readSnapshot<T>(key: string): T | null {
+  if (typeof window === "undefined") return null;
+
+  try {
+    const rawSnapshot = window.sessionStorage.getItem(key);
+    if (!rawSnapshot) return null;
+
+    const parsed = JSON.parse(rawSnapshot) as Partial<SnapshotEnvelope<T>> | T;
+
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      "savedAt" in parsed &&
+      "value" in parsed
+    ) {
+      const savedAt = Number(parsed.savedAt);
+      if (!Number.isFinite(savedAt) || Date.now() - savedAt > snapshotMaxAgeMs) {
+        window.sessionStorage.removeItem(key);
+        return null;
+      }
+
+      return parsed.value as T;
+    }
+
+    return parsed as T;
+  } catch {
+    return null;
+  }
+}
+
+function writeSnapshot<T>(key: string, value: T) {
+  if (typeof window === "undefined") return;
+
+  window.sessionStorage.setItem(
+    key,
+    JSON.stringify({
+      savedAt: Date.now(),
+      value,
+    } satisfies SnapshotEnvelope<T>),
+  );
+}
+
+function rememberSnapshotKey(indexKey: string, key: string, maxEntries: number) {
+  if (typeof window === "undefined") return;
+
+  try {
+    const rawIndex = window.sessionStorage.getItem(indexKey);
+    const index = rawIndex ? (JSON.parse(rawIndex) as string[]) : [];
+    const nextIndex = [key, ...index.filter((item) => item !== key)];
+
+    for (const staleKey of nextIndex.slice(maxEntries)) {
+      window.sessionStorage.removeItem(staleKey);
+    }
+
+    window.sessionStorage.setItem(
+      indexKey,
+      JSON.stringify(nextIndex.slice(0, maxEntries)),
+    );
+  } catch {
+    // Session storage can be unavailable in restricted browser modes.
+  }
+}
 
 function compactLabelToNumber(label: string) {
   const normalized = label.trim().toLowerCase().replace(/,/g, "");
@@ -95,23 +169,16 @@ export function getPostSnapshotKey(postId: string) {
 }
 
 export function readStudentPostSnapshot(postId: string) {
-  if (typeof window === "undefined") return null;
-
-  try {
-    const rawSnapshot = window.sessionStorage.getItem(getPostSnapshotKey(postId));
-    if (!rawSnapshot) return null;
-
-    return JSON.parse(rawSnapshot) as StudentPost;
-  } catch {
-    return null;
-  }
+  return readSnapshot<StudentPost>(getPostSnapshotKey(postId));
 }
 
 export function writeStudentPostSnapshot(post: StudentPost) {
   if (typeof window === "undefined") return;
 
   try {
-    window.sessionStorage.setItem(getPostSnapshotKey(post.id), JSON.stringify(post));
+    const key = getPostSnapshotKey(post.id);
+    writeSnapshot(key, post);
+    rememberSnapshotKey(postSnapshotIndexKey, key, maxPostSnapshots);
   } catch {
     // Session storage can be unavailable in restricted browser modes.
   }
@@ -122,16 +189,7 @@ function getCommentsSnapshotKey(postId: string) {
 }
 
 export function readStudentCommentsSnapshot(postId: string) {
-  if (typeof window === "undefined") return null;
-
-  try {
-    const rawSnapshot = window.sessionStorage.getItem(getCommentsSnapshotKey(postId));
-    if (!rawSnapshot) return null;
-
-    return JSON.parse(rawSnapshot) as StudentPostComment[];
-  } catch {
-    return null;
-  }
+  return readSnapshot<StudentPostComment[]>(getCommentsSnapshotKey(postId));
 }
 
 export function writeStudentCommentsSnapshot(
@@ -141,10 +199,9 @@ export function writeStudentCommentsSnapshot(
   if (typeof window === "undefined") return;
 
   try {
-    window.sessionStorage.setItem(
-      getCommentsSnapshotKey(postId),
-      JSON.stringify(comments),
-    );
+    const key = getCommentsSnapshotKey(postId);
+    writeSnapshot(key, comments.slice(0, maxStoredComments));
+    rememberSnapshotKey(commentsSnapshotIndexKey, key, maxCommentSnapshots);
   } catch {
     // Session storage can be unavailable in restricted browser modes.
   }
