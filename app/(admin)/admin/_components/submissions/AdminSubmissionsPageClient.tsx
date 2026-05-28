@@ -7,17 +7,11 @@ import {
 	ChevronDown,
 	ChevronLeft,
 	ChevronRight,
-	Clock3,
 	Download,
 	Eye,
-	FileCheck2,
-	FileWarning,
 	MoreVertical,
 	Plus,
 	Search,
-	TrendingDown,
-	TrendingUp,
-	XCircle,
 } from "lucide-react";
 import { AdminConfirmModal } from "../AdminConfirmModal";
 
@@ -52,176 +46,15 @@ const statusToneByStatus: Record<SubmissionStatus, string> = {
 	Rejected: "border-rose-500/18 bg-rose-500/14 text-rose-200",
 };
 
-const stats = [
-	{
-		label: "Total Submissions",
-		value: "1,284",
-		delta: "8.3%",
-		up: true,
-		sub: "all uploads",
-		icon: FileCheck2,
-		iconBg: "bg-violet-500/10 border-violet-500/20 text-violet-300",
-	},
-	{
-		label: "Pending Review",
-		value: "142",
-		delta: "3.4%",
-		up: false,
-		sub: "awaiting action",
-		icon: Clock3,
-		iconBg: "bg-amber-500/10 border-amber-500/20 text-amber-300",
-	},
-	{
-		label: "Approved Today",
-		value: "38",
-		delta: "12.0%",
-		up: true,
-		sub: "cleared today",
-		icon: CheckCircle2,
-		iconBg: "bg-emerald-500/10 border-emerald-500/20 text-emerald-300",
-	},
-	{
-		label: "Rejected Today",
-		value: "7",
-		delta: "2.1%",
-		up: false,
-		sub: "flagged today",
-		icon: XCircle,
-		iconBg: "bg-rose-500/10 border-rose-500/20 text-rose-300",
-	},
-	{
-		label: "Avg Review Time",
-		value: "4.2h",
-		delta: "18m",
-		up: true,
-		sub: "faster than last week",
-		icon: FileWarning,
-		iconBg: "bg-blue-500/10 border-blue-500/20 text-blue-300",
-	},
-] as const;
+const stats: Array<{
+	label: string;
+	value: string;
+	sub: string;
+	icon: typeof CheckCircle2;
+	iconBg: string;
+}> = [];
 
-const submissions = [
-	{
-		id: "SUB-201",
-		title: "Data Structures Lecture Notes.pdf",
-		size: "2.4 MB",
-		ext: "PDF",
-		extTone: "bg-rose-400 text-rose-950",
-		course: "CSC 203",
-		courseTone: "border-violet-500/18 bg-violet-500/14 text-violet-200",
-		submittedBy: "John Doe",
-		submittedByMeta: "CS Student",
-		submittedAt: "2 hours ago",
-		status: "Pending",
-		statusTone: "border-amber-500/18 bg-amber-500/14 text-amber-200",
-		avatarTone: "bg-[linear-gradient(135deg,#f8fafc,#c084fc)] text-slate-900",
-	},
-	{
-		id: "SUB-184",
-		title: "MAT 201 Past Questions.zip",
-		size: "5.1 MB",
-		ext: "ZIP",
-		extTone: "bg-emerald-400 text-emerald-950",
-		course: "MAT 201",
-		courseTone: "border-sky-500/18 bg-sky-500/14 text-sky-200",
-		submittedBy: "Sarah Johnson",
-		submittedByMeta: "Mathematics",
-		submittedAt: "5 hours ago",
-		status: "Pending",
-		statusTone: "border-amber-500/18 bg-amber-500/14 text-amber-200",
-		avatarTone: "bg-[linear-gradient(135deg,#fef3c7,#34d399)] text-slate-900",
-	},
-	{
-		id: "SUB-117",
-		title: "Physics Lab Manual 2024.pdf",
-		size: "12.8 MB",
-		ext: "PDF",
-		extTone: "bg-rose-400 text-rose-950",
-		course: "PHY 101",
-		courseTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-		submittedBy: "Michael Chen",
-		submittedByMeta: "Physics",
-		submittedAt: "Yesterday",
-		status: "Approved",
-		statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-		avatarTone: "bg-[linear-gradient(135deg,#dbeafe,#f9a8d4)] text-slate-900",
-	},
-	{
-		id: "SUB-166",
-		title: "CSC 203 Assignment 2 Solution.docx",
-		size: "3.7 MB",
-		ext: "DOCX",
-		extTone: "bg-sky-400 text-sky-950",
-		course: "CSC 203",
-		courseTone: "border-violet-500/18 bg-violet-500/14 text-violet-200",
-		submittedBy: "Emily Davis",
-		submittedByMeta: "Computer Science",
-		submittedAt: "2 days ago",
-		status: "Approved",
-		statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-		avatarTone: "bg-[linear-gradient(135deg,#fde68a,#fb7185)] text-slate-900",
-	},
-	{
-		id: "SUB-103",
-		title: "Chemistry Formulas Sheet.pdf",
-		size: "1.2 MB",
-		ext: "PDF",
-		extTone: "bg-rose-400 text-rose-950",
-		course: "CHM 101",
-		courseTone: "border-amber-500/18 bg-amber-500/14 text-amber-200",
-		submittedBy: "Alex Thompson",
-		submittedByMeta: "Chemistry",
-		submittedAt: "3 days ago",
-		status: "Rejected",
-		statusTone: "border-rose-500/18 bg-rose-500/14 text-rose-200",
-		avatarTone: "bg-[linear-gradient(135deg,#f5d0fe,#93c5fd)] text-slate-900",
-	},
-	{
-		id: "SUB-154",
-		title: "Introduction to Algorithms.pptx",
-		size: "8.3 MB",
-		ext: "PPTX",
-		extTone: "bg-violet-400 text-violet-950",
-		course: "CSC 203",
-		courseTone: "border-violet-500/18 bg-violet-500/14 text-violet-200",
-		submittedBy: "Emily Davis",
-		submittedByMeta: "Computer Science",
-		submittedAt: "3 days ago",
-		status: "Rejected",
-		statusTone: "border-rose-500/18 bg-rose-500/14 text-rose-200",
-		avatarTone: "bg-[linear-gradient(135deg,#fde68a,#60a5fa)] text-slate-900",
-	},
-	{
-		id: "SUB-089",
-		title: "BIO 201 Cell Biology Notes.pdf",
-		size: "4.6 MB",
-		ext: "PDF",
-		extTone: "bg-rose-400 text-rose-950",
-		course: "BIO 201",
-		courseTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-		submittedBy: "Dr. Fatima Ali",
-		submittedByMeta: "Biology",
-		submittedAt: "4 days ago",
-		status: "Approved",
-		statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-		avatarTone: "bg-[linear-gradient(135deg,#fbcfe8,#93c5fd)] text-slate-900",
-	},
-	{
-		id: "SUB-045",
-		title: "CIV 301 Structural Analysis.docx",
-		size: "2.9 MB",
-		ext: "DOCX",
-		extTone: "bg-sky-400 text-sky-950",
-		course: "CIV 301",
-		courseTone: "border-slate-500/18 bg-slate-500/10 text-slate-300",
-		submittedBy: "James Wilson",
-		submittedByMeta: "Civil Engineering",
-		submittedAt: "5 days ago",
-		status: "Pending",
-		statusTone: "border-amber-500/18 bg-amber-500/14 text-amber-200",
-		avatarTone: "bg-[linear-gradient(135deg,#e2e8f0,#f59e0b)] text-slate-900",
-	},
-] as const;
+const submissions: Submission[] = [];
 
 function initials(name: string) {
 	return name
@@ -429,20 +262,6 @@ export function AdminSubmissionsPageClient() {
 								<h3 className="text-[20px] font-semibold leading-none tracking-[-0.04em] text-slate-50">
 									{stat.value}
 								</h3>
-								<span
-									className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[9.5px] font-semibold ${
-										stat.up
-											? "bg-emerald-500/10 text-emerald-300"
-											: "bg-rose-500/10 text-rose-300"
-									}`}
-								>
-									{stat.up ? (
-										<TrendingUp className="h-2.5 w-2.5" />
-									) : (
-										<TrendingDown className="h-2.5 w-2.5" />
-									)}
-									{stat.delta}
-								</span>
 							</div>
 
 							<p className="mt-1 text-[10.5px] text-slate-500">{stat.sub}</p>

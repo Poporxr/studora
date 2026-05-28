@@ -1,91 +1,36 @@
 import {
-  Building2,
   ChevronDown,
   Download,
-  GraduationCap,
   Landmark,
   MapPin,
   Search,
   TrendingUp,
-  Users,
 } from "lucide-react";
 
 import { AdminRowActions } from "../_components/AdminRowActions";
 import { AddUniversityModal } from "../_components/universities/AddUniversityModal";
 
-const universities = [
-  {
-    city: "Lagos",
-    code: "UNILAG",
-    faculties: "12",
-    name: "University of Lagos",
-    ownership: "Federal",
-    resources: "4,812",
-    state: "Lagos",
-    status: "Active",
-    students: "18,420",
-    type: "University",
-  },
-  {
-    city: "Nsukka",
-    code: "UNN",
-    faculties: "15",
-    name: "University of Nigeria",
-    ownership: "Federal",
-    resources: "3,276",
-    state: "Enugu",
-    status: "Active",
-    students: "14,908",
-    type: "University",
-  },
-  {
-    city: "Ota",
-    code: "CU",
-    faculties: "7",
-    name: "Covenant University",
-    ownership: "Private",
-    resources: "1,940",
-    state: "Ogun",
-    status: "Review",
-    students: "5,620",
-    type: "University",
-  },
-];
+const universities: Array<{
+  city: string;
+  code: string;
+  faculties: string;
+  name: string;
+  ownership: string;
+  resources: string;
+  state: string;
+  status: string;
+  students: string;
+  type: string;
+}> = [];
 
-const stats = [
-  {
-    delta: "12.4%",
-    icon: Landmark,
-    iconBg: "border-indigo-500/20 bg-indigo-500/12 text-indigo-300",
-    label: "Universities",
-    sub: "tracked institutions",
-    value: "84",
-  },
-  {
-    delta: "8.1%",
-    icon: Building2,
-    iconBg: "border-cyan-500/20 bg-cyan-500/12 text-cyan-300",
-    label: "Faculties",
-    sub: "mapped across schools",
-    value: "412",
-  },
-  {
-    delta: "18.7%",
-    icon: Users,
-    iconBg: "border-emerald-500/20 bg-emerald-500/12 text-emerald-300",
-    label: "Students",
-    sub: "linked profiles",
-    value: "92.4k",
-  },
-  {
-    delta: "22.9%",
-    icon: GraduationCap,
-    iconBg: "border-violet-500/20 bg-violet-500/12 text-violet-300",
-    label: "Resources",
-    sub: "institution scoped",
-    value: "18.6k",
-  },
-];
+const stats: Array<{
+  delta: string;
+  icon: typeof Landmark;
+  iconBg: string;
+  label: string;
+  sub: string;
+  value: string;
+}> = [];
 
 function getStatusTone(status: string) {
   return status === "Active"

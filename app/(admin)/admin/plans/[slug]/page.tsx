@@ -35,12 +35,6 @@ const liveSubscriptionStatuses = [
   SubscriptionStatus.TRIALING,
 ];
 
-const fallbackFeatures = [
-  "Verified resources access",
-  "Saved tool sessions",
-  "Priority support",
-];
-
 const featureDescriptions = [
   "Unlock the core resources and admin-controlled access included in this plan.",
   "Keep subscriber workflows consistent across renewals and billing periods.",
@@ -170,7 +164,7 @@ function normalizeFeatures(value: unknown) {
       ? value
       : value && typeof value === "object" && Array.isArray((value as { items?: unknown }).items)
         ? ((value as { items: unknown[] }).items)
-        : fallbackFeatures;
+        : [];
 
   const features = source
     .map(normalizeFeatureTitle)
@@ -180,12 +174,7 @@ function normalizeFeatures(value: unknown) {
       title,
     }));
 
-  return features.length > 0
-    ? features
-    : fallbackFeatures.map((title, index) => ({
-        description: featureDescriptions[index],
-        title,
-      }));
+  return features;
 }
 
 function formatLimitLabel(value: string) {

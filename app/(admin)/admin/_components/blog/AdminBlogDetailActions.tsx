@@ -148,7 +148,7 @@ export function AdminBlogDetailActions({
                   requestConfirmation({
                     title: "Delete this post?",
                     description:
-                      "This mock action represents permanent removal from the editorial workspace.",
+                      "This action will permanently remove the post from the editorial workspace once deletion is wired.",
                     confirmLabel: "Delete post",
                     tone: "danger",
                   })

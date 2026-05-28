@@ -1,18 +1,9 @@
 import {
-  BellRing,
-  Bug,
-  CalendarDays,
   CheckCircle2,
   ChevronDown,
-  FileText,
-  Megaphone,
   Plus,
   Search,
   Send,
-  ShieldAlert,
-  Sparkles,
-  TrendingUp,
-  Users,
 } from "lucide-react";
 import { AdminRowActions } from "../_components/AdminRowActions";
 
@@ -22,116 +13,28 @@ type UpdateAction = {
   tone?: "default" | "danger";
 };
 
-const stats = [
-  {
-    label: "Published",
-    value: "86",
-    delta: "12.4%",
-    sub: "all updates",
-    icon: CheckCircle2,
-    tone: "bg-emerald-500/10 border-emerald-500/20 text-emerald-300",
-  },
-  {
-    label: "Scheduled",
-    value: "7",
-    delta: "3 this week",
-    sub: "queued posts",
-    icon: CalendarDays,
-    tone: "bg-blue-500/10 border-blue-500/20 text-blue-300",
-  },
-  {
-    label: "Unread Alerts",
-    value: "142",
-    delta: "18.2%",
-    sub: "student inbox",
-    icon: BellRing,
-    tone: "bg-amber-500/10 border-amber-500/20 text-amber-300",
-  },
-  {
-    label: "Avg Read Rate",
-    value: "71.4%",
-    delta: "3.2%",
-    sub: "last 30 days",
-    icon: TrendingUp,
-    tone: "bg-violet-500/10 border-violet-500/20 text-violet-300",
-  },
-  {
-    label: "Subscribers",
-    value: "18.3K",
-    delta: "6.1%",
-    sub: "reachable users",
-    icon: Users,
-    tone: "bg-sky-500/10 border-sky-500/20 text-sky-300",
-  },
-] as const;
+const stats: Array<{
+  label: string;
+  value: string;
+  delta: string;
+  sub: string;
+  icon: typeof CheckCircle2;
+  tone: string;
+}> = [];
 
-const updates = [
-  {
-    id: "UPD-240",
-    title: "AI Writing Assistant & Batch Approvals",
-    audience: "All Students",
-    channel: "In-app + Email",
-    type: "Feature",
-    status: "Published",
-    author: "Admin User",
-    scheduledFor: "Apr 22, 2026 - 09:00 AM",
-    icon: Sparkles,
-    typeTone: "border-violet-500/18 bg-violet-500/14 text-violet-200",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-  },
-  {
-    id: "UPD-239",
-    title: "PDF Preview Reliability Improvements",
-    audience: "Admins",
-    channel: "In-app",
-    type: "Patch",
-    status: "Published",
-    author: "System",
-    scheduledFor: "Apr 19, 2026 - 02:30 PM",
-    icon: Bug,
-    typeTone: "border-sky-500/18 bg-sky-500/14 text-sky-200",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-  },
-  {
-    id: "UPD-238",
-    title: "Mandatory Password Reset Reminder",
-    audience: "Lecturers",
-    channel: "Email + Push",
-    type: "Security",
-    status: "Scheduled",
-    author: "Admin User",
-    scheduledFor: "May 2, 2026 - 08:00 AM",
-    icon: ShieldAlert,
-    typeTone: "border-rose-500/18 bg-rose-500/14 text-rose-200",
-    statusTone: "border-blue-500/18 bg-blue-500/14 text-blue-200",
-  },
-  {
-    id: "UPD-237",
-    title: "New Resource Categories & Tagging",
-    audience: "All Users",
-    channel: "In-app + Email",
-    type: "Feature",
-    status: "Draft",
-    author: "Admin User",
-    scheduledFor: "Not scheduled",
-    icon: FileText,
-    typeTone: "border-violet-500/18 bg-violet-500/14 text-violet-200",
-    statusTone: "border-slate-500/18 bg-slate-500/10 text-slate-300",
-  },
-  {
-    id: "UPD-236",
-    title: "Submission Review Policy Update",
-    audience: "Admins",
-    channel: "In-app",
-    type: "Notice",
-    status: "Needs Review",
-    author: "Moderator",
-    scheduledFor: "Not scheduled",
-    icon: Megaphone,
-    typeTone: "border-amber-500/18 bg-amber-500/14 text-amber-200",
-    statusTone: "border-amber-500/18 bg-amber-500/14 text-amber-200",
-  },
-] as const;
+const updates: Array<{
+  id: string;
+  title: string;
+  audience: string;
+  channel: string;
+  type: string;
+  status: string;
+  author: string;
+  scheduledFor: string;
+  icon: typeof CheckCircle2;
+  typeTone: string;
+  statusTone: string;
+}> = [];
 
 function SelectFilter({ label }: { label: string }) {
   return (
@@ -320,5 +223,6 @@ export default function AdminUpdatesPage() {
     </div>
   );
 }
+
 
 

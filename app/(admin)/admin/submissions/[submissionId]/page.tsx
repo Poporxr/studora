@@ -9,7 +9,6 @@ import {
   Download,
   Eye,
   FileText,
-  ShieldCheck,
   Tag,
   University,
   X,
@@ -40,7 +39,6 @@ type SubmissionDetail = {
   id: string;
   title: string;
   subtitle: string;
-  sourceUrl: string;
   fileUrl: string;
   downloadUrl: string;
   ext: string;
@@ -63,23 +61,6 @@ type SubmissionDetail = {
   timeline: TimelineItem[];
 };
 
-const testPdfUrls = {
-  orimi: "https://www.orimi.com/pdf-test.pdf",
-  usda: "https://www.rd.usda.gov/sites/default/files/pdf-sample_0.pdf",
-  localBookdown: "https://ontheline.trincoll.edu/images/bookdown/sample-local-pdf.pdf",
-  pdfObject: "https://pdfobject.com/pdf/sample.pdf",
-} as const;
-
-function pdfProxyUrl(sourceUrl: string, download = false) {
-  const params = new URLSearchParams({ url: sourceUrl });
-
-  if (download) {
-    params.set("download", "1");
-  }
-
-  return `/api/admin/pdf-preview?${params.toString()}`;
-}
-
 function submissionFileProxyUrl(submissionId: string, download = false) {
   const params = new URLSearchParams({ submissionId });
 
@@ -90,198 +71,9 @@ function submissionFileProxyUrl(submissionId: string, download = false) {
   return `/api/admin/pdf-preview?${params.toString()}`;
 }
 
-const submissions: SubmissionDetail[] = [
-  {
-    id: "SUB-201",
-    title: "CSC 203 Data Structures Lecture Notes.pdf",
-    subtitle: "Student-uploaded material awaiting admin review",
-    sourceUrl: testPdfUrls.orimi,
-    fileUrl: pdfProxyUrl(testPdfUrls.orimi),
-    downloadUrl: pdfProxyUrl(testPdfUrls.orimi, true),
-    ext: "PDF",
-    size: "2.4 MB",
-    pages: "24",
-    course: "CSC 203",
-    courseTitle: "Data Structures",
-    department: "Computer Science",
-    resourceType: "Lecture Notes",
-    submittedAt: "May 8, 2025 - 10:24 AM",
-    submittedBy: "John O. Adewale",
-    matricNo: "CS21/0456",
-    studentStatus: "Active",
-    level: "200 Level",
-    avatarTone: "bg-[linear-gradient(135deg,#f8fafc,#c084fc)] text-slate-900",
-    summary:
-      "These lecture notes cover fundamental data structures including arrays, linked lists, stacks, queues, trees, and graphs with examples and complexity analysis.",
-    studentNote:
-      "Please find attached the complete lecture notes for all topics covered in CSC 201 so far. Let me know if any changes are needed.",
-    status: "Pending",
-    timeline: [
-      {
-        title: "Uploaded by John O. Adewale",
-        description: "File uploaded successfully",
-        time: "May 8, 2025 - 10:24 AM",
-        icon: FileText,
-        tone: "border-blue-500/25 bg-blue-500/14 text-blue-300",
-      },
-      {
-        title: "Auto-scanned",
-        description: "File scanned for malware and policy compliance",
-        time: "May 8, 2025 - 10:25 AM",
-        icon: ShieldCheck,
-        tone: "border-violet-500/25 bg-violet-500/14 text-violet-300",
-      },
-      {
-        title: "Awaiting review",
-        description: "Pending admin review",
-        time: "May 8, 2025 - 10:25 AM",
-        icon: Clock3,
-        tone: "border-amber-500/25 bg-amber-500/14 text-amber-300",
-      },
-    ],
-  },
-  {
-    id: "SUB-184",
-    title: "MAT 201 Past Questions.pdf",
-    subtitle: "Student-uploaded PDF awaiting admin review",
-    sourceUrl: testPdfUrls.usda,
-    fileUrl: pdfProxyUrl(testPdfUrls.usda),
-    downloadUrl: pdfProxyUrl(testPdfUrls.usda, true),
-    ext: "PDF",
-    size: "5.1 MB",
-    pages: "Sample",
-    course: "MAT 201",
-    courseTitle: "Linear Algebra",
-    department: "Mathematics",
-    resourceType: "Past Questions",
-    submittedAt: "May 8, 2025 - 07:10 AM",
-    submittedBy: "Sarah Johnson",
-    matricNo: "MAT21/0184",
-    studentStatus: "Active",
-    level: "200 Level",
-    avatarTone: "bg-[linear-gradient(135deg,#fef3c7,#34d399)] text-slate-900",
-    summary:
-      "Archived past questions and answer guides for MAT 201 linear algebra revision sessions.",
-    studentNote: "Compiled past questions from the last three sessions for review.",
-    status: "Pending",
-    timeline: [
-      {
-        title: "Uploaded by Sarah Johnson",
-        description: "Archive uploaded successfully",
-        time: "May 8, 2025 - 07:10 AM",
-        icon: FileText,
-        tone: "border-blue-500/25 bg-blue-500/14 text-blue-300",
-      },
-      {
-        title: "Auto-scanned",
-        description: "Archive scanned for policy compliance",
-        time: "May 8, 2025 - 07:12 AM",
-        icon: ShieldCheck,
-        tone: "border-violet-500/25 bg-violet-500/14 text-violet-300",
-      },
-    ],
-  },
-  {
-    id: "SUB-117",
-    title: "Physics Lab Manual 2024.pdf",
-    subtitle: "Student-uploaded laboratory material awaiting admin review",
-    sourceUrl: testPdfUrls.localBookdown,
-    fileUrl: pdfProxyUrl(testPdfUrls.localBookdown),
-    downloadUrl: pdfProxyUrl(testPdfUrls.localBookdown, true),
-    ext: "PDF",
-    size: "12.8 MB",
-    pages: "Sample",
-    course: "PHY 101",
-    courseTitle: "General Physics",
-    department: "Physics",
-    resourceType: "Lab Manual",
-    submittedAt: "May 7, 2025 - 03:12 PM",
-    submittedBy: "Michael Chen",
-    matricNo: "PHY21/0117",
-    studentStatus: "Active",
-    level: "100 Level",
-    avatarTone: "bg-[linear-gradient(135deg,#dbeafe,#f9a8d4)] text-slate-900",
-    summary:
-      "A physics lab manual covering core practical sessions, equipment handling, and observation tables.",
-    studentNote: "Uploaded the current lab guide for PHY 101 practical sessions.",
-    status: "Approved",
-    timeline: [
-      {
-        title: "Uploaded by Michael Chen",
-        description: "File uploaded successfully",
-        time: "May 7, 2025 - 03:12 PM",
-        icon: FileText,
-        tone: "border-blue-500/25 bg-blue-500/14 text-blue-300",
-      },
-      {
-        title: "Approved",
-        description: "Submission approved for resource library",
-        time: "May 7, 2025 - 04:01 PM",
-        icon: Check,
-        tone: "border-emerald-500/25 bg-emerald-500/14 text-emerald-300",
-      },
-    ],
-  },
-  {
-    id: "SUB-166",
-    title: "CSC 203 Assignment 2 Solution.pdf",
-    subtitle: "Student-uploaded material awaiting admin review",
-    sourceUrl: testPdfUrls.pdfObject,
-    fileUrl: pdfProxyUrl(testPdfUrls.pdfObject),
-    downloadUrl: pdfProxyUrl(testPdfUrls.pdfObject, true),
-    ext: "PDF",
-    size: "3.7 MB",
-    pages: "Sample",
-    course: "CSC 203",
-    courseTitle: "Data Structures",
-    department: "Computer Science",
-    resourceType: "Assignment Solution",
-    submittedAt: "May 6, 2025 - 11:42 AM",
-    submittedBy: "Emily Davis",
-    matricNo: "CS21/0166",
-    studentStatus: "Active",
-    level: "200 Level",
-    avatarTone: "bg-[linear-gradient(135deg,#fde68a,#fb7185)] text-slate-900",
-    summary:
-      "Assignment solution document for CSC 203 with worked examples and implementation notes.",
-    studentNote: "Please review the solution guide before it is added to the course resources.",
-    status: "Pending",
-    timeline: [
-      {
-        title: "Uploaded by Emily Davis",
-        description: "File uploaded successfully",
-        time: "May 6, 2025 - 11:42 AM",
-        icon: FileText,
-        tone: "border-blue-500/25 bg-blue-500/14 text-blue-300",
-      },
-      {
-        title: "Awaiting review",
-        description: "Pending admin review",
-        time: "May 6, 2025 - 11:44 AM",
-        icon: Clock3,
-        tone: "border-amber-500/25 bg-amber-500/14 text-amber-300",
-      },
-    ],
-  },
-];
-
-function normalizeSubmissionId(value: string) {
-  return value.toLowerCase();
-}
-
 function isUuid(value: string) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
     value,
-  );
-}
-
-function getSubmission(submissionId: string) {
-  const normalizedSubmissionId = normalizeSubmissionId(submissionId);
-
-  return (
-    submissions.find(
-      (submission) => normalizeSubmissionId(submission.id) === normalizedSubmissionId,
-    ) ?? null
   );
 }
 
@@ -439,7 +231,6 @@ async function getDatabaseSubmission(
     id: submission.id,
     title: fileName,
     subtitle: "Student-uploaded material submitted for admin review",
-    sourceUrl,
     fileUrl: sourceUrl,
     downloadUrl: submissionFileProxyUrl(submission.id, true),
     ext: getExtension(fileName),
@@ -576,9 +367,7 @@ export default async function AdminSubmissionDetailPage({
   params: Promise<{ submissionId: string }>;
 }) {
   const { submissionId } = await params;
-  const submission =
-    (await getDatabaseSubmission(submissionId)) ??
-    (!isUuid(submissionId) ? getSubmission(submissionId) : null);
+  const submission = await getDatabaseSubmission(submissionId);
 
   if (!submission) {
     notFound();

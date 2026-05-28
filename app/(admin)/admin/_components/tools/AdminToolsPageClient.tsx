@@ -6,21 +6,13 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Cpu,
   Download,
   Eye,
-  FileSearch,
-  MessageSquare,
   MoreVertical,
   Plus,
   Search,
-  Settings,
-  Sparkles,
   TrendingDown,
   TrendingUp,
-  Users,
-  Wand2,
-  Zap,
 } from "lucide-react";
 import { AdminConfirmModal } from "../AdminConfirmModal";
 
@@ -31,154 +23,30 @@ type ConfirmAction = {
   tone?: "danger" | "success" | "default";
 };
 
-const stats = [
-  {
-    label: "Total Tools",
-    value: "12",
-    delta: "2 new",
-    up: true,
-    sub: "platform modules",
-    icon: Bot,
-    iconBg: "bg-violet-500/10 border-violet-500/20 text-violet-300",
-  },
-  {
-    label: "Active Tools",
-    value: "9",
-    delta: "75%",
-    up: true,
-    sub: "currently enabled",
-    icon: Sparkles,
-    iconBg: "bg-emerald-500/10 border-emerald-500/20 text-emerald-300",
-  },
-  {
-    label: "AI Tool Usage",
-    value: "12,847",
-    delta: "12.5%",
-    up: true,
-    sub: "this month",
-    icon: Wand2,
-    iconBg: "bg-amber-500/10 border-amber-500/20 text-amber-300",
-  },
-  {
-    label: "Unique Users",
-    value: "4,201",
-    delta: "8.3%",
-    up: true,
-    sub: "weekly reach",
-    icon: Users,
-    iconBg: "bg-blue-500/10 border-blue-500/20 text-blue-300",
-  },
-  {
-    label: "Disabled Tools",
-    value: "3",
-    delta: "1 tool",
-    up: false,
-    sub: "needs review",
-    icon: Settings,
-    iconBg: "bg-rose-500/10 border-rose-500/20 text-rose-300",
-  },
-] as const;
+const stats: Array<{
+  label: string;
+  value: string;
+  delta: string;
+  up: boolean;
+  sub: string;
+  icon: typeof Bot;
+  iconBg: string;
+}> = [];
 
-const tools = [
-  {
-    id: "TOOL-201",
-    name: "AI Writing Assistant",
-    description: "Grammar, clarity, and rewriting support for student drafts.",
-    icon: Wand2,
-    iconTone: "bg-violet-500/14 text-violet-200",
-    category: "AI",
-    categoryTone: "border-violet-500/18 bg-violet-500/14 text-violet-200",
-    users: "3,842 users",
-    usersMeta: "5,201 this week",
-    version: "v2.1.0",
-    status: "Active",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-  },
-  {
-    id: "TOOL-184",
-    name: "Plagiarism Checker",
-    description: "Similarity scans for uploaded submissions and learning resources.",
-    icon: FileSearch,
-    iconTone: "bg-rose-500/14 text-rose-200",
-    category: "Moderation",
-    categoryTone: "border-rose-500/18 bg-rose-500/14 text-rose-200",
-    users: "2,104 users",
-    usersMeta: "3,847 this week",
-    version: "v1.4.2",
-    status: "Active",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-  },
-  {
-    id: "TOOL-117",
-    name: "Smart Summarizer",
-    description: "Condenses lecture notes and PDFs into fast study summaries.",
-    icon: Sparkles,
-    iconTone: "bg-sky-500/14 text-sky-200",
-    category: "AI",
-    categoryTone: "border-violet-500/18 bg-violet-500/14 text-violet-200",
-    users: "1,903 users",
-    usersMeta: "2,109 this week",
-    version: "v1.2.0",
-    status: "Active",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-  },
-  {
-    id: "TOOL-166",
-    name: "Study Q&A Bot",
-    description: "Answers course questions from uploaded materials and notes.",
-    icon: MessageSquare,
-    iconTone: "bg-blue-500/14 text-blue-200",
-    category: "AI",
-    categoryTone: "border-violet-500/18 bg-violet-500/14 text-violet-200",
-    users: "1,241 users",
-    usersMeta: "1,690 this week",
-    version: "v1.0.4",
-    status: "Active",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-  },
-  {
-    id: "TOOL-103",
-    name: "Resource Recommender",
-    description: "Personalized suggestions based on course activity and usage history.",
-    icon: Zap,
-    iconTone: "bg-amber-500/14 text-amber-200",
-    category: "ML",
-    categoryTone: "border-amber-500/18 bg-amber-500/14 text-amber-200",
-    users: "987 users",
-    usersMeta: "4,302 this week",
-    version: "v1.1.0",
-    status: "Active",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-  },
-  {
-    id: "TOOL-154",
-    name: "Code Formatter",
-    description: "Formats and highlights code snippets for CS resource uploads.",
-    icon: Cpu,
-    iconTone: "bg-slate-500/14 text-slate-200",
-    category: "Utility",
-    categoryTone: "border-slate-500/18 bg-slate-500/10 text-slate-300",
-    users: "412 users",
-    usersMeta: "891 this week",
-    version: "v1.0.1",
-    status: "Active",
-    statusTone: "border-emerald-500/18 bg-emerald-500/14 text-emerald-200",
-  },
-  {
-    id: "TOOL-089",
-    name: "Lecture Transcriber",
-    description: "Speech-to-text transcription for recorded lecture uploads.",
-    icon: Bot,
-    iconTone: "bg-fuchsia-500/14 text-fuchsia-200",
-    category: "AI",
-    categoryTone: "border-violet-500/18 bg-violet-500/14 text-violet-200",
-    users: "0 users",
-    usersMeta: "0 this week",
-    version: "v0.9.0-beta",
-    status: "Inactive",
-    statusTone: "border-slate-500/18 bg-slate-500/10 text-slate-300",
-  },
-] as const;
+const tools: Array<{
+  id: string;
+  name: string;
+  description: string;
+  icon: typeof Bot;
+  iconTone: string;
+  category: string;
+  categoryTone: string;
+  users: string;
+  usersMeta: string;
+  version: string;
+  status: string;
+  statusTone: string;
+}> = [];
 
 function SelectFilter({ label }: { label: string }) {
   return (
@@ -478,6 +346,7 @@ export function AdminToolsPageClient() {
     </div>
   );
 }
+
 
 
 
