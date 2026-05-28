@@ -334,7 +334,7 @@ export default async function ReportDetailPage({
                     <div
                       className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-600 text-[11px] font-semibold ${getAvatarTone("reviewer")}`}
                     >
-                      {getInitials(reviewerName)}
+                      {getInitials(reviewerName!)}
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[12px] font-semibold text-slate-100">
