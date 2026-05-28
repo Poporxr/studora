@@ -3,7 +3,7 @@
 import ReactDOM from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { MoreVertical } from "lucide-react";
 import { $Enums } from "@/app/generated/prisma/browser";
 import { AdminConfirmModal } from "../AdminConfirmModal";
@@ -26,6 +26,10 @@ type PendingAction = {
   tone?: "danger" | "success" | "default";
 };
 
+const menuWidth = 192;
+const viewportPadding = 12;
+const menuGap = 8;
+
 export function AdminReportRowActions({
   reportId,
   reporterHref,
@@ -34,12 +38,35 @@ export function AdminReportRowActions({
 }: AdminReportRowActionsProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [menuStyle, setMenuStyle] = useState<{ top: number; right: number }>({ top: 0, right: 0 });
+  const [menuStyle, setMenuStyle] = useState<{ left: number; top: number }>({ left: 0, top: 0 });
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const [isPending, startTransition] = useTransition();
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const detailsHref = `/admin/reports/${reportId}`;
+
+  const updateMenuPosition = useCallback(() => {
+    if (!buttonRef.current) return;
+
+    const buttonRect = buttonRef.current.getBoundingClientRect();
+    const menuHeight = menuRef.current?.offsetHeight ?? 0;
+    const spaceBelow = window.innerHeight - buttonRect.bottom;
+    const shouldOpenAbove = menuHeight > 0 && spaceBelow < menuHeight + menuGap + viewportPadding;
+    const top = shouldOpenAbove
+      ? Math.max(viewportPadding, buttonRect.top - menuHeight - menuGap)
+      : Math.min(
+          buttonRect.bottom + menuGap,
+          window.innerHeight - menuHeight - viewportPadding,
+        );
+
+    setMenuStyle({
+      left: Math.min(
+        Math.max(viewportPadding, buttonRect.right - menuWidth),
+        window.innerWidth - menuWidth - viewportPadding,
+      ),
+      top,
+    });
+  }, []);
 
   useEffect(() => {
     function handlePointerDown(event: MouseEvent) {
@@ -54,13 +81,25 @@ export function AdminReportRowActions({
     return () => document.removeEventListener("mousedown", handlePointerDown);
   }, []);
 
+  useEffect(() => {
+    if (!open) return;
+
+    updateMenuPosition();
+    const frame = window.requestAnimationFrame(updateMenuPosition);
+
+    window.addEventListener("resize", updateMenuPosition);
+    window.addEventListener("scroll", updateMenuPosition, true);
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("resize", updateMenuPosition);
+      window.removeEventListener("scroll", updateMenuPosition, true);
+    };
+  }, [open, updateMenuPosition]);
+
   function handleToggle() {
-    if (!open && buttonRef.current) {
-      const rect = buttonRef.current.getBoundingClientRect();
-      setMenuStyle({
-        top: rect.bottom + window.scrollY + 4,
-        right: window.innerWidth - rect.right,
-      });
+    if (!open) {
+      updateMenuPosition();
     }
     setOpen((current) => !current);
   }
@@ -85,9 +124,9 @@ export function AdminReportRowActions({
         <div
           ref={menuRef}
           style={{
-            position: "absolute",
+            position: "fixed",
+            left: menuStyle.left,
             top: menuStyle.top,
-            right: menuStyle.right,
             zIndex: 99999,
           }}
           className="w-48 rounded-[12px] border border-[#25314d] bg-[#0b1120] p-1.5 shadow-[0_12px_30px_rgba(0,0,0,0.28)]"

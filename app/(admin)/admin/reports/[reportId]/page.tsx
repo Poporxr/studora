@@ -3,23 +3,33 @@ import { notFound } from "next/navigation";
 import {
   AlertTriangle,
   ArrowRight,
+  BookOpen,
+  CalendarDays,
   CheckCircle2,
   Clock3,
+  Download,
+  Eye,
+  FileText,
   Flag,
+  FolderOpen,
+  GraduationCap,
+  History,
   MessageSquare,
+  MessageSquareWarning,
+  ShieldAlert,
   ShieldCheck,
-  User,
+  Tag,
+  UserRound,
   XCircle,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
-import {
-  $Enums,
-  ResourceReportStatus,
-} from "@/app/generated/prisma/browser";
+import { $Enums } from "@/app/generated/prisma/browser";
 import prisma from "@/lib/prisma";
 import { AdminBackButton } from "../../_components/AdminBackButton";
 import { AdminReportRowActions } from "../../_components/reports/AdminReportRowActions";
+import { AdminSubmissionPdfPreview } from "../../_components/submissions/AdminSubmissionPdfPreview";
 
 const dateFormatter = new Intl.DateTimeFormat("en-US", {
   month: "short",
@@ -40,6 +50,10 @@ function formatEnumLabel(value: string) {
     .join(" ");
 }
 
+function formatNumber(value: number) {
+  return new Intl.NumberFormat("en-US").format(value);
+}
+
 function formatUserName(user: {
   email: string;
   firstName: string | null;
@@ -58,20 +72,31 @@ function getInitials(name: string) {
     .toUpperCase();
 }
 
-function getStatusIcon(status: $Enums.ResourceReportStatus) {
-  if (status === $Enums.ResourceReportStatus.OPEN) {
-    return AlertTriangle;
-  }
-  if (status === $Enums.ResourceReportStatus.REVIEWING) {
-    return Clock3;
-  }
-  if (status === $Enums.ResourceReportStatus.RESOLVED) {
-    return CheckCircle2;
-  }
-  return XCircle;
+function formatSemester(value: number | null | undefined) {
+  if (!value) return "Unassigned";
+  if (value === 1) return "First Semester";
+  if (value === 2) return "Second Semester";
+  return `Semester ${value}`;
 }
 
-function getStatusTone(status: $Enums.ResourceReportStatus) {
+function formatFileSize(bytes: number | null | undefined) {
+  if (!bytes) return "No file";
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${bytes} B`;
+}
+
+function resourceFileProxyUrl(resourceId: string, download = false) {
+  const params = new URLSearchParams({ resourceId });
+
+  if (download) {
+    params.set("download", "1");
+  }
+
+  return `/api/admin/pdf-preview?${params.toString()}`;
+}
+
+function getReportStatusTone(status: $Enums.ResourceReportStatus) {
   if (status === $Enums.ResourceReportStatus.OPEN) {
     return "border-amber-500/18 bg-amber-500/14 text-amber-200";
   }
@@ -84,72 +109,271 @@ function getStatusTone(status: $Enums.ResourceReportStatus) {
   return "border-slate-500/18 bg-slate-500/14 text-slate-200";
 }
 
+function getResourceStatusTone(status: $Enums.ResourceStatus) {
+  if (status === $Enums.ResourceStatus.APPROVED) {
+    return "border-emerald-500/18 bg-emerald-500/14 text-emerald-200";
+  }
+  if (status === $Enums.ResourceStatus.PENDING_REVIEW) {
+    return "border-amber-500/18 bg-amber-500/14 text-amber-200";
+  }
+  if (
+    status === $Enums.ResourceStatus.REJECTED ||
+    status === $Enums.ResourceStatus.ARCHIVED
+  ) {
+    return "border-rose-500/18 bg-rose-500/14 text-rose-200";
+  }
+  return "border-slate-500/18 bg-slate-500/14 text-slate-200";
+}
+
 function getReasonTone(reason: $Enums.ResourceReportReason) {
   const tones: Record<$Enums.ResourceReportReason, string> = {
-    INAPPROPRIATE: "border-rose-500/18 bg-rose-500/14 text-rose-200",
+    BROKEN_FILE: "border-slate-500/18 bg-slate-500/14 text-slate-200",
     COPYRIGHT: "border-purple-500/18 bg-purple-500/14 text-purple-200",
+    INAPPROPRIATE: "border-rose-500/18 bg-rose-500/14 text-rose-200",
     MISLEADING: "border-orange-500/18 bg-orange-500/14 text-orange-200",
+    OTHER: "border-indigo-500/18 bg-indigo-500/14 text-indigo-200",
     SPAM: "border-red-500/18 bg-red-500/14 text-red-200",
     WRONG_COURSE: "border-yellow-500/18 bg-yellow-500/14 text-yellow-200",
-    BROKEN_FILE: "border-slate-500/18 bg-slate-500/14 text-slate-200",
-    OTHER: "border-indigo-500/18 bg-indigo-500/14 text-indigo-200",
   };
+
   return tones[reason] || tones.OTHER;
 }
 
-function getAvatarTone(
-  type: "reporter" | "reviewer",
-): "bg-[linear-gradient(135deg,#f8fafc,#c084fc)] text-slate-950" | "bg-[linear-gradient(135deg,#dbeafe,#93c5fd)] text-slate-950" {
-  return type === "reporter"
-    ? "bg-[linear-gradient(135deg,#f8fafc,#c084fc)] text-slate-950"
-    : "bg-[linear-gradient(135deg,#dbeafe,#93c5fd)] text-slate-950";
+function ReportStatusGlyph({
+  status,
+  size,
+}: {
+  status: $Enums.ResourceReportStatus;
+  size: number;
+}) {
+  if (status === $Enums.ResourceReportStatus.OPEN) {
+    return <AlertTriangle size={size} strokeWidth={2.1} />;
+  }
+  if (status === $Enums.ResourceReportStatus.REVIEWING) {
+    return <Clock3 size={size} strokeWidth={2.1} />;
+  }
+  if (status === $Enums.ResourceReportStatus.RESOLVED) {
+    return <CheckCircle2 size={size} strokeWidth={2.1} />;
+  }
+  return <XCircle size={size} strokeWidth={2.1} />;
 }
 
-type DetailItem = {
+function ReportReasonGlyph({
+  reason,
+  size,
+}: {
+  reason: $Enums.ResourceReportReason;
+  size: number;
+}) {
+  if (reason === $Enums.ResourceReportReason.BROKEN_FILE) {
+    return <FileText size={size} strokeWidth={2.1} />;
+  }
+  if (reason === $Enums.ResourceReportReason.WRONG_COURSE) {
+    return <GraduationCap size={size} strokeWidth={2.1} />;
+  }
+  if (reason === $Enums.ResourceReportReason.COPYRIGHT) {
+    return <ShieldAlert size={size} strokeWidth={2.1} />;
+  }
+  return <MessageSquareWarning size={size} strokeWidth={2.1} />;
+}
+
+function Panel({
+  children,
+  className = "",
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <section
+      className={`rounded-[18px] border border-[#1b2540] bg-[linear-gradient(180deg,rgba(13,19,38,0.96)_0%,rgba(8,13,28,0.98)_100%)] shadow-[0_18px_45px_rgba(0,0,0,0.2)] ${className}`}
+    >
+      {children}
+    </section>
+  );
+}
+
+function SectionTitle({
+  action,
+  description,
+  icon: Icon,
+  title,
+}: {
+  action?: ReactNode;
+  description?: string;
+  icon: LucideIcon;
+  title: string;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-4">
+      <div className="flex min-w-0 items-start gap-3">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] border border-[#26314f] bg-[#0b1120] text-slate-300">
+          <Icon size={16} strokeWidth={2.1} />
+        </span>
+        <div className="min-w-0">
+          <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-slate-50">
+            {title}
+          </h2>
+          {description ? (
+            <p className="mt-1 text-[12px] leading-5 text-slate-500">
+              {description}
+            </p>
+          ) : null}
+        </div>
+      </div>
+      {action}
+    </div>
+  );
+}
+
+function DetailTile({
+  icon: Icon,
+  label,
+  value,
+}: {
   icon: LucideIcon;
   label: string;
-  value: React.ReactNode;
-};
+  value: ReactNode;
+}) {
+  return (
+    <div className="rounded-[13px] border border-[#1a2238] bg-[#0b1120]/68 p-3.5">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-slate-500">
+          {label}
+        </p>
+        <Icon className="h-3.5 w-3.5 text-slate-500" strokeWidth={2.1} />
+      </div>
+      <div className="mt-2 truncate text-[13px] font-semibold text-slate-100">
+        {value}
+      </div>
+    </div>
+  );
+}
+
+function PersonCard({
+  email,
+  href,
+  label,
+  name,
+  tone,
+}: {
+  email: string;
+  href?: string;
+  label: string;
+  name: string;
+  tone: string;
+}) {
+  const content = (
+    <div className="rounded-[13px] border border-[#1a2238] bg-[#0b1120]/68 p-3.5 transition hover:border-violet-500/25">
+      <p className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-slate-500">
+        {label}
+      </p>
+      <div className="mt-3 flex min-w-0 items-center gap-3">
+        <span
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${tone}`}
+        >
+          {getInitials(name)}
+        </span>
+        <span className="min-w-0">
+          <span className="block truncate text-[13px] font-semibold text-slate-100">
+            {name}
+          </span>
+          <span className="mt-0.5 block truncate text-[11px] text-slate-500">
+            {email}
+          </span>
+        </span>
+      </div>
+    </div>
+  );
+
+  return href ? <Link href={href}>{content}</Link> : content;
+}
 
 async function getReportDetails(reportId: string) {
   const report = await prisma.resourceReport.findUnique({
     where: { id: reportId },
     include: {
-      resource: {
-        select: {
-          id: true,
-          slug: true,
-          title: true,
-          status: true,
-          course: {
-            select: {
-              code: true,
-              title: true,
-            },
-          },
-          author: {
-            select: {
-              email: true,
-              firstName: true,
-              lastName: true,
-            },
-          },
-        },
-      },
       reporter: {
         select: {
-          id: true,
           email: true,
           firstName: true,
+          id: true,
           lastName: true,
         },
       },
       reviewedBy: {
         select: {
-          id: true,
           email: true,
           firstName: true,
+          id: true,
           lastName: true,
+        },
+      },
+      resource: {
+        select: {
+          bookmarkCount: true,
+          commentCount: true,
+          createdAt: true,
+          description: true,
+          downloadCount: true,
+          files: {
+            orderBy: { sortOrder: "asc" },
+            select: {
+              fileName: true,
+              mimeType: true,
+              pageCount: true,
+              sizeBytes: true,
+            },
+            take: 1,
+          },
+          id: true,
+          publishedAt: true,
+          reports: {
+            orderBy: { createdAt: "desc" },
+            select: {
+              createdAt: true,
+              id: true,
+              reason: true,
+              status: true,
+            },
+            take: 4,
+          },
+          slug: true,
+          status: true,
+          tags: true,
+          title: true,
+          type: true,
+          updatedAt: true,
+          viewCount: true,
+          visibility: true,
+          author: {
+            select: {
+              email: true,
+              firstName: true,
+              id: true,
+              lastName: true,
+            },
+          },
+          course: {
+            select: {
+              code: true,
+              title: true,
+              department: { select: { name: true } },
+              level: { select: { name: true } },
+            },
+          },
+          term: {
+            select: {
+              name: true,
+              semester: true,
+              session: true,
+            },
+          },
+          _count: {
+            select: {
+              reports: true,
+            },
+          },
         },
       },
     },
@@ -169,31 +393,91 @@ export default async function ReportDetailPage({
 }) {
   const { reportId } = await params;
   const report = await getReportDetails(reportId);
-
   const reporterName = formatUserName(report.reporter);
+  const reviewerName = report.reviewedBy ? formatUserName(report.reviewedBy) : "Unassigned";
+  const authorName = report.resource.author
+    ? formatUserName(report.resource.author)
+    : "Unknown uploader";
   const resourceHref = `/admin/resources/${report.resource.id}`;
   const reporterHref = `/admin/users/${report.reporter.id}`;
-  const reviewerName = report.reviewedBy
-    ? formatUserName(report.reviewedBy)
-    : null;
+  const reviewerHref = report.reviewedBy ? `/admin/users/${report.reviewedBy.id}` : undefined;
+  const authorHref = report.resource.author
+    ? `/admin/users/${report.resource.author.id}`
+    : undefined;
+  const file = report.resource.files[0];
+  const fileName = file?.fileName ?? report.resource.slug;
+  const hasFile = Boolean(file);
+  const fileUrl = hasFile ? resourceFileProxyUrl(report.resource.id) : "";
+  const downloadUrl = hasFile ? resourceFileProxyUrl(report.resource.id, true) : "";
+  const relatedReports = report.resource.reports.filter(
+    (relatedReport) => relatedReport.id !== report.id,
+  );
+  const semester = report.resource.term?.name ?? formatSemester(report.resource.term?.semester);
 
-  const StatusIcon = getStatusIcon(report.status);
+  const timeline = [
+    {
+      description: `${reporterName} submitted this report.`,
+      icon: Flag,
+      time: dateTimeFormatter.format(report.createdAt),
+      title: "Report created",
+      tone: getReasonTone(report.reason),
+    },
+    ...(report.status === $Enums.ResourceReportStatus.REVIEWING
+      ? [
+          {
+            description: reviewerName === "Unassigned" ? "Review is in progress." : `${reviewerName} is reviewing this report.`,
+            icon: Clock3,
+            time: dateTimeFormatter.format(report.updatedAt),
+            title: "Under review",
+            tone: "border-sky-500/18 bg-sky-500/14 text-sky-200",
+          },
+        ]
+      : []),
+    ...(report.reviewedAt
+      ? [
+          {
+            description: report.resolutionNote || "Moderation review was completed.",
+            icon: ShieldCheck,
+            time: dateTimeFormatter.format(report.reviewedAt),
+            title: "Review completed",
+            tone: getReportStatusTone(report.status),
+          },
+        ]
+      : []),
+  ];
 
   return (
-    <div className="mx-auto w-full max-w-[1240px] space-y-6">
-      <AdminBackButton />
-
+    <div className="mx-auto w-full max-w-[1320px] space-y-5">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h1 className="text-[24px] font-semibold tracking-[-0.03em] text-slate-50">
-            Report Details
+          <AdminBackButton
+            className="inline-flex w-fit items-center gap-2 text-[13px] font-medium text-slate-400 transition hover:text-slate-100"
+          >
+            Back to reports
+          </AdminBackButton>
+          <h1 className="mt-4 text-[26px] font-semibold tracking-[-0.04em] text-slate-50">
+            Report Review
           </h1>
-          <p className="mt-1.5 text-[13px] text-slate-400">
-            Review the details of this resource report and take appropriate action.
+          <p className="mt-1.5 text-[13px] leading-6 text-slate-400">
+            Triage the report, inspect the affected resource, and record the moderation outcome.
           </p>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={resourceHref}
+            className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-[#25314d] bg-[#0b1120] px-3.5 text-[12px] font-semibold text-slate-200 transition hover:border-violet-500/25 hover:bg-[#10172a]"
+          >
+            <FileText size={14} />
+            Open resource
+          </Link>
+          <Link
+            href={reporterHref}
+            className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-[#25314d] bg-[#0b1120] px-3.5 text-[12px] font-semibold text-slate-200 transition hover:border-violet-500/25 hover:bg-[#10172a]"
+          >
+            <UserRound size={14} />
+            Reporter
+          </Link>
           <AdminReportRowActions
             reportId={report.id}
             reporterHref={reporterHref}
@@ -203,265 +487,337 @@ export default async function ReportDetailPage({
         </div>
       </div>
 
-      <section className="rounded-[18px] border border-[#1c2740] bg-[#0d1326] shadow-[0_12px_30px_rgba(0,0,0,0.16)]">
-        <div className="space-y-8 p-6">
-          {/* Status Section */}
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between md:gap-6">
-            <div>
-              <p className="text-[10px] font-medium uppercase tracking-[0.08em] text-slate-500">
-                Report Status
-              </p>
-              <div className="mt-2.5 flex items-center gap-2">
-                <div
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border ${getStatusTone(report.status)}`}
-                >
-                  <StatusIcon size={16} strokeWidth={2} />
-                </div>
-                <span className={`inline-flex rounded-full border px-3 py-1 text-[13px] font-medium ${getStatusTone(report.status)}`}>
-                  {formatEnumLabel(report.status)}
-                </span>
-              </div>
-            </div>
-
-            <div>
-              <p className="text-[10px] font-medium uppercase tracking-[0.08em] text-slate-500">
-                Report Reason
-              </p>
-              <span className={`mt-2.5 inline-flex rounded-full border px-3 py-1 text-[13px] font-medium ${getReasonTone(report.reason)}`}>
-                {formatEnumLabel(report.reason)}
-              </span>
-            </div>
-
-            <div>
-              <p className="text-[10px] font-medium uppercase tracking-[0.08em] text-slate-500">
-                Report Date
-              </p>
-              <p className="mt-2.5 text-[13px] font-medium text-slate-100">
-                {dateFormatter.format(report.createdAt)}
-              </p>
-            </div>
-          </div>
-
-          <div className="h-px bg-[#1a2238]" />
-
-          {/* Resource Information */}
-          <div>
-            <p className="text-[10px] font-medium uppercase tracking-[0.08em] text-slate-500">
-              Reported Resource
-            </p>
-            <Link
-              href={resourceHref}
-              className="mt-3 block space-y-2 rounded-[12px] border border-[#25314d] bg-[#10172b] p-4 transition hover:border-indigo-500/25 hover:bg-[#10172b]/80"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <h3 className="truncate text-[14px] font-semibold text-slate-100 hover:text-indigo-300">
-                    {report.resource.title}
-                  </h3>
-                  <p className="mt-1 truncate text-[12px] text-slate-500">
-                    Course: {report.resource.course?.code ?? "Unassigned"}
-                  </p>
-                </div>
-                <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-slate-600" />
-              </div>
-              <p className="text-[11px] text-slate-400">
-                Status:{" "}
-                <span className="text-slate-300">
-                  {formatEnumLabel(report.resource.status)}
-                </span>
-              </p>
-            </Link>
-          </div>
-
-          <div className="h-px bg-[#1a2238]" />
-
-          {/* Reporter Information */}
-          <div>
-            <p className="text-[10px] font-medium uppercase tracking-[0.08em] text-slate-500">
-              Reporter
-            </p>
-            <Link
-              href={reporterHref}
-              className="mt-3 flex items-center gap-3 rounded-[12px] border border-[#25314d] bg-[#10172b] p-4 transition hover:border-indigo-500/25 hover:bg-[#10172b]/80"
-            >
+      <Panel className="overflow-hidden">
+        <div className="grid gap-0 xl:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="p-5 sm:p-6">
+            <div className="flex flex-col gap-4 sm:flex-row">
               <div
-                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-slate-600 text-[12px] font-semibold ${getAvatarTone("reporter")}`}
+                className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-[16px] border ${getReasonTone(report.reason)}`}
               >
-                {getInitials(reporterName)}
+                <ReportReasonGlyph reason={report.reason} size={28} />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-semibold text-slate-100">
-                  {reporterName}
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] ${getReportStatusTone(report.status)}`}
+                  >
+                    <ReportStatusGlyph status={report.status} size={12} />
+                    {formatEnumLabel(report.status)}
+                  </span>
+                  <span
+                    className={`inline-flex rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] ${getReasonTone(report.reason)}`}
+                  >
+                    {formatEnumLabel(report.reason)}
+                  </span>
+                </div>
+                <h2 className="mt-3 line-clamp-2 text-[24px] font-semibold leading-tight tracking-[-0.04em] text-slate-50">
+                  {report.resource.title}
+                </h2>
+                <p className="mt-2 text-[13px] leading-6 text-slate-400">
+                  Reported by {reporterName} on {dateFormatter.format(report.createdAt)}
                 </p>
-                <p className="mt-0.5 truncate text-[11px] text-slate-500">
-                  {report.reporter.email}
+                <p className="mt-2 max-w-3xl text-[13px] leading-6 text-slate-500">
+                  {report.note || "No additional note was provided by the reporter."}
                 </p>
               </div>
-              <ArrowRight className="h-4 w-4 shrink-0 text-slate-600" />
-            </Link>
+            </div>
           </div>
 
-          {/* Reporter's Note */}
-          {report.note ? (
-            <>
-              <div className="h-px bg-[#1a2238]" />
-              <div>
-                <div className="flex items-center gap-2">
-                  <MessageSquare size={14} className="text-slate-500" />
-                  <p className="text-[10px] font-medium uppercase tracking-[0.08em] text-slate-500">
-                    Reporter's Note
-                  </p>
-                </div>
-                <div className="mt-3 rounded-[12px] border border-[#25314d] bg-[#10172b] p-4">
-                  <p className="text-[13px] leading-relaxed text-slate-200">
-                    {report.note}
-                  </p>
-                </div>
-              </div>
-            </>
-          ) : null}
+          <div className="grid grid-cols-2 gap-3 border-t border-[#1b2540] bg-[#0b1120]/44 p-5 sm:p-6 xl:border-l xl:border-t-0">
+            <DetailTile icon={Eye} label="Views" value={formatNumber(report.resource.viewCount)} />
+            <DetailTile
+              icon={Download}
+              label="Downloads"
+              value={formatNumber(report.resource.downloadCount)}
+            />
+            <DetailTile
+              icon={MessageSquareWarning}
+              label="Reports"
+              value={formatNumber(report.resource._count.reports)}
+            />
+            <DetailTile
+              icon={MessageSquare}
+              label="Comments"
+              value={formatNumber(report.resource.commentCount)}
+            />
+          </div>
+        </div>
+      </Panel>
 
-          {/* Reviewer Information (if available) */}
-          {report.reviewedBy ? (
-            <>
-              <div className="h-px bg-[#1a2238]" />
-              <div>
-                <p className="text-[10px] font-medium uppercase tracking-[0.08em] text-slate-500">
-                  Reviewed By
-                </p>
-                <div className="mt-3 flex items-start gap-4">
-                  <div className="flex items-center gap-3 rounded-[12px] border border-[#25314d] bg-[#10172b] p-4 flex-1">
-                    <div
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-600 text-[11px] font-semibold ${getAvatarTone("reviewer")}`}
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(360px,0.65fr)]">
+        <main className="space-y-5">
+          <Panel className="p-5">
+            <SectionTitle
+              icon={FileText}
+              title="Reported Resource"
+              description="Core metadata for the resource attached to this moderation case."
+              action={
+                <Link
+                  href={resourceHref}
+                  className="hidden h-9 items-center gap-2 rounded-[10px] border border-[#25314d] bg-[#0b1120] px-3 text-[12px] font-semibold text-slate-200 transition hover:border-violet-500/25 hover:bg-[#10172a] sm:inline-flex"
+                >
+                  View details
+                  <ArrowRight size={13} />
+                </Link>
+              }
+            />
+
+            <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <DetailTile
+                icon={BookOpen}
+                label="Course"
+                value={
+                  report.resource.course
+                    ? `${report.resource.course.code} - ${report.resource.course.title}`
+                    : "Unassigned"
+                }
+              />
+              <DetailTile
+                icon={FolderOpen}
+                label="Department"
+                value={report.resource.course?.department?.name ?? "Unassigned"}
+              />
+              <DetailTile icon={Tag} label="Type" value={formatEnumLabel(report.resource.type)} />
+              <DetailTile
+                icon={ShieldCheck}
+                label="Resource Status"
+                value={
+                  <span
+                    className={`inline-flex rounded-full border px-2 py-0.5 text-[10.5px] ${getResourceStatusTone(report.resource.status)}`}
+                  >
+                    {formatEnumLabel(report.resource.status)}
+                  </span>
+                }
+              />
+              <DetailTile
+                icon={GraduationCap}
+                label="Level"
+                value={report.resource.course?.level?.name ?? "Unassigned"}
+              />
+              <DetailTile icon={CalendarDays} label="Session" value={report.resource.term?.session ?? "Unassigned"} />
+            </div>
+
+            <div className="mt-4 rounded-[13px] border border-[#1a2238] bg-[#0b1120]/68 p-4">
+              <p className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-slate-500">
+                Resource Description
+              </p>
+              <p className="mt-2 text-[13px] leading-6 text-slate-300">
+                {report.resource.description ||
+                  "No description has been added for this resource."}
+              </p>
+            </div>
+
+            <div className="mt-4 flex flex-wrap gap-2">
+              {report.resource.tags.length > 0 ? (
+                report.resource.tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="inline-flex rounded-full border border-violet-500/20 bg-violet-500/10 px-2.5 py-1 text-[11px] font-medium text-violet-200"
+                  >
+                    {tag}
+                  </span>
+                ))
+              ) : (
+                <span className="inline-flex rounded-full border border-[#25314d] bg-[#0b1120] px-2.5 py-1 text-[11px] text-slate-500">
+                  No tags
+                </span>
+              )}
+            </div>
+          </Panel>
+
+          <Panel className="p-5">
+            <SectionTitle
+              icon={Eye}
+              title="File Preview"
+              description="Preview the reported file before taking moderation action."
+            />
+            <div className="mt-5">
+              <AdminSubmissionPdfPreview
+                downloadUrl={downloadUrl}
+                fileName={fileName}
+                fileUrl={fileUrl}
+              />
+            </div>
+          </Panel>
+
+          <Panel className="p-5">
+            <SectionTitle icon={History} title="Case Timeline" />
+            <div className="mt-5 space-y-4">
+              {timeline.map((item, index) => {
+                const Icon = item.icon;
+
+                return (
+                  <div key={`${item.title}-${item.time}`} className="relative flex gap-3">
+                    {index < timeline.length - 1 ? (
+                      <span className="absolute left-4 top-8 h-[calc(100%+0.5rem)] w-px bg-[#25314d]" />
+                    ) : null}
+                    <span
+                      className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border ${item.tone}`}
                     >
-                      {getInitials(reviewerName!)}
-                    </div>
+                      <Icon className="h-4 w-4" />
+                    </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[12px] font-semibold text-slate-100">
-                        {reviewerName}
-                      </p>
-                      <p className="mt-0.5 truncate text-[10px] text-slate-500">
-                        {report.reviewedBy.email}
-                      </p>
+                      <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
+                        <div>
+                          <p className="text-[12.5px] font-semibold text-slate-100">
+                            {item.title}
+                          </p>
+                          <p className="mt-0.5 text-[11.5px] leading-5 text-slate-500">
+                            {item.description}
+                          </p>
+                        </div>
+                        <p className="shrink-0 text-[11px] text-slate-500">{item.time}</p>
+                      </div>
                     </div>
                   </div>
-                  {report.reviewedAt ? (
-                    <div className="pt-1">
-                      <p className="text-[10px] font-medium uppercase tracking-[0.08em] text-slate-500">
-                        Reviewed At
+                );
+              })}
+            </div>
+          </Panel>
+        </main>
+
+        <aside className="space-y-5">
+          <Panel className="p-5">
+            <SectionTitle icon={UserRound} title="People" />
+            <div className="mt-5 space-y-3">
+              <PersonCard
+                email={report.reporter.email}
+                href={reporterHref}
+                label="Reporter"
+                name={reporterName}
+                tone="bg-[linear-gradient(135deg,#f8fafc,#c084fc)] text-slate-950"
+              />
+              <PersonCard
+                email={report.resource.author?.email ?? "No email"}
+                href={authorHref}
+                label="Uploader"
+                name={authorName}
+                tone="bg-[linear-gradient(135deg,#dbeafe,#93c5fd)] text-slate-950"
+              />
+              <PersonCard
+                email={report.reviewedBy?.email ?? "No reviewer assigned"}
+                href={reviewerHref}
+                label="Reviewer"
+                name={reviewerName}
+                tone="bg-[linear-gradient(135deg,#fef3c7,#34d399)] text-slate-950"
+              />
+            </div>
+          </Panel>
+
+          <Panel className="p-5">
+            <SectionTitle icon={Flag} title="Moderation Summary" />
+            <div className="mt-5 grid gap-3">
+              <DetailTile
+                icon={Flag}
+                label="Reason"
+                value={
+                  <span
+                    className={`inline-flex rounded-full border px-2 py-0.5 text-[10.5px] ${getReasonTone(report.reason)}`}
+                  >
+                    {formatEnumLabel(report.reason)}
+                  </span>
+                }
+              />
+              <DetailTile
+                icon={Clock3}
+                label="Created"
+                value={dateTimeFormatter.format(report.createdAt)}
+              />
+              <DetailTile
+                icon={CalendarDays}
+                label="Updated"
+                value={dateTimeFormatter.format(report.updatedAt)}
+              />
+              <DetailTile
+                icon={ShieldCheck}
+                label="Reviewed"
+                value={report.reviewedAt ? dateTimeFormatter.format(report.reviewedAt) : "Not reviewed"}
+              />
+            </div>
+
+            <div className="mt-4 rounded-[13px] border border-[#1a2238] bg-[#0b1120]/68 p-4">
+              <div className="flex items-center gap-2">
+                <MessageSquare size={14} className="text-slate-500" />
+                <p className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-slate-500">
+                  Reporter Note
+                </p>
+              </div>
+              <p className="mt-2 text-[13px] leading-6 text-slate-300">
+                {report.note || "No reporter note was provided."}
+              </p>
+            </div>
+
+            <div className="mt-3 rounded-[13px] border border-emerald-500/18 bg-emerald-500/8 p-4">
+              <div className="flex items-center gap-2">
+                <ShieldCheck size={14} className="text-emerald-300" />
+                <p className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-emerald-200">
+                  Resolution Note
+                </p>
+              </div>
+              <p className="mt-2 text-[13px] leading-6 text-slate-300">
+                {report.resolutionNote || "No resolution note has been recorded yet."}
+              </p>
+            </div>
+          </Panel>
+
+          <Panel className="p-5">
+            <SectionTitle icon={FileText} title="File Facts" />
+            <div className="mt-5 grid gap-3">
+              <DetailTile icon={FileText} label="Filename" value={fileName} />
+              <DetailTile icon={FolderOpen} label="Size" value={formatFileSize(file?.sizeBytes)} />
+              <DetailTile
+                icon={BookOpen}
+                label="Pages"
+                value={file?.pageCount ? formatNumber(file.pageCount) : "N/A"}
+              />
+              <DetailTile
+                icon={CalendarDays}
+                label="Semester"
+                value={semester}
+              />
+            </div>
+          </Panel>
+
+          <Panel className="p-5">
+            <SectionTitle icon={MessageSquareWarning} title="Related Reports" />
+            <div className="mt-5 space-y-3">
+              {relatedReports.length > 0 ? (
+                relatedReports.map((relatedReport) => (
+                  <Link
+                    key={relatedReport.id}
+                    href={`/admin/reports/${relatedReport.id}`}
+                    className="block rounded-[13px] border border-[#1a2238] bg-[#0b1120]/68 p-3.5 transition hover:border-violet-500/25"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="text-[13px] font-semibold text-slate-100">
+                        {formatEnumLabel(relatedReport.reason)}
                       </p>
-                      <p className="mt-1 text-[12px] text-slate-100">
-                        {dateTimeFormatter.format(report.reviewedAt)}
-                      </p>
+                      <span
+                        className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] ${getReportStatusTone(relatedReport.status)}`}
+                      >
+                        {formatEnumLabel(relatedReport.status)}
+                      </span>
                     </div>
-                  ) : null}
-                </div>
-              </div>
-            </>
-          ) : null}
-
-          {/* Resolution Note (if available) */}
-          {report.resolutionNote ? (
-            <>
-              <div className="h-px bg-[#1a2238]" />
-              <div>
-                <div className="flex items-center gap-2">
-                  <ShieldCheck size={14} className="text-emerald-500/70" />
-                  <p className="text-[10px] font-medium uppercase tracking-[0.08em] text-slate-500">
-                    Resolution Note
+                    <p className="mt-2 text-[11px] text-slate-600">
+                      {dateFormatter.format(relatedReport.createdAt)}
+                    </p>
+                  </Link>
+                ))
+              ) : (
+                <div className="rounded-[13px] border border-dashed border-[#25314d] bg-[#0b1120]/58 p-5 text-center">
+                  <MessageSquareWarning className="mx-auto h-8 w-8 text-slate-600" />
+                  <p className="mt-3 text-[13px] font-semibold text-slate-200">
+                    No related reports
+                  </p>
+                  <p className="mt-1 text-[12px] leading-5 text-slate-500">
+                    This is the only recent report attached to the resource.
                   </p>
                 </div>
-                <div className="mt-3 rounded-[12px] border border-emerald-500/20 bg-emerald-500/10 p-4">
-                  <p className="text-[13px] leading-relaxed text-slate-200">
-                    {report.resolutionNote}
-                  </p>
-                </div>
-              </div>
-            </>
-          ) : null}
-
-          <div className="h-px bg-[#1a2238]" />
-
-          {/* Timeline Info */}
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
-            <div className="rounded-[12px] border border-[#25314d] bg-[#10172b] p-4">
-              <p className="text-[10px] font-medium uppercase tracking-[0.08em] text-slate-500">
-                Created
-              </p>
-              <p className="mt-2 text-[12px] font-semibold text-slate-100">
-                {dateFormatter.format(report.createdAt)}
-              </p>
-              <p className="mt-0.5 text-[10px] text-slate-500">
-                {dateTimeFormatter.format(report.createdAt)}
-              </p>
+              )}
             </div>
-
-            {report.reviewedAt ? (
-              <div className="rounded-[12px] border border-[#25314d] bg-[#10172b] p-4">
-                <p className="text-[10px] font-medium uppercase tracking-[0.08em] text-slate-500">
-                  Reviewed
-                </p>
-                <p className="mt-2 text-[12px] font-semibold text-slate-100">
-                  {dateFormatter.format(report.reviewedAt)}
-                </p>
-                <p className="mt-0.5 text-[10px] text-slate-500">
-                  {dateTimeFormatter.format(report.reviewedAt)}
-                </p>
-              </div>
-            ) : null}
-
-            <div className="rounded-[12px] border border-[#25314d] bg-[#10172b] p-4">
-              <p className="text-[10px] font-medium uppercase tracking-[0.08em] text-slate-500">
-                Updated
-              </p>
-              <p className="mt-2 text-[12px] font-semibold text-slate-100">
-                {dateFormatter.format(report.updatedAt)}
-              </p>
-              <p className="mt-0.5 text-[10px] text-slate-500">
-                {dateTimeFormatter.format(report.updatedAt)}
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Related Resources Section */}
-      <section className="rounded-[18px] border border-[#1c2740] bg-[#0d1326] shadow-[0_12px_30px_rgba(0,0,0,0.16)]">
-        <div className="border-b border-[#1a2238] bg-[#10172b]/65 px-6 py-4">
-          <h2 className="text-[16px] font-semibold tracking-[-0.02em] text-slate-50">
-            Quick Links
-          </h2>
-        </div>
-        <div className="grid grid-cols-1 gap-3 p-6 sm:grid-cols-2">
-          <Link
-            href={resourceHref}
-            className="flex items-center justify-between rounded-[12px] border border-[#25314d] bg-[#10172b] p-4 transition hover:border-indigo-500/25 hover:bg-[#10172b]/80"
-          >
-            <span className="text-[13px] font-medium text-slate-100">
-              View Resource
-            </span>
-            <ArrowRight size={16} className="text-slate-600" />
-          </Link>
-          <Link
-            href={reporterHref}
-            className="flex items-center justify-between rounded-[12px] border border-[#25314d] bg-[#10172b] p-4 transition hover:border-indigo-500/25 hover:bg-[#10172b]/80"
-          >
-            <span className="text-[13px] font-medium text-slate-100">
-              View Reporter Profile
-            </span>
-            <ArrowRight size={16} className="text-slate-600" />
-          </Link>
-          <Link
-            href="/admin/reports"
-            className="flex items-center justify-between rounded-[12px] border border-[#25314d] bg-[#10172b] p-4 transition hover:border-indigo-500/25 hover:bg-[#10172b]/80"
-          >
-            <span className="text-[13px] font-medium text-slate-100">
-              Back to All Reports
-            </span>
-            <ArrowRight size={16} className="text-slate-600" />
-          </Link>
-        </div>
-      </section>
+          </Panel>
+        </aside>
+      </div>
     </div>
   );
 }
