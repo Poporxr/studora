@@ -20,6 +20,7 @@ export type AdminNavItem = {
   href: string;
   label: string;
   icon: LucideIcon;
+  children?: Omit<AdminNavItem, "children" | "icon">[];
   disabled?: boolean;
 };
 
@@ -56,7 +57,18 @@ export const adminNavGroups: AdminNavGroup[] = [
     label: "Content",
     items: [
       { href: "/admin/blog", label: "Blog", icon: BookText },
-      { href: "/admin/updates", label: "Updates", icon: Bell },
+      {
+        href: "/admin/updates",
+        label: "Updates",
+        icon: Bell,
+        children: [
+          { href: "/admin/updates", label: "All updates" },
+          { href: "/admin/updates?compose=1", label: "Create update" },
+          { href: "/admin/updates?status=DRAFT", label: "Drafts" },
+          { href: "/admin/updates?status=SENT", label: "Sent" },
+          { href: "/admin/updates?status=ARCHIVED", label: "Templates", disabled: true },
+        ],
+      },
     ],
   },
   {

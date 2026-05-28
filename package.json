@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dispatch:admin-messages": "tsx scripts/dispatch-admin-messages.ts",
     "build": "next build",
     "convex:deploy": "convex deploy --env-file .env",
     "convex:dev": "convex dev --env-file .env",

@@ -123,6 +123,53 @@ enum UpdateType {
   EVENT
 }
 
+enum AdminMessageType {
+  ANNOUNCEMENT
+  MAINTENANCE
+  NEW_FEATURE
+  RESOURCE_UPDATE
+  POLICY_SAFETY
+  ACCOUNT_NOTICE
+  PROMOTION
+}
+
+enum AdminMessageChannel {
+  IN_APP
+  EMAIL
+  BOTH
+}
+
+enum AdminMessageAudience {
+  ALL_STUDENTS
+  UNIVERSITY
+  FACULTY
+  DEPARTMENT
+  LEVEL
+  RESOURCE_UPLOADERS
+  WAITLIST
+  SPECIFIC_STUDENTS
+}
+
+enum AdminMessageStatus {
+  DRAFT
+  QUEUED
+  SCHEDULED
+  SENDING
+  SENT
+  CANCELED
+  FAILED
+  ARCHIVED
+}
+
+enum AdminMessageRecipientStatus {
+  PENDING
+  DELIVERED
+  READ
+  EMAIL_SENT
+  FAILED
+  SKIPPED
+}
+
 enum NotificationStatus {
   UNREAD
   READ
@@ -317,34 +364,36 @@ model User {
   updatedAt      DateTime   @updatedAt
   deletedAt      DateTime?
 
-  studentProfile        StudentProfile?
-  authoredResources     Resource[]           @relation("ResourceAuthor")
-  verifiedResources     Resource[]           @relation("ResourceVerifier")
-  resourceSubmissions   ResourceSubmission[] @relation("ResourceSubmitter")
-  reviewedSubmissions   ResourceSubmission[] @relation("ResourceSubmissionReviewer")
-  resourceBookmarks     ResourceBookmark[]
-  postBookmarks         PostBookmark[]
-  resourceDownloads     ResourceDownload[]
-  resourceViews         ResourceView[]
-  blogPosts             BlogPost[]           @relation("BlogPostAuthor")
-  updates               Update[]             @relation("UpdateAuthor")
-  updateReads           UpdateRead[]
-  notifications         Notification[]
-  verificationRequests  Verification[]       @relation("VerificationRequester")
-  reviewedVerifications Verification[]       @relation("VerificationReviewer")
-  toolSessions          ToolSession[]
-  uploadedDocuments     UploadedDocument[]
-  gpaSessions           GpaSession[]
-  timetables            Timetable[]
-  subscriptions         Subscription[]
-  payments              Payment[]
-  auditLogs             AuditLog[]           @relation("AuditActor")
-  following             Follow[]             @relation("FollowFollower")
-  followers             Follow[]             @relation("FollowFollowing")
-  userBadges            UserBadge[]
-  savedItems            SavedItem[]
-  resourceReports       ResourceReport[]     @relation("ResourceReportReporter")
-  reviewedReports       ResourceReport[]     @relation("ResourceReportReviewer")
+  studentProfile         StudentProfile?
+  authoredResources      Resource[]              @relation("ResourceAuthor")
+  verifiedResources      Resource[]              @relation("ResourceVerifier")
+  resourceSubmissions    ResourceSubmission[]    @relation("ResourceSubmitter")
+  reviewedSubmissions    ResourceSubmission[]    @relation("ResourceSubmissionReviewer")
+  resourceBookmarks      ResourceBookmark[]
+  postBookmarks          PostBookmark[]
+  resourceDownloads      ResourceDownload[]
+  resourceViews          ResourceView[]
+  blogPosts              BlogPost[]              @relation("BlogPostAuthor")
+  updates                Update[]                @relation("UpdateAuthor")
+  updateReads            UpdateRead[]
+  notifications          Notification[]
+  adminMessagesCreated   AdminMessage[]          @relation("AdminMessageCreator")
+  adminMessageDeliveries AdminMessageRecipient[] @relation("AdminMessageRecipientUser")
+  verificationRequests   Verification[]          @relation("VerificationRequester")
+  reviewedVerifications  Verification[]          @relation("VerificationReviewer")
+  toolSessions           ToolSession[]
+  uploadedDocuments      UploadedDocument[]
+  gpaSessions            GpaSession[]
+  timetables             Timetable[]
+  subscriptions          Subscription[]
+  payments               Payment[]
+  auditLogs              AuditLog[]              @relation("AuditActor")
+  following              Follow[]                @relation("FollowFollower")
+  followers              Follow[]                @relation("FollowFollowing")
+  userBadges             UserBadge[]
+  savedItems             SavedItem[]
+  resourceReports        ResourceReport[]        @relation("ResourceReportReporter")
+  reviewedReports        ResourceReport[]        @relation("ResourceReportReviewer")
 
   @@index([role, status])
   @@index([deletedAt])
@@ -392,6 +441,7 @@ model Institution {
   pastQuestions   PastQuestionMeta[]
   blogPosts       BlogPost[]
   updates         Update[]
+  adminMessages   AdminMessage[]
   badges          ContributorBadge[]
   verifications   Verification[]
 
@@ -966,6 +1016,77 @@ model Notification {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, status, createdAt])
+}
+
+model AdminMessage {
+  id                      String               @id @default(uuid()) @db.Uuid
+  title                   String
+  body                    String
+  type                    AdminMessageType     @default(ANNOUNCEMENT)
+  channel                 AdminMessageChannel  @default(IN_APP)
+  audience                AdminMessageAudience @default(ALL_STUDENTS)
+  audienceMeta            Json?
+  status                  AdminMessageStatus   @default(DRAFT)
+  actionUrl               String?
+  scheduledFor            DateTime?
+  queuedAt                DateTime?
+  sendingStartedAt        DateTime?
+  sentAt                  DateTime?
+  canceledAt              DateTime?
+  failedAt                DateTime?
+  failureReason           String?
+  estimatedRecipientCount Int                  @default(0)
+  deliveredCount          Int                  @default(0)
+  readCount               Int                  @default(0)
+  emailSentCount          Int                  @default(0)
+  emailFailedCount        Int                  @default(0)
+  createdById             String?              @db.Uuid
+  universityId            String?              @db.Uuid
+  metadata                Json?
+  createdAt               DateTime             @default(now())
+  updatedAt               DateTime             @updatedAt
+  deletedAt               DateTime?
+
+  createdBy  User?                   @relation("AdminMessageCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  university Institution?            @relation(fields: [universityId], references: [id], onDelete: SetNull)
+  recipients AdminMessageRecipient[]
+
+  @@index([status, scheduledFor, createdAt])
+  @@index([type, status, createdAt])
+  @@index([channel, status])
+  @@index([audience, status])
+  @@index([createdById, createdAt])
+  @@index([universityId, status])
+  @@index([deletedAt])
+}
+
+model AdminMessageRecipient {
+  id              String                      @id @default(uuid()) @db.Uuid
+  messageId       String                      @db.Uuid
+  recipientUserId String?                     @db.Uuid
+  recipientEmail  String?
+  status          AdminMessageRecipientStatus @default(PENDING)
+  deliveredAt     DateTime?
+  readAt          DateTime?
+  emailQueuedAt   DateTime?
+  emailSentAt     DateTime?
+  emailFailedAt   DateTime?
+  failureReason   String?
+  metadata        Json?
+  createdAt       DateTime                    @default(now())
+  updatedAt       DateTime                    @updatedAt
+
+  message       AdminMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  recipientUser User?        @relation("AdminMessageRecipientUser", fields: [recipientUserId], references: [id], onDelete: SetNull)
+
+  @@unique([messageId, recipientUserId])
+  @@unique([messageId, recipientEmail])
+  @@index([recipientUserId, status, createdAt])
+  @@index([recipientEmail, status, createdAt])
+  @@index([messageId, status, createdAt])
+  @@index([readAt])
+  @@index([emailSentAt])
+  @@index([emailFailedAt])
 }
 
 model Verification {

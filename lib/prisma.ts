@@ -9,7 +9,12 @@ const adapter = new PrismaPg({
 function hasCurrentPrismaDelegates(
   client: PrismaClient | undefined,
 ): client is PrismaClient {
-  return Boolean(client && "postBookmark" in client && "resourceReport" in client);
+  return Boolean(
+    client &&
+      "postBookmark" in client &&
+      "resourceReport" in client &&
+      "adminMessage" in client,
+  );
 }
 
 const prisma =
