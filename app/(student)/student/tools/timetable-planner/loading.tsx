@@ -1,5 +1,5 @@
 import { StudentToolWorkspaceSkeleton } from "../../_components/student-loading-skeletons";
 
 export default function TimetablePlannerLoading() {
-  return <StudentToolWorkspaceSkeleton />;
+  return <StudentToolWorkspaceSkeleton variant="timetable" />;
 }

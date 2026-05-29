@@ -503,7 +503,7 @@ export function StudentToolsSkeleton() {
 
       <section className="space-y-4">
         <StudentSectionHeadingSkeleton />
-        <div className="grid grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {Array.from({ length: 4 }).map((_, index) => (
             <StudentQuickCardSkeleton key={index} />
           ))}
@@ -513,12 +513,162 @@ export function StudentToolsSkeleton() {
       <section className="space-y-4">
         <SkeletonBlock className="h-6 w-28 rounded-full" />
         <StudentFilterPillsSkeleton count={5} />
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, index) => (
             <StudentQuickCardSkeleton key={index} />
           ))}
         </div>
       </section>
+      <SkeletonBlock className="h-36 w-full rounded-[24px]" />
+    </div>
+  );
+}
+
+function StudentResourceLibraryHeaderSkeleton({
+  compactStats = false,
+}: {
+  compactStats?: boolean;
+}) {
+  return (
+    <section className="space-y-4">
+      <div className="flex items-center justify-between gap-4">
+        <SkeletonBlock className="h-9 w-40 rounded-[14px]" />
+        <div className="flex gap-2.5 md:hidden">
+          <SkeletonBlock className="h-10 w-10 rounded-full" />
+          <SkeletonBlock className="h-10 w-10 rounded-full" />
+        </div>
+      </div>
+      <div className="space-y-3">
+        <div className="space-y-2">
+          <SkeletonBlock className="h-4 w-full max-w-[520px] rounded-full" />
+          <SkeletonBlock className="h-4 w-3/4 max-w-[420px] rounded-full" />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {Array.from({ length: compactStats ? 2 : 3 }).map((_, index) => (
+            <SkeletonBlock key={index} className="h-9 w-24 rounded-full" />
+          ))}
+        </div>
+        <SkeletonBlock className="h-11 w-full rounded-[16px]" />
+      </div>
+    </section>
+  );
+}
+
+function StudentSavedResourceCardSkeleton() {
+  return (
+    <div className="rounded-[20px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4 shadow-[var(--student-shadow)]">
+      <div className="flex items-start gap-3">
+        <SkeletonBlock className="h-12 w-12 shrink-0 rounded-[14px]" />
+        <div className="min-w-0 flex-1 space-y-2">
+          <SkeletonBlock className="h-4 w-24 rounded-full" />
+          <SkeletonBlock className="h-5 w-4/5 rounded-full" />
+          <SkeletonBlock className="h-3.5 w-full rounded-full" />
+          <SkeletonBlock className="h-3.5 w-2/3 rounded-full" />
+          <div className="flex flex-wrap gap-2 pt-1">
+            <SkeletonBlock className="h-6 w-20 rounded-full" />
+            <SkeletonBlock className="h-6 w-24 rounded-full" />
+          </div>
+        </div>
+        <SkeletonBlock className="h-8 w-8 shrink-0 rounded-full" />
+      </div>
+    </div>
+  );
+}
+
+export function StudentClippedSkeleton() {
+  return (
+    <div className="space-y-5 pb-8 pt-0 md:-mt-1">
+      <StudentResourceLibraryHeaderSkeleton />
+      <section className="space-y-4">
+        <div className="flex flex-wrap gap-2">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <SkeletonBlock key={index} className="h-8 w-24 rounded-[8px]" />
+          ))}
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <SkeletonBlock className="h-4 w-36 rounded-full" />
+          <SkeletonBlock className="h-8 w-32 rounded-[8px]" />
+        </div>
+        <div className="space-y-2.5">
+          {Array.from({ length: 5 }).map((_, index) => (
+            <StudentSavedResourceCardSkeleton key={index} />
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export function StudentDownloadsPageSkeleton() {
+  return (
+    <div className="space-y-5 pb-8 pt-0 md:-mt-1">
+      <StudentResourceLibraryHeaderSkeleton />
+      <section className="space-y-4">
+        <div className="flex flex-wrap gap-2">
+          {Array.from({ length: 5 }).map((_, index) => (
+            <SkeletonBlock key={index} className="h-8 w-24 rounded-[8px]" />
+          ))}
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <SkeletonBlock className="h-4 w-44 rounded-full" />
+          <SkeletonBlock className="h-8 w-28 rounded-[8px]" />
+        </div>
+        <div className="space-y-2.5">
+          {Array.from({ length: 5 }).map((_, index) => (
+            <StudentSavedResourceCardSkeleton key={index} />
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export function StudentBookmarksPageSkeleton() {
+  return (
+    <div className="min-h-full w-full max-w-full overflow-x-hidden bg-[var(--student-app-bg)] pb-[5.5rem] md:flex md:h-full md:flex-col md:overflow-hidden md:pb-0">
+      <div className="w-full max-w-full overflow-x-hidden md:flex md:min-h-0 md:flex-1 md:overflow-hidden">
+        <div className="mx-auto flex min-h-[100dvh] w-full max-w-[640px] min-w-0 overflow-x-hidden md:h-full md:min-h-0 md:max-w-[1180px] xl:max-w-[1280px]">
+          <div className="grid min-h-[100dvh] min-w-0 flex-1 grid-rows-[auto_minmax(0,1fr)] overflow-x-hidden bg-[var(--student-surface)] md:h-full md:min-h-0 md:border-x md:border-[var(--student-border)]">
+            <header className="sticky top-0 z-30 border-b border-[var(--student-border)] bg-[var(--student-shell)] px-4 pb-4 pt-5 backdrop-blur-xl sm:px-5">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-4">
+                  <SkeletonBlock className="h-9 w-40 rounded-[14px]" />
+                  <div className="flex gap-2.5 md:hidden">
+                    <SkeletonBlock className="h-10 w-10 rounded-full" />
+                    <SkeletonBlock className="h-10 w-10 rounded-full" />
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <SkeletonBlock className="h-9 w-32 rounded-full" />
+                  <SkeletonBlock className="h-9 w-24 rounded-full" />
+                </div>
+              </div>
+            </header>
+            <main className="min-h-0 min-w-0 overflow-x-hidden md:overflow-y-auto">
+              {Array.from({ length: 5 }).map((_, index) => (
+                <StudentPublicProfilePostSkeleton key={index} />
+              ))}
+            </main>
+          </div>
+          <aside className="hidden h-full w-[320px] shrink-0 overflow-hidden border-l border-[var(--student-border)] px-4 py-4 lg:block xl:w-[360px]">
+            <div className="space-y-3">
+              {Array.from({ length: 2 }).map((_, index) => (
+                <section
+                  key={index}
+                  className="rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4 shadow-[var(--student-shadow)]"
+                >
+                  <SkeletonBlock className="h-4 w-32 rounded-full" />
+                  <SkeletonBlock className="mt-3 h-3 w-full rounded-full" />
+                  <SkeletonBlock className="mt-2 h-3 w-4/5 rounded-full" />
+                  {index === 0 ? (
+                    <SkeletonBlock className="mt-4 h-9 w-28 rounded-full" />
+                  ) : null}
+                </section>
+              ))}
+            </div>
+          </aside>
+        </div>
+      </div>
     </div>
   );
 }
@@ -629,44 +779,212 @@ export function StudentSearchSkeleton() {
   );
 }
 
-export function StudentToolWorkspaceSkeleton() {
+type StudentToolSkeletonVariant =
+  | "assignment"
+  | "flashcards"
+  | "gpa"
+  | "past-questions"
+  | "pdf-chat"
+  | "quiz"
+  | "summarizer"
+  | "timetable";
+
+function StudentToolWorkspaceBodySkeleton({
+  variant,
+}: {
+  variant: StudentToolSkeletonVariant;
+}) {
+  if (variant === "gpa") {
+    return (
+      <>
+        <StudentToolStepSkeleton
+          content={
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {Array.from({ length: 4 }).map((_, index) => (
+                <SkeletonBlock key={index} className="h-20 w-full rounded-[16px]" />
+              ))}
+            </div>
+          }
+        />
+        <StudentToolStepSkeleton
+          content={
+            <div className="space-y-3">
+              {Array.from({ length: 4 }).map((_, index) => (
+                <SkeletonBlock key={index} className="h-14 w-full rounded-[16px]" />
+              ))}
+            </div>
+          }
+        />
+      </>
+    );
+  }
+
+  if (variant === "timetable") {
+    return (
+      <>
+        <StudentToolStepSkeleton
+          content={
+            <div className="grid grid-cols-7 gap-1.5">
+              {Array.from({ length: 35 }).map((_, index) => (
+                <SkeletonBlock key={index} className="aspect-square w-full rounded-[8px]" />
+              ))}
+            </div>
+          }
+        />
+        <StudentToolStepSkeleton
+          content={
+            <div className="space-y-3">
+              <SkeletonBlock className="h-11 w-36 rounded-full" />
+              {Array.from({ length: 3 }).map((_, index) => (
+                <SkeletonBlock key={index} className="h-16 w-full rounded-[16px]" />
+              ))}
+            </div>
+          }
+        />
+      </>
+    );
+  }
+
+  if (variant === "pdf-chat") {
+    return (
+      <>
+        <StudentToolStepSkeleton
+          content={
+            <div className="flex min-h-44 flex-col items-center justify-center gap-3 rounded-[18px] border border-dashed border-[var(--student-border)] bg-[var(--student-surface-alt)] p-5">
+              <SkeletonBlock className="h-12 w-12 rounded-[16px]" />
+              <SkeletonBlock className="h-5 w-40 rounded-full" />
+              <SkeletonBlock className="h-4 w-56 max-w-full rounded-full" />
+            </div>
+          }
+        />
+        <StudentToolStepSkeleton
+          content={
+            <div className="space-y-3">
+              <SkeletonBlock className="h-12 w-full rounded-[16px]" />
+              <SkeletonBlock className="h-28 w-full rounded-[18px]" />
+            </div>
+          }
+        />
+      </>
+    );
+  }
+
+  if (variant === "quiz" || variant === "flashcards") {
+    return (
+      <>
+        <StudentToolStepSkeleton
+          content={
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <SkeletonBlock className="h-24 w-full rounded-[18px]" />
+              <SkeletonBlock className="h-24 w-full rounded-[18px]" />
+            </div>
+          }
+        />
+        <StudentToolStepSkeleton
+          content={
+            <div className="space-y-3">
+              <SkeletonBlock className="h-32 w-full rounded-[18px]" />
+              <div className="grid grid-cols-2 gap-2">
+                <SkeletonBlock className="h-11 w-full rounded-[12px]" />
+                <SkeletonBlock className="h-11 w-full rounded-[12px]" />
+              </div>
+            </div>
+          }
+        />
+      </>
+    );
+  }
+
+  if (variant === "past-questions") {
+    return (
+      <>
+        <StudentToolStepSkeleton
+          content={
+            <div className="grid grid-cols-2 gap-2 rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-1">
+              <SkeletonBlock className="h-11 w-full rounded-[10px]" />
+              <SkeletonBlock className="h-11 w-full rounded-[10px]" />
+            </div>
+          }
+        />
+        <StudentToolStepSkeleton
+          content={
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <SkeletonBlock className="h-12 w-full rounded-[14px]" />
+                <SkeletonBlock className="h-12 w-full rounded-[14px]" />
+              </div>
+              <SkeletonBlock className="h-44 w-full rounded-[18px]" />
+            </div>
+          }
+        />
+      </>
+    );
+  }
+
+  if (variant === "assignment") {
+    return (
+      <>
+        <StudentToolStepSkeleton
+          content={
+            <div className="space-y-3">
+              <SkeletonBlock className="h-28 w-full rounded-[18px]" />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <SkeletonBlock className="h-16 w-full rounded-[16px]" />
+                <SkeletonBlock className="h-16 w-full rounded-[16px]" />
+                <SkeletonBlock className="h-16 w-full rounded-[16px]" />
+              </div>
+            </div>
+          }
+        />
+        <StudentToolStepSkeleton
+          content={
+            <div className="space-y-3">
+              <SkeletonBlock className="h-12 w-full rounded-[14px]" />
+              <SkeletonBlock className="h-36 w-full rounded-[18px]" />
+            </div>
+          }
+        />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <StudentToolStepSkeleton
+        content={
+          <div className="grid grid-cols-2 gap-3">
+            <SkeletonBlock className="h-24 w-full rounded-[18px]" />
+            <SkeletonBlock className="h-24 w-full rounded-[18px]" />
+          </div>
+        }
+      />
+
+      <StudentToolStepSkeleton
+        content={
+          <div className="space-y-3">
+            <SkeletonBlock className="h-44 w-full rounded-[18px]" />
+            <div className="grid grid-cols-[auto_1fr] gap-2.5">
+              <SkeletonBlock className="h-12 w-24 rounded-[14px]" />
+              <SkeletonBlock className="h-12 w-full rounded-[14px]" />
+            </div>
+          </div>
+        }
+      />
+    </>
+  );
+}
+
+export function StudentToolWorkspaceSkeleton({
+  variant = "summarizer",
+}: {
+  variant?: StudentToolSkeletonVariant;
+}) {
   return (
     <div className="space-y-4 pb-6 pt-1">
       <StudentFloatingHeaderSkeleton />
       <div className="space-y-4 pb-1">
         <StudentToolHeroSkeleton />
-
-        <StudentToolStepSkeleton
-          content={
-            <div className="grid grid-cols-2 gap-3">
-              <SkeletonBlock className="h-24 w-full rounded-[18px]" />
-              <SkeletonBlock className="h-24 w-full rounded-[18px]" />
-            </div>
-          }
-        />
-
-        <StudentToolStepSkeleton
-          content={
-            <div className="space-y-3">
-              <SkeletonBlock className="h-14 w-28 rounded-full" />
-              <SkeletonBlock className="h-16 w-full rounded-[18px]" />
-              <SkeletonBlock className="h-16 w-full rounded-[18px]" />
-              <SkeletonBlock className="h-16 w-full rounded-[18px]" />
-            </div>
-          }
-        />
-
-        <StudentToolStepSkeleton
-          content={
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-2 rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-1">
-                <SkeletonBlock className="h-11 w-full rounded-[10px]" />
-                <SkeletonBlock className="h-11 w-full rounded-[10px]" />
-              </div>
-              <SkeletonBlock className="h-64 w-full rounded-[18px]" />
-            </div>
-          }
-        />
+        <StudentToolWorkspaceBodySkeleton variant={variant} />
 
         <SkeletonBlock className="h-14 w-full rounded-[18px]" />
       </div>
