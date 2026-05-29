@@ -181,6 +181,7 @@ type FeedTabId = FeedTab["id"];
 type FeedPageState = {
   error: string | null;
   hasFetched: boolean;
+  showingOlder: boolean;
   items: StudentDashboardFeedItem[];
   nextCursor: string | null;
   status: "idle" | "loading" | "ready";
@@ -202,6 +203,12 @@ type StoredFeedSession = {
 const feedSessionKeyPrefix = "studora:student-home-feed:v2";
 const feedSessionMaxAgeMs = 10 * 60 * 1000;
 const maxStoredFeedItemsPerTab = 48;
+const feedImpressionDwellMs = 1400;
+const feedImpressionMinRatio = 0.6;
+const feedImpressionMinWidthRatio = 0.7;
+const feedImpressionMinVisibleHeightPx = 180;
+const feedImpressionBatchSize = 8;
+const feedImpressionFlushDelayMs = 900;
 
 function getFeedSessionKey(userId: string) {
   return `${feedSessionKeyPrefix}:${userId}`;
@@ -215,6 +222,7 @@ const feedTabs: FeedTab[] = [
 const emptyFeedState = (): FeedPageState => ({
   error: null,
   hasFetched: false,
+  showingOlder: false,
   items: [],
   nextCursor: null,
   status: "idle",
@@ -229,6 +237,7 @@ function getEmptyFeedPages(
       ? {
           error: null,
           hasFetched: true,
+          showingOlder: false,
           items: initialFeed.items,
           nextCursor: initialFeed.nextCursor,
           status: "ready",
@@ -263,6 +272,7 @@ function normalizeStoredFeedPage(page?: FeedPageState): FeedPageState {
   return {
     error: typeof page.error === "string" ? page.error : null,
     hasFetched: Boolean(page.hasFetched),
+    showingOlder: Boolean(page.showingOlder),
     items,
     nextCursor: typeof page.nextCursor === "string" ? page.nextCursor : null,
     status: status === "ready" || status === "idle" || status === "loading"
@@ -341,6 +351,206 @@ function writeStoredFeedSession(key: string, session: StoredFeedSession) {
   } catch {
     // Session storage can be unavailable in restricted browser modes.
   }
+}
+
+function isProductionGradeFeedImpression(entry: IntersectionObserverEntry) {
+  const targetRect = entry.boundingClientRect;
+  const visibleRect = entry.intersectionRect;
+
+  if (!entry.isIntersecting || targetRect.width <= 0 || targetRect.height <= 0) {
+    return false;
+  }
+
+  const widthRatio = visibleRect.width / targetRect.width;
+  const visibleHeight = visibleRect.height;
+  const requiredVisibleHeight = Math.min(
+    feedImpressionMinVisibleHeightPx,
+    targetRect.height * feedImpressionMinRatio,
+  );
+
+  return (
+    entry.intersectionRatio >= feedImpressionMinRatio &&
+    widthRatio >= feedImpressionMinWidthRatio &&
+    visibleHeight >= requiredVisibleHeight
+  );
+}
+
+function useStudentFeedImpressionTracking({
+  activeFeedItems,
+  activeFeedTab,
+  feedRef,
+}: {
+  activeFeedItems: StudentDashboardFeedItem[];
+  activeFeedTab: FeedTabId;
+  feedRef: RefObject<HTMLDivElement | null>;
+}) {
+  const flushTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingIdsRef = useRef<Set<string>>(new Set());
+  const sentIdsRef = useRef<Set<string>>(new Set());
+  const visibleTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(
+    new Map(),
+  );
+
+  const flushPendingImpressions = useCallback(() => {
+    if (flushTimeoutRef.current) {
+      clearTimeout(flushTimeoutRef.current);
+      flushTimeoutRef.current = null;
+    }
+
+    const resourceIds = Array.from(pendingIdsRef.current).slice(0, 20);
+    if (resourceIds.length === 0) return;
+
+    for (const resourceId of resourceIds) {
+      pendingIdsRef.current.delete(resourceId);
+    }
+
+    void clientRateLimitedFetch(
+      "/api/student/home-feed/impressions",
+      {
+        body: JSON.stringify({
+          resourceIds,
+          source: "student-home-feed",
+          tab: activeFeedTab,
+        }),
+        cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        keepalive: true,
+        method: "POST",
+      },
+      {
+        dedupe: false,
+        key: "student-home-feed-impressions",
+        limit: 30,
+        minIntervalMs: 250,
+        windowMs: 60_000,
+      },
+    )
+      .then((response) => {
+        if (!response.ok) throw new Error("Feed impressions were not accepted.");
+      })
+      .catch(() => {
+        for (const resourceId of resourceIds) {
+          pendingIdsRef.current.add(resourceId);
+          sentIdsRef.current.delete(resourceId);
+        }
+      });
+  }, [activeFeedTab]);
+
+  const queueImpression = useCallback(
+    (resourceId: string) => {
+      if (sentIdsRef.current.has(resourceId)) return;
+
+      sentIdsRef.current.add(resourceId);
+      pendingIdsRef.current.add(resourceId);
+
+      if (pendingIdsRef.current.size >= feedImpressionBatchSize) {
+        flushPendingImpressions();
+        return;
+      }
+
+      if (!flushTimeoutRef.current) {
+        flushTimeoutRef.current = setTimeout(
+          flushPendingImpressions,
+          feedImpressionFlushDelayMs,
+        );
+      }
+    },
+    [flushPendingImpressions],
+  );
+
+  useEffect(() => {
+    const feedElement = feedRef.current;
+    const cards = Array.from(
+      feedElement?.querySelectorAll<HTMLElement>("[data-feed-item-id]") ?? [],
+    );
+
+    if (cards.length === 0) return;
+
+    const clearTimer = (resourceId: string) => {
+      const timer = visibleTimersRef.current.get(resourceId);
+      if (!timer) return;
+
+      clearTimeout(timer);
+      visibleTimersRef.current.delete(resourceId);
+    };
+
+    const startTimer = (resourceId: string) => {
+      if (
+        document.visibilityState !== "visible" ||
+        sentIdsRef.current.has(resourceId) ||
+        visibleTimersRef.current.has(resourceId)
+      ) {
+        return;
+      }
+
+      const timer = setTimeout(() => {
+        visibleTimersRef.current.delete(resourceId);
+
+        if (document.visibilityState === "visible") {
+          queueImpression(resourceId);
+        }
+      }, feedImpressionDwellMs);
+
+      visibleTimersRef.current.set(resourceId, timer);
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const resourceId = (entry.target as HTMLElement).dataset.feedItemId;
+          if (!resourceId) continue;
+
+          if (isProductionGradeFeedImpression(entry)) {
+            startTimer(resourceId);
+          } else {
+            clearTimer(resourceId);
+          }
+        }
+      },
+      {
+        root: window.innerWidth >= 768 ? feedElement : null,
+        threshold: [0, 0.25, 0.5, 0.6, 0.75, 1],
+      },
+    );
+
+    for (const card of cards) {
+      observer.observe(card);
+    }
+
+    return () => {
+      observer.disconnect();
+
+      for (const card of cards) {
+        const resourceId = card.dataset.feedItemId;
+        if (resourceId) clearTimer(resourceId);
+      }
+    };
+  }, [activeFeedItems, activeFeedTab, feedRef, queueImpression]);
+
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        for (const timer of visibleTimersRef.current.values()) {
+          clearTimeout(timer);
+        }
+
+        visibleTimersRef.current.clear();
+        flushPendingImpressions();
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("pagehide", flushPendingImpressions);
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("pagehide", flushPendingImpressions);
+
+      if (flushTimeoutRef.current) {
+        clearTimeout(flushTimeoutRef.current);
+      }
+    };
+  }, [flushPendingImpressions]);
 }
 
 const toneConfig: Record<
@@ -1147,6 +1357,51 @@ function EmptyFeed({ tab }: { tab: FeedTab["id"] }) {
   );
 }
 
+function FeedCaughtUp({
+  loading,
+  onViewOlder,
+  showingOlder,
+}: {
+  loading: boolean;
+  onViewOlder: () => void;
+  showingOlder: boolean;
+}) {
+  if (showingOlder) {
+    return (
+      <div className="px-4 py-6 text-center sm:px-6 md:px-5">
+        <p className="text-[12px] font-semibold text-[var(--student-text-muted)]">
+          No more older posts to show.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="px-4 py-6 sm:px-6 md:px-5">
+      <div className="rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-5 text-center">
+        <BookOpenText
+          className="mx-auto h-5 w-5 text-[var(--student-text-soft)]"
+          strokeWidth={2.2}
+        />
+        <p className="mt-2 text-[13px] font-extrabold text-[var(--student-text)]">
+          You&apos;re all caught up
+        </p>
+        <p className="mt-1 text-[12px] leading-5 text-[var(--student-text-muted)]">
+          You&apos;ve seen the latest matching resources.
+        </p>
+        <button
+          type="button"
+          onClick={onViewOlder}
+          disabled={loading}
+          className="mt-3 inline-flex h-9 items-center justify-center rounded-full bg-[var(--student-accent)] px-4 text-[12px] font-extrabold text-white transition hover:bg-[var(--student-accent-strong)] disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {loading ? "Loading older posts" : "View older posts"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function FeedSkeleton() {
   return (
     <div className="border-b border-[var(--student-border)] px-4 py-4 sm:px-6 md:px-5">
@@ -1377,6 +1632,7 @@ function StudentFeedList({
   loadMoreRef,
   onOpenPost,
   onRetry,
+  onViewOlder,
   showUniversity,
   viewer,
 }: {
@@ -1387,6 +1643,7 @@ function StudentFeedList({
   loadMoreRef: RefObject<HTMLDivElement | null>;
   onOpenPost: (post: StudentPost, options?: { commentsActive?: boolean }) => void;
   onRetry: (mode: "append" | "replace") => void;
+  onViewOlder: () => void;
   showUniversity: boolean;
   viewer: StudentDashboardViewer;
 }) {
@@ -1430,6 +1687,17 @@ function StudentFeedList({
           </button>
         </div>
       ) : null}
+      {!activeFeedPage.error &&
+      activeFeedPage.hasFetched &&
+      activeFeedItems.length > 0 &&
+      !activeFeedPage.nextCursor &&
+      !loadingMore ? (
+        <FeedCaughtUp
+          loading={activeFeedPage.status === "loading"}
+          onViewOlder={onViewOlder}
+          showingOlder={activeFeedPage.showingOlder}
+        />
+      ) : null}
       <div ref={loadMoreRef} className="h-8" aria-hidden="true" />
     </>
   );
@@ -1448,6 +1716,7 @@ function StudentFeedColumn({
   onRefresh,
   onRetry,
   onUploadOpen,
+  onViewOlder,
   showUniversity,
   viewer,
 }: {
@@ -1463,6 +1732,7 @@ function StudentFeedColumn({
   onRefresh: () => void;
   onRetry: (mode: "append" | "replace") => void;
   onUploadOpen: () => void;
+  onViewOlder: () => void;
   showUniversity: boolean;
   viewer: StudentDashboardViewer;
 }) {
@@ -1485,6 +1755,7 @@ function StudentFeedColumn({
         loadMoreRef={loadMoreRef}
         onOpenPost={onOpenPost}
         onRetry={onRetry}
+        onViewOlder={onViewOlder}
         showUniversity={showUniversity}
         viewer={viewer}
       />
@@ -2056,13 +2327,23 @@ export function StudentDashboardFeedClient({
   );
 
   const loadFeedPage = useCallback(
-    async (tab: FeedTabId, mode: "append" | "replace") => {
+    async (
+      tab: FeedTabId,
+      mode: "append" | "replace",
+      options: { includeSeen?: boolean } = {},
+    ) => {
       const current = feedPagesRef.current[tab];
-      const cursor = mode === "append" ? current.nextCursor : null;
-      const requestKey = `${tab}:${mode}:${cursor ?? "first"}`;
+      const includeSeen = Boolean(options.includeSeen);
+      const cursor =
+        mode === "append"
+          ? includeSeen
+            ? current.nextCursor ?? current.items.at(-1)?.id ?? null
+            : current.nextCursor
+          : null;
+      const requestKey = `${tab}:${mode}:${includeSeen ? "seen" : "fresh"}:${cursor ?? "first"}`;
 
       if (current.status === "loading") return;
-      if (mode === "append" && !cursor) return;
+      if (mode === "append" && !cursor && !includeSeen) return;
       if (inFlightFeedRequestsRef.current.has(requestKey)) return;
 
       inFlightFeedRequestsRef.current.add(requestKey);
@@ -2080,6 +2361,9 @@ export function StudentDashboardFeedClient({
         const params = new URLSearchParams({ limit: "12", tab });
         if (mode === "append" && cursor) {
           params.set("cursor", cursor);
+        }
+        if (includeSeen) {
+          params.set("includeSeen", "1");
         }
 
         const response = await clientRateLimitedFetch(
@@ -2107,6 +2391,7 @@ export function StudentDashboardFeedClient({
           [tab]: {
             error: null,
             hasFetched: true,
+            showingOlder: includeSeen || (mode === "append" && pages[tab].showingOlder),
             items:
               mode === "append"
                 ? dedupeFeedItems([...pages[tab].items, ...payload.items])
@@ -2149,6 +2434,12 @@ export function StudentDashboardFeedClient({
       setActiveFeedItemId,
       storedFeedSessionRef,
     });
+
+  useStudentFeedImpressionTracking({
+    activeFeedItems,
+    activeFeedTab,
+    feedRef,
+  });
 
   const { closeUpload, openUpload, uploadOpen, uploadOptions } =
     useStudentUploadOptions({
@@ -2279,6 +2570,7 @@ export function StudentDashboardFeedClient({
       [activeFeedTab]: {
         error: null,
         hasFetched: true,
+        showingOlder: false,
         items: dedupeFeedItems(pendingRefresh.items),
         nextCursor: pendingRefresh.nextCursor,
         status: "ready",
@@ -2289,6 +2581,10 @@ export function StudentDashboardFeedClient({
       setFeedScrollTop(0);
     });
   }, [activeFeedTab, pendingRefresh, setFeedScrollTop]);
+
+  const handleViewOlderPosts = useCallback(() => {
+    void loadFeedPage(activeFeedTab, "append", { includeSeen: true });
+  }, [activeFeedTab, loadFeedPage]);
 
   useEffect(() => {
     let cancelled = false;
@@ -2407,6 +2703,7 @@ export function StudentDashboardFeedClient({
             onRefresh={applyPendingRefresh}
             onRetry={(mode) => void loadFeedPage(activeFeedTab, mode)}
             onUploadOpen={openUpload}
+            onViewOlder={handleViewOlderPosts}
             showUniversity={showUniversity}
             viewer={viewer}
           />

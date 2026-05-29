@@ -35,8 +35,10 @@ export async function GET(request: Request) {
 
   const limitParam = Number(searchParams.get("limit") ?? "12");
   const cursor = searchParams.get("cursor");
+  const includeSeen = searchParams.get("includeSeen") === "1";
   const data = await getStudentHomeFeedPage({
     cursor,
+    includeSeen,
     limit: Number.isFinite(limitParam) ? limitParam : undefined,
     timing,
     tab: tabParam as StudentHomeFeedTab,

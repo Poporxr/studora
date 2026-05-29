@@ -8,7 +8,7 @@ import { ConvexHttpClient } from "convex/browser";
 import { api } from "@/convex/_generated/api";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
-import { cachedJson } from "@/lib/redis";
+import { cachedJson, redis } from "@/lib/redis";
 import {
   getLatestProfileImageUrls,
   getResolvedProfileImageUrl,
@@ -97,6 +97,9 @@ export async function getStudentHomePageData() {
 
 const DEFAULT_PAGE_SIZE = 12;
 const MAX_PAGE_SIZE = 20;
+const FEED_SEEN_TTL_SECONDS = 60 * 60 * 24 * 30;
+const FEED_SEEN_MAX_IDS = 2000;
+const MAX_IMPRESSION_RESOURCE_IDS = 20;
 
 const feedTones: StudentDashboardFeedItem["departmentTone"][] = [
   "violet",
@@ -544,6 +547,25 @@ function getBaseWhere(now = new Date()): Prisma.ResourceWhereInput {
   };
 }
 
+function getFeedSeenKey(userId: string) {
+  return `studora:feed:seen:${userId}`;
+}
+
+export async function getStudentFeedSeenResourceIds(userId: string) {
+  if (!redis) return [];
+
+  try {
+    return await redis.zrange<string[]>(
+      getFeedSeenKey(userId),
+      -FEED_SEEN_MAX_IDS,
+      -1,
+    );
+  } catch (error) {
+    console.error("[student-home] feed seen read failed", error);
+    return [];
+  }
+}
+
 function getSameDepartmentFilters({
   department,
   departmentId,
@@ -655,6 +677,118 @@ function getMyUniversityDepartmentFilters({
   ];
 }
 
+function getFeedWhere({
+  context,
+  seenResourceIds = [],
+  tab,
+}: {
+  context: Awaited<ReturnType<typeof getStudentHomeContext>>;
+  seenResourceIds?: string[];
+  tab: StudentHomeFeedTab;
+}): Prisma.ResourceWhereInput {
+  const baseWhere = getBaseWhere();
+  const sameDepartmentFilters = getSameDepartmentFilters(context);
+  const myUniversityDepartmentFilters = getMyUniversityDepartmentFilters(context);
+  const seenFilter =
+    seenResourceIds.length > 0
+      ? {
+          id: {
+            notIn: seenResourceIds,
+          },
+        }
+      : {};
+
+  return tab === "across-universities"
+    ? {
+        ...baseWhere,
+        ...seenFilter,
+        visibility: {
+          in: [ResourceVisibility.PUBLIC, ResourceVisibility.STUDENTS_ONLY],
+        },
+        AND: [
+          ...(sameDepartmentFilters.length > 0
+            ? [{ OR: sameDepartmentFilters }]
+            : [{ slug: "__no_department_match__" }]),
+          ...(context.studentUniversityId
+            ? [{ universityId: { not: context.studentUniversityId } }]
+            : []),
+        ],
+      }
+    : {
+        ...baseWhere,
+        ...seenFilter,
+        visibility: {
+          in: [
+            ResourceVisibility.PUBLIC,
+            ResourceVisibility.STUDENTS_ONLY,
+            ResourceVisibility.COURSE_ONLY,
+          ],
+        },
+        AND: [
+          ...(myUniversityDepartmentFilters.length > 0
+            ? [{ OR: myUniversityDepartmentFilters }]
+            : [{ slug: "__no_department_match__" }]),
+        ],
+      };
+}
+
+export async function recordStudentHomeFeedImpressions({
+  resourceIds,
+  user,
+}: {
+  resourceIds: string[];
+  user?: StudentUser;
+}) {
+  const uniqueResourceIds = Array.from(
+    new Set(
+      resourceIds
+        .map((resourceId) => resourceId.trim())
+        .filter(Boolean),
+    ),
+  ).slice(0, MAX_IMPRESSION_RESOURCE_IDS);
+
+  if (uniqueResourceIds.length === 0) {
+    return { accepted: 0, stored: false };
+  }
+
+  const context = await getStudentHomeContext({ user });
+  const validResources = await prisma.resource.findMany({
+    where: {
+      id: { in: uniqueResourceIds },
+      OR: [
+        getFeedWhere({ context, tab: "my-university" }),
+        getFeedWhere({ context, tab: "across-universities" }),
+      ],
+    },
+    select: { id: true },
+  });
+  const validResourceIds = validResources.map((resource) => resource.id);
+
+  if (!redis || validResourceIds.length === 0) {
+    return { accepted: validResourceIds.length, stored: false };
+  }
+
+  try {
+    const now = Date.now();
+    const seenKey = getFeedSeenKey(context.userId);
+    const pipeline = redis.pipeline();
+
+    for (const resourceId of validResourceIds) {
+      pipeline.zadd(seenKey, { member: resourceId, score: now });
+    }
+
+    await pipeline
+      .zremrangebyrank(seenKey, 0, -(FEED_SEEN_MAX_IDS + 1))
+      .expire(seenKey, FEED_SEEN_TTL_SECONDS)
+      .exec();
+
+    return { accepted: validResourceIds.length, stored: true };
+  } catch (error) {
+    console.error("[student-home] feed seen write failed", error);
+    return { accepted: validResourceIds.length, stored: false };
+  }
+}
+
 function mapResources({
   forceUniversity,
   registeredUniversityName,
@@ -738,12 +872,14 @@ function mapResources({
 export async function getStudentHomeFeedPage({
   context,
   cursor,
+  includeSeen = false,
   limit = DEFAULT_PAGE_SIZE,
   timing,
   tab,
 }: {
   context?: Awaited<ReturnType<typeof getStudentHomeContext>>;
   cursor?: string | null;
+  includeSeen?: boolean;
   limit?: number;
   timing?: StudentHomeTiming;
   tab: StudentHomeFeedTab;
@@ -751,33 +887,41 @@ export async function getStudentHomeFeedPage({
   const resolvedContext =
     context ?? (await getStudentHomeContext({ timing }));
   const pageSize = Math.min(Math.max(limit, 1), MAX_PAGE_SIZE);
-
-  const page = await cachedJson({
-    key: [
-      tab,
-      resolvedContext.studentUniversityId ?? "no-university",
-      resolvedContext.departmentId ?? "no-department",
-      cursor ?? "first",
+  const seenResourceIds = includeSeen
+    ? []
+    : await getStudentFeedSeenResourceIds(resolvedContext.userId);
+  const getFresh = () =>
+    getStudentHomeFeedPageFresh({
+      context: resolvedContext,
+      cursor,
       pageSize,
-      "author-avatar-v3",
-    ].join(":"),
-    onTiming: (event) =>
-      timing?.record({
-        detail: `${event.phase}:${event.status}`,
-        durationMs: event.durationMs,
-        phase: "redis",
-      }),
-    scope: "student-home",
-    ttlSeconds: 45,
-    getFresh: () =>
-      getStudentHomeFeedPageFresh({
-        context: resolvedContext,
-        cursor,
-        pageSize,
-        tab,
-        timing,
-      }),
-  });
+      seenResourceIds,
+      tab,
+      timing,
+    });
+
+  const page =
+    includeSeen || seenResourceIds.length > 0
+      ? await getFresh()
+      : await cachedJson({
+          key: [
+            tab,
+            resolvedContext.studentUniversityId ?? "no-university",
+            resolvedContext.departmentId ?? "no-department",
+            cursor ?? "first",
+            pageSize,
+            "author-avatar-v3",
+          ].join(":"),
+          onTiming: (event) =>
+            timing?.record({
+              detail: `${event.phase}:${event.status}`,
+              durationMs: event.durationMs,
+              phase: "redis",
+            }),
+          scope: "student-home",
+          ttlSeconds: 45,
+          getFresh,
+        });
   const pageResourceIds = page.items.map((item) => item.id);
   const [likedResourceIds, bookmarkedResourceIds] = await Promise.all([
     getViewerLikedResourceIds(pageResourceIds, resolvedContext.userId),
@@ -794,49 +938,18 @@ async function getStudentHomeFeedPageFresh({
   context,
   cursor,
   pageSize,
+  seenResourceIds,
   timing,
   tab,
 }: {
   context: Awaited<ReturnType<typeof getStudentHomeContext>>;
   cursor?: string | null;
   pageSize: number;
+  seenResourceIds?: string[];
   timing?: StudentHomeTiming;
   tab: StudentHomeFeedTab;
 }): Promise<StudentHomeFeedPage> {
-  const baseWhere = getBaseWhere();
-  const sameDepartmentFilters = getSameDepartmentFilters(context);
-  const myUniversityDepartmentFilters = getMyUniversityDepartmentFilters(context);
-  const where: Prisma.ResourceWhereInput =
-    tab === "across-universities"
-      ? {
-          ...baseWhere,
-          visibility: {
-            in: [ResourceVisibility.PUBLIC, ResourceVisibility.STUDENTS_ONLY],
-          },
-          AND: [
-            ...(sameDepartmentFilters.length > 0
-              ? [{ OR: sameDepartmentFilters }]
-              : [{ slug: "__no_department_match__" }]),
-            ...(context.studentUniversityId
-              ? [{ universityId: { not: context.studentUniversityId } }]
-              : []),
-          ],
-        }
-      : {
-          ...baseWhere,
-          visibility: {
-            in: [
-              ResourceVisibility.PUBLIC,
-              ResourceVisibility.STUDENTS_ONLY,
-              ResourceVisibility.COURSE_ONLY,
-            ],
-          },
-          AND: [
-            ...(myUniversityDepartmentFilters.length > 0
-              ? [{ OR: myUniversityDepartmentFilters }]
-              : [{ slug: "__no_department_match__" }]),
-          ],
-        };
+  const where = getFeedWhere({ context, seenResourceIds, tab });
 
   const prismaStart = performance.now();
   const resources = await prisma.resource.findMany({
