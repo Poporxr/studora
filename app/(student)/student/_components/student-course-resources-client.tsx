@@ -97,7 +97,7 @@ export function StudentCourseResourcesClient({
   return (
     <div className="space-y-4 pb-6 pt-1">
       <div className="flex items-center justify-between gap-3">
-        <StudentBackButton fallbackHref="/student/courses" label="Go back" />
+        <StudentBackButton label="Go back" />
 
         <button
           type="button"

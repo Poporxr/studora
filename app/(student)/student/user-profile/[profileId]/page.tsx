@@ -42,6 +42,7 @@ import { ProfilePostPanelController } from "../../_components/profile-post-panel
 import { ProfilePostCommentsTrigger } from "../../_components/profile-post-comments-trigger";
 import { ProfileImageZoom } from "../../_components/profile-image-zoom";
 import { ProfileTwoColumnLayout } from "../../profile/ProfileLayout";
+import { StudentBackButton } from "../../_components/student-back-button";
 import { PublicProfileScrollChrome } from "./public-profile-scroll-chrome";
 
 export const dynamic = "force-dynamic";
@@ -1238,6 +1239,7 @@ export async function StudentPublicProfileView({
     viewer.username ||
     viewer.email;
   const viewerInitials = getInitials(viewerName);
+  const viewingOwnProfile = isOwnProfile || profile.id === viewer.id;
 
   return (
     <div className="min-h-[100dvh] bg-[var(--student-app-bg)] md:h-full md:min-h-0 md:overflow-hidden">
@@ -1253,6 +1255,12 @@ export async function StudentPublicProfileView({
           className="sticky top-0 z-40 translate-y-0 bg-white/95 backdrop-blur-xl transition-transform duration-300 ease-out dark:bg-[var(--student-shell)] md:border-b md:border-slate-200 md:dark:border-[var(--student-border)]"
         >
           <div className="mx-auto flex h-16 w-full max-w-[1180px] items-center gap-2 px-3 sm:px-4 xl:max-w-[1280px]">
+            {viewingOwnProfile ? null : (
+              <StudentBackButton
+                label="Go back"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-[var(--student-text-muted)] dark:hover:bg-[var(--student-surface-alt)] dark:hover:text-[var(--student-text)]"
+              />
+            )}
             <div className="min-w-0 flex-1">
               <p className="truncate text-[15px] font-extrabold leading-tight text-slate-900 dark:text-white">
                 {profile.name}
@@ -1261,7 +1269,7 @@ export async function StudentPublicProfileView({
                 {profile.stats.uploads} uploads
               </p>
             </div>
-            {isOwnProfile ? (
+            {viewingOwnProfile ? (
               <Link
                 href="/student/settings"
                 aria-label="Open settings"
@@ -1318,7 +1326,7 @@ export async function StudentPublicProfileView({
                   )}
 
                   <div className="mb-1 flex items-center gap-2">
-                    {isOwnProfile ? (
+                    {viewingOwnProfile ? (
                       <>
                         <Link
                           href="/student/settings"
@@ -1493,7 +1501,7 @@ export async function StudentPublicProfileView({
               </ProfilePostPanelController>
             }
             right={
-              <ProfileRightRail profile={profile} isOwnProfile={isOwnProfile} />
+              <ProfileRightRail profile={profile} isOwnProfile={viewingOwnProfile} />
             }
           />
         </div>

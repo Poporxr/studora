@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { ArrowLeft, Check, Clock, FileText, ShieldCheck } from "lucide-react";
+import { Check, Clock, FileText, ShieldCheck } from "lucide-react";
+
+import { StudentBackButton } from "../../_components/student-back-button";
 
 type StudentSettingsPolicySection = {
   title: string;
@@ -26,13 +28,10 @@ export function StudentSettingsPolicyPage({
   return (
     <div className="mx-auto max-w-4xl px-3 pb-16 pt-7 font-sans sm:px-5">
       {/* Breadcrumb */}
-      <Link
-        href="/student/settings"
+      <StudentBackButton
+        label="Go back to settings"
         className="mb-10 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-neutral-400 transition-colors hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-neutral-200"
-      >
-        <ArrowLeft className="h-3 w-3" strokeWidth={2.5} />
-        Settings
-      </Link>
+      />
 
       {/* Hero */}
       <div className="mb-10 border-t border-neutral-200 pt-8 dark:border-white/10">

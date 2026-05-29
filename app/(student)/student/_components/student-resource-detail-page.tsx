@@ -359,7 +359,6 @@ export function StudentResourceDetailPage({
       <header className="space-y-5">
         <div className="flex items-center justify-between gap-3">
           <StudentBackButton
-            fallbackHref={resource.courseHref ?? "/student/courses"}
             label="Go back"
             className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-full bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] ring-1 ring-black/5 transition hover:bg-[var(--student-surface-alt)] dark:ring-white/8"
           />

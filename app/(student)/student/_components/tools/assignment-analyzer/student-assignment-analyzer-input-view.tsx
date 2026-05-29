@@ -1,9 +1,6 @@
 "use client";
-
-import Link from "next/link";
 import { useRef, useState } from "react";
 import {
-  ArrowLeft,
   Bookmark,
   CheckCircle2,
   FileText,
@@ -16,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { buildAssignmentAnalysis } from "./student-assignment-analyzer-analysis";
+import { StudentBackButton } from "../../student-back-button";
 import { MAX_CHARS, MAX_USAGE, MIN_TEXT_CHARS } from "./student-assignment-analyzer-constants";
 import { AssignmentAnalyzerHero } from "./student-assignment-analyzer-hero";
 import { StepBadge } from "./student-assignment-analyzer-shared-ui";
@@ -89,13 +87,10 @@ export function AssignmentInputView({
   return (
     <div className="space-y-4 pb-6 pt-1 sm:space-y-5">
       <div className="flex items-center justify-between">
-        <Link
-          href="/student/tools"
-          aria-label="Back to tools"
+        <StudentBackButton
+          label="Back to tools"
           className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-700 shadow-[0_8px_20px_rgba(15,23,42,0.05)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
-        >
-          <ArrowLeft className="h-[18px] w-[18px]" strokeWidth={2} />
-        </Link>
+        />
         <div className="flex gap-2">
           <button
             type="button"

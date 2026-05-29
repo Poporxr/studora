@@ -1,9 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import type { RefObject } from "react";
 import {
-  ArrowLeft,
   Bookmark,
   BookOpenCheck,
   ClipboardCheck,
@@ -17,6 +15,8 @@ import {
   Upload,
   X,
 } from "lucide-react";
+
+import { StudentBackButton } from "../../student-back-button";
 
 import {
   PAST_QUESTIONS_SOLVER_MAX_CHARS,
@@ -143,12 +143,10 @@ export function StudentPastQuestionsSolverInputView({
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
-        <Link
-          href="/student/tools"
+        <StudentBackButton
+          label="Back to tools"
           className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-600 shadow-[0_4px_12px_rgba(15,23,42,0.05)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
-        >
-          <ArrowLeft className="h-4 w-4" strokeWidth={2} />
-        </Link>
+        />
         <div className="flex gap-2">
           <button
             type="button"

@@ -243,7 +243,6 @@ export function StudentPostPage({
         <div className="mx-auto max-w-md rounded-2xl border border-rose-200 bg-rose-50 px-5 py-6 text-rose-700 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300">
           <div className="flex items-center gap-3">
             <StudentBackButton
-              fallbackHref="/student/home"
               label="Go back to feed"
               className="flex h-9 w-9 items-center justify-center rounded-full bg-white/70 text-rose-700 transition hover:bg-white dark:bg-white/10 dark:text-rose-200"
             />
@@ -947,7 +946,6 @@ function StudentPostShellSkeleton() {
         <header className="sticky top-0 z-30 border-b border-[var(--student-border)] bg-[var(--student-shell)] backdrop-blur-xl">
           <div className="flex h-16 items-center justify-between px-3 sm:px-4">
             <StudentBackButton
-              historyOnly
               label="Go back"
               className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
             />
@@ -1335,7 +1333,6 @@ function StudentPostContent({
                 </button>
               ) : (
                 <StudentBackButton
-                  historyOnly
                   label="Go back"
                   className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
                 />

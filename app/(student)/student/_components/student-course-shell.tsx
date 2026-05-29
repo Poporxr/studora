@@ -27,7 +27,6 @@ export function StudentCourseShell({
         <div className="flex items-center justify-between">
           <StudentBackButton
             label="Go back"
-            fallbackHref="/student/courses"
             className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-neutral-200/70 bg-white text-neutral-500 shadow-sm transition hover:bg-neutral-50 dark:border-white/10 dark:bg-white/6 dark:text-neutral-300 dark:hover:bg-white/10"
           />
 

@@ -2,10 +2,11 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowUpDown, MessageCircle, Search, X } from "lucide-react";
+import { ArrowUpDown, MessageCircle, Search, X } from "lucide-react";
 
 import { StudentCourseResourcesPagination } from "../../student-course-resources-pagination";
 import { StudentCourseStatChip } from "../../student-course-stat-chip";
+import { StudentBackButton } from "../../student-back-button";
 import { usePaginatedItems } from "../../use-paginated-items";
 import { StudentPdfChatSavedCard } from "./student-pdf-chat-saved-card";
 import {
@@ -79,13 +80,10 @@ export function StudentPdfChatSavedClient() {
     <div className="space-y-5 pb-8 pt-1">
       <section className="space-y-5">
         <div className="flex items-center justify-between gap-3">
-          <Link
-            href="/student/tools/pdf-chat"
-            aria-label="Back to PDF Chat"
+          <StudentBackButton
+            label="Back to PDF Chat"
             className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
-          >
-            <ArrowLeft className="h-4 w-4" strokeWidth={2} />
-          </Link>
+          />
 
           <button
             type="button"

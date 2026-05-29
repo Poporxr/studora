@@ -1,11 +1,12 @@
 import Link from "next/link";
 import {
-  ArrowLeft,
   Bookmark,
   History,
   MoreHorizontal,
   RotateCcw,
 } from "lucide-react";
+
+import { StudentBackButton } from "../../student-back-button";
 
 export function StudentAiSummarizerTopbar({
   showMoreMenu,
@@ -18,12 +19,10 @@ export function StudentAiSummarizerTopbar({
 }) {
   return (
     <div className="flex items-center justify-between">
-      <Link
-        href="/student/tools"
+      <StudentBackButton
+        label="Back to tools"
         className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
-      >
-        <ArrowLeft className="h-4 w-4" strokeWidth={2} />
-      </Link>
+      />
 
       <div className="flex gap-2.5">
         <button

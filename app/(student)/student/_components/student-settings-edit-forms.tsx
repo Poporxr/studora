@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Cropper, { type Area } from "react-easy-crop";
 import {
@@ -16,7 +15,6 @@ import {
 import { useFormStatus } from "react-dom";
 import {
   AlertTriangle,
-  ArrowLeft,
   Bell,
   Building2,
   Camera,
@@ -52,6 +50,7 @@ import {
   validateProfileImageFile,
 } from "../settings/edit/schema";
 import { DefaultImage } from "./default-image";
+import { StudentBackButton } from "./student-back-button";
 
 type FieldErrors<T extends string> = Partial<Record<T | "profileImage", string>>;
 
@@ -266,13 +265,10 @@ function FormCard({
 
 function SettingsBackLink() {
   return (
-    <Link
-      href="/student/settings"
+    <StudentBackButton
+      label="Go back to settings"
       className="inline-flex h-9 items-center gap-2 rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] px-3 text-[12px] font-semibold text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
-    >
-      <ArrowLeft className="h-3.5 w-3.5" strokeWidth={2} />
-      Settings
-    </Link>
+    />
   );
 }
 
