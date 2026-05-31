@@ -23,6 +23,11 @@ const defaultQuizGeneratorLimits: Required<ToolLimitConfig> = {
   maxInputChars: 8000,
   maxQuestions: 30,
 };
+const defaultAiSummarizerLimits: Required<ToolLimitConfig> = {
+  generationsPerDay: 20,
+  maxInputChars: 10000,
+  maxQuestions: 0,
+};
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -129,6 +134,76 @@ export async function checkQuizGeneratorAccess({
     return {
       allowed: false,
       error: `Daily quiz generation limit reached. Your plan includes ${limits.generationsPerDay} generations per day.`,
+      limits,
+    };
+  }
+
+  return {
+    allowed: true,
+    limits,
+  };
+}
+
+export async function checkAiNoteSummarizerAccess({
+  inputChars,
+  user,
+}: {
+  inputChars: number;
+  user: Pick<User, "id">;
+}): Promise<ToolAccessResult> {
+  const subscription = await prisma.subscription.findFirst({
+    where: {
+      userId: user.id,
+      status: {
+        in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING],
+      },
+    },
+    orderBy: { createdAt: "desc" },
+    select: {
+      plan: {
+        select: {
+          toolLimits: true,
+        },
+      },
+    },
+  });
+  const configuredLimits = getToolLimitsFromPlan(
+    subscription?.plan,
+    ToolKey.AI_NOTE_SUMMARIZER,
+  );
+  const limits: Required<ToolLimitConfig> = {
+    generationsPerDay:
+      configuredLimits.generationsPerDay ??
+      defaultAiSummarizerLimits.generationsPerDay,
+    maxInputChars:
+      configuredLimits.maxInputChars ?? defaultAiSummarizerLimits.maxInputChars,
+    maxQuestions: defaultAiSummarizerLimits.maxQuestions,
+  };
+
+  if (inputChars > limits.maxInputChars) {
+    return {
+      allowed: false,
+      error: `This plan supports up to ${limits.maxInputChars.toLocaleString()} characters per summary.`,
+      limits,
+    };
+  }
+
+  const startOfDay = new Date();
+  startOfDay.setHours(0, 0, 0, 0);
+
+  const generationsToday = await prisma.toolSession.count({
+    where: {
+      userId: user.id,
+      tool: { key: ToolKey.AI_NOTE_SUMMARIZER },
+      createdAt: { gte: startOfDay },
+      deletedAt: null,
+    },
+  });
+
+  if (generationsToday >= limits.generationsPerDay) {
+    return {
+      allowed: false,
+      error: `Daily summary limit reached. Your plan includes ${limits.generationsPerDay} summaries per day.`,
       limits,
     };
   }

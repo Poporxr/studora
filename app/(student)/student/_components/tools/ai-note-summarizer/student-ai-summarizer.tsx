@@ -1,11 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlignLeft,
+  ArrowLeft,
   Copy,
   FileStack,
   FileText,
+  Lightbulb,
   Sparkles,
   Trash2,
   Upload,
@@ -15,56 +17,205 @@ import {
 import {
   AI_SUMMARIZER_MAX_CHARS,
   AI_SUMMARIZER_MAX_USAGE,
+  AI_SUMMARIZER_MIN_TEXT_CHARS,
   type AiSummarizerTab,
-  buildPdfSummary,
-  buildTextSummary,
 } from "./student-ai-summarizer-data";
 import { StudentAiSummarizerHero } from "./student-ai-summarizer-hero";
-import { StudentAiSummarizerSummaryPlaceholder } from "./student-ai-summarizer-summary-placeholder";
-import { StudentAiSummarizerSummaryResult } from "./student-ai-summarizer-summary-result";
 import { StudentAiSummarizerTips } from "./student-ai-summarizer-tips";
 import { StudentAiSummarizerTopbar } from "./student-ai-summarizer-topbar";
 
-const MIN_TEXT_CHARS = 80;
+type SummarizeResponse = {
+  sessionId: string;
+  title: string;
+  summary: string;
+  keyPoints: string[];
+  actionItems: string[];
+  readingMinutes: number;
+};
+
+type SummaryResult = SummarizeResponse;
+
+function SummaryResultView({
+  copied,
+  result,
+  onBack,
+  onCopy,
+}: {
+  copied: boolean;
+  result: SummaryResult;
+  onBack: () => void;
+  onCopy: (text: string) => void;
+}) {
+  const copyText = [
+    result.title,
+    "",
+    result.summary,
+    "",
+    "Key points",
+    ...result.keyPoints.map((point) => `- ${point}`),
+    "",
+    "Next steps",
+    ...result.actionItems.map((item) => `- ${item}`),
+  ].join("\n");
+
+  return (
+    <div className="space-y-4 pb-6">
+      <div className="flex items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Back to summarizer"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-accent)]"
+        >
+          <ArrowLeft className="h-4.5 w-4.5" strokeWidth={2} />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onCopy(copyText)}
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] px-4 text-[13px] font-semibold text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-accent)]"
+        >
+          <Copy className="h-4 w-4" strokeWidth={2} />
+          {copied ? "Copied" : "Copy"}
+        </button>
+      </div>
+
+      <section className="rounded-[24px] border border-[var(--student-border)] bg-[var(--student-surface)] p-5 shadow-[var(--student-shadow)]">
+        <span className="inline-flex items-center gap-2 rounded-[8px] border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--student-accent)]">
+          <Sparkles className="h-3.5 w-3.5" strokeWidth={2} />
+          AI Summary
+        </span>
+        <h1 className="mt-3 text-[24px] font-semibold leading-tight tracking-tight text-[var(--student-text)]">
+          {result.title}
+        </h1>
+        <p className="mt-3 text-[14px] leading-7 text-[var(--student-text-muted)]">
+          {result.summary}
+        </p>
+        <div className="mt-4 inline-flex rounded-[10px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-2 text-[12px] font-medium text-[var(--student-text-muted)]">
+          {result.readingMinutes} min review
+        </div>
+      </section>
+
+      <section className="rounded-[22px] border border-[var(--student-border)] bg-[var(--student-surface)] p-5 shadow-[var(--student-shadow)]">
+        <h2 className="text-[15px] font-semibold text-[var(--student-text)]">
+          Key points
+        </h2>
+        <div className="mt-4 space-y-3">
+          {result.keyPoints.map((point, index) => (
+            <div
+              key={point}
+              className="flex gap-3 rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-3.5"
+            >
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px] bg-[var(--student-accent-soft)] text-[12px] font-semibold text-[var(--student-accent)]">
+                {index + 1}
+              </span>
+              <p className="text-[13px] leading-6 text-[var(--student-text-muted)]">
+                {point}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="rounded-[22px] border border-[var(--student-border)] bg-[var(--student-surface)] p-5 shadow-[var(--student-shadow)]">
+        <h2 className="text-[15px] font-semibold text-[var(--student-text)]">
+          Suggested next steps
+        </h2>
+        <div className="mt-4 space-y-2.5">
+          {result.actionItems.map((item) => (
+            <div
+              key={item}
+              className="flex items-center gap-3 rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-2.5"
+            >
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px] bg-[var(--student-accent-soft)] text-[var(--student-accent)]">
+                <Lightbulb className="h-3.5 w-3.5" strokeWidth={2} />
+              </span>
+              <p className="text-[12.5px] leading-5 text-[var(--student-text-muted)]">
+                {item}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
 
 export function StudentAiSummarizer() {
   const [tab, setTab] = useState<AiSummarizerTab>("text");
   const [notes, setNotes] = useState("");
   const [isSummarizing, setIsSummarizing] = useState(false);
-  const [textSummary, setTextSummary] = useState<string | null>(null);
-  const [pdfSummary, setPdfSummary] = useState<string | null>(null);
+  const [summaryResult, setSummaryResult] = useState<SummaryResult | null>(null);
+  const [summaryError, setSummaryError] = useState<string | null>(null);
   const [usage, setUsage] = useState(3);
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [copied, setCopied] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimeoutRef.current) {
+        clearTimeout(copyTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const handleSummarizeText = async () => {
-    if (notes.trim().length < MIN_TEXT_CHARS || usage >= AI_SUMMARIZER_MAX_USAGE) {
+    if (
+      notes.trim().length < AI_SUMMARIZER_MIN_TEXT_CHARS ||
+      usage >= AI_SUMMARIZER_MAX_USAGE ||
+      isSummarizing
+    ) {
       return;
     }
     setIsSummarizing(true);
-    await new Promise((resolve) => setTimeout(resolve, 1800));
-    setTextSummary(buildTextSummary(notes));
-    setUsage((current) => current + 1);
-    setIsSummarizing(false);
+    setSummaryError(null);
+
+    try {
+      const response = await fetch("/api/student/tools/ai-note-summarizer/summarize", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ input: notes.trim() }),
+      });
+      const payload = (await response.json().catch(() => null)) as
+        | (SummarizeResponse & { error?: string })
+        | null;
+
+      if (!response.ok || !payload) {
+        throw new Error(payload?.error || "Could not summarize notes.");
+      }
+
+      setSummaryResult(payload);
+      setUsage((current) => current + 1);
+    } catch (error) {
+      setSummaryError(
+        error instanceof Error
+          ? error.message
+          : "Could not summarize notes. Try again.",
+      );
+    } finally {
+      setIsSummarizing(false);
+    }
   };
 
   const handleSummarizePdf = async () => {
     if (!pdfFile || usage >= AI_SUMMARIZER_MAX_USAGE) return;
-    setIsSummarizing(true);
-    await new Promise((resolve) => setTimeout(resolve, 1800));
-    setPdfSummary(buildPdfSummary());
-    setUsage((current) => current + 1);
-    setIsSummarizing(false);
+    setSummaryError("PDF summarization needs document extraction and will be wired next.");
   };
 
   const handleCopy = (text: string | null) => {
     if (!text) return;
     navigator.clipboard.writeText(text).catch(() => { });
     setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+    if (copyTimeoutRef.current) {
+      clearTimeout(copyTimeoutRef.current);
+    }
+    copyTimeoutRef.current = setTimeout(() => setCopied(false), 1500);
   };
 
   const handleFile = (file: File) => {
@@ -72,6 +223,17 @@ export function StudentAiSummarizer() {
       setPdfFile(file);
     }
   };
+
+  if (summaryResult) {
+    return (
+      <SummaryResultView
+        copied={copied}
+        result={summaryResult}
+        onBack={() => setSummaryResult(null)}
+        onCopy={handleCopy}
+      />
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -81,8 +243,8 @@ export function StudentAiSummarizer() {
         onReset={() => {
           setNotes("");
           setPdfFile(null);
-          setTextSummary(null);
-          setPdfSummary(null);
+          setSummaryResult(null);
+          setSummaryError(null);
           setShowMoreMenu(false);
         }}
       />
@@ -118,7 +280,7 @@ export function StudentAiSummarizer() {
                 Paste your notes
               </span>
               <span className="text-[12px] text-[var(--student-text-muted)]">
-                Min {MIN_TEXT_CHARS} · {notes.length} /{" "}
+                Min {AI_SUMMARIZER_MIN_TEXT_CHARS} chars - {notes.length} /{" "}
                 {AI_SUMMARIZER_MAX_CHARS.toLocaleString()} characters
               </span>
             </div>
@@ -138,7 +300,7 @@ export function StudentAiSummarizer() {
                 type="button"
                 onClick={() => {
                   setNotes("");
-                  setTextSummary(null);
+                  setSummaryResult(null);
                 }}
                 className="flex items-center gap-2 rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-5 py-3 text-[14px] font-semibold text-[var(--student-text-muted)] transition hover:bg-[var(--student-border)]"
               >
@@ -149,7 +311,7 @@ export function StudentAiSummarizer() {
                 type="button"
                 onClick={handleSummarizeText}
                 disabled={
-                  notes.trim().length < MIN_TEXT_CHARS ||
+                  notes.trim().length < AI_SUMMARIZER_MIN_TEXT_CHARS ||
                   isSummarizing ||
                   usage >= AI_SUMMARIZER_MAX_USAGE
                 }
@@ -159,28 +321,11 @@ export function StudentAiSummarizer() {
                 {isSummarizing ? "Summarizing..." : "Summarize notes"}
               </button>
             </div>
-          </div>
-
-          <div className="rounded-[24px] border border-[var(--student-border)] bg-[var(--student-surface)] p-5 shadow-[var(--student-shadow)]">
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <span className="text-[14px] font-semibold text-[var(--student-text)]">
-                Summary result
-              </span>
-              <button
-                type="button"
-                onClick={() => handleCopy(textSummary)}
-                className="flex items-center gap-1.5 text-[13px] font-semibold"
-                style={{ color: copied ? "#059669" : "#1d9bf0" }}
-              >
-                <Copy className="h-3.5 w-3.5" strokeWidth={2} />
-                {copied ? "Copied!" : "Copy"}
-              </button>
-            </div>
-            {textSummary ? (
-              <StudentAiSummarizerSummaryResult content={textSummary} />
-            ) : (
-              <StudentAiSummarizerSummaryPlaceholder />
-            )}
+            {summaryError && tab === "text" ? (
+              <p className="mt-3 rounded-[13px] border border-rose-200 bg-rose-50 px-3 py-2 text-[13px] font-medium text-rose-700 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300">
+                {summaryError}
+              </p>
+            ) : null}
           </div>
         </>
       )}
@@ -245,7 +390,7 @@ export function StudentAiSummarizer() {
                   type="button"
                   onClick={() => {
                     setPdfFile(null);
-                    setPdfSummary(null);
+                    setSummaryResult(null);
                   }}
                   className="p-1.5 text-[var(--student-text-muted)]"
                 >
@@ -275,27 +420,11 @@ export function StudentAiSummarizer() {
               <Sparkles className="h-4 w-4" strokeWidth={2} />
               {isSummarizing ? "Summarizing..." : "Summarize PDF"}
             </button>
-          </div>
-
-          <div className="rounded-[24px] border border-[var(--student-border)] bg-[var(--student-surface)] p-5 shadow-[var(--student-shadow)]">
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <span className="text-[14px] font-semibold text-[var(--student-text)]">
-                Summary result
-              </span>
-              <button
-                type="button"
-                onClick={() => handleCopy(pdfSummary)}
-                className="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--student-accent)]"
-              >
-                <Copy className="h-3.5 w-3.5" strokeWidth={2} />
-                Copy
-              </button>
-            </div>
-            {pdfSummary ? (
-              <StudentAiSummarizerSummaryResult content={pdfSummary} />
-            ) : (
-              <StudentAiSummarizerSummaryPlaceholder />
-            )}
+            {summaryError && tab === "pdf" ? (
+              <p className="mt-3 rounded-[13px] border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] font-medium text-amber-700 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-300">
+                {summaryError}
+              </p>
+            ) : null}
           </div>
         </>
       )}
