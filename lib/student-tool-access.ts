@@ -28,6 +28,11 @@ const defaultAiSummarizerLimits: Required<ToolLimitConfig> = {
   maxInputChars: 10000,
   maxQuestions: 0,
 };
+const defaultAssignmentAnalyzerLimits: Required<ToolLimitConfig> = {
+  generationsPerDay: 20,
+  maxInputChars: 5000,
+  maxQuestions: 0,
+};
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -204,6 +209,77 @@ export async function checkAiNoteSummarizerAccess({
     return {
       allowed: false,
       error: `Daily summary limit reached. Your plan includes ${limits.generationsPerDay} summaries per day.`,
+      limits,
+    };
+  }
+
+  return {
+    allowed: true,
+    limits,
+  };
+}
+
+export async function checkAssignmentAnalyzerAccess({
+  inputChars,
+  user,
+}: {
+  inputChars: number;
+  user: Pick<User, "id">;
+}): Promise<ToolAccessResult> {
+  const subscription = await prisma.subscription.findFirst({
+    where: {
+      userId: user.id,
+      status: {
+        in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING],
+      },
+    },
+    orderBy: { createdAt: "desc" },
+    select: {
+      plan: {
+        select: {
+          toolLimits: true,
+        },
+      },
+    },
+  });
+  const configuredLimits = getToolLimitsFromPlan(
+    subscription?.plan,
+    ToolKey.ASSIGNMENT_ANALYZER,
+  );
+  const limits: Required<ToolLimitConfig> = {
+    generationsPerDay:
+      configuredLimits.generationsPerDay ??
+      defaultAssignmentAnalyzerLimits.generationsPerDay,
+    maxInputChars:
+      configuredLimits.maxInputChars ??
+      defaultAssignmentAnalyzerLimits.maxInputChars,
+    maxQuestions: defaultAssignmentAnalyzerLimits.maxQuestions,
+  };
+
+  if (inputChars > limits.maxInputChars) {
+    return {
+      allowed: false,
+      error: `This plan supports up to ${limits.maxInputChars.toLocaleString()} characters per assignment analysis.`,
+      limits,
+    };
+  }
+
+  const startOfDay = new Date();
+  startOfDay.setHours(0, 0, 0, 0);
+
+  const generationsToday = await prisma.toolSession.count({
+    where: {
+      userId: user.id,
+      tool: { key: ToolKey.ASSIGNMENT_ANALYZER },
+      createdAt: { gte: startOfDay },
+      deletedAt: null,
+    },
+  });
+
+  if (generationsToday >= limits.generationsPerDay) {
+    return {
+      allowed: false,
+      error: `Daily assignment analysis limit reached. Your plan includes ${limits.generationsPerDay} analyses per day.`,
       limits,
     };
   }

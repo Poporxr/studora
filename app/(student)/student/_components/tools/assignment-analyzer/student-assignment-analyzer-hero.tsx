@@ -6,8 +6,8 @@ export function AssignmentAnalyzerHero({ usage }: { usage: number }) {
   const usagePercent = Math.min((usage / MAX_USAGE) * 100, 100);
 
   return (
-    <section className="relative overflow-hidden rounded-[24px] border border-slate-200/80 bg-white p-4 shadow-[0_12px_30px_rgba(15,23,42,0.06)] sm:rounded-[28px] sm:p-5 lg:p-6">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(124,58,237,0.11),transparent_30%),radial-gradient(circle_at_bottom_left,rgba(14,165,233,0.07),transparent_28%)]" />
+    <section className="relative overflow-hidden rounded-[24px] border border-[var(--student-border)] bg-[var(--student-surface)] p-4 shadow-[var(--student-shadow)] sm:rounded-[28px] sm:p-5 lg:p-6">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(124,58,237,0.14),transparent_30%),radial-gradient(circle_at_bottom_left,rgba(14,165,233,0.1),transparent_28%)]" />
 
       <div className="relative flex flex-col gap-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -22,11 +22,11 @@ export function AssignmentAnalyzerHero({ usage }: { usage: number }) {
             <div className="min-w-0">
               <ProBadge />
 
-              <h1 className="mt-2 text-[19px] font-semibold leading-tight tracking-[-0.02em] text-slate-950 sm:text-[22px] lg:text-[24px]">
+              <h1 className="mt-2 text-[19px] font-semibold leading-tight tracking-[-0.02em] text-[var(--student-text)] sm:text-[22px] lg:text-[24px]">
                 Assignment Analyzer
               </h1>
 
-              <p className="mt-1.5 max-w-[34rem] text-[13px] leading-5 text-slate-500 sm:text-[14px] sm:leading-6 lg:text-[15px]">
+              <p className="mt-1.5 max-w-[34rem] text-[13px] leading-5 text-[var(--student-text-muted)] sm:text-[14px] sm:leading-6 lg:text-[15px]">
                 Understand what an assignment is asking for, how to approach it,
                 and the structure to follow before you start writing.
               </p>
@@ -34,9 +34,9 @@ export function AssignmentAnalyzerHero({ usage }: { usage: number }) {
           </div>
 
           <div className="w-full sm:w-auto">
-            <div className="inline-flex w-full items-center justify-between rounded-[16px] border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 text-[13px] font-semibold text-slate-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] sm:w-auto sm:justify-start sm:rounded-full sm:bg-slate-50 sm:px-4">
-              <span className="text-slate-500">Usage</span>
-              <span className="ml-2 text-slate-900">
+            <div className="inline-flex w-full items-center justify-between rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3.5 py-2.5 text-[13px] font-semibold text-[var(--student-text)] sm:w-auto sm:justify-start sm:rounded-full sm:px-4">
+              <span className="text-[var(--student-text-muted)]">Usage</span>
+              <span className="ml-2 text-[var(--student-text)]">
                 <span className="text-[var(--student-accent)]">{usage}</span> / {MAX_USAGE}
               </span>
             </div>
@@ -44,12 +44,12 @@ export function AssignmentAnalyzerHero({ usage }: { usage: number }) {
         </div>
 
         <div className="relative">
-          <div className="mb-2 flex items-center justify-between text-[11px] font-medium uppercase tracking-[0.12em] text-slate-400">
+          <div className="mb-2 flex items-center justify-between text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--student-text-muted)]">
             <span>Usage Progress</span>
             <span>{Math.round(usagePercent)}%</span>
           </div>
 
-          <div className="h-2.5 overflow-hidden rounded-full bg-slate-100 ring-1 ring-slate-200/80">
+          <div className="h-2.5 overflow-hidden rounded-full bg-[var(--student-surface-alt)] ring-1 ring-[var(--student-border)]">
             <div
               className="h-full rounded-full bg-[linear-gradient(90deg,#7c3aed_0%,#1d9bf0_55%,#0ea5e9_100%)] transition-all duration-300"
               style={{ width: `${usagePercent}%` }}

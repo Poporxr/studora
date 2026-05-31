@@ -64,6 +64,7 @@ export function StudentQuizSavedDetail({
       <div className="flex items-center justify-between gap-3">
         <StudentBackButton
           label="Back to quiz history"
+          href="/student/tools/quiz-generator/saved"
           className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
         />
 

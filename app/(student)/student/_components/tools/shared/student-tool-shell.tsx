@@ -6,6 +6,7 @@ type StudentToolShellProps = {
   children: ReactNode;
   actions?: ReactNode;
   backLabel?: string;
+  backHref?: string;
   hideHeader?: boolean;
   className?: string;
 };
@@ -25,6 +26,7 @@ export function StudentToolShell({
   children,
   actions,
   backLabel = "Back to tools",
+  backHref = "/student/tools",
   hideHeader = false,
   className = "space-y-4 pb-6 pt-1",
 }: StudentToolShellProps) {
@@ -34,6 +36,7 @@ export function StudentToolShell({
         <div className="flex items-center justify-between">
           <StudentBackButton
             label={backLabel}
+            href={backHref}
             className={iconButtonClassName}
           />
 

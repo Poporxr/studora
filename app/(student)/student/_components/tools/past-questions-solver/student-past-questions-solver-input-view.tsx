@@ -145,6 +145,7 @@ export function StudentPastQuestionsSolverInputView({
       <div className="flex items-center justify-between">
         <StudentBackButton
           label="Back to tools"
+          href="/student/tools"
           className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-600 shadow-[0_4px_12px_rgba(15,23,42,0.05)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
         />
         <div className="flex gap-2">

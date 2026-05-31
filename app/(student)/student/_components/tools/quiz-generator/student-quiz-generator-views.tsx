@@ -176,13 +176,14 @@ export function QuizSessionView({
     questions.length === 0 ? 0 : ((currentQuestionIndex + 1) / questions.length) * 100;
 
   return (
-    <div className="space-y-4 pb-4">
-      <div className="flex items-center justify-between">
+    <div className="min-h-[calc(100dvh-88px)] pb-32">
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
         <button
           type="button"
           onClick={onExit}
           aria-label="Back to quiz setup"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-500 shadow-[0_4px_12px_rgba(15,23,42,0.05)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
         >
           <ArrowLeft className="h-4.5 w-4.5" strokeWidth={2} />
         </button>
@@ -196,42 +197,43 @@ export function QuizSessionView({
         </button>
       </div>
 
-      <section className="rounded-[18px] border border-[#e2e8f0] bg-white p-4 shadow-[0_4px_14px_rgba(15,23,42,0.05)]">
-        <div className="grid grid-cols-3 items-start gap-3 text-[13px] font-medium text-slate-600">
-          <span>
+        <section className="mt-3 rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface)] px-3.5 py-3 shadow-[var(--student-shadow)]">
+          <div className="grid grid-cols-[1fr_auto] items-start gap-3 text-[12px] font-medium text-[var(--student-text-muted)] sm:grid-cols-3">
+          <span className="font-semibold text-[var(--student-text)]">
             Question {questions.length === 0 ? 0 : currentQuestionIndex + 1} of{" "}
             {questions.length}
           </span>
-          <span className="text-center">{answeredCount} Answered</span>
+          <span className="hidden text-center sm:block">{answeredCount} Answered</span>
           <span className="text-right text-[var(--student-accent)]">
             <span className="inline-flex items-center gap-1.5 font-bold">
               <Timer className="h-4 w-4" strokeWidth={2} />
               {timerLabel ?? formatTimeLeft(timeLimit)}
             </span>
-            <span className="mt-1 block text-[12px] font-normal text-slate-500">
+            <span className="mt-0.5 block text-[11px] font-normal text-[var(--student-text-muted)]">
               Time Left
             </span>
           </span>
         </div>
 
-        <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100 ring-1 ring-slate-200/80">
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--student-surface-muted)] ring-1 ring-[var(--student-border)]">
           <div
             className="h-full rounded-full bg-[var(--student-accent)] transition-all duration-300"
             style={{ width: `${progress}%` }}
           />
         </div>
-      </section>
+        </section>
+      </div>
 
-      <section className="rounded-[24px] border border-[#e2e8f0] bg-white p-4 shadow-[0_8px_24px_rgba(15,23,42,0.06)] sm:p-5">
-        <span className="inline-flex rounded-full bg-[var(--student-accent-soft)] px-3 py-1 text-[12px] font-semibold text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
+      <main className="pt-5">
+        <span className="inline-flex rounded-full bg-[var(--student-accent-soft)] px-3 py-1 text-[11px] font-semibold text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
           Multiple Choice
         </span>
 
-        <h1 className="mt-4 text-[20px] font-bold leading-8 tracking-tight text-slate-950">
+        <h1 className="mt-3 text-[20px] font-bold leading-8 tracking-tight text-[var(--student-text)] sm:text-[22px]">
           {question?.question ?? "Generate a quiz to start answering questions."}
         </h1>
 
-        <div className="mt-6 space-y-3">
+        <div className="mt-5 space-y-2.5">
           {question?.options.map((option, index) => {
             const isSelected = selectedAnswer === index;
             const letter = String.fromCharCode(65 + index);
@@ -241,36 +243,37 @@ export function QuizSessionView({
                 key={`${letter}-${option}`}
                 type="button"
                 onClick={() => onSelectAnswer(currentQuestionIndex, index)}
-                className={`flex min-h-[66px] w-full items-center gap-4 rounded-[14px] border px-4 text-left transition ${
+                className={`flex min-h-[48px] w-full items-center gap-3 rounded-[12px] border px-3.5 py-2.5 text-left transition ${
                   isSelected
                     ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)]"
-                    : "border-[#e2e8f0] bg-slate-50 hover:border-[var(--student-accent-border)] hover:bg-[var(--student-accent-soft)]/50"
+                    : "border-[var(--student-border)] bg-[var(--student-surface)] hover:border-[var(--student-accent-border)] hover:bg-[var(--student-accent-soft)]/50"
                 }`}
               >
                 <span
-                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${
+                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
                     isSelected
                       ? "border-[var(--student-accent)] bg-[var(--student-accent)] text-white"
-                      : "border-slate-300 bg-white text-transparent"
+                      : "border-[var(--student-border)] bg-[var(--student-surface-alt)] text-transparent"
                   }`}
                 >
-                  {isSelected ? <span className="h-2 w-2 rounded-full bg-white" /> : null}
+                  {isSelected ? <span className="h-1.5 w-1.5 rounded-full bg-white" /> : null}
                 </span>
-                <span className="text-[15px] font-semibold text-slate-800">
+                <span className="text-[13.5px] font-semibold leading-5 text-[var(--student-text)] sm:text-[14px]">
                   {letter}.&nbsp; {option}
                 </span>
               </button>
             );
           })}
         </div>
-      </section>
+      </main>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--student-border)] bg-[var(--student-bg)]/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-[var(--student-bg)]/85 md:left-[96px] md:px-8 lg:left-[264px]">
+        <div className="mx-auto grid max-w-[720px] grid-cols-2 gap-3">
         <button
           type="button"
           onClick={onPrevQuestion}
           disabled={questions.length <= 1}
-          className="inline-flex min-w-0 items-center justify-center gap-2 rounded-[14px] border border-[#e2e8f0] bg-white px-4 py-3.5 text-[15px] font-semibold text-slate-700 shadow-[0_4px_14px_rgba(15,23,42,0.04)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)] disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex min-w-0 items-center justify-center gap-2 rounded-[13px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-3 text-[14px] font-semibold text-[var(--student-text)] shadow-[var(--student-shadow)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)] disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ArrowLeft className="h-4 w-4" strokeWidth={2.2} />
           Previous
@@ -279,13 +282,14 @@ export function QuizSessionView({
           type="button"
           onClick={isLastQuestion ? onSubmitRequest : onNextQuestion}
           disabled={!isLastQuestion && questions.length <= 1}
-          className="inline-flex min-w-0 items-center justify-center gap-2 rounded-[14px] bg-[var(--student-accent)] px-4 py-3.5 text-[15px] font-semibold text-white shadow-[0_12px_24px_rgba(29,155,240,0.24)] transition hover:bg-[var(--student-accent-strong)] disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex min-w-0 items-center justify-center gap-2 rounded-[13px] bg-[var(--student-accent)] px-4 py-3 text-[14px] font-semibold text-white shadow-[0_12px_24px_rgba(29,155,240,0.24)] transition hover:bg-[var(--student-accent-strong)] disabled:cursor-not-allowed disabled:opacity-40"
         >
           {isLastQuestion ? "Submit" : "Next"}
           {isLastQuestion ? null : (
             <ArrowRight className="h-4 w-4" strokeWidth={2.2} />
           )}
         </button>
+      </div>
       </div>
     </div>
   );
@@ -372,6 +376,66 @@ export function QuizSubmitConfirmationSheet({
               className="inline-flex items-center justify-center rounded-[14px] bg-[var(--student-accent)] px-4 py-3.5 text-[14px] font-bold text-white shadow-[0_12px_24px_rgba(29,155,240,0.24)] transition hover:bg-[var(--student-accent-strong)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSubmitting ? "Submitting..." : "Submit Quiz"}
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export function QuizExitConfirmationSheet({
+  open,
+  onCancel,
+  onConfirm,
+}: {
+  open: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  if (!open) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/45 backdrop-blur-[2px] sm:px-5 sm:pb-6">
+      <button
+        type="button"
+        aria-label="Stay in quiz"
+        className="absolute inset-0 cursor-default"
+        onClick={onCancel}
+      />
+
+      <section className="relative w-full overflow-hidden rounded-t-[24px] border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text)] shadow-[0_-24px_70px_rgba(15,23,42,0.22)] sm:max-w-[500px] sm:rounded-[24px]">
+        <div className="mx-auto mt-3 h-1.5 w-10 rounded-full bg-[var(--student-border)]" />
+
+        <div className="px-4 pb-5 pt-5 sm:px-5">
+          <div className="mx-auto flex h-13 w-13 items-center justify-center rounded-[18px] bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
+            <ArrowLeft className="h-6 w-6" strokeWidth={2} />
+          </div>
+
+          <div className="mt-4 text-center">
+            <h2 className="text-[20px] font-bold tracking-tight text-[var(--student-text)]">
+              Leave Quiz?
+            </h2>
+            <p className="mt-2 text-[14px] leading-6 text-[var(--student-text-muted)]">
+              Leaving this quiz will pause your current attempt. Your generated
+              quiz is saved, and you can continue from this device later.
+            </p>
+          </div>
+
+          <div className="mt-5 grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={onCancel}
+              className="inline-flex items-center justify-center rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-4 py-3.5 text-[14px] font-semibold text-[var(--student-text)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
+            >
+              Stay
+            </button>
+            <button
+              type="button"
+              onClick={onConfirm}
+              className="inline-flex items-center justify-center rounded-[14px] bg-[var(--student-accent)] px-4 py-3.5 text-[14px] font-bold text-white shadow-[0_12px_24px_rgba(29,155,240,0.24)] transition hover:bg-[var(--student-accent-strong)]"
+            >
+              Leave Quiz
             </button>
           </div>
         </div>

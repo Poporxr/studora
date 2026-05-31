@@ -19,6 +19,7 @@ import {
 } from "./student-quiz-generator-data";
 import { useStudentMobileNavVisibility } from "../../use-student-mobile-nav-visibility";
 import {
+  QuizExitConfirmationSheet,
   QuizResultsView,
   QuizSessionView,
   QuizSettingsSheet,
@@ -92,6 +93,7 @@ export function StudentQuizGeneratorWorkspace({
   const [showTips, setShowTips] = useState(false);
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [showExitConfirmation, setShowExitConfirmation] = useState(false);
   const [showSettingsSheet, setShowSettingsSheet] = useState(false);
   const [showSubmitConfirmation, setShowSubmitConfirmation] = useState(false);
   const [quizStarted, setQuizStarted] = useState(false);
@@ -121,7 +123,11 @@ export function StudentQuizGeneratorWorkspace({
     tab === "text" &&
     notes.trim().length >= QUIZ_MIN_TEXT_CHARS;
   useStudentMobileNavVisibility(
-    showSettingsSheet || showSubmitConfirmation || quizStarted || quizSubmitted,
+    showSettingsSheet ||
+      showSubmitConfirmation ||
+      showExitConfirmation ||
+      quizStarted ||
+      quizSubmitted,
     onStandaloneChange,
     quizStarted || quizSubmitted,
   );
@@ -299,15 +305,6 @@ export function StudentQuizGeneratorWorkspace({
   };
 
   const leaveQuiz = () => {
-    if (
-      quizStarted &&
-      !window.confirm(
-        "Leaving this quiz will end your current attempt. Your generated quiz is saved, but your current answers may be lost.",
-      )
-    ) {
-      return;
-    }
-
     const remainingMs = timeLeftMs;
 
     if (generatedSessionId && generatedQuestions.length > 0 && startedAt) {
@@ -330,6 +327,7 @@ export function StudentQuizGeneratorWorkspace({
 
     setQuizStarted(false);
     setQuizSubmitted(false);
+    setShowExitConfirmation(false);
     setShowSubmitConfirmation(false);
   };
 
@@ -445,8 +443,13 @@ export function StudentQuizGeneratorWorkspace({
               generatedQuestions.length === 0 ? 0 : (current + 1) % generatedQuestions.length,
             )
           }
-          onExit={leaveQuiz}
+          onExit={() => setShowExitConfirmation(true)}
           onSubmitRequest={() => setShowSubmitConfirmation(true)}
+        />
+        <QuizExitConfirmationSheet
+          open={showExitConfirmation}
+          onCancel={() => setShowExitConfirmation(false)}
+          onConfirm={leaveQuiz}
         />
         <QuizSubmitConfirmationSheet
           open={showSubmitConfirmation}
