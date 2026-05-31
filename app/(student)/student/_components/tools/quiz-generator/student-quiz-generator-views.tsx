@@ -19,7 +19,9 @@ import {
   QUIZ_TIME_OPTIONS,
   type TimeOption,
 } from "./student-quiz-generator-data";
-import type { PreviewQuestion } from "./student-quiz-generator-types";
+import type {
+  PreviewQuestion,
+} from "./student-quiz-generator-types";
 
 export function QuizSettingsSheet({
   open,
@@ -29,6 +31,7 @@ export function QuizSettingsSheet({
   onCountChange,
   onTimeLimitChange,
   onStart,
+  isStarting,
 }: {
   open: boolean;
   count: number;
@@ -37,6 +40,7 @@ export function QuizSettingsSheet({
   onCountChange: (count: number) => void;
   onTimeLimitChange: (timeLimit: TimeOption) => void;
   onStart: () => void;
+  isStarting?: boolean;
 }) {
   if (!open) return null;
 
@@ -49,48 +53,48 @@ export function QuizSettingsSheet({
         onClick={onClose}
       />
 
-      <section className="relative w-full overflow-hidden rounded-t-[28px] border border-[#e2e8f0] bg-white text-slate-950 shadow-[0_-24px_70px_rgba(15,23,42,0.22)] sm:max-w-[560px] sm:rounded-[28px]">
-        <div className="mx-auto mt-3 h-1.5 w-10 rounded-full bg-slate-300" />
+      <section className="relative w-full overflow-hidden rounded-t-[22px] border border-[#e2e8f0] bg-white text-slate-950 shadow-[0_-24px_70px_rgba(15,23,42,0.22)] sm:max-w-[500px] sm:rounded-[22px]">
+        <div className="mx-auto mt-2.5 h-1 w-9 rounded-full bg-slate-300" />
 
-        <div className="px-4 pb-5 pt-5 sm:px-6 sm:pb-6">
+        <div className="px-4 pb-4 pt-4 sm:px-5">
           <div className="text-center">
-            <h2 className="text-[20px] font-bold tracking-tight text-slate-950">
+            <h2 className="text-[18px] font-bold tracking-tight text-slate-950">
               Quiz Settings
             </h2>
-            <p className="mt-2 text-[14px] text-slate-500">
-              Customize your quiz before starting
+            <p className="mt-1 text-[13px] text-slate-500">
+              Confirm the final setup before starting
             </p>
           </div>
 
-          <div className="mt-6 overflow-hidden rounded-[18px] border border-[#e2e8f0] bg-white shadow-[0_8px_24px_rgba(15,23,42,0.06)]">
-            <div className="px-4 py-4">
-              <p className="mb-3 text-[14px] font-semibold text-slate-900">
+          <div className="mt-4 overflow-hidden rounded-[16px] border border-[#e2e8f0] bg-white shadow-[0_8px_20px_rgba(15,23,42,0.05)]">
+            <div className="px-3.5 py-3.5">
+              <p className="mb-2 text-[13px] font-semibold text-slate-900">
                 Number of Questions
               </p>
-              <div className="grid grid-cols-[48px_minmax(0,1fr)_48px] overflow-hidden rounded-[12px] border border-[#e2e8f0] bg-slate-50">
+              <div className="grid grid-cols-[42px_minmax(0,1fr)_42px] overflow-hidden rounded-[11px] border border-[#e2e8f0] bg-slate-50">
                 <button
                   type="button"
                   onClick={() => onCountChange(Math.max(5, count - 5))}
-                  className="inline-flex h-11 items-center justify-center border-r border-[#e2e8f0] text-[var(--student-accent)] transition hover:bg-[var(--student-accent-soft)]"
+                  className="inline-flex h-10 items-center justify-center border-r border-[#e2e8f0] text-[var(--student-accent)] transition hover:bg-[var(--student-accent-soft)]"
                 >
                   <Minus className="h-4 w-4" strokeWidth={2.4} />
                 </button>
-                <div className="flex h-11 items-center justify-center text-[20px] font-bold text-slate-950">
+                <div className="flex h-10 items-center justify-center text-[18px] font-bold text-slate-950">
                   {count}
                 </div>
                 <button
                   type="button"
-                  onClick={() => onCountChange(Math.min(50, count + 5))}
-                  className="inline-flex h-11 items-center justify-center border-l border-[#e2e8f0] text-[var(--student-accent)] transition hover:bg-[var(--student-accent-soft)]"
+                  onClick={() => onCountChange(Math.min(30, count + 5))}
+                  className="inline-flex h-10 items-center justify-center border-l border-[#e2e8f0] text-[var(--student-accent)] transition hover:bg-[var(--student-accent-soft)]"
                 >
                   <Plus className="h-4 w-4" strokeWidth={2.4} />
                 </button>
               </div>
-              <p className="mt-2 text-[12px] text-slate-500">Min 5 - Max 50</p>
+              <p className="mt-1.5 text-[11px] text-slate-500">Min 5 - Max 30</p>
             </div>
 
-            <div className="border-t border-[#e2e8f0] px-4 py-4">
-              <p className="mb-3 text-[14px] font-semibold text-slate-900">
+            <div className="border-t border-[#e2e8f0] px-3.5 py-3.5">
+              <p className="mb-2 text-[13px] font-semibold text-slate-900">
                 Time Limit
               </p>
               <div className="grid grid-cols-3 gap-2">
@@ -102,7 +106,7 @@ export function QuizSettingsSheet({
                       key={option}
                       type="button"
                       onClick={() => onTimeLimitChange(option)}
-                      className={`h-11 rounded-[12px] border text-[13px] font-semibold transition ${
+                      className={`h-9 rounded-[10px] border text-[12px] font-semibold transition ${
                         active
                           ? "border-[var(--student-accent)] bg-[var(--student-accent)] text-white shadow-[0_12px_24px_rgba(29,155,240,0.24)]"
                           : "border-[#e2e8f0] bg-slate-50 text-slate-600 hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
@@ -116,12 +120,11 @@ export function QuizSettingsSheet({
             </div>
           </div>
 
-          <div className="mt-4 rounded-[16px] border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-4 py-3.5">
+          <div className="mt-3 rounded-[13px] border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-3 py-2.5">
             <div className="flex items-start gap-3">
-              <Info className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[var(--student-accent)]" />
-              <p className="text-[13px] leading-6 text-[var(--student-text)]">
-                The quiz will include multiple choice questions with explanations
-                for better understanding.
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--student-accent)]" />
+              <p className="text-[12px] leading-5 text-[var(--student-text)]">
+                The generated quiz is saved automatically before the attempt starts.
               </p>
             </div>
           </div>
@@ -129,10 +132,11 @@ export function QuizSettingsSheet({
           <button
             type="button"
             onClick={onStart}
-            className="mt-4 inline-flex w-full items-center justify-center gap-3 rounded-[14px] bg-[var(--student-accent)] px-5 py-3.5 text-[16px] font-bold text-white shadow-[0_16px_30px_rgba(29,155,240,0.28)] transition hover:bg-[var(--student-accent-strong)]"
+            disabled={isStarting}
+            className="mt-3 inline-flex w-full items-center justify-center gap-2.5 rounded-[13px] bg-[var(--student-accent)] px-5 py-3 text-[15px] font-bold text-white shadow-[0_16px_30px_rgba(29,155,240,0.28)] transition hover:bg-[var(--student-accent-strong)] disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Play className="h-4.5 w-4.5 fill-current" strokeWidth={2} />
-            Start Quiz
+            {isStarting ? "Generating Quiz..." : "Start Quiz"}
           </button>
         </div>
       </section>
@@ -145,6 +149,7 @@ export function QuizSessionView({
   currentQuestionIndex,
   selectedAnswers,
   timeLimit,
+  timerLabel,
   onSelectAnswer,
   onPrevQuestion,
   onNextQuestion,
@@ -155,6 +160,7 @@ export function QuizSessionView({
   currentQuestionIndex: number;
   selectedAnswers: Record<number, number>;
   timeLimit: TimeOption;
+  timerLabel?: string;
   onSelectAnswer: (questionIndex: number, optionIndex: number) => void;
   onPrevQuestion: () => void;
   onNextQuestion: () => void;
@@ -200,7 +206,7 @@ export function QuizSessionView({
           <span className="text-right text-[var(--student-accent)]">
             <span className="inline-flex items-center gap-1.5 font-bold">
               <Timer className="h-4 w-4" strokeWidth={2} />
-              {formatTimeLeft(timeLimit)}
+              {timerLabel ?? formatTimeLeft(timeLimit)}
             </span>
             <span className="mt-1 block text-[12px] font-normal text-slate-500">
               Time Left
@@ -292,6 +298,7 @@ export function QuizSubmitConfirmationSheet({
   timeLimit,
   onCancel,
   onConfirm,
+  isSubmitting,
 }: {
   open: boolean;
   answeredCount: number;
@@ -299,6 +306,7 @@ export function QuizSubmitConfirmationSheet({
   timeLimit: TimeOption;
   onCancel: () => void;
   onConfirm: () => void;
+  isSubmitting?: boolean;
 }) {
   if (!open) return null;
 
@@ -360,9 +368,10 @@ export function QuizSubmitConfirmationSheet({
             <button
               type="button"
               onClick={onConfirm}
-              className="inline-flex items-center justify-center rounded-[14px] bg-[var(--student-accent)] px-4 py-3.5 text-[14px] font-bold text-white shadow-[0_12px_24px_rgba(29,155,240,0.24)] transition hover:bg-[var(--student-accent-strong)]"
+              disabled={isSubmitting}
+              className="inline-flex items-center justify-center rounded-[14px] bg-[var(--student-accent)] px-4 py-3.5 text-[14px] font-bold text-white shadow-[0_12px_24px_rgba(29,155,240,0.24)] transition hover:bg-[var(--student-accent-strong)] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Submit Quiz
+              {isSubmitting ? "Submitting..." : "Submit Quiz"}
             </button>
           </div>
         </div>

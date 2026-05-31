@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 
 import { StudentQuizSavedDetail } from "../../../../_components/tools/quiz-generator/student-quiz-saved-detail";
-import { getStudentSavedQuizSession } from "../../../../_components/tools/quiz-generator/student-quiz-saved-data";
+import { requireStudentUser } from "@/lib/auth/current-user";
+import { getStudentQuizHistorySession } from "@/lib/student-quiz-history";
 
 export default async function QuizGeneratorSavedDetailPage({
   params,
@@ -9,7 +10,11 @@ export default async function QuizGeneratorSavedDetailPage({
   params: Promise<{ sessionId: string }>;
 }) {
   const { sessionId } = await params;
-  const session = getStudentSavedQuizSession(sessionId);
+  const user = await requireStudentUser();
+  const session = await getStudentQuizHistorySession({
+    sessionId,
+    userId: user.id,
+  });
 
   if (!session) {
     notFound();

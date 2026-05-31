@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   CheckSquare,
   FileUp,
@@ -12,7 +12,6 @@ import {
 
 import { QuizHero, StepBadge } from "./student-quiz-generator-hero";
 import {
-  buildPreviewQuestions,
   QUIZ_MAX_CHARS,
   QUIZ_MAX_USAGE,
   QUIZ_MIN_TEXT_CHARS,
@@ -27,8 +26,59 @@ import {
 } from "./student-quiz-generator-views";
 import type {
   ContentTab,
+  QuizDifficulty,
+  QuizSourceMode,
+  PreviewQuestion,
   QuizSettings,
 } from "./student-quiz-generator-types";
+
+const sourceModes: QuizSourceMode[] = [
+  "Auto",
+  "From content only",
+  "Expand topic with AI",
+];
+const difficultyModes: QuizDifficulty[] = ["Easy", "Medium", "Hard", "Mixed"];
+
+type GenerateQuizResponse = {
+  sessionId: string;
+  title: string;
+  summary: string;
+  questions: PreviewQuestion[];
+};
+
+type StoredQuizAttempt = {
+  sessionId: string;
+  questions: PreviewQuestion[];
+  selectedAnswers: Record<number, number>;
+  currentQuestionIndex: number;
+  startedAt: number;
+  expiresAt: number | null;
+  pausedRemainingMs?: number | null;
+  timeLimit: TimeOption;
+};
+
+const QUIZ_ATTEMPT_STORAGE_KEY = "studora:quiz-generator:active-attempt";
+
+function getTimeLimitMs(timeLimit: TimeOption) {
+  if (timeLimit === "No Limit") return null;
+
+  if (timeLimit === "Custom") {
+    return 30 * 60 * 1000;
+  }
+
+  const minutes = Number(timeLimit.replace(/\D/g, ""));
+  return Number.isFinite(minutes) && minutes > 0 ? minutes * 60 * 1000 : null;
+}
+
+function formatCountdown(ms: number | null) {
+  if (ms === null) return "No limit";
+
+  const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
 
 export function StudentQuizGeneratorWorkspace({
   onStandaloneChange,
@@ -46,28 +96,148 @@ export function StudentQuizGeneratorWorkspace({
   const [showSubmitConfirmation, setShowSubmitConfirmation] = useState(false);
   const [quizStarted, setQuizStarted] = useState(false);
   const [quizSubmitted, setQuizSubmitted] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [generationError, setGenerationError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [generatedSessionId, setGeneratedSessionId] = useState<string | null>(null);
+  const [generatedQuestions, setGeneratedQuestions] = useState<PreviewQuestion[]>([]);
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [expiresAt, setExpiresAt] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
   const [timeLimit, setTimeLimit] = useState<TimeOption>("30 min");
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({});
   const [settings, setSettings] = useState<QuizSettings>({
     count: 10,
+    difficulty: "Mixed",
     questionType: "Multiple Choice",
+    sourceMode: "Auto",
     includeExplanations: true,
   });
 
-  const previewQuestions = useMemo(
-    () => buildPreviewQuestions(settings),
-    [settings],
-  );
-
   const canGenerate =
     usage < QUIZ_MAX_USAGE &&
-    (tab === "text" ? notes.trim().length >= QUIZ_MIN_TEXT_CHARS : Boolean(pdfFile));
+    tab === "text" &&
+    notes.trim().length >= QUIZ_MIN_TEXT_CHARS;
   useStudentMobileNavVisibility(
     showSettingsSheet || showSubmitConfirmation || quizStarted || quizSubmitted,
     onStandaloneChange,
     quizStarted || quizSubmitted,
   );
+
+  const timeLeftMs = expiresAt === null ? null : Math.max(expiresAt - now, 0);
+  const timerLabel = formatCountdown(timeLeftMs);
+
+  useEffect(() => {
+    const storedValue = window.localStorage.getItem(QUIZ_ATTEMPT_STORAGE_KEY);
+
+    if (!storedValue) return;
+
+    let restoreTimer: number | undefined;
+
+    try {
+      const stored = JSON.parse(storedValue) as StoredQuizAttempt;
+
+      if (!stored.sessionId || stored.questions.length === 0) return;
+
+      const paused =
+        typeof stored.pausedRemainingMs === "number" &&
+        stored.pausedRemainingMs >= 0;
+      const nextExpiresAt = paused
+        ? Date.now() + (stored.pausedRemainingMs ?? 0)
+        : stored.expiresAt;
+      const expired = nextExpiresAt !== null && nextExpiresAt <= Date.now();
+
+      restoreTimer = window.setTimeout(() => {
+        setGeneratedSessionId(stored.sessionId);
+        setGeneratedQuestions(stored.questions);
+        setSelectedAnswers(stored.selectedAnswers ?? {});
+        setCurrentQuestionIndex(stored.currentQuestionIndex ?? 0);
+        setStartedAt(stored.startedAt);
+        setExpiresAt(nextExpiresAt);
+        setTimeLimit(stored.timeLimit);
+
+        if (!expired && !paused) {
+          setQuizStarted(true);
+          setQuizSubmitted(false);
+        }
+      }, 0);
+    } catch {
+      window.localStorage.removeItem(QUIZ_ATTEMPT_STORAGE_KEY);
+    }
+
+    return () => {
+      if (restoreTimer !== undefined) {
+        window.clearTimeout(restoreTimer);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!quizStarted) return;
+
+    const interval = window.setInterval(() => setNow(Date.now()), 1000);
+
+    return () => window.clearInterval(interval);
+  }, [quizStarted]);
+
+  useEffect(() => {
+    if (!quizStarted || !generatedSessionId || !startedAt) return;
+
+    const attempt: StoredQuizAttempt = {
+      sessionId: generatedSessionId,
+      questions: generatedQuestions,
+      selectedAnswers,
+      currentQuestionIndex,
+      startedAt,
+      expiresAt,
+      pausedRemainingMs: null,
+      timeLimit,
+    };
+
+    window.localStorage.setItem(
+      QUIZ_ATTEMPT_STORAGE_KEY,
+      JSON.stringify(attempt),
+    );
+  }, [
+    currentQuestionIndex,
+    expiresAt,
+    generatedQuestions,
+    generatedSessionId,
+    quizStarted,
+    selectedAnswers,
+    startedAt,
+    timeLimit,
+  ]);
+
+  useEffect(() => {
+    if (!quizStarted) return;
+
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [quizStarted]);
+
+  useEffect(() => {
+    if (!quizStarted && !quizSubmitted) return;
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [quizStarted, quizSubmitted]);
+
+  useEffect(() => {
+    if (!quizStarted || expiresAt === null || timeLeftMs === null || timeLeftMs > 0) {
+      return;
+    }
+
+    void submitQuiz();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quizStarted, expiresAt, timeLeftMs]);
 
   const handleFile = (file: File) => {
     if (file.type === "application/pdf" || file.type.startsWith("image/")) {
@@ -75,32 +245,173 @@ export function StudentQuizGeneratorWorkspace({
     }
   };
 
-  const startQuiz = () => {
-    setShowSettingsSheet(false);
-    setShowSubmitConfirmation(false);
-    setQuizStarted(true);
-    setQuizSubmitted(false);
-    setCurrentQuestionIndex(0);
-    setSelectedAnswers({});
-    setUsage((current) => Math.min(current + 1, QUIZ_MAX_USAGE));
+  const startQuiz = async () => {
+    if (!canGenerate || isGenerating) return;
+
+    setIsGenerating(true);
+    setGenerationError(null);
+
+    try {
+      const response = await fetch("/api/student/tools/quiz-generator/generate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          input: notes.trim(),
+          settings,
+        }),
+      });
+      const payload = (await response.json().catch(() => null)) as
+        | (GenerateQuizResponse & { error?: string })
+        | null;
+
+      if (!response.ok || !payload) {
+        throw new Error(payload?.error || "Could not generate quiz.");
+      }
+
+      if (payload.questions.length === 0) {
+        throw new Error("No quiz questions were generated. Try a clearer topic.");
+      }
+
+      setGeneratedQuestions(payload.questions);
+      setGeneratedSessionId(payload.sessionId);
+      const nextStartedAt = Date.now();
+      const timeLimitMs = getTimeLimitMs(timeLimit);
+      setStartedAt(nextStartedAt);
+      setExpiresAt(timeLimitMs === null ? null : nextStartedAt + timeLimitMs);
+      setShowSettingsSheet(false);
+      setShowSubmitConfirmation(false);
+      setQuizStarted(true);
+      setQuizSubmitted(false);
+      setCurrentQuestionIndex(0);
+      setSelectedAnswers({});
+      setUsage((current) => Math.min(current + 1, QUIZ_MAX_USAGE));
+    } catch (error) {
+      setGenerationError(
+        error instanceof Error
+          ? error.message
+          : "Could not generate quiz. Try again.",
+      );
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   const leaveQuiz = () => {
+    if (
+      quizStarted &&
+      !window.confirm(
+        "Leaving this quiz will end your current attempt. Your generated quiz is saved, but your current answers may be lost.",
+      )
+    ) {
+      return;
+    }
+
+    const remainingMs = timeLeftMs;
+
+    if (generatedSessionId && generatedQuestions.length > 0 && startedAt) {
+      const pausedAttempt: StoredQuizAttempt = {
+        sessionId: generatedSessionId,
+        questions: generatedQuestions,
+        selectedAnswers,
+        currentQuestionIndex,
+        startedAt,
+        expiresAt,
+        pausedRemainingMs: remainingMs,
+        timeLimit,
+      };
+
+      window.localStorage.setItem(
+        QUIZ_ATTEMPT_STORAGE_KEY,
+        JSON.stringify(pausedAttempt),
+      );
+    }
+
     setQuizStarted(false);
     setQuizSubmitted(false);
     setShowSubmitConfirmation(false);
   };
 
-  const submitQuiz = () => {
-    setShowSubmitConfirmation(false);
-    setQuizStarted(false);
-    setQuizSubmitted(true);
+  const resumeQuiz = () => {
+    if (!generatedSessionId || generatedQuestions.length === 0) return;
+
+    const nextStartedAt = startedAt ?? Date.now();
+    const storedValue = window.localStorage.getItem(QUIZ_ATTEMPT_STORAGE_KEY);
+    let pausedRemainingMs: number | null | undefined;
+
+    if (storedValue) {
+      try {
+        const stored = JSON.parse(storedValue) as StoredQuizAttempt;
+        pausedRemainingMs = stored.pausedRemainingMs;
+      } catch {
+        pausedRemainingMs = null;
+      }
+    }
+
+    setStartedAt(nextStartedAt);
+    setExpiresAt(
+      typeof pausedRemainingMs === "number" && pausedRemainingMs >= 0
+        ? Date.now() + pausedRemainingMs
+        : expiresAt,
+    );
+    setQuizStarted(true);
+    setQuizSubmitted(false);
   };
+
+  async function submitQuiz() {
+    if (!generatedSessionId || isSubmitting) return;
+
+    setIsSubmitting(true);
+    setSubmitError(null);
+
+    try {
+      const answers = Object.fromEntries(
+        Object.entries(selectedAnswers)
+          .map(([questionIndex, optionIndex]) => {
+            const question = generatedQuestions[Number(questionIndex)];
+
+            return question ? [question.id, optionIndex] : null;
+          })
+          .filter((entry): entry is [string, number] => entry !== null),
+      );
+      const response = await fetch(
+        `/api/student/tools/quiz-generator/sessions/${generatedSessionId}/submit`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ answers }),
+        },
+      );
+      const payload = (await response.json().catch(() => null)) as
+        | { error?: string }
+        | null;
+
+      if (!response.ok) {
+        throw new Error(payload?.error || "Could not submit quiz.");
+      }
+
+      window.localStorage.removeItem(QUIZ_ATTEMPT_STORAGE_KEY);
+      setShowSubmitConfirmation(false);
+      setQuizStarted(false);
+      setQuizSubmitted(true);
+    } catch (error) {
+      setSubmitError(
+        error instanceof Error
+          ? error.message
+          : "Could not submit quiz. Try again.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
 
   if (quizSubmitted) {
     return (
       <QuizResultsView
-        questions={previewQuestions}
+        questions={generatedQuestions}
         selectedAnswers={selectedAnswers}
         timeLimit={timeLimit}
         onBack={leaveQuiz}
@@ -113,10 +424,11 @@ export function StudentQuizGeneratorWorkspace({
     return (
       <>
         <QuizSessionView
-          questions={previewQuestions}
+          questions={generatedQuestions}
           currentQuestionIndex={currentQuestionIndex}
           selectedAnswers={selectedAnswers}
           timeLimit={timeLimit}
+          timerLabel={timerLabel}
           onSelectAnswer={(questionIndex, optionIndex) => {
             setSelectedAnswers((current) => ({
               ...current,
@@ -125,12 +437,12 @@ export function StudentQuizGeneratorWorkspace({
           }}
           onPrevQuestion={() =>
             setCurrentQuestionIndex((current) =>
-              current === 0 ? Math.max(previewQuestions.length - 1, 0) : current - 1,
+              current === 0 ? Math.max(generatedQuestions.length - 1, 0) : current - 1,
             )
           }
           onNextQuestion={() =>
             setCurrentQuestionIndex((current) =>
-              previewQuestions.length === 0 ? 0 : (current + 1) % previewQuestions.length,
+              generatedQuestions.length === 0 ? 0 : (current + 1) % generatedQuestions.length,
             )
           }
           onExit={leaveQuiz}
@@ -139,11 +451,17 @@ export function StudentQuizGeneratorWorkspace({
         <QuizSubmitConfirmationSheet
           open={showSubmitConfirmation}
           answeredCount={Object.keys(selectedAnswers).length}
-          totalCount={previewQuestions.length}
+          totalCount={generatedQuestions.length}
           timeLimit={timeLimit}
           onCancel={() => setShowSubmitConfirmation(false)}
           onConfirm={submitQuiz}
+          isSubmitting={isSubmitting}
         />
+        {submitError ? (
+          <p className="rounded-[14px] border border-rose-200 bg-rose-50 px-4 py-3 text-center text-[13px] font-medium text-rose-700">
+            {submitError}
+          </p>
+        ) : null}
       </>
     );
   }
@@ -172,7 +490,7 @@ export function StudentQuizGeneratorWorkspace({
 
         <div className="grid grid-cols-2 gap-2 rounded-[18px] bg-slate-100 p-1.5 sm:grid-cols-2">
           {[
-            { id: "text" as const, label: "Paste Text", icon: Sparkles },
+            { id: "text" as const, label: "Topic/Text", icon: Sparkles },
             { id: "pdf" as const, label: "Upload File", icon: FileUp },
           ].map(({ id, label, icon: Icon }) => {
             const active = tab === id;
@@ -198,7 +516,8 @@ export function StudentQuizGeneratorWorkspace({
         {showTips ? (
           <div className="mt-4 rounded-[14px] border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] p-4">
             <p className="text-[13px] leading-6 text-[var(--student-accent)]">
-              Paste focused content or upload a PDF with clear headings and key ideas for better quiz questions.
+              Enter a short topic for a quick quiz, or paste focused notes for
+              questions that follow your material more closely.
             </p>
           </div>
         ) : null}
@@ -209,11 +528,11 @@ export function StudentQuizGeneratorWorkspace({
               value={notes}
               onChange={(event) => setNotes(event.target.value.slice(0, QUIZ_MAX_CHARS))}
               rows={8}
-              placeholder="Paste your notes, textbook content, or study material here..."
+              placeholder="Enter a topic like photosynthesis, or paste short study notes here..."
               className="min-h-[190px] w-full resize-none bg-transparent text-[14px] leading-7 text-slate-800 outline-none placeholder:text-slate-400"
             />
             <div className="mt-2 flex justify-end text-[12px] text-slate-500">
-              Min {QUIZ_MIN_TEXT_CHARS} · {notes.length.toLocaleString()} /{" "}
+              Min {QUIZ_MIN_TEXT_CHARS} chars - {notes.length.toLocaleString()} /{" "}
               {QUIZ_MAX_CHARS.toLocaleString()} characters
             </div>
           </div>
@@ -269,7 +588,8 @@ export function StudentQuizGeneratorWorkspace({
                   Upload a file to generate quiz questions
                 </p>
                 <p className="mt-2 text-[13px] text-slate-500">
-                  PDF, PNG, and JPG files are supported.
+                  File-based quiz generation will use the same saved session flow
+                  after document extraction is wired.
                 </p>
                 <button
                   type="button"
@@ -297,9 +617,101 @@ export function StudentQuizGeneratorWorkspace({
         )}
       </div>
 
+      <div className="grid gap-3 sm:grid-cols-2">
+        <section className="rounded-[18px] border border-[#e2e8f0] bg-white p-3.5 shadow-[0_8px_20px_rgba(15,23,42,0.04)]">
+          <div className="mb-2.5 flex items-center gap-2.5">
+            <StepBadge n={2} />
+            <h2 className="text-[14px] font-semibold tracking-tight text-slate-900">
+              Source Focus
+            </h2>
+          </div>
+          <div className="grid gap-2">
+            {sourceModes.map((mode) => {
+              const active = settings.sourceMode === mode;
+
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() =>
+                    setSettings((current) => ({
+                      ...current,
+                      sourceMode: mode,
+                    }))
+                  }
+                  className={`min-h-10 rounded-[11px] border px-3 py-2 text-left text-[12px] font-semibold leading-4 transition ${
+                    active
+                      ? "border-[var(--student-accent)] bg-[var(--student-accent)] text-white shadow-[0_10px_22px_rgba(29,155,240,0.18)]"
+                      : "border-[#e2e8f0] bg-slate-50 text-slate-600 hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
+                  }`}
+                >
+                  {mode}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="rounded-[18px] border border-[#e2e8f0] bg-white p-3.5 shadow-[0_8px_20px_rgba(15,23,42,0.04)]">
+          <div className="mb-2.5 flex items-center gap-2.5">
+            <StepBadge n={3} />
+            <h2 className="text-[14px] font-semibold tracking-tight text-slate-900">
+              Difficulty
+            </h2>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {difficultyModes.map((mode) => {
+              const active = settings.difficulty === mode;
+
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() =>
+                    setSettings((current) => ({
+                      ...current,
+                      difficulty: mode,
+                    }))
+                  }
+                  className={`h-10 rounded-[11px] border px-3 text-[12px] font-semibold transition ${
+                    active
+                      ? "border-[var(--student-accent)] bg-[var(--student-accent)] text-white shadow-[0_10px_22px_rgba(29,155,240,0.18)]"
+                      : "border-[#e2e8f0] bg-slate-50 text-slate-600 hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
+                  }`}
+                >
+                  {mode}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      </div>
+
+      {!quizStarted && !quizSubmitted && generatedSessionId && generatedQuestions.length > 0 ? (
+        <section className="rounded-[18px] border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] p-4 shadow-[0_8px_20px_rgba(15,23,42,0.04)]">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <h2 className="text-[14px] font-semibold text-[var(--student-text)]">
+                Unfinished quiz paused
+              </h2>
+              <p className="mt-1 text-[12.5px] leading-5 text-[var(--student-text-muted)]">
+                Continue from question {currentQuestionIndex + 1} with your saved answers.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={resumeQuiz}
+              className="inline-flex h-10 shrink-0 items-center justify-center rounded-[12px] bg-[var(--student-accent)] px-4 text-[13px] font-bold text-white shadow-[0_10px_20px_rgba(29,155,240,0.2)] transition hover:bg-[var(--student-accent-strong)]"
+            >
+              Continue Quiz
+            </button>
+          </div>
+        </section>
+      ) : null}
+
       <button
         type="button"
-        disabled={!canGenerate}
+        disabled={!canGenerate || isGenerating}
         onClick={() => {
           if (!canGenerate) return;
           setShowSettingsSheet(true);
@@ -307,13 +719,19 @@ export function StudentQuizGeneratorWorkspace({
         className="inline-flex w-full items-center justify-center gap-2 rounded-[14px] bg-[var(--student-accent)] px-5 py-3.5 text-[15px] font-semibold text-white shadow-[0_12px_24px_rgba(29,155,240,0.24)] transition hover:bg-[var(--student-accent-strong)] disabled:cursor-not-allowed disabled:opacity-50"
       >
         <Sparkles className="h-4.5 w-4.5" strokeWidth={2} />
-        Generate Quiz
+        {isGenerating ? "Generating..." : "Generate Quiz"}
       </button>
+
+      {generationError ? (
+        <p className="rounded-[14px] border border-rose-200 bg-rose-50 px-4 py-3 text-center text-[13px] font-medium text-rose-700">
+          {generationError}
+        </p>
+      ) : null}
 
       <p className="flex items-start justify-center gap-2 text-center text-[12px] leading-5 text-slate-500">
         <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--student-accent)]" strokeWidth={2} />
-        AI will generate a quiz based on your content. You can choose questions
-        and time before starting.
+        AI will generate and save a quiz based on your topic or content. You can
+        choose questions and time before starting.
       </p>
 
       <QuizSettingsSheet
@@ -329,14 +747,16 @@ export function StudentQuizGeneratorWorkspace({
         }
         onTimeLimitChange={setTimeLimit}
         onStart={startQuiz}
+        isStarting={isGenerating}
       />
       <QuizSubmitConfirmationSheet
         open={showSubmitConfirmation}
         answeredCount={Object.keys(selectedAnswers).length}
-        totalCount={previewQuestions.length}
+        totalCount={generatedQuestions.length}
         timeLimit={timeLimit}
         onCancel={() => setShowSubmitConfirmation(false)}
         onConfirm={submitQuiz}
+        isSubmitting={isSubmitting}
       />
     </div>
   );
