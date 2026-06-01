@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import {
-  ArrowLeft,
   Bookmark,
   CalendarDays,
   ChevronRight,
@@ -11,6 +10,7 @@ import {
 } from "lucide-react";
 
 import { DefaultImage, defaultImageIcons } from "./default-image";
+import { StudentBackButton } from "./student-back-button";
 import type { StudentBlogArticle } from "./student-blog-data";
 
 function MetaPill({
@@ -31,24 +31,19 @@ function MetaPill({
 export function BlogMobileTopbar({
   title,
   subtitle,
-  backHref,
   searchHref,
 }: {
   title: string;
   subtitle: string;
-  backHref: string;
   searchHref?: string;
 }) {
   return (
     <section className="space-y-4 md:hidden">
       <div className="flex items-center">
-        <Link
-          href={backHref}
-          aria-label="Go back"
+        <StudentBackButton
+          label="Go back"
           className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
-        >
-          <ArrowLeft className="h-[18px] w-[18px]" strokeWidth={2.35} />
-        </Link>
+        />
       </div>
 
       <div className="flex items-start justify-between gap-4">
@@ -167,13 +162,10 @@ export function BlogArticleHeader({
     <section className="space-y-5">
       {/* ACTION ROW ABOVE HEADER */}
       <div className="flex items-center justify-between gap-3">
-        <Link
-          href="/student/blog"
+        <StudentBackButton
+          label="Back to blog"
           className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
-          aria-label="Back to blog"
-        >
-          <ArrowLeft className="h-[18px] w-[18px]" strokeWidth={2.3} />
-        </Link>
+        />
 
         <div className="flex shrink-0 items-center gap-2">
           <button

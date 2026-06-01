@@ -1,22 +1,28 @@
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
+import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import {
   AuthSyncConflictError,
   syncClerkUser,
   syncStudentProfile,
 } from "@/lib/auth/sync-clerk-user";
 import prisma from "@/lib/prisma";
+import {
+  StudentContentPolicyError,
+  validateMatricNumberPolicy,
+} from "@/lib/student-content-policy";
 
 export const runtime = "nodejs";
 
 type CompleteOnboardingPayload = {
+  institutionId?: string;
   faculty?: string;
   facultyId?: string;
   department?: string;
   departmentId?: string;
   level?: string;
   levelId?: string;
-  semester?: string | number;
+  currentTermId?: string;
 };
 
 function normalize(value: unknown) {
@@ -30,6 +36,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 
+  const limited = await checkApiRateLimit({
+    key: `studora:ratelimit:complete-onboarding:${userId}`,
+    limit: 8,
+    message: "Too many onboarding attempts. Try again shortly.",
+    windowSeconds: 60,
+  });
+
+  if (limited) return limited;
+
   let payload: CompleteOnboardingPayload;
 
   try {
@@ -41,31 +56,38 @@ export async function POST(request: Request) {
     );
   }
 
+  const institutionId = normalize(payload.institutionId);
   const facultyId = normalize(payload.facultyId);
   const departmentId = normalize(payload.departmentId);
   const levelId = normalize(payload.levelId);
-  const normalizedSemester = normalize(payload.semester).toLowerCase();
-  const semester =
-    typeof payload.semester === "number"
-      ? payload.semester
-      : normalizedSemester.startsWith("second")
-        ? 2
-        : normalizedSemester.startsWith("first")
-          ? 1
-          : Number.parseInt(normalizedSemester, 10);
+  const currentTermId = normalize(payload.currentTermId);
 
-  if (!facultyId || !departmentId || !levelId || ![1, 2].includes(semester)) {
+  if (!institutionId || !facultyId || !departmentId || !levelId || !currentTermId) {
     return NextResponse.json(
-      { error: "Faculty, department, level, and semester are required." },
+      { error: "Institution, faculty, department, level, and session are required." },
       { status: 400 },
     );
   }
 
   try {
-    const [faculty, department, level, currentTerm] = await Promise.all([
+    const [institution, faculty, department, level, currentTerm] = await Promise.all([
+      prisma.institution.findFirst({
+        where: {
+          id: institutionId,
+          deletedAt: null,
+          isActive: true,
+        },
+        select: {
+          id: true,
+          name: true,
+          shortName: true,
+          type: true,
+        },
+      }),
       prisma.faculty.findFirst({
         where: {
           id: facultyId,
+          universityId: institutionId,
           deletedAt: null,
           isActive: true,
         },
@@ -77,6 +99,7 @@ export async function POST(request: Request) {
       prisma.department.findFirst({
         where: {
           id: departmentId,
+          universityId: institutionId,
           facultyId,
           deletedAt: null,
           isActive: true,
@@ -86,24 +109,31 @@ export async function POST(request: Request) {
           name: true,
         },
       }),
-      prisma.academicLevel.findUnique({
-        where: { id: levelId },
+      prisma.academicLevel.findFirst({
+        where: {
+          id: levelId,
+          universityId: institutionId,
+        },
         select: {
           id: true,
           name: true,
         },
       }),
       prisma.academicTerm.findFirst({
-        where: { isCurrent: true },
+        where: {
+          id: currentTermId,
+          universityId: institutionId,
+        },
         select: {
           id: true,
           name: true,
+          session: true,
           semester: true,
         },
       }),
     ]);
 
-    if (!faculty || !department || !level) {
+    if (!institution || !faculty || !department || !level || !currentTerm) {
       return NextResponse.json(
         { error: "Please choose valid academic profile options." },
         { status: 400 },
@@ -111,8 +141,12 @@ export async function POST(request: Request) {
     }
 
     const semesterLabel =
-      semester === 2 ? "Second Semester" : "First Semester";
+      currentTerm.semester === 2 ? "Second Semester" : "First Semester";
     const academicProfile = {
+      institution: institution.name,
+      institutionShortName: institution.shortName,
+      institutionId: institution.id,
+      institutionType: institution.type,
       faculty: faculty.name,
       facultyId: faculty.id,
       department: department.name,
@@ -120,9 +154,10 @@ export async function POST(request: Request) {
       level: level.name,
       levelId: level.id,
       semester: semesterLabel,
-      semesterNumber: semester,
-      currentTerm: currentTerm?.name ?? null,
-      currentTermId: currentTerm?.id ?? null,
+      semesterNumber: currentTerm.semester,
+      currentSession: currentTerm.session,
+      currentTerm: currentTerm.name,
+      currentTermId: currentTerm.id,
     };
     const client = await clerkClient();
     const user = await client.users.getUser(userId);
@@ -140,14 +175,25 @@ export async function POST(request: Request) {
       },
     });
     const dbUser = await syncClerkUser(updatedUser);
-    const matricNumber = normalize(
-      updatedUser.unsafeMetadata.matricNumber ?? updatedUser.unsafeMetadata.matno,
-    );
+    const rawMatricNumber =
+      updatedUser.unsafeMetadata.matricNumber ?? updatedUser.unsafeMetadata.matno;
+    const matricNumberValidation =
+      typeof rawMatricNumber === "string"
+        ? validateMatricNumberPolicy(rawMatricNumber)
+        : null;
 
-    if (matricNumber) {
+    if (matricNumberValidation) {
+      if (!matricNumberValidation.ok) {
+        return NextResponse.json(
+          { error: matricNumberValidation.message },
+          { status: 400 },
+        );
+      }
+
       await syncStudentProfile({
         userId: dbUser.id,
-        matricNumber,
+        universityId: academicProfile.institutionId,
+        matricNumber: matricNumberValidation.value,
         faculty: academicProfile.faculty,
         facultyId: academicProfile.facultyId,
         department: academicProfile.department,
@@ -166,6 +212,13 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     if (error instanceof AuthSyncConflictError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status },
+      );
+    }
+
+    if (error instanceof StudentContentPolicyError) {
       return NextResponse.json(
         { error: error.message },
         { status: error.status },

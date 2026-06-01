@@ -1,4 +1,19 @@
-import { BadgeCheck, Download, FileArchive, FileCode2, FileQuestion, FileText, Layers3, Presentation } from "lucide-react";
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import {
+  BadgeCheck,
+  Download,
+  Eye,
+  FileArchive,
+  FileCode2,
+  FileQuestion,
+  FileText,
+  Layers3,
+  MoreHorizontal,
+  Presentation,
+} from "lucide-react";
 
 import type { StudentDownloadedResource } from "./student-profile-downloads-data";
 
@@ -56,14 +71,6 @@ function getFileTypeMeta(type: StudentDownloadedResource["type"]) {
   }
 }
 
-function MetaPill({ label }: { label: string }) {
-  return (
-    <span className="inline-flex items-center rounded-[7px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-2 py-0.5 text-[10px] text-[var(--student-text-muted)]">
-      {label}
-    </span>
-  );
-}
-
 export function StudentProfileDownloadCard({
   resource,
 }: {
@@ -71,6 +78,29 @@ export function StudentProfileDownloadCard({
 }) {
   const meta = getFileTypeMeta(resource.type);
   const Icon = meta.icon;
+  const [open, setOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    function handlePointerDown(event: MouseEvent) {
+      if (!menuRef.current?.contains(event.target as Node)) setOpen(false);
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
+
+  const menuItemClass =
+    "flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] font-semibold text-[var(--student-text)] transition hover:bg-[var(--student-surface-alt)]";
 
   return (
     <article className="rounded-[18px] border border-[var(--student-border)] bg-[var(--student-surface)] p-3 shadow-[var(--student-shadow)] transition hover:border-[var(--student-accent-border)]">
@@ -101,20 +131,66 @@ export function StudentProfileDownloadCard({
               </h2>
             </div>
 
-            <button
-              type="button"
-              aria-label={`Download ${resource.title}`}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] text-[var(--student-accent)] transition hover:border-[var(--student-accent-border)] hover:bg-[var(--student-accent-soft)]"
-            >
-              <Download className="h-3.5 w-3.5" strokeWidth={2.1} />
-            </button>
+            <div className="relative shrink-0" ref={menuRef}>
+              <button
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={open}
+                aria-label={`Open actions for ${resource.title}`}
+                onClick={() => setOpen((current) => !current)}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] text-[var(--student-text-muted)] transition hover:border-[var(--student-accent-border)] hover:bg-[var(--student-accent-soft)] hover:text-[var(--student-accent)]"
+              >
+                <MoreHorizontal className="h-4 w-4" strokeWidth={2.2} />
+              </button>
+
+              {open ? (
+                <div
+                  role="menu"
+                  className="absolute right-0 top-9 z-40 w-48 rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] p-1.5 shadow-[var(--student-shadow-lg)]"
+                >
+                  <Link
+                    href={resource.resourceHref}
+                    role="menuitem"
+                    onClick={() => setOpen(false)}
+                    className={menuItemClass}
+                  >
+                    <Eye className="h-3.5 w-3.5" strokeWidth={2.2} />
+                    View material
+                  </Link>
+
+                  {resource.downloadUrl ? (
+                    <a
+                      href={resource.downloadUrl}
+                      download
+                      role="menuitem"
+                      onClick={() => setOpen(false)}
+                      className={menuItemClass}
+                    >
+                      <Download className="h-3.5 w-3.5" strokeWidth={2.2} />
+                      Download again
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      disabled
+                      className={`${menuItemClass} cursor-not-allowed opacity-45`}
+                    >
+                      <Download className="h-3.5 w-3.5" strokeWidth={2.2} />
+                      Download unavailable
+                    </button>
+                  )}
+                </div>
+              ) : null}
+            </div>
           </div>
 
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
-            <MetaPill label={resource.course} />
-            <MetaPill label={meta.label} />
-            <MetaPill label={resource.size} />
-            <MetaPill label={resource.downloadedAt} />
+          <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[var(--student-text-muted)]">
+            <span className="truncate font-medium">{resource.course}</span>
+            <span className="h-1 w-1 rounded-full bg-[var(--student-border-strong)]" />
+            <span>{resource.size}</span>
+            <span className="h-1 w-1 rounded-full bg-[var(--student-border-strong)]" />
+            <span>{resource.downloadedAt}</span>
           </div>
         </div>
       </div>

@@ -1,8 +1,8 @@
 import type { PreviewQuestion, QuestionType, QuizSettings } from "./student-quiz-generator-types";
 
 export const QUIZ_MAX_USAGE = 10;
-export const QUIZ_MAX_CHARS = 50000;
-export const QUIZ_MIN_TEXT_CHARS = 80;
+export const QUIZ_MAX_CHARS = 8000;
+export const QUIZ_MIN_TEXT_CHARS = 3;
 export const QUIZ_TIME_OPTIONS = [
   "No Limit",
   "10 min",

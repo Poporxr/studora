@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowRight, Menu, X } from "lucide-react";
+import { ArrowRight, X } from "lucide-react";
 
 import { marketingConfig } from "@/lib/marketing-config";
 import type { NavItem } from "@/components/nav-bar-data";
@@ -18,6 +18,50 @@ function getNavItemClassName(active: boolean) {
   return active
     ? "bg-[var(--student-accent-soft)] text-[var(--student-accent)]"
     : "text-[var(--student-text-muted)] hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]";
+}
+
+function PillMenuIcon() {
+  return (
+    <span
+      aria-hidden="true"
+      className="flex flex-col items-end justify-center text-current"
+      style={{
+        width: 28,
+        height: 21,
+        gap: 5,
+      }}
+    >
+      {/* top: medium */}
+      <span
+        className="block bg-current opacity-90"
+        style={{
+          width: 21,
+          height: 4,
+          borderRadius: 999,
+        }}
+      />
+
+      {/* middle: longest */}
+      <span
+        className="block bg-current"
+        style={{
+          width: 28,
+          height: 4,
+          borderRadius: 999,
+        }}
+      />
+
+      {/* bottom: short */}
+      <span
+        className="block bg-current opacity-80"
+        style={{
+          width: 16,
+          height: 4,
+          borderRadius: 999,
+        }}
+      />
+    </span>
+  );
 }
 
 export function NavBarDesktopLinks({ items }: { items: readonly NavItem[] }) {
@@ -47,21 +91,21 @@ export function NavBarMobileMenu({ items }: { items: readonly NavItem[] }) {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setIsOpen((value) => !value)}
-        aria-expanded={isOpen}
-        aria-label="Open navigation menu"
-        className="inline-flex h-11 w-11 items-center justify-center rounded-[12px] border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:text-[var(--student-accent)] sm:hidden"
-      >
-        {isOpen ? (
-          <X className="h-5 w-5" strokeWidth={2.2} />
-        ) : (
-          <Menu className="h-5 w-5" strokeWidth={2.2} />
-        )}
-      </button>
+<button
+  type="button"
+  onClick={() => setIsOpen((v) => !v)}
+  aria-expanded={isOpen}
+  aria-label={isOpen ? "Close navigation menu" : "Open navigation menu"}
+  className="inline-flex h-10 w-10 items-center justify-center rounded-2xl text-[var(--student-text)] transition hover:bg-[var(--student-surface-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)] sm:hidden"
+>
+  {isOpen ? (
+    <X className="h-5 w-5" strokeWidth={2.2} />
+  ) : (
+    <PillMenuIcon />
+  )}
+</button>
 
-      {isOpen ? (
+      {isOpen && (
         <div className="absolute left-0 top-full w-full border-t border-[var(--student-border)] bg-[color:var(--student-shell)]/98 px-4 py-3 sm:hidden">
           <div className="mx-auto max-w-7xl">
             <div className="rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface)]/92 p-2">
@@ -114,7 +158,7 @@ export function NavBarMobileMenu({ items }: { items: readonly NavItem[] }) {
             </div>
           </div>
         </div>
-      ) : null}
+      )}
     </>
   );
 }

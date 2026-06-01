@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import {
-  ArrowLeft,
   CheckCircle2,
   Copy,
   FileText,
@@ -11,6 +10,7 @@ import {
 } from "lucide-react";
 
 import type { StudentSavedQuizSession } from "./student-quiz-saved-data";
+import { StudentBackButton } from "../../student-back-button";
 import { StudentCourseStatChip } from "../../student-course-stat-chip";
 
 function DetailSection({
@@ -41,9 +41,9 @@ function ScoreCard({
 }) {
   const toneClass =
     tone === "success"
-      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+      ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-300"
       : tone === "danger"
-        ? "border-rose-200 bg-rose-50 text-rose-700"
+        ? "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300"
         : "border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text)]";
 
   return (
@@ -62,13 +62,11 @@ export function StudentQuizSavedDetail({
   return (
     <div className="space-y-5 pb-8 pt-1">
       <div className="flex items-center justify-between gap-3">
-        <Link
+        <StudentBackButton
+          label="Back to quiz history"
           href="/student/tools/quiz-generator/saved"
-          aria-label="Back to saved quiz sessions"
           className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
-        >
-          <ArrowLeft className="h-4 w-4" strokeWidth={2} />
-        </Link>
+        />
 
         <div className="flex items-center gap-2">
           <button
@@ -80,7 +78,7 @@ export function StudentQuizSavedDetail({
           </button>
           <button
             type="button"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-rose-200 bg-rose-50 text-rose-600 transition hover:bg-rose-100"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-rose-200 bg-rose-50 text-rose-600 transition hover:bg-rose-100 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/15"
             aria-label="Delete saved quiz session"
           >
             <Trash2 className="h-4 w-4" strokeWidth={2} />
@@ -91,7 +89,7 @@ export function StudentQuizSavedDetail({
       <section className="space-y-4">
         <div className="min-w-0 flex-1">
           <span className="inline-flex items-center rounded-[6px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--student-text-muted)]">
-            Saved Quiz
+            Quiz History
           </span>
 
           <h1 className="mt-2.5 text-[28px] font-medium leading-none tracking-tight text-[var(--student-text)]">
@@ -172,9 +170,9 @@ export function StudentQuizSavedDetail({
                             key={option}
                             className={`rounded-[10px] border px-3 py-2 text-[12px] ${
                               correct
-                                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                                ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-300"
                                 : selected
-                                  ? "border-rose-200 bg-rose-50 text-rose-700"
+                                  ? "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300"
                                   : "border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)]"
                             }`}
                           >
@@ -186,7 +184,9 @@ export function StudentQuizSavedDetail({
 
                     <div
                       className={`mt-3 inline-flex items-center gap-1.5 text-[11px] font-medium ${
-                        isCorrect ? "text-emerald-700" : "text-rose-700"
+                        isCorrect
+                          ? "text-emerald-700 dark:text-emerald-300"
+                          : "text-rose-700 dark:text-rose-300"
                       }`}
                     >
                       {isCorrect ? (

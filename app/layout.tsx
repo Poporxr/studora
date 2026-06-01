@@ -36,7 +36,7 @@ export default function RootLayout({
     <ClerkProvider
       signInUrl="/login"
       signUpUrl="/signup"
-      signInFallbackRedirectUrl="/student/home"
+      signInFallbackRedirectUrl="/student/onboarding"
       signUpFallbackRedirectUrl="/student/onboarding"
       afterSignOutUrl="/"
       taskUrls={{

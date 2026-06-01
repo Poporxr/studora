@@ -27,7 +27,7 @@ const sections = [
 
 type SectionId = (typeof sections)[number]["id"];
 
-function Toggle({ defaultChecked = true }: { defaultChecked?: boolean }) {
+function Toggle({ defaultChecked = false }: { defaultChecked?: boolean }) {
   const [on, setOn] = useState(defaultChecked);
 
   return (
@@ -92,7 +92,7 @@ function SelectField({ label, children }: { label: string; children: React.React
 function ToggleRow({
   label,
   sub,
-  defaultChecked = true,
+  defaultChecked = false,
 }: {
   label: string;
   sub?: string;
@@ -192,10 +192,10 @@ export function AdminSettingsPageClient() {
           {active === "general" && (
             <SectionCard title="General Settings" sub="Basic platform identity and regional setup.">
               <div className="grid gap-4 md:grid-cols-2">
-                <Field label="Platform Name" defaultValue="Campus Resource" />
-                <Field label="Platform URL" defaultValue="https://campusresource.edu.ng" />
-                <Field label="Support Email" defaultValue="support@campusresource.edu.ng" type="email" />
-                <Field label="Default Language" defaultValue="English (Nigeria)" />
+                <Field label="Platform Name" />
+                <Field label="Platform URL" />
+                <Field label="Support Email" type="email" />
+                <Field label="Default Language" />
                 <SelectField label="Timezone">
                   <option>Africa/Lagos (WAT, UTC+1)</option>
                   <option>UTC</option>
@@ -227,8 +227,8 @@ export function AdminSettingsPageClient() {
                 <ToggleRow label="Audit Logging" sub="Log all admin actions to audit trail." />
 
                 <div className="mt-2 grid gap-4 md:grid-cols-2">
-                  <Field label="Max Login Attempts" defaultValue="5" type="number" sub="Lock account after this many failed attempts." />
-                  <Field label="Password Minimum Length" defaultValue="8" type="number" />
+                  <Field label="Max Login Attempts" type="number" sub="Lock account after this many failed attempts." />
+                  <Field label="Password Minimum Length" type="number" />
                 </div>
               </div>
             </SectionCard>
@@ -237,12 +237,12 @@ export function AdminSettingsPageClient() {
           {active === "email" && (
             <SectionCard title="Email Settings" sub="Configure transactional and notification email delivery.">
               <div className="grid gap-4 md:grid-cols-2">
-                <Field label="SMTP Host" defaultValue="smtp.mailgun.org" />
-                <Field label="SMTP Port" defaultValue="587" type="number" />
-                <Field label="SMTP Username" defaultValue="postmaster@campusresource.edu.ng" />
-                <Field label="SMTP Password" defaultValue="••••••••••••••" type="password" />
-                <Field label="From Name" defaultValue="Campus Resource" />
-                <Field label="From Address" defaultValue="noreply@campusresource.edu.ng" type="email" />
+                <Field label="SMTP Host" />
+                <Field label="SMTP Port" type="number" />
+                <Field label="SMTP Username" />
+                <Field label="SMTP Password" type="password" />
+                <Field label="From Name" />
+                <Field label="From Address" type="email" />
               </div>
 
               <button className="mt-5 inline-flex h-10 items-center justify-center rounded-[11px] border border-[#202b46] bg-[#080d1d] px-4 text-[13px] font-semibold text-slate-200 transition hover:border-violet-500/40 hover:bg-violet-500/10">
@@ -256,17 +256,17 @@ export function AdminSettingsPageClient() {
               <div className="mb-5 rounded-[15px] border border-[#202b46] bg-[#080d1d] p-4">
                 <div className="mb-2 flex items-center justify-between text-[13px] text-slate-100">
                   <span>Storage Used</span>
-                  <span className="font-mono">680 GB / 1 TB</span>
+                  <span className="font-mono">Not configured</span>
                 </div>
                 <div className="h-2 overflow-hidden rounded-full bg-slate-900">
-                  <div className="h-full w-[68%] rounded-full bg-gradient-to-r from-violet-500 to-cyan-400" />
+                  <div className="h-full w-0 rounded-full bg-gradient-to-r from-violet-500 to-cyan-400" />
                 </div>
-                <p className="mt-2 text-[11px] text-slate-500">68% used · 320 GB remaining</p>
+                <p className="mt-2 text-[11px] text-slate-500">Storage usage will appear here when configured.</p>
               </div>
 
               <div className="grid gap-4 md:grid-cols-2">
-                <Field label="Max File Size (MB)" defaultValue="50" type="number" />
-                <Field label="Max Storage Per User (MB)" defaultValue="500" type="number" />
+                <Field label="Max File Size (MB)" type="number" />
+                <Field label="Max Storage Per User (MB)" type="number" />
               </div>
 
               <div className="mt-5 grid gap-3">
@@ -277,7 +277,7 @@ export function AdminSettingsPageClient() {
               <div className="mt-5">
                 <p className="mb-2 text-[12px] font-semibold text-slate-200">Allowed File Types</p>
                 <div className="flex flex-wrap gap-2">
-                  {["PDF", "DOCX", "PPTX", "ZIP", "MP4", "PNG", "JPG"].map((t) => (
+                  {([] as string[]).map((t) => (
                     <span
                       key={t}
                       className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-semibold text-slate-300"
@@ -296,8 +296,8 @@ export function AdminSettingsPageClient() {
           {active === "appearance" && (
             <SectionCard title="Appearance" sub="Customize the admin panel and student portal branding.">
               <div className="grid gap-4 md:grid-cols-2">
-                <Field label="Platform Logo URL" defaultValue="/logo.svg" />
-                <Field label="Favicon URL" defaultValue="/favicon.ico" />
+                <Field label="Platform Logo URL" />
+                <Field label="Favicon URL" />
                 <SelectField label="Default Theme">
                   <option>Dark Default</option>
                   <option>Light</option>
@@ -315,12 +315,7 @@ export function AdminSettingsPageClient() {
           {active === "api" && (
             <SectionCard title="API Keys" sub="Manage external service keys and integration secrets.">
               <div className="grid gap-3">
-                {[
-                  ["OpenAI API Key", "Used for AI Writing Assistant and Smart Summarizer", "sk-••••••••••••••••••••••4a2f"],
-                  ["Paystack Secret Key", "Used for subscription payments", "sk_live_••••••••••••••••••2c9d"],
-                  ["Mailgun API Key", "Used for transactional emails", "key-••••••••••••••••••••••7b1e"],
-                  ["Cloudinary API Key", "Used for image storage and transformation", "••••••••••••••••3f8a"],
-                ].map(([name, sub, masked]) => (
+                {([] as Array<[string, string, string]>).map(([name, sub, masked]) => (
                   <div
                     key={name}
                     className="rounded-[15px] border border-[#202b46] bg-[#080d1d] p-4"
@@ -359,5 +354,6 @@ export function AdminSettingsPageClient() {
     </div>
   );
 }
+
 
 

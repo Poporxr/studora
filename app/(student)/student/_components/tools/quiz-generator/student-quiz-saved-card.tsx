@@ -39,8 +39,10 @@ export function StudentQuizSavedCard({
                 <span
                   className={`inline-flex items-center gap-1 text-[9px] font-medium ${
                     session.status === "Passed"
-                      ? "text-emerald-700"
-                      : "text-amber-700"
+                      ? "text-emerald-700 dark:text-emerald-300"
+                      : session.status === "Unfinished"
+                        ? "text-sky-700 dark:text-sky-300"
+                        : "text-amber-700 dark:text-amber-300"
                   }`}
                 >
                   <BadgeCheck className="h-3 w-3" strokeWidth={2} />
@@ -81,7 +83,7 @@ export function StudentQuizSavedCard({
                 >
                   <button
                     type="button"
-                    className="flex w-full items-center gap-2 rounded-[10px] px-3 py-2 text-left text-[12px] font-medium text-rose-600 transition hover:bg-rose-50"
+                    className="flex w-full items-center gap-2 rounded-[10px] px-3 py-2 text-left text-[12px] font-medium text-rose-600 transition hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-500/10"
                   >
                     <Trash2 className="h-3.5 w-3.5" strokeWidth={2} />
                     Delete

@@ -1,9 +1,8 @@
-import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import {
-  ArrowLeft,
   ArrowUpRight,
   CalendarDays,
   CreditCard,
@@ -22,6 +21,11 @@ import {
   SubscriptionStatus,
 } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
+import {
+  getLatestProfileImageUrls,
+  getResolvedProfileImageUrl,
+} from "@/lib/profile-images";
+import { AdminBackButton } from "../../_components/AdminBackButton";
 
 export const revalidate = 120;
 
@@ -190,6 +194,7 @@ async function getPayment(paymentId: string) {
   }
 
   const userName = formatUserName(payment.user);
+  const profileImageUrls = await getLatestProfileImageUrls([payment.user.id]);
   const refundedCents = payment.refunds
     .filter((refund) => refund.status === PaymentStatus.REFUNDED)
     .reduce((total, refund) => total + refund.amountCents, 0);
@@ -219,6 +224,11 @@ async function getPayment(paymentId: string) {
     email: payment.user.email,
     fees: 0,
     id: payment.id,
+    imageUrl: getResolvedProfileImageUrl({
+      fallbackUrl: payment.user.imageUrl,
+      latestImageUrls: profileImageUrls,
+      userId: payment.user.id,
+    }),
     invoice: payment.invoice?.invoiceNo ?? payment.reference,
     items: [
       {
@@ -364,13 +374,11 @@ export default async function AdminPaymentDetailPage({
     <div className="mx-auto w-full max-w-[1320px] space-y-4">
       <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
         <div className="space-y-2">
-          <Link
-            href="/admin/payments"
+          <AdminBackButton
             className="inline-flex w-fit items-center gap-2 text-[13px] font-medium text-slate-400 transition hover:text-slate-100"
           >
-            <ArrowLeft className="h-4 w-4" />
             Back to payments
-          </Link>
+          </AdminBackButton>
           <h1 className="text-[26px] font-semibold tracking-[-0.04em] text-slate-50 sm:text-[32px]">
             Payment #{payment.invoice}
           </h1>
@@ -416,11 +424,22 @@ export default async function AdminPaymentDetailPage({
                   Payer
                 </p>
                 <div className="mt-3 flex items-start gap-3">
-                  <div
-                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold ${payment.avatarTone}`}
-                  >
-                    {initials(payment.user)}
-                  </div>
+                  {payment.imageUrl ? (
+                    <Image
+                      src={payment.imageUrl}
+                      alt={`${payment.user} profile image`}
+                      width={48}
+                      height={48}
+                      className="h-12 w-12 shrink-0 rounded-full object-cover ring-1 ring-white/10"
+                      unoptimized
+                    />
+                  ) : (
+                    <div
+                      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold ${payment.avatarTone}`}
+                    >
+                      {initials(payment.user)}
+                    </div>
+                  )}
                   <div>
                     <h2 className="text-[15px] font-semibold text-slate-50">
                       {payment.user}
@@ -607,11 +626,22 @@ export default async function AdminPaymentDetailPage({
               <UserRound className="h-4 w-4 text-slate-500" />
             </div>
             <div className="flex items-start gap-3">
-              <div
-                className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-full text-[16px] font-semibold ${payment.avatarTone}`}
-              >
-                {initials(payment.user)}
-              </div>
+              {payment.imageUrl ? (
+                <Image
+                  src={payment.imageUrl}
+                  alt={`${payment.user} profile image`}
+                  width={64}
+                  height={64}
+                  className="h-16 w-16 shrink-0 rounded-full object-cover ring-1 ring-white/10"
+                  unoptimized
+                />
+              ) : (
+                <div
+                  className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-full text-[16px] font-semibold ${payment.avatarTone}`}
+                >
+                  {initials(payment.user)}
+                </div>
+              )}
               <div className="min-w-0">
                 <h3 className="truncate text-[16px] font-semibold text-slate-50">
                   {payment.user}

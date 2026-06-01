@@ -1,9 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, ChevronRight, Search } from "lucide-react";
+import { ChevronRight, Search } from "lucide-react";
 
 import { DefaultImage, defaultImageIcons } from "./default-image";
 import { StudentCourseResourcesPagination } from "./student-course-resources-pagination";
+import { StudentBackButton } from "./student-back-button";
 import type { StudentBlogArticle } from "./student-blog-data";
 
 function formatShortDate(value?: string) {
@@ -21,24 +22,19 @@ function formatShortDate(value?: string) {
 export function BlogListingTopbar({
   title,
   subtitle,
-  backHref,
   searchHref,
 }: {
   title: string;
   subtitle?: string;
-  backHref: string;
   searchHref?: string;
 }) {
   return (
     <section className="space-y-4 md:hidden">
       <div className="flex items-center">
-        <Link
-          href={backHref}
-          aria-label="Go back"
+        <StudentBackButton
+          label="Go back"
           className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
-        >
-          <ArrowLeft className="h-[18px] w-[18px]" strokeWidth={2.35} />
-        </Link>
+        />
       </div>
 
       <div className="flex items-start justify-between gap-4">

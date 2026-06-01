@@ -23,9 +23,14 @@ import { useAuth, useSignIn, useSignUp } from "@clerk/nextjs";
 import type { ChangeEvent, FormEvent, ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { StudoraLogo } from "@/app/(student)/student/_components/studora-logo";
+import { clientRateLimitedFetch, clampRateLimitedInput } from "@/lib/client-rate-limit";
+import {
+  validateDisplayNamePart,
+  validateMatricNumberPolicy,
+} from "@/lib/student-content-policy";
 
 type AuthMode = "login" | "signup";
-type AuthPageProps = { mode: AuthMode };
+type AuthPageProps = { mode: AuthMode; initialNotice?: string };
 type AuthValues = {
   firstName: string;
   lastName: string;
@@ -98,6 +103,26 @@ function getClerkErrorMessage(error: unknown) {
   }
 
   return "Something went wrong.";
+}
+
+function validateMatricNumber(value: string) {
+  const validation = validateMatricNumberPolicy(value);
+
+  if (!validation.ok) {
+    throw new Error(validation.message);
+  }
+
+  return validation.value;
+}
+
+function validateName(value: string, label: "First name" | "Last name") {
+  const validation = validateDisplayNamePart(value, label);
+
+  if (!validation.ok) {
+    throw new Error(validation.message);
+  }
+
+  return validation.value;
 }
 
 function Field({
@@ -237,7 +262,13 @@ function SidePanel({ mode }: { mode: AuthMode }) {
   );
 }
 
-function AuthForm({ mode }: { mode: AuthMode }) {
+function AuthForm({
+  mode,
+  initialNotice = "",
+}: {
+  mode: AuthMode;
+  initialNotice?: string;
+}) {
   const c = copy[mode];
   const router = useRouter();
   const isSignup = mode === "signup";
@@ -255,14 +286,13 @@ function AuthForm({ mode }: { mode: AuthMode }) {
   const [verificationCode, setVerificationCode] = useState("");
   const [needsEmailCode, setNeedsEmailCode] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState(initialNotice);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [passwordVisible, setPasswordVisible] = useState(false);
 
   const isLoaded = authLoaded && Boolean(isSignup ? signUp : signIn);
-  const dashboardUrl = "/student/home";
   const onboardingUrl = "/student/onboarding";
-  const redirectTarget = isSignup ? onboardingUrl : dashboardUrl;
+  const redirectTarget = onboardingUrl;
 
   const fieldDisabled = isSubmitting || needsEmailCode;
   const hasLoginDetails = values.email.trim().length > 0 && values.password.trim().length > 0;
@@ -292,24 +322,44 @@ function AuthForm({ mode }: { mode: AuthMode }) {
 
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
     const { name, type, value, checked } = event.target;
+    const maxLengthByName: Record<string, number> = {
+      email: 160,
+      firstName: 60,
+      lastName: 60,
+      matricNumber: 40,
+      password: 128,
+    };
     setValues((current) => ({
       ...current,
-      [name]: type === "checkbox" ? checked : value,
+      [name]:
+        type === "checkbox"
+          ? checked
+          : clampRateLimitedInput(value, maxLengthByName[name] ?? 160),
     }));
   }
 
   function handleCodeChange(event: ChangeEvent<HTMLInputElement>) {
-    setVerificationCode(event.target.value);
+    setVerificationCode(clampRateLimitedInput(event.target.value, 12));
   }
 
   async function syncStudentMetadata(matno: string) {
-    const response = await fetch("/api/auth/student-metadata", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
+    const matricNumber = validateMatricNumber(matno);
+    const response = await clientRateLimitedFetch(
+      "/api/auth/student-metadata",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ matno: matricNumber }),
       },
-      body: JSON.stringify({ matno }),
-    });
+      {
+        key: "auth-student-metadata",
+        limit: 4,
+        minIntervalMs: 1500,
+        windowMs: 60_000,
+      },
+    );
     const payload = (await response.json().catch(() => null)) as { error?: string } | null;
 
     if (!response.ok) {
@@ -341,10 +391,10 @@ function AuthForm({ mode }: { mode: AuthMode }) {
     if (!signUp) {
       return;
     }
-    const firstName = values.firstName.trim();
-    const lastName = values.lastName.trim();
+    const firstName = validateName(values.firstName, "First name");
+    const lastName = validateName(values.lastName, "Last name");
     const emailAddress = values.email.trim().toLowerCase();
-    const matno = values.matricNumber.trim();
+    const matno = validateMatricNumber(values.matricNumber);
 
     if (!values.agreed) {
       setErrorMessage("Please agree to the terms and privacy policy to continue.");
@@ -403,7 +453,7 @@ function AuthForm({ mode }: { mode: AuthMode }) {
     }
 
     if (signIn.status === "complete") {
-      await finalizeAuth(dashboardUrl);
+      await finalizeAuth(onboardingUrl);
       return;
     }
 
@@ -454,7 +504,7 @@ function AuthForm({ mode }: { mode: AuthMode }) {
       throw new Error(error.longMessage ?? error.message);
     }
 
-    await finalizeAuth(dashboardUrl);
+    await finalizeAuth(onboardingUrl);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -541,6 +591,7 @@ function AuthForm({ mode }: { mode: AuthMode }) {
             icon={IdCard}
             value={values.matricNumber}
             onChange={handleChange}
+            autoComplete="off"
             disabled={fieldDisabled}
             required
           />
@@ -649,7 +700,7 @@ function AuthForm({ mode }: { mode: AuthMode }) {
   );
 }
 
-export function AuthPage({ mode }: AuthPageProps) {
+export function AuthPage({ mode, initialNotice }: AuthPageProps) {
   const c = copy[mode];
 
   return (
@@ -673,7 +724,7 @@ export function AuthPage({ mode }: AuthPageProps) {
 
           <div className="flex min-w-0 items-start justify-center bg-transparent px-0 pb-2 pt-3 sm:px-8 sm:py-8 lg:items-center lg:bg-white lg:px-10 xl:px-12">
             <div className="w-full max-w-[440px]">
-              <AuthForm mode={mode} />
+              <AuthForm mode={mode} initialNotice={initialNotice} />
             </div>
           </div>
         </section>

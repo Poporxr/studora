@@ -1,9 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
-  ArrowLeft,
   Check,
   Eye,
   EyeOff,
@@ -12,6 +10,8 @@ import {
   Save,
   ShieldCheck,
 } from "lucide-react";
+
+import { StudentBackButton } from "./student-back-button";
 
 const passwordRules = [
   "At least 8 characters",
@@ -95,13 +95,10 @@ export function StudentProfileSecurityClient() {
     <div className="space-y-5 pb-8">
       <section className="space-y-5 pt-1">
         <div className="flex items-center justify-between">
-          <Link
-            href="/student/settings"
-            aria-label="Back to profile"
+          <StudentBackButton
+            label="Go back"
             className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
-          >
-            <ArrowLeft className="h-4 w-4" strokeWidth={2} />
-          </Link>
+          />
 
           <button
             type="submit"
@@ -121,7 +118,7 @@ export function StudentProfileSecurityClient() {
             Change Password
           </h1>
           <p className="mt-1.5 max-w-[38rem] text-[14px] leading-[1.55] text-[var(--student-text-muted)]">
-            Update your password regularly to keep your saved resources and
+            Update your password regularly to keep your clipped resources and
             study history protected.
           </p>
         </div>

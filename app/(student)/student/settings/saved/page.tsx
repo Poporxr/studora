@@ -1,5 +1,5 @@
-import { StudentProfileSavedClient } from "../../_components/student-profile-saved-client";
+import { redirect } from "next/navigation";
 
-export default function SettingsSavedPage() {
-  return <StudentProfileSavedClient />;
+export default async function SettingsSavedPage() {
+  redirect("/student/clipped");
 }

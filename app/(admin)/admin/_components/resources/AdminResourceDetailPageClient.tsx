@@ -1,9 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowLeft,
   Archive,
   BookOpen,
   CalendarDays,
@@ -24,7 +22,9 @@ import {
   Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { AdminBackButton } from "../AdminBackButton";
 import { AdminConfirmModal } from "../AdminConfirmModal";
+import { AdminSubmissionPdfPreview } from "../submissions/AdminSubmissionPdfPreview";
 
 type ConfirmAction = {
   title: string;
@@ -71,58 +71,6 @@ export type AdminResourceDetailItem = {
   value: string;
   icon: "calendar" | "course" | "file" | "folder" | "layers" | "semester";
 };
-
-const fallbackResource = {
-  title: "Data Structures Lecture Notes.pdf",
-  status: "Pending Review",
-  course: "CSC 203",
-  department: "Computer Science",
-  uploader: "John Doe",
-  email: "john.doe@student.edu",
-  uploadedAt: "2 hours ago",
-  submittedAt: "Apr 30, 2024 • 10:30 AM",
-  description:
-    "Complete lecture notes covering arrays, linked lists, stacks, queues, trees, and graph implementations. Includes examples and practice problems.",
-  size: "2.4 MB",
-  pages: "48",
-  type: "PDF Document",
-  year: "2023/2024",
-  semester: "Second Semester",
-  filename: "DS_Lecture_Notes_Final.pdf",
-  path: "resources/2024/csc203/john-doe/data-structures-notes.pdf",
-  fileUrl: "/submissions/data-structures-lecture-notes.pdf",
-  downloadUrl: "/submissions/data-structures-lecture-notes.pdf",
-};
-
-const defaultDetailItems: AdminResourceDetailItem[] = [
-  { label: "File Size", value: fallbackResource.size, icon: "file" },
-  { label: "Pages", value: fallbackResource.pages, icon: "layers" },
-  { label: "File Type", value: fallbackResource.type, icon: "folder" },
-  { label: "Course Code", value: fallbackResource.course, icon: "course" },
-  { label: "Academic Year", value: fallbackResource.year, icon: "calendar" },
-  { label: "Semester", value: fallbackResource.semester, icon: "semester" },
-];
-
-const defaultTags: AdminResourceTag[] = [
-  {
-    label: "Data Structures",
-    className: "border-violet-500/20 bg-violet-500/10 text-violet-200",
-  },
-  {
-    label: "Algorithms",
-    className: "border-sky-500/20 bg-sky-500/10 text-sky-200",
-  },
-  {
-    label: "Lecture Notes",
-    className: "border-emerald-500/20 bg-emerald-500/10 text-emerald-200",
-  },
-  {
-    label: "CS",
-    className: "border-amber-500/20 bg-amber-500/10 text-amber-200",
-  },
-];
-
-const defaultChartBars = [35, 50, 38, 34, 54, 42, 60, 63, 76, 58, 45, 62, 49, 66, 70, 84, 72];
 
 function Panel({
   children,
@@ -247,10 +195,10 @@ const detailItemIcons: Record<AdminResourceDetailItem["icon"], LucideIcon> = {
 };
 
 export function AdminResourceDetailPageClient({
-  chartBars = defaultChartBars,
-  detailItems = defaultDetailItems,
+  chartBars = [],
+  detailItems = [],
   resource,
-  tags = defaultTags,
+  tags = [],
 }: {
   chartBars?: number[];
   detailItems?: AdminResourceDetailItem[];
@@ -277,15 +225,13 @@ export function AdminResourceDetailPageClient({
     <div className="mx-auto w-full max-w-[1280px] space-y-4">
       {/* Topbar */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <Link
-          href="/admin/resources"
+        <AdminBackButton
           className="inline-flex w-fit items-center gap-2 text-[13px] font-medium text-slate-300 transition hover:text-violet-300"
+          iconClassName="h-4 w-4"
+          iconWrapperClassName="flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#25314d] bg-[#0b1120]"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#25314d] bg-[#0b1120]">
-            <ArrowLeft className="h-4 w-4" strokeWidth={2.25} />
-          </span>
           Back to Resources
-        </Link>
+        </AdminBackButton>
 
         <div className="flex flex-wrap items-center gap-2">
           <a
@@ -449,6 +395,22 @@ export function AdminResourceDetailPageClient({
               tone="border-emerald-500/15 text-emerald-300"
             />
           </div>
+        </div>
+      </Panel>
+
+      <Panel className="rounded-[14px] p-5">
+        <SectionHeader
+          icon={Eye}
+          title="File Preview"
+          description="Review the stored resource file without opening the public asset URL."
+        />
+
+        <div className="mt-5">
+          <AdminSubmissionPdfPreview
+            downloadUrl={resource.downloadUrl === "#" ? "" : resource.downloadUrl}
+            fileUrl={resource.fileUrl === "#" ? "" : resource.fileUrl}
+            fileName={resource.filename}
+          />
         </div>
       </Panel>
 

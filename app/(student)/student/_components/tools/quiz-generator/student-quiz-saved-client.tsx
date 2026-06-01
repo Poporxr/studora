@@ -2,34 +2,39 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowUpDown, CheckSquare, Search, X } from "lucide-react";
+import { ArrowUpDown, CheckSquare, Search, X } from "lucide-react";
 
 import { StudentCourseResourcesPagination } from "../../student-course-resources-pagination";
 import { StudentCourseStatChip } from "../../student-course-stat-chip";
+import { StudentBackButton } from "../../student-back-button";
 import { usePaginatedItems } from "../../use-paginated-items";
 import { StudentQuizSavedCard } from "./student-quiz-saved-card";
 import {
   STUDENT_SAVED_QUIZ_PAGE_SIZE,
-  studentSavedQuizSessions,
+  type StudentSavedQuizSession,
 } from "./student-quiz-saved-data";
 
-type StatusFilter = "All" | "Passed" | "Needs review";
+type StatusFilter = "All" | "Passed" | "Needs review" | "Unfinished";
 
-const statusFilters: StatusFilter[] = ["All", "Passed", "Needs review"];
+const statusFilters: StatusFilter[] = ["All", "Passed", "Needs review", "Unfinished"];
 
-export function StudentQuizSavedClient() {
+export function StudentQuizSavedClient({
+  sessions,
+}: {
+  sessions: StudentSavedQuizSession[];
+}) {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("All");
   const [showSearch, setShowSearch] = useState(false);
   const [search, setSearch] = useState("");
-  const totalAttempted = studentSavedQuizSessions.reduce(
+  const totalAttempted = sessions.reduce(
     (total, session) => total + session.attempted,
     0,
   );
-  const totalPassed = studentSavedQuizSessions.reduce(
+  const totalPassed = sessions.reduce(
     (total, session) => total + session.passed,
     0,
   );
-  const totalFailed = studentSavedQuizSessions.reduce(
+  const totalFailed = sessions.reduce(
     (total, session) => total + session.failed,
     0,
   );
@@ -39,20 +44,20 @@ export function StudentQuizSavedClient() {
       (accumulator, filter) => {
         accumulator[filter] =
           filter === "All"
-            ? studentSavedQuizSessions.length
-            : studentSavedQuizSessions.filter(
+            ? sessions.length
+            : sessions.filter(
                 (session) => session.status === filter,
               ).length;
         return accumulator;
       },
-      { All: 0, Passed: 0, "Needs review": 0 },
+      { All: 0, Passed: 0, "Needs review": 0, Unfinished: 0 },
     );
-  }, []);
+  }, [sessions]);
 
   const filteredSessions = useMemo(() => {
     const query = search.trim().toLowerCase();
 
-    return studentSavedQuizSessions.filter((session) => {
+    return sessions.filter((session) => {
       const matchesStatus =
         statusFilter === "All" || session.status === statusFilter;
       const matchesSearch =
@@ -64,7 +69,7 @@ export function StudentQuizSavedClient() {
 
       return matchesStatus && matchesSearch;
     });
-  }, [search, statusFilter]);
+  }, [search, sessions, statusFilter]);
 
   const {
     paginatedItems: paginatedSessions,
@@ -84,17 +89,15 @@ export function StudentQuizSavedClient() {
     <div className="space-y-5 pb-8 pt-1">
       <section className="space-y-5">
         <div className="flex items-center justify-between gap-3">
-          <Link
+          <StudentBackButton
+            label="Back to Quiz Generator"
             href="/student/tools/quiz-generator"
-            aria-label="Back to Quiz Generator"
             className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
-          >
-            <ArrowLeft className="h-4 w-4" strokeWidth={2} />
-          </Link>
+          />
 
           <button
             type="button"
-            aria-label="Toggle saved quiz search"
+            aria-label="Toggle quiz history search"
             onClick={() => setShowSearch((value) => !value)}
             className={`inline-flex h-10 w-10 items-center justify-center rounded-full border transition ${
               showSearch
@@ -112,11 +115,11 @@ export function StudentQuizSavedClient() {
               AI Workspace
             </span>
             <h1 className="mt-2.5 text-[28px] font-medium leading-none tracking-tight text-[var(--student-text)]">
-              Saved Quiz Sessions
+              Quiz Session History
             </h1>
             <p className="mt-1.5 max-w-[38rem] text-[14px] leading-[1.55] text-[var(--student-text-muted)]">
-              Review quiz sessions you chose to keep, revisit missed questions,
-              and track how well each attempt went.
+              Review completed quizzes, unfinished attempts, missed questions,
+              and generated practice history.
             </p>
 
             <div className="mt-3 flex flex-wrap gap-2">
@@ -198,7 +201,7 @@ export function StudentQuizSavedClient() {
                 setSearch(event.target.value);
                 resetPage();
               }}
-              placeholder="Search saved quiz sessions"
+              placeholder="Search quiz history"
               className="w-full bg-transparent text-[14px] text-[var(--student-text)] outline-none placeholder:text-[var(--student-text-muted)]"
             />
             {search ? (
@@ -209,7 +212,7 @@ export function StudentQuizSavedClient() {
                   resetPage();
                 }}
                 className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-black/5 text-[var(--student-text-muted)]"
-                aria-label="Clear saved quiz search"
+                aria-label="Clear quiz history search"
               >
                 <X className="h-3.5 w-3.5" strokeWidth={2} />
               </button>
@@ -219,7 +222,7 @@ export function StudentQuizSavedClient() {
 
         <div className="flex items-center justify-between gap-3">
           <p className="text-[12px] text-[var(--student-text-muted)]">
-            {filteredSessions.length} saved sessions found
+            {filteredSessions.length} sessions found
           </p>
           <span className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--student-border)] bg-[var(--student-surface)] px-3 py-1.5 text-[12px] font-medium text-[var(--student-text-muted)]">
             <ArrowUpDown className="h-[13px] w-[13px]" strokeWidth={2} />
@@ -236,10 +239,10 @@ export function StudentQuizSavedClient() {
         ) : (
           <div className="rounded-[20px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-10 text-center shadow-[var(--student-shadow)]">
             <h2 className="text-[15px] font-semibold text-[var(--student-text)]">
-              No saved quiz sessions found
+              No quiz sessions found
             </h2>
             <p className="mt-1 text-[13px] leading-6 text-[var(--student-text-muted)]">
-              Save a completed quiz session or try another search keyword.
+              Generate a quiz session or try another search keyword.
             </p>
           </div>
         )}

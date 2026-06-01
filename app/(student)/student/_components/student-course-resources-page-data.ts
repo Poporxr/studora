@@ -5,6 +5,7 @@ import {
 } from "@/app/generated/prisma/client";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
+import { studentResourceFileProxyUrl } from "@/lib/student-resource-access";
 import { unstable_cache } from "next/cache";
 import { normalizeCourseCode } from "./student-course-data";
 import type {
@@ -169,7 +170,13 @@ const getCachedStudentCourseResourcesPageData = unstable_cache(
         size: formatFileSize(primaryFile?.sizeBytes),
         verified: Boolean(resource.verifiedAt),
         isBookmarked: resource.bookmarks.length > 0,
-        fileUrl: primaryFile?.url ?? resource.sourceUrl ?? undefined,
+        fileUrl: primaryFile
+          ? studentResourceFileProxyUrl(resource.id)
+          : (resource.sourceUrl ?? undefined),
+        downloadUrl:
+          primaryFile || resource.sourceUrl
+            ? studentResourceFileProxyUrl(resource.id, true)
+            : undefined,
       };
     }),
     };

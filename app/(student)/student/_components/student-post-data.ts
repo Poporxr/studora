@@ -4,8 +4,16 @@ import {
   ResourceType,
   ResourceVisibility,
 } from "@/app/generated/prisma/client";
+import { ConvexHttpClient } from "convex/browser";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
+import { cachedJson } from "@/lib/redis";
+import {
+  getLatestProfileImageUrls,
+  getResolvedProfileImageUrl,
+} from "@/lib/profile-images";
+import { isUserApprovedVerified } from "@/lib/user-verifications";
+import { api } from "@/convex/_generated/api";
 
 const visibleResourceWhere = {
   deletedAt: null,
@@ -134,23 +142,37 @@ function getStringField(value: unknown, keys: string[]) {
   return null;
 }
 
+function getObjectField(value: unknown, key: string) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return null;
+  }
+
+  const field = (value as Record<string, unknown>)[key];
+  return field && typeof field === "object" && !Array.isArray(field) ? field : null;
+}
+
+const universityMetadataKeys = [
+  "university",
+  "institution",
+  "school",
+  "universityName",
+  "institutionName",
+  "institutionShortName",
+];
+
 function getRegisteredUniversityName(user: Awaited<ReturnType<typeof requireStudentUser>>) {
+  const publicMetadata = getObjectField(user.metadata, "public");
+  const unsafeMetadata = getObjectField(user.metadata, "unsafe");
+  const publicAcademicProfile = getObjectField(publicMetadata, "academicProfile");
+  const unsafeAcademicProfile = getObjectField(unsafeMetadata, "academicProfile");
+
   return (
-    getStringField(user.studentProfile?.privateMetadata, [
-      "university",
-      "institution",
-      "school",
-      "universityName",
-      "institutionName",
-    ]) ??
-    getStringField(user.metadata, [
-      "university",
-      "institution",
-      "school",
-      "universityName",
-      "institutionName",
-    ]) ??
-    "University of Lagos"
+    getStringField(user.studentProfile?.privateMetadata, universityMetadataKeys) ??
+    getStringField(publicAcademicProfile, universityMetadataKeys) ??
+    getStringField(unsafeAcademicProfile, universityMetadataKeys) ??
+    getStringField(publicMetadata, universityMetadataKeys) ??
+    getStringField(unsafeMetadata, universityMetadataKeys) ??
+    getStringField(user.metadata, universityMetadataKeys)
   );
 }
 
@@ -178,9 +200,12 @@ function getAuthorProfileHref({
 
 export type StudentPostReply = {
   id: string;
+  authorUserId: string | null;
   author: string;
   handle: string;
+  avatarImageUrl: string | null;
   avatarInitials: string;
+  profileHref?: string;
   body: string;
   likes: string;
   time: string;
@@ -190,14 +215,38 @@ export type StudentPostComment = StudentPostReply & {
   replies: StudentPostReply[];
 };
 
+export type StudentPostRelatedResource = {
+  id: string;
+  badge: string;
+  category: string;
+  href: string;
+  meta: string;
+  title: string;
+};
+
+export type StudentPostContributor = {
+  id: string;
+  href: string;
+  name: string;
+  handle: string;
+  imageUrl: string | null;
+  initials: string;
+  meta: string;
+};
+
 export type StudentPost = {
   id: string;
+  authorMeta: string;
   author: string;
+  authorId: string | null;
+  authorImageUrl: string | null;
   authorProfileHref: string;
+  authorVerified: boolean;
   avatarInitials: string;
   badge: string;
   category: string;
   comments: string;
+  commentCount: number;
   courseTitle: string;
   description: string;
   fileName: string;
@@ -205,6 +254,8 @@ export type StudentPost = {
   fileType: string;
   handle: string;
   likes: string;
+  viewerLiked?: boolean;
+  viewerBookmarked?: boolean;
   pages: string;
   postedAt: string;
   previewHref: string;
@@ -214,57 +265,199 @@ export type StudentPost = {
   title: string;
   universityName: string;
   views: string;
+  viewerImageUrl: string | null;
+  viewerInitials: string;
+  viewerUserId: string;
   commentsList: StudentPostComment[];
+  relatedResources: StudentPostRelatedResource[];
+  topContributors: StudentPostContributor[];
 };
 
-function makeComments(resourceTitle: string, author: string): StudentPostComment[] {
-  return [
-    {
-      id: "helpful-context",
-      author: "Tobi Lawrence",
-      handle: "@tobilaw",
-      avatarInitials: "TL",
-      body: "This is exactly what I needed. The structure makes revision easier.",
-      likes: "24",
-      time: "2d",
-      replies: [
-        {
-          id: "author-reply",
-          author,
-          handle: "@studora",
-          avatarInitials: getInitials(author),
-          body: "You are welcome. Check the preview first, then save it if it fits your plan.",
-          likes: "5",
-          time: "2d",
-        },
-      ],
-    },
-    {
-      id: "question-pages",
-      author: "Amara Okeke",
-      handle: "@amara_o",
-      avatarInitials: "AO",
-      body: `Has anyone used ${resourceTitle} for quick topic review before exams?`,
-      likes: "11",
-      time: "1d",
-      replies: [],
-    },
-  ];
+type ConvexResourceComment = {
+  _id: string;
+  authorUserId: string;
+  body: string;
+  createdAt: number;
+  parentCommentId?: string;
+};
+
+function getConvexClient() {
+  const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL ?? process.env.CONVEX_URL;
+
+  return convexUrl ? new ConvexHttpClient(convexUrl) : null;
 }
 
-export async function getStudentPost(postId: string): Promise<StudentPost | null> {
-  const user = await requireStudentUser();
-  const studentProfileId = user.studentProfile?.id;
+async function getViewerLikedResource(resourceId: string, userId: string) {
+  const convex = getConvexClient();
 
-  const enrollments = studentProfileId
-    ? await prisma.courseEnrollment.findMany({
-        where: {
-          studentProfileId,
-          status: EnrollmentStatus.ACTIVE,
-        },
-        select: { courseId: true },
-      })
-    : [];
+  if (!convex) {
+    return false;
+  }
+
+  try {
+    const likedResourceIds = await convex.query(
+      api.resourceReactions.getViewerLikedMany,
+      {
+        resourceIds: [resourceId],
+        userId,
+      },
+    );
+
+    return likedResourceIds.includes(resourceId);
+  } catch {
+    return false;
+  }
+}
+
+function getAuthorName(author: {
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  username: string | null;
+} | null) {
+  return (
+    [author?.firstName, author?.lastName].filter(Boolean).join(" ") ||
+    author?.username ||
+    author?.email ||
+    "Studora user"
+  );
+}
+
+function getAuthorHandle(author: { email: string; username: string | null } | null) {
+  if (author?.username) {
+    return `@${author.username}`;
+  }
+
+  const emailHandle = author?.email.split("@")[0];
+
+  return emailHandle ? `@${emailHandle}` : "@studora";
+}
+
+export async function getResourceComments(resourceId: string): Promise<StudentPostComment[]> {
+  const convex = getConvexClient();
+
+  if (!convex) {
+    return [];
+  }
+
+  try {
+    const comments = (await convex.query(api.comments.listByResource, {
+      resourceId,
+      limit: 80,
+    })) as ConvexResourceComment[];
+
+    if (comments.length === 0) {
+      return [];
+    }
+
+    const users = await prisma.user.findMany({
+      where: {
+        id: { in: [...new Set(comments.map((comment) => comment.authorUserId))] },
+      },
+      select: {
+        email: true,
+        firstName: true,
+        id: true,
+        imageUrl: true,
+        lastName: true,
+        username: true,
+      },
+    });
+    const usersById = new Map(users.map((user) => [user.id, user]));
+    const profileImageUrls = await getLatestProfileImageUrls(
+      users.map((user) => user.id),
+    );
+    const repliesByParentId = new Map<string, StudentPostReply[]>();
+    const rootComments: StudentPostComment[] = [];
+
+    for (const comment of comments) {
+      const author = usersById.get(comment.authorUserId) ?? null;
+      const mappedComment = {
+        id: comment._id,
+        authorUserId: comment.authorUserId,
+        author: getAuthorName(author),
+        handle: getAuthorHandle(author),
+        avatarImageUrl: getResolvedProfileImageUrl({
+          fallbackUrl: author?.imageUrl,
+          latestImageUrls: profileImageUrls,
+          userId: author?.id,
+        }),
+        avatarInitials: getInitials(getAuthorName(author)),
+        profileHref: author ? `/student/user-profile/${author.id}` : undefined,
+        body: comment.body,
+        likes: "0",
+        time: formatRelativeTime(new Date(comment.createdAt)),
+      };
+
+      if (comment.parentCommentId) {
+        const replies = repliesByParentId.get(comment.parentCommentId) ?? [];
+        replies.push(mappedComment);
+        repliesByParentId.set(comment.parentCommentId, replies);
+      } else {
+        rootComments.push({
+          ...mappedComment,
+          replies: [],
+        });
+      }
+    }
+
+    return rootComments.map((comment) => ({
+      ...comment,
+      replies: repliesByParentId.get(comment.id) ?? [],
+    }));
+  } catch (error) {
+    console.error("Failed to load Convex comments for post", resourceId, error);
+    return [];
+  }
+}
+
+export async function getStudentPost(
+  postId: string,
+  options: { includeComments?: boolean } = {},
+): Promise<StudentPost | null> {
+  const user = await requireStudentUser();
+  const includeComments = options.includeComments ?? true;
+
+  return cachedJson({
+    key: [
+      user.id,
+      user.studentProfile?.universityId ?? "no-university",
+      user.studentProfile?.departmentId ?? "no-department",
+      postId,
+      includeComments ? "with-comments" : "no-comments",
+      "author-avatar-v3",
+    ].join(":"),
+    scope: "student-post",
+    ttlSeconds: 60,
+    getFresh: () => getStudentPostFresh(postId, user, { includeComments }),
+  });
+}
+
+async function getStudentPostFresh(
+  postId: string,
+  user: Awaited<ReturnType<typeof requireStudentUser>>,
+  options: { includeComments: boolean },
+): Promise<StudentPost | null> {
+  const studentProfileId = user.studentProfile?.id;
+  const studentUniversityId = user.studentProfile?.universityId;
+
+  const [enrollments, studentUniversity] = await Promise.all([
+    studentProfileId
+      ? prisma.courseEnrollment.findMany({
+          where: {
+            studentProfileId,
+            status: EnrollmentStatus.ACTIVE,
+          },
+          select: { courseId: true },
+        })
+      : Promise.resolve([]),
+    studentUniversityId
+      ? prisma.institution.findUnique({
+          where: { id: studentUniversityId },
+          select: { name: true, shortName: true },
+        })
+      : Promise.resolve(null),
+  ]);
 
   const courseIds = enrollments.map((enrollment) => enrollment.courseId);
 
@@ -306,13 +499,16 @@ export async function getStudentPost(postId: string): Promise<StudentPost | null
           email: true,
           firstName: true,
           id: true,
+          imageUrl: true,
           lastName: true,
           username: true,
         },
       },
       course: {
         select: {
+          departmentId: true,
           code: true,
+          id: true,
           title: true,
           department: {
             select: {
@@ -330,7 +526,13 @@ export async function getStudentPost(postId: string): Promise<StudentPost | null
       },
       pastQuestion: {
         select: {
-          institution: true,
+          institutionName: true,
+        },
+      },
+      university: {
+        select: {
+          name: true,
+          shortName: true,
         },
       },
       files: {
@@ -358,43 +560,174 @@ export async function getStudentPost(postId: string): Promise<StudentPost | null
     return null;
   }
 
+  const [commentsList, relatedResources, topContributors] = await Promise.all([
+    options.includeComments ? getResourceComments(resource.id) : Promise.resolve([]),
+    prisma.resource.findMany({
+      where: {
+        ...visibleResourceWhere,
+        id: { not: resource.id },
+        OR: [
+          ...(resource.course?.departmentId
+            ? [{ course: { departmentId: resource.course.departmentId } }]
+            : []),
+          ...(resource.courseId ? [{ courseId: resource.courseId }] : []),
+          { universityId: resource.universityId },
+        ],
+      },
+      include: {
+        course: {
+          select: {
+            code: true,
+            level: {
+              select: {
+                code: true,
+                name: true,
+              },
+            },
+            title: true,
+          },
+        },
+      },
+      orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+      take: 5,
+    }),
+    prisma.user.findMany({
+      where: {
+        deletedAt: null,
+        status: "ACTIVE",
+        ...(resource.author?.id ? { id: { not: resource.author.id } } : {}),
+        ...(resource.course?.departmentId || resource.universityId
+          ? {
+              studentProfile: {
+                is: {
+                  ...(resource.course?.departmentId
+                    ? { departmentId: resource.course.departmentId }
+                    : {}),
+                  ...(resource.universityId
+                    ? { universityId: resource.universityId }
+                    : {}),
+                },
+              },
+            }
+          : {}),
+        authoredResources: {
+          some: {
+            deletedAt: null,
+            status: ResourceStatus.APPROVED,
+          },
+        },
+      },
+      select: {
+        email: true,
+        firstName: true,
+        id: true,
+        imageUrl: true,
+        lastName: true,
+        username: true,
+        studentProfile: {
+          select: {
+            department: {
+              select: {
+                name: true,
+              },
+            },
+          },
+        },
+        _count: {
+          select: {
+            authoredResources: true,
+          },
+        },
+      },
+      orderBy: {
+        authoredResources: {
+          _count: "desc",
+        },
+      },
+      take: 4,
+    }),
+  ]);
+
   const firstFile = resource.files[0];
   const author =
-    resource.course?.department?.name
-      ? `${resource.course.department.name} Dept.`
-      : [resource.author?.firstName, resource.author?.lastName]
-          .filter(Boolean)
-          .join(" ") ||
-        resource.sourceName ||
-        resource.author?.email ||
-        "Studora Library";
+    [resource.author?.firstName, resource.author?.lastName]
+      .filter(Boolean)
+      .join(" ") ||
+    resource.author?.username ||
+    resource.sourceName ||
+    resource.author?.email ||
+    "Studora Library";
   const postedDate = resource.publishedAt ?? resource.createdAt;
   const fileName = firstFile?.label || firstFile?.fileName || resource.title;
-  const commentsList = makeComments(resource.title, author);
-  const commentsCount = commentsList.reduce(
+  const loadedCommentsCount = commentsList.reduce(
     (count, comment) => count + 1 + comment.replies.length,
     0,
   );
+  const commentsCount = Math.max(resource.commentCount, loadedCommentsCount);
   const courseCode = resource.course?.code ?? formatResourceType(resource.type);
   const level = resource.course?.level?.code ?? resource.course?.level?.name;
+  const registeredUniversityName = getRegisteredUniversityName(user);
   const universityName =
-    resource.pastQuestion?.institution ||
-    getRegisteredUniversityName(user);
+    registeredUniversityName ||
+    studentUniversity?.shortName ||
+    studentUniversity?.name ||
+    resource.pastQuestion?.institutionName ||
+    resource.university.shortName ||
+    resource.university.name;
+  const authorVerified = resource.author?.id
+    ? await isUserApprovedVerified(resource.author.id)
+    : false;
+  const profileImageUrls = await getLatestProfileImageUrls([
+    ...(resource.author?.id ? [resource.author.id] : []),
+    user.id,
+    ...topContributors.map((contributor) => contributor.id),
+  ]);
+  const viewerLiked = await getViewerLikedResource(resource.id, user.id);
+  const postBookmarkDelegate = (
+    prisma as typeof prisma & {
+      postBookmark?: typeof prisma.postBookmark;
+    }
+  ).postBookmark;
+  const viewerBookmark = postBookmarkDelegate
+    ? await postBookmarkDelegate.findUnique({
+        where: {
+          userId_resourceId: {
+            resourceId: resource.id,
+            userId: user.id,
+          },
+        },
+        select: { id: true },
+      })
+    : null;
+
+  if (!postBookmarkDelegate) {
+    console.warn("[student-post] postBookmark delegate unavailable; skipping bookmark state");
+  }
+  const authorImageUrl = getResolvedProfileImageUrl({
+    fallbackUrl: resource.author?.imageUrl,
+    latestImageUrls: profileImageUrls,
+    userId: resource.author?.id,
+  });
 
   return {
     id: resource.id,
+    authorMeta:
+      resource.course?.department?.name ??
+      resource.course?.title ??
+      formatResourceType(resource.type),
     author,
+    authorId: resource.author?.id ?? null,
+    authorImageUrl,
     authorProfileHref: getAuthorProfileHref({
       authorId: resource.author?.id ?? null,
-      departmentCode: resource.course?.department?.code,
       fallback: author,
     }),
-    avatarInitials: resource.course?.department?.code
-      ? getInitials(resource.course.department.code)
-      : getInitials(author),
+    authorVerified,
+    avatarInitials: getInitials(author),
     badge: formatResourceType(resource.type),
     category: courseCode,
     comments: formatCompactNumber(commentsCount),
+    commentCount: commentsCount,
     courseTitle: resource.course?.title ?? formatResourceType(resource.type),
     description:
       resource.description ??
@@ -404,12 +737,14 @@ export async function getStudentPost(postId: string): Promise<StudentPost | null
     fileType: firstFile?.mimeType?.includes("pdf")
       ? "PDF"
       : firstFile?.fileName?.split(".").pop()?.toUpperCase() || "FILE",
-    handle: resource.author?.username ? `@${resource.author.username}` : "@studora",
-    likes: formatCompactNumber(resource.bookmarkCount || resource._count.bookmarks),
+    handle: getAuthorHandle(resource.author),
+    likes: formatCompactNumber(resource.reactionCount),
+    viewerLiked,
+    viewerBookmarked: Boolean(viewerBookmark),
     pages: formatPages(firstFile?.pageCount),
     postedAt: formatRelativeTime(postedDate),
     previewHref: `/student/resource/${resource.id}`,
-    reposts: formatCompactNumber(resource.downloadCount || resource._count.downloads),
+    reposts: formatCompactNumber(resource.repostCount),
     tags: [courseCode, resource.course?.title, level, ...resource.tags]
       .filter((tag): tag is string => Boolean(tag))
       .slice(0, 5),
@@ -417,6 +752,40 @@ export async function getStudentPost(postId: string): Promise<StudentPost | null
     title: resource.title,
     universityName,
     views: formatCompactNumber(resource.viewCount || resource._count.views),
+    viewerImageUrl: getResolvedProfileImageUrl({
+      fallbackUrl: user.imageUrl,
+      latestImageUrls: profileImageUrls,
+      userId: user.id,
+    }),
+    viewerInitials: getInitials(getAuthorName(user)),
+    viewerUserId: user.id,
     commentsList,
+    relatedResources: relatedResources.map((item) => ({
+      id: item.id,
+      badge: formatResourceType(item.type),
+      category: item.course?.code ?? formatResourceType(item.type),
+      href: `/student/post/${item.id}`,
+      meta: item.course?.level?.code ?? item.course?.level?.name ?? "General",
+      title: item.title,
+    })),
+    topContributors: topContributors.map((contributor) => {
+      const name = getAuthorName(contributor);
+
+      return {
+        id: contributor.id,
+        href: `/student/user-profile/${contributor.id}`,
+        name,
+        handle: getAuthorHandle(contributor),
+        imageUrl: getResolvedProfileImageUrl({
+          fallbackUrl: contributor.imageUrl,
+          latestImageUrls: profileImageUrls,
+          userId: contributor.id,
+        }),
+        initials: getInitials(name),
+        meta:
+          contributor.studentProfile?.department?.name ??
+          `${contributor._count.authoredResources} uploads`,
+      };
+    }),
   };
 }

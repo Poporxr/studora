@@ -1,5 +1,5 @@
-import { StudentProfileEditClient } from "../../_components/student-profile-edit-client";
+import { redirect } from "next/navigation";
 
 export default function SettingsEditPage() {
-  return <StudentProfileEditClient />;
+  redirect("/student/settings/profile");
 }

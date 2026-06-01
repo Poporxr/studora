@@ -102,6 +102,16 @@ function getExtensionTone(extension: string) {
   return "bg-slate-300 text-slate-950";
 }
 
+function resourceFileProxyUrl(resourceId: string, download = false) {
+  const params = new URLSearchParams({ resourceId });
+
+  if (download) {
+    params.set("download", "1");
+  }
+
+  return `/api/admin/pdf-preview?${params.toString()}`;
+}
+
 function getStatusTone(status: ResourceStatus) {
   if (status === ResourceStatus.APPROVED) {
     return "border-emerald-500/18 bg-emerald-500/14 text-emerald-200";
@@ -219,7 +229,8 @@ async function getAdminResourceDetailPageData(id: string) {
   );
   const file = resource.files[0];
   const extension = getExtension(file?.fileName, resource.sourceUrl);
-  const fileUrl = file?.url || resource.sourceUrl || "#";
+  const fileUrl = file ? resourceFileProxyUrl(resource.id) : "#";
+  const downloadUrl = file ? resourceFileProxyUrl(resource.id, true) : "#";
   const department = resource.course?.department?.name ?? "Unassigned Department";
   const semester =
     resource.term?.name ??
@@ -247,7 +258,7 @@ async function getAdminResourceDetailPageData(id: string) {
     filename: file?.fileName ?? resource.sourceName ?? resource.slug,
     path: file?.fileKey ?? resource.sourceUrl ?? "No storage path",
     fileUrl,
-    downloadUrl: fileUrl,
+    downloadUrl,
     ext: extension,
     extTone: getExtensionTone(extension),
     views: formatNumber(resource.viewCount),

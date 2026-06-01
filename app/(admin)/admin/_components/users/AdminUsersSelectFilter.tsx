@@ -6,6 +6,7 @@ import { ChevronDown } from "lucide-react";
 
 type AdminUsersSelectFilterOption = {
   href: string;
+  key: string;
   label: string;
   selected: boolean;
   value: string;
@@ -54,7 +55,7 @@ export function AdminUsersSelectFilter({
         <div className="absolute right-0 top-10 z-50 w-56 overflow-hidden rounded-[12px] border border-[#25314d] bg-[#0b1120] py-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.35)]">
           {options.map((option) => (
             <Link
-              key={option.value}
+              key={option.key}
               href={option.href}
               onClick={() => setOpen(false)}
               className={`block px-3 py-2 text-[12px] transition ${

@@ -16,17 +16,15 @@ import NavBar from "@/components/NavBar";
 import PublicPageShell from "@/components/PublicPageShell";
 import { useToast } from "@/components/providers/toast-provider";
 import { Spinner } from "@/components/ui/spinner";
+import { clientRateLimitedFetch, clampRateLimitedInput } from "@/lib/client-rate-limit";
+import { type WaitlistInput, waitlistSchema } from "@/lib/waitlist-schema";
 
-type WaitlistFormState = {
-  email: string;
-  matricNo: string;
-  department: string;
-};
+type WaitlistFormState = WaitlistInput;
 
 const infoRows = [
   {
     label: "What we collect",
-    text: "Email, matric number, and department.",
+    text: "Email, university name, and department.",
     icon: Mail,
     tone: "bg-blue-50 text-blue-700",
   },
@@ -54,7 +52,7 @@ export default function WaitlistPage() {
   const { showToast } = useToast();
   const [form, setForm] = useState<WaitlistFormState>({
     email: "",
-    matricNo: "",
+    universityName: "",
     department: "",
   });
   const [submitted, setSubmitted] = useState(false);
@@ -66,7 +64,12 @@ export default function WaitlistPage() {
     key: K,
     value: WaitlistFormState[K],
   ) {
-    setForm((prev) => ({ ...prev, [key]: value }));
+    const limits: Record<keyof WaitlistFormState, number> = {
+      department: 100,
+      email: 254,
+      universityName: 140,
+    };
+    setForm((prev) => ({ ...prev, [key]: clampRateLimitedInput(value, limits[key]) }));
   }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -76,12 +79,32 @@ export default function WaitlistPage() {
     setSubmissionWarning("");
 
     try {
-      const response = await fetch("/api/waitlist", {
-        method: "POST",
+      const parsed = waitlistSchema.safeParse(form);
+
+      if (!parsed.success) {
+        const message =
+          parsed.error.issues[0]?.message ?? "Check your details and try again.";
+        setErrorMessage(message);
+        showToast({
+          title: "Check your details",
+          description: message,
+          variant: "error",
+        });
+        return;
+      }
+
+      const response = await clientRateLimitedFetch("/api/waitlist", {
+        body: JSON.stringify(parsed.data),
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(form),
+        method: "POST",
+      }, {
+        dedupe: true,
+        key: `waitlist:${parsed.data.email.toLowerCase()}`,
+        limit: 2,
+        minIntervalMs: 3000,
+        windowMs: 60_000,
       });
 
       const result = (await response.json()) as {
@@ -140,17 +163,17 @@ export default function WaitlistPage() {
       <NavBar />
 
       <main className="mx-auto max-w-7xl px-4 pb-20 pt-6 sm:px-6 sm:pt-8 lg:px-8 lg:pt-10">
-        <section className="grid gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-start lg:gap-14">
+        <section className="grid gap-12 lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] lg:items-start lg:gap-16">
           <div className="lg:sticky lg:top-24">
             <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--student-accent)]">
               Join the waitlist
             </p>
 
-            <h1 className="max-w-[600px] text-[2.25rem] font-semibold leading-[1.02] tracking-[-0.055em] text-[var(--student-text)] sm:text-[3rem] lg:text-[3.2rem]">
+            <h1 className="max-w-[680px] text-[2.6rem] font-semibold leading-[1.02] tracking-normal text-[var(--student-text)] sm:text-[3.35rem] lg:text-[3.8rem]">
               Be early to the student resource network.
             </h1>
 
-            <p className="mt-4 max-w-[55ch] text-[14px] leading-7 text-[var(--student-text-muted)] sm:text-[15px]">
+            <p className="mt-5 max-w-[62ch] text-[15px] leading-8 text-[var(--student-text-muted)] sm:text-[16px]">
               Studora is being built around academic resources, campus feeds,
               uploader profiles, comments, saves, downloads, and tools that help
               students study from the materials they find.
@@ -226,7 +249,7 @@ export default function WaitlistPage() {
                       Enter your details
                     </h2>
                     <p className="mt-1 text-[13px] leading-6 text-[var(--student-text-muted)]">
-                      Three fields. This helps us plan early rollout.
+                      Three fields. This helps us plan early rollout without asking for your matric number.
                     </p>
                   </div>
                 </div>
@@ -248,14 +271,14 @@ export default function WaitlistPage() {
 
                   <label className="block">
                     <span className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--student-text-soft)]">
-                      Matric number
+                      University
                     </span>
                     <input
                       type="text"
                       required
-                      value={form.matricNo}
-                      onChange={(e) => updateField("matricNo", e.target.value)}
-                      placeholder="e.g. 21/SCI/1042"
+                      value={form.universityName}
+                      onChange={(e) => updateField("universityName", e.target.value)}
+                      placeholder="University of Lagos"
                       className="w-full rounded-[11px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-2.5 text-[13px] text-[var(--student-text)] outline-none placeholder:text-[var(--student-text-soft)] transition focus:border-[var(--student-accent-border)] focus:bg-white"
                     />
                   </label>
@@ -301,7 +324,7 @@ export default function WaitlistPage() {
                     </button>
 
                     <p className="mt-3 text-center text-[12px] leading-5 text-[var(--student-text-soft)]">
-                      We only use your details for rollout and early-access updates.
+                      We only use these details for rollout and early-access updates.
                     </p>
                   </div>
                 </form>

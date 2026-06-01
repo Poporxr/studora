@@ -6,6 +6,12 @@ import {
 } from "@/app/generated/prisma/client";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
+import {
+  getLatestProfileImageUrls,
+  getResolvedProfileImageUrl,
+} from "@/lib/profile-images";
+import { cachedJson } from "@/lib/redis";
+import { studentResourceFileProxyUrl } from "@/lib/student-resource-access";
 import { unstable_cache } from "next/cache";
 
 import type { StudentCourseResourceType } from "./student-course-resources-data";
@@ -136,7 +142,9 @@ export type StudentResourceDetailRelated = {
   author: string;
   size: string;
   category: StudentCourseResourceType;
+  fileType: string;
   fileUrl?: string;
+  downloadUrl?: string;
 };
 
 export type StudentResourceDetail = {
@@ -144,7 +152,10 @@ export type StudentResourceDetail = {
   title: string;
   description: string;
   category: StudentCourseResourceType;
+  authorId: string | null;
   author: string;
+  authorImageUrl: string | null;
+  authorProfileHref?: string;
   uploadedAt: string;
   uploadedDate: string;
   downloads: string;
@@ -152,12 +163,15 @@ export type StudentResourceDetail = {
   fileType: string;
   fileSize: string;
   fileUrl?: string;
+  downloadUrl?: string;
   course: string;
   courseCode?: string;
   courseHref?: string;
   tags: string[];
   isBookmarked: boolean;
+  likes: string;
   verified: boolean;
+  viewerUserId: string;
   relatedResources: StudentResourceDetailRelated[];
 };
 
@@ -221,9 +235,11 @@ const getCachedStudentResourceDetail = unstable_cache(
       include: {
         author: {
           select: {
+            id: true,
             firstName: true,
             lastName: true,
             email: true,
+            imageUrl: true,
           },
         },
         course: {
@@ -250,6 +266,9 @@ const getCachedStudentResourceDetail = unstable_cache(
     }
 
     const primaryFile = resource.files[0];
+    const profileImageUrls = await getLatestProfileImageUrls(
+      resource.author?.id ? [resource.author.id] : [],
+    );
     const authorName =
       [resource.author?.firstName, resource.author?.lastName]
         .filter(Boolean)
@@ -290,6 +309,12 @@ const getCachedStudentResourceDetail = unstable_cache(
         })
       : [];
 
+    const authorImageUrl = getResolvedProfileImageUrl({
+      fallbackUrl: resource.author?.imageUrl,
+      latestImageUrls: profileImageUrls,
+      userId: resource.author?.id,
+    });
+
     return {
       id: resource.id,
       title: primaryFile?.fileName ?? resource.title,
@@ -297,14 +322,25 @@ const getCachedStudentResourceDetail = unstable_cache(
         resource.description ??
         "A course resource from the Studora library, ready for preview, download, and later revision.",
       category: formatResourceType(resource.type),
+      authorId: resource.author?.id ?? null,
       author: authorName,
+      authorImageUrl,
+      authorProfileHref: resource.author?.id
+        ? `/student/user-profile/${resource.author.id}`
+        : undefined,
       uploadedAt: formatRelativeTime(resource.publishedAt ?? resource.createdAt),
       uploadedDate: formatDate(resource.publishedAt ?? resource.createdAt),
       downloads: formatCount(resource.downloadCount, "Download"),
       views: formatCount(resource.viewCount, "View"),
       fileType: getFileType(primaryFile?.fileName, primaryFile?.mimeType),
       fileSize: formatFileSize(primaryFile?.sizeBytes),
-      fileUrl: primaryFile?.url ?? resource.sourceUrl ?? undefined,
+      fileUrl: primaryFile
+        ? studentResourceFileProxyUrl(resource.id)
+        : (resource.sourceUrl ?? undefined),
+      downloadUrl:
+        primaryFile || resource.sourceUrl
+          ? studentResourceFileProxyUrl(resource.id, true)
+          : undefined,
       course: resource.course
         ? `${resource.course.code} - ${resource.course.title}`
         : "Course Library",
@@ -314,7 +350,9 @@ const getCachedStudentResourceDetail = unstable_cache(
         : undefined,
       tags: resource.tags.slice(0, 5),
       isBookmarked: resource.bookmarks.length > 0,
+      likes: formatCompactNumber(resource.reactionCount),
       verified: Boolean(resource.verifiedAt),
+      viewerUserId: userId,
       relatedResources: relatedResources.map((relatedResource) => {
         const relatedFile = relatedResource.files[0];
         const relatedAuthor =
@@ -331,12 +369,19 @@ const getCachedStudentResourceDetail = unstable_cache(
           author: relatedAuthor,
           size: formatFileSize(relatedFile?.sizeBytes),
           category: formatResourceType(relatedResource.type),
-          fileUrl: relatedFile?.url ?? relatedResource.sourceUrl ?? undefined,
+          fileType: getFileType(relatedFile?.fileName, relatedFile?.mimeType),
+          fileUrl: relatedFile
+            ? studentResourceFileProxyUrl(relatedResource.id)
+            : (relatedResource.sourceUrl ?? undefined),
+          downloadUrl:
+            relatedFile || relatedResource.sourceUrl
+              ? studentResourceFileProxyUrl(relatedResource.id, true)
+              : undefined,
         };
       }),
     };
   },
-  ["student-resource-detail"],
+  ["student-resource-detail-v2"],
   { revalidate: 300, tags: ["student-resources"] },
 );
 
@@ -356,9 +401,24 @@ export async function getStudentResourceDetail(
       })
     : [];
 
-  return getCachedStudentResourceDetail({
-    courseIds: enrollments.map((enrollment) => enrollment.courseId),
-    resourceId,
-    userId: user.id,
+  const courseIds = enrollments.map((enrollment) => enrollment.courseId);
+
+  const resource = await cachedJson({
+    key: [
+      user.id,
+      resourceId,
+      courseIds.length ? courseIds.sort().join(",") : "no-courses",
+      "author-avatar-v3",
+    ].join(":"),
+    scope: "student-resource",
+    ttlSeconds: 180,
+    getFresh: () =>
+      getCachedStudentResourceDetail({
+        courseIds,
+        resourceId,
+        userId: user.id,
+      }),
   });
+
+  return resource;
 }

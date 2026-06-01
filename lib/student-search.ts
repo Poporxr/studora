@@ -9,9 +9,15 @@ import {
 import type { StudentSearchPageData } from "@/app/(student)/student/_components/student-search-types";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
+import {
+  getLatestProfileImageUrls,
+  getResolvedProfileImageUrl,
+} from "@/lib/profile-images";
+import { cachedJson } from "@/lib/redis";
+import { getApprovedVerificationUserIds } from "@/lib/user-verifications";
 
 const COURSE_RESULT_LIMIT = 32;
-const PEOPLE_RESULT_LIMIT = 20;
+const PEOPLE_RESULT_LIMIT = 50;
 
 function formatResourceType(type: ResourceType) {
   const labels: Record<ResourceType, string> = {
@@ -203,10 +209,51 @@ function getPeopleSearchWhere(query: string): Prisma.UserWhereInput | undefined 
         { lastName: textContains(term) },
         { username: textContains(term) },
         { email: textContains(term) },
+        { studentProfile: { matricNumber: textContains(term) } },
         { studentProfile: { department: { name: textContains(term) } } },
+        { studentProfile: { department: { code: textContains(term) } } },
       ],
     })),
   };
+}
+
+function getDepartmentMatcher(args: {
+  departmentId?: string | null;
+  departmentCode?: string | null;
+  departmentName?: string | null;
+}): Prisma.StudentProfileWhereInput | undefined {
+  const matchers: Prisma.StudentProfileWhereInput[] = [
+    ...(args.departmentId ? [{ departmentId: args.departmentId }] : []),
+    ...(args.departmentCode
+      ? [
+          {
+            department: {
+              code: { equals: args.departmentCode, mode: "insensitive" as const },
+            },
+          },
+        ]
+      : []),
+    ...(args.departmentName
+      ? [
+          {
+            department: {
+              name: { equals: args.departmentName, mode: "insensitive" as const },
+            },
+          },
+          {
+            department: {
+              name: { contains: args.departmentName, mode: "insensitive" as const },
+            },
+          },
+        ]
+      : []),
+  ];
+
+  if (matchers.length === 0) {
+    return undefined;
+  }
+
+  return { OR: matchers };
 }
 
 type ResourceRecord = Awaited<ReturnType<typeof getResources>>[number];
@@ -244,6 +291,7 @@ async function getResources({
           firstName: true,
           lastName: true,
           email: true,
+          imageUrl: true,
           username: true,
         },
       },
@@ -293,6 +341,50 @@ export async function getStudentSearchData(
   const levelId = studentProfile?.levelId;
   const searchQuery = query.trim();
 
+  return cachedJson({
+    key: [
+      user.id,
+      studentProfile?.universityId ?? "no-university",
+      departmentId ?? "no-department",
+      levelId ?? "no-level",
+      searchQuery.toLowerCase() || "empty",
+    ].join(":"),
+    scope: "student-search",
+    ttlSeconds: searchQuery ? 90 : 180,
+    getFresh: () =>
+      getStudentSearchDataFresh({
+        departmentId,
+        levelId,
+        query: searchQuery,
+      }),
+  });
+}
+
+async function getStudentSearchDataFresh({
+  departmentId,
+  levelId,
+  query,
+}: {
+  departmentId?: string | null;
+  levelId?: string | null;
+  query: string;
+}): Promise<StudentSearchPageData> {
+  const searchQuery = query;
+  const studentDepartment = departmentId
+    ? await prisma.department.findUnique({
+        where: { id: departmentId },
+        select: {
+          code: true,
+          name: true,
+        },
+      })
+    : null;
+  const peopleDepartmentMatcher = getDepartmentMatcher({
+    departmentId,
+    departmentCode: studentDepartment?.code,
+    departmentName: studentDepartment?.name,
+  });
+
   const [resources, courses, people] = await Promise.all([
     getResources({ departmentId, query: searchQuery }),
     prisma.course.findMany({
@@ -315,19 +407,30 @@ export async function getStudentSearchData(
         role: UserRole.STUDENT,
         status: UserStatus.ACTIVE,
         deletedAt: null,
-        ...(departmentId
-          ? { studentProfile: { departmentId } }
-          : { studentProfile: { isNot: null } }),
+        studentProfile: peopleDepartmentMatcher
+          ? {
+              is: peopleDepartmentMatcher,
+            }
+          : {
+              isNot: null,
+            },
         ...(getPeopleSearchWhere(searchQuery) ?? {}),
       },
       select: {
         id: true,
         email: true,
         firstName: true,
+        imageUrl: true,
         lastName: true,
         username: true,
         studentProfile: {
           select: {
+            university: {
+              select: {
+                name: true,
+                shortName: true,
+              },
+            },
             department: { select: { name: true } },
             level: { select: { name: true } },
           },
@@ -344,6 +447,11 @@ export async function getStudentSearchData(
   ]);
 
   const sortedResources = sortResourcesForStudent(resources, levelId);
+  const peopleIds = people.map((person) => person.id);
+  const [verifiedPeopleIds, profileImageUrls] = await Promise.all([
+    getApprovedVerificationUserIds(peopleIds),
+    getLatestProfileImageUrls(peopleIds),
+  ]);
 
   return {
     resources: sortedResources.map((resource) => {
@@ -406,14 +514,27 @@ export async function getStudentSearchData(
       const name = authorName(person);
       const level = person.studentProfile?.level?.name;
       const department = person.studentProfile?.department?.name ?? "Contributor";
+      const university =
+        person.studentProfile?.university?.shortName ??
+        person.studentProfile?.university?.name ??
+        "University";
 
       return {
         id: person.id,
+        href: `/student/user-profile/${person.id}`,
         name,
         handle: authorHandle(person),
-        role: level ? `${department} - ${level}` : department,
+        department,
+        level,
+        university,
         meta: `${formatCompactNumber(person._count.authoredResources)} uploads`,
         avatar: getInitials(name),
+        imageUrl: getResolvedProfileImageUrl({
+          fallbackUrl: person.imageUrl,
+          latestImageUrls: profileImageUrls,
+          userId: person.id,
+        }),
+        isVerified: verifiedPeopleIds.has(person.id),
       };
     }),
     trending: [

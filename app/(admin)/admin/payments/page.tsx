@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -22,6 +23,10 @@ import {
   type Prisma,
 } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
+import {
+  getLatestProfileImageUrls,
+  getResolvedProfileImageUrl,
+} from "@/lib/profile-images";
 import { AdminPaymentRowActions } from "../_components/payments/AdminPaymentRowActions";
 import { AdminUsersSelectFilter } from "../_components/users/AdminUsersSelectFilter";
 
@@ -298,6 +303,8 @@ async function getAdminPaymentsPageData({
           select: {
             email: true,
             firstName: true,
+            id: true,
+            imageUrl: true,
             lastName: true,
             username: true,
           },
@@ -375,6 +382,9 @@ async function getAdminPaymentsPageData({
       })),
     ] satisfies PaymentFilterOption[],
   };
+  const paymentUserImageUrls = await getLatestProfileImageUrls(
+    payments.map((payment) => payment.user.id),
+  );
 
   return {
     filterOptions,
@@ -412,6 +422,11 @@ async function getAdminPaymentsPageData({
         date: dateFormatter.format(payment.paidAt ?? payment.createdAt),
         email: payment.user.email,
         id: payment.id,
+        imageUrl: getResolvedProfileImageUrl({
+          fallbackUrl: payment.user.imageUrl,
+          latestImageUrls: paymentUserImageUrls,
+          userId: payment.user.id,
+        }),
         invoice: payment.invoice?.invoiceNo ?? payment.reference,
         method: payment.method ? formatEnumLabel(payment.method) : "Unknown",
         plan: payment.plan?.name ?? "No plan",
@@ -513,24 +528,28 @@ export default async function AdminPaymentsPage({
       ?.label ?? "All Time";
   const statusFilterOptions = filterOptions.statuses.map((option) => ({
     href: paymentFilterHref(filters, "status", option.value),
+    key: option.value ?? "all-statuses",
     label: option.label,
     selected: filters.status === option.value,
     value: option.value ?? "all",
   }));
   const planFilterOptions = filterOptions.plans.map((option) => ({
     href: paymentFilterHref(filters, "plan", option.value),
+    key: option.value ?? "all-plans",
     label: option.label,
     selected: filters.plan === option.value,
     value: option.value ?? "all",
   }));
   const methodFilterOptions = filterOptions.methods.map((option) => ({
     href: paymentFilterHref(filters, "method", option.value),
+    key: option.value ?? "all-methods",
     label: option.label,
     selected: filters.method === option.value,
     value: option.value ?? "all",
   }));
   const periodFilterOptions = filterOptions.periods.map((option) => ({
     href: paymentFilterHref(filters, "period", option.value),
+    key: option.value ?? "all-periods",
     label: option.label,
     selected: filters.period === option.value,
     value: option.value ?? "all",
@@ -732,11 +751,22 @@ export default async function AdminPaymentsPage({
                   >
                     <td className="px-4 py-3.5">
                       <div className="flex min-w-0 items-center gap-3">
-                        <div
-                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${payment.avatarTone}`}
-                        >
-                          {initials(payment.user)}
-                        </div>
+                        {payment.imageUrl ? (
+                          <Image
+                            src={payment.imageUrl}
+                            alt={`${payment.user} profile image`}
+                            width={36}
+                            height={36}
+                            className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-white/10"
+                            unoptimized
+                          />
+                        ) : (
+                          <div
+                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${payment.avatarTone}`}
+                          >
+                            {initials(payment.user)}
+                          </div>
+                        )}
                         <div className="min-w-0">
                           <div className="truncate text-[12.5px] font-medium text-slate-100">
                             {payment.user}

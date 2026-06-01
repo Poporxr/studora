@@ -67,9 +67,9 @@ export function AdminSubmissionRowActions({
         .then((result) => {
           resetModal();
           showToast({
-            title: result.emailSent ? "Submission approved" : "Approved with warning",
+            title: "Submission approved",
             description: result.message,
-            variant: result.emailSent ? "success" : "info",
+            variant: "success",
           });
           router.refresh();
         })
@@ -101,9 +101,9 @@ export function AdminSubmissionRowActions({
         .then((result) => {
           resetModal();
           showToast({
-            title: result.emailSent ? "Submission rejected" : "Rejected with warning",
+            title: "Submission rejected",
             description: result.message,
-            variant: result.emailSent ? "success" : "info",
+            variant: "success",
           });
           router.refresh();
         })
@@ -153,12 +153,14 @@ export function AdminSubmissionRowActions({
                 </Link>
               ) : null}
               {fileUrl ? (
-                <Link
+                <a
                   href={fileUrl}
+                  target="_blank"
+                  rel="noreferrer"
                   className="flex w-full items-center rounded-[8px] px-2.5 py-2 text-left text-[12px] text-slate-200 transition hover:bg-white/[0.04]"
                 >
                   Open file
-                </Link>
+                </a>
               ) : null}
               {canApprove ? (
                 <button

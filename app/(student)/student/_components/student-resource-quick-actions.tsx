@@ -1,23 +1,26 @@
 "use client";
 
 import {
-  Bookmark,
   Check,
   Copy,
   Download,
   Eye,
+  Flag,
   MoreVertical,
+  Paperclip,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 
 import { useToast } from "@/components/providers/toast-provider";
 import { bookmarkStudentCourseResource } from "./student-course-resource-actions";
+import { StudentResourceReportDialog } from "./student-resource-report-dialog";
 
 type StudentResourceQuickActionsProps = {
   resourceId: string;
   title: string;
   fileUrl?: string;
+  downloadUrl?: string;
   isBookmarked?: boolean;
   buttonClassName?: string;
 };
@@ -26,11 +29,13 @@ export function StudentResourceQuickActions({
   resourceId,
   title,
   fileUrl,
+  downloadUrl,
   isBookmarked,
   buttonClassName,
 }: StudentResourceQuickActionsProps) {
   const { showToast } = useToast();
   const [open, setOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [saved, setSaved] = useState(Boolean(isBookmarked));
   const [copied, setCopied] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -60,24 +65,28 @@ export function StudentResourceQuickActions({
   }, []);
 
   function handleSaveBookmark() {
-    if (saved || isPending) {
+    if (isPending) {
       setOpen(false);
       return;
     }
 
+    const nextSaved = !saved;
+
     startTransition(async () => {
-      const result = await bookmarkStudentCourseResource(resourceId);
+      const result = await bookmarkStudentCourseResource(resourceId, nextSaved);
 
       if (result.ok) {
         setSaved(result.bookmarked);
         showToast({
-          title: "Saved to bookmarks",
-          description: `${title} is now in your saved materials.`,
-          variant: "success",
+          title: result.bookmarked ? "Clipped" : "Removed from Clipped",
+          description: result.bookmarked
+            ? `${title} is now in Clipped.`
+            : `${title} was removed from Clipped.`,
+          variant: result.bookmarked ? "success" : "info",
         });
       } else {
         showToast({
-          title: "Could not save material",
+          title: "Could not clip material",
           description: result.message,
           variant: "error",
         });
@@ -122,7 +131,7 @@ export function StudentResourceQuickActions({
   const materialHref = `/student/resource/${resourceId}`;
 
   return (
-    <div className="relative" ref={menuRef}>
+    <div className="relative z-20" ref={menuRef}>
       <button
         type="button"
         aria-haspopup="menu"
@@ -137,11 +146,11 @@ export function StudentResourceQuickActions({
       {open ? (
         <div
           role="menu"
-          className="absolute right-0 top-10 z-50 w-48 rounded-[12px] border border-[var(--student-border)] bg-[var(--student-surface)] p-1.5 shadow-[0_18px_48px_rgba(15,23,42,0.16)]"
+          className="absolute right-0 top-8 z-[90] w-48 rounded-[12px] border border-[var(--student-border)] bg-[var(--student-surface)] p-1.5 shadow-[0_18px_48px_rgba(15,23,42,0.16)]"
         >
-          {fileUrl ? (
+          {downloadUrl || fileUrl ? (
             <a
-              href={fileUrl}
+              href={downloadUrl ?? fileUrl}
               download
               role="menuitem"
               className={menuItemClass}
@@ -176,21 +185,23 @@ export function StudentResourceQuickActions({
             type="button"
             role="menuitem"
             onClick={handleSaveBookmark}
-            disabled={saved || isPending}
+            disabled={isPending}
             className={`${menuItemClass} ${
-              saved || isPending ? "text-[var(--student-text-muted)]" : ""
+              saved || isPending ? "text-[var(--student-accent)]" : ""
             }`}
           >
             {saved ? (
               <Check className="h-3.5 w-3.5" strokeWidth={2} />
             ) : (
-              <Bookmark className="h-3.5 w-3.5" strokeWidth={2} />
+              <Paperclip className="h-3.5 w-3.5" strokeWidth={2} />
             )}
-            {saved
-              ? "Saved to bookmarks"
-              : isPending
-                ? "Saving..."
-                : "Save to bookmark"}
+            {isPending
+              ? saved
+                ? "Removing..."
+                : "Clipping..."
+              : saved
+                ? "Remove from Clipped"
+                : "Clip"}
           </button>
 
           <button
@@ -206,8 +217,30 @@ export function StudentResourceQuickActions({
             )}
             {copied ? "Copied link" : "Copy link"}
           </button>
+
+          <div className="my-1 h-px bg-[var(--student-border)]" />
+
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              setReportOpen(true);
+            }}
+            className={`${menuItemClass} text-rose-600 hover:bg-rose-500/10`}
+          >
+            <Flag className="h-3.5 w-3.5" strokeWidth={2} />
+            Report resource
+          </button>
         </div>
       ) : null}
+
+      <StudentResourceReportDialog
+        open={reportOpen}
+        onClose={() => setReportOpen(false)}
+        resourceId={resourceId}
+        resourceTitle={title}
+      />
     </div>
   );
 }

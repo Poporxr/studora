@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
-  ArrowLeft,
   BookOpenText,
   CalendarDays,
   CheckCircle2,
@@ -21,6 +20,7 @@ import type { LucideIcon } from "lucide-react";
 
 import { ContentStatus } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
+import { AdminBackButton } from "../../_components/AdminBackButton";
 import { AdminBlogDetailActions } from "../../_components/blog/AdminBlogDetailActions";
 
 export const revalidate = 120;
@@ -337,12 +337,12 @@ export default async function AdminBlogDetailPage({
     <div className="mx-auto w-full max-w-[1280px] space-y-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex min-w-0 items-center gap-2">
-          <Link
-            href="/admin/blog"
+          <AdminBackButton
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] border border-[#1f2d47] bg-[#0c1426] text-slate-400 transition hover:border-violet-500/30 hover:text-slate-200"
+            iconClassName=""
+            iconSize={14}
           >
-            <ArrowLeft size={14} />
-          </Link>
+          </AdminBackButton>
           <span className="text-[12px] text-slate-600">/</span>
           <Link
             href="/admin/blog"

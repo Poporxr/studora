@@ -15,38 +15,7 @@ type AdminNotification = {
 
 const ADMIN_NOTIFICATIONS_PANEL_ID = "admin-notifications-panel";
 
-const notifications: AdminNotification[] = [
-  {
-    id: "submission-review",
-    title: "12 new submissions need review",
-    body: "Fresh academic uploads are waiting in the moderation queue.",
-    time: "8m ago",
-    category: "Submissions",
-    unread: true,
-  },
-  {
-    id: "user-join",
-    title: "New users joined this morning",
-    body: "Seven student accounts and one lecturer account were created.",
-    time: "Today",
-    category: "Users",
-    unread: true,
-  },
-  {
-    id: "policy-flag",
-    title: "One resource was flagged by moderation",
-    body: "A newly uploaded document needs a manual policy check.",
-    time: "Today",
-    category: "Safety",
-  },
-  {
-    id: "feature-rollout",
-    title: "Blog publishing workflow is now live",
-    body: "Admins can draft, review, and publish new student-facing updates.",
-    time: "Yesterday",
-    category: "Product",
-  },
-];
+const notifications: AdminNotification[] = [];
 
 type AdminNotificationsContextValue = {
   isOpen: boolean;
@@ -206,8 +175,9 @@ export function AdminNotificationsPanel() {
         </div>
 
         <div className="no-scrollbar flex-1 overflow-y-auto px-3 py-3">
-          <div className="space-y-1.5">
-            {notifications.map((notification) => {
+          {notifications.length > 0 ? (
+            <div className="space-y-1.5">
+              {notifications.map((notification) => {
               const Icon = categoryIcon(notification.category);
 
               return (
@@ -247,8 +217,19 @@ export function AdminNotificationsPanel() {
                   </div>
                 </article>
               );
-            })}
-          </div>
+              })}
+            </div>
+          ) : (
+            <div className="flex min-h-[220px] flex-col items-center justify-center rounded-xl border border-dashed border-[#26314f] bg-[#0f1629] px-4 text-center">
+              <Bell className="h-8 w-8 text-slate-600" strokeWidth={2} />
+              <p className="mt-3 text-[13px] font-semibold text-slate-200">
+                No notifications
+              </p>
+              <p className="mt-1 max-w-[260px] text-[12px] leading-5 text-slate-500">
+                Live admin notifications will appear here when they are available.
+              </p>
+            </div>
+          )}
         </div>
 
         <div className="border-t border-[#1a2640] px-4 py-3">

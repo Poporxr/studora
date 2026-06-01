@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ArrowLeft, CalendarDays, ChevronRight, Share2 } from "lucide-react";
+import { CalendarDays, ChevronRight, Share2 } from "lucide-react";
 
 import { StudentCourseStatChip } from "./student-course-stat-chip";
+import { StudentBackButton } from "./student-back-button";
 import {
   studentCourseProgressStats,
   studentStatisticHighlights,
@@ -137,13 +138,10 @@ export function StudentProfileStatistics() {
     <div className="space-y-5 pb-8 pt-1">
       <section className="space-y-5">
         <div className="flex items-center justify-between gap-3">
-          <Link
-            href="/student/settings"
-            aria-label="Back to profile"
+          <StudentBackButton
+            label="Go back"
             className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
-          >
-            <ArrowLeft className="h-4 w-4" strokeWidth={2} />
-          </Link>
+          />
 
           <button
             type="button"

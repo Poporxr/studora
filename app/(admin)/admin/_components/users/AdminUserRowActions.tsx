@@ -15,15 +15,18 @@ import { useToast } from "@/components/providers/toast-provider";
 import {
   deactivateAdminUser,
   reactivateAdminUser,
+  revokeAdminStudentVerification,
   suspendAdminUser,
+  verifyAdminStudent,
 } from "../../users/actions";
 import { AdminConfirmModal } from "../AdminConfirmModal";
 
 type ConfirmAction = {
-  action: "deactivate" | "reactivate" | "suspend";
+  action: "deactivate" | "reactivate" | "revoke-verification" | "suspend" | "verify";
   title: string;
   description: string;
   confirmLabel: string;
+  requireReason?: boolean;
   tone?: "danger" | "success" | "default";
 };
 
@@ -33,10 +36,14 @@ export function AdminUserRowActions({
   userId,
   userName,
   userStatus,
+  canVerifyStudent = true,
+  studentVerified = false,
 }: {
   userId: string;
   userName: string;
   userStatus: AdminUserStatus;
+  canVerifyStudent?: boolean;
+  studentVerified?: boolean;
 }) {
   const router = useRouter();
   const { showToast } = useToast();
@@ -112,19 +119,24 @@ export function AdminUserRowActions({
     return () => document.removeEventListener("mousedown", handlePointerDown);
   }, []);
 
-  function handleConfirm() {
+  function handleConfirm(reason?: string) {
     if (!confirmAction) return;
 
     const action = confirmAction.action;
+    const moderationReason = reason ?? "";
 
     startTransition(async () => {
       try {
         const result =
           action === "suspend"
-            ? await suspendAdminUser(userId)
+            ? await suspendAdminUser(userId, moderationReason)
             : action === "reactivate"
               ? await reactivateAdminUser(userId)
-              : await deactivateAdminUser(userId);
+              : action === "verify"
+                ? await verifyAdminStudent(userId)
+                : action === "revoke-verification"
+                  ? await revokeAdminStudentVerification(userId, moderationReason)
+                  : await deactivateAdminUser(userId, moderationReason);
 
         setConfirmAction(null);
         router.refresh();
@@ -177,6 +189,45 @@ export function AdminUserRowActions({
               >
                 View profile
               </Link>
+              {canVerifyStudent && !studentVerified ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    setConfirmAction({
+                      action: "verify",
+                      title: `Verify ${userName}?`,
+                      description:
+                        "This will mark the student as verified and show the verified badge across feeds and profile surfaces.",
+                      confirmLabel: "Verify student",
+                      tone: "success",
+                    });
+                  }}
+                  className="flex w-full items-center rounded-[8px] px-2.5 py-2 text-left text-[12px] text-emerald-300 transition hover:bg-emerald-500/10"
+                >
+                  Verify
+                </button>
+              ) : null}
+              {canVerifyStudent && studentVerified ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    setConfirmAction({
+                      action: "revoke-verification",
+                      title: `Remove ${userName}'s verification?`,
+                      description:
+                        "This will remove the verified badge and notify the student with your guideline violation reason.",
+                      confirmLabel: "Remove verification",
+                      requireReason: true,
+                      tone: "danger",
+                    });
+                  }}
+                  className="flex w-full items-center rounded-[8px] px-2.5 py-2 text-left text-[12px] text-rose-300 transition hover:bg-rose-500/10"
+                >
+                  Remove verification
+                </button>
+              ) : null}
               {isActive ? (
                 <button
                   type="button"
@@ -186,8 +237,9 @@ export function AdminUserRowActions({
                       action: "suspend",
                       title: `Suspend ${userName}?`,
                       description:
-                        "This will pause the user's access across the student workspace until an admin restores the account.",
+                        "This will pause the user's access and notify them with your guideline violation reason.",
                       confirmLabel: "Suspend user",
+                      requireReason: true,
                       tone: "danger",
                     });
                   }}
@@ -224,8 +276,9 @@ export function AdminUserRowActions({
                       action: "deactivate",
                       title: `Deactivate ${userName}?`,
                       description:
-                        "This will close the user's account access without deleting their platform records.",
+                        "This will close the user's account access and notify them with your guideline violation reason.",
                       confirmLabel: "Deactivate user",
+                      requireReason: true,
                       tone: "danger",
                     });
                   }}
@@ -246,6 +299,9 @@ export function AdminUserRowActions({
         confirmLabel={
           isPending ? "Working..." : (confirmAction?.confirmLabel ?? "Confirm")
         }
+        requireReason={confirmAction?.requireReason}
+        reasonLabel="Guideline violation"
+        reasonPlaceholder="Describe what they violated. This will be sent by email and in-app notification."
         tone={confirmAction?.tone}
         onClose={() => {
           if (!isPending) {

@@ -49,7 +49,6 @@ export function StudentBlogIndexClient({
       <BlogListingTopbar
         title="Blog"
         subtitle="Learn, grow, and stay inspired."
-        backHref="/student/home"
         searchHref="/student/blog"
       />
 

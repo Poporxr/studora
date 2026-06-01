@@ -1,15 +1,17 @@
 type StudoraLogoProps = {
   className?: string;
   compact?: boolean;
+  symbolOnly?: boolean;
 };
 
 export function StudoraLogo({
   className = "h-10 w-auto",
   compact = false,
+  symbolOnly = false,
 }: StudoraLogoProps) {
-  const width = compact ? 186 : 254;
+  const width = symbolOnly ? 44 : compact ? 186 : 254;
   const height = compact ? 44 : 62;
-  const viewBox = compact ? "0 0 186 44" : "0 0 254 62";
+  const viewBox = symbolOnly ? "0 0 44 44" : compact ? "0 0 186 44" : "0 0 254 62";
 
   return (
     <svg
@@ -57,17 +59,19 @@ export function StudoraLogo({
         />
       </g>
 
-      <text
-        x={compact ? "58" : "74"}
-        y={compact ? "29" : "40"}
-        fontFamily="'Plus Jakarta Sans', Inter, ui-sans-serif, system-ui, sans-serif"
-        fontSize={compact ? "18.5" : "28"}
-        fontWeight="800"
-        letterSpacing={compact ? "-0.06em" : "-0.07em"}
-        fill="currentColor"
-      >
-        Studora
-      </text>
+      {symbolOnly ? null : (
+        <text
+          x={compact ? "58" : "74"}
+          y={compact ? "29" : "40"}
+          fontFamily="'Plus Jakarta Sans', Inter, ui-sans-serif, system-ui, sans-serif"
+          fontSize={compact ? "18.5" : "28"}
+          fontWeight="800"
+          letterSpacing={compact ? "-0.06em" : "-0.07em"}
+          fill="currentColor"
+        >
+          Studora
+        </text>
+      )}
     </svg>
   );
 }

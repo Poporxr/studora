@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import {
-  ArrowLeft,
   Copy,
   FileText,
   RotateCcw,
@@ -11,6 +10,7 @@ import {
 
 import type { StudentPdfChatSavedItem } from "./student-pdf-chat-saved-data";
 import { StudentCourseStatChip } from "../../student-course-stat-chip";
+import { StudentBackButton } from "../../student-back-button";
 
 function DetailSection({
   title,
@@ -37,13 +37,11 @@ export function StudentPdfChatSavedDetail({
   return (
     <div className="space-y-5 pb-8 pt-1">
       <div className="flex items-center justify-between gap-3">
-        <Link
+        <StudentBackButton
+          label="Back to saved PDF chats"
           href="/student/tools/pdf-chat/saved"
-          aria-label="Back to saved PDF chats"
           className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
-        >
-          <ArrowLeft className="h-4 w-4" strokeWidth={2} />
-        </Link>
+        />
 
         <div className="flex items-center gap-2">
           <button

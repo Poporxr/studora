@@ -319,6 +319,14 @@ body {
   overflow-x: hidden;
 }
 
+@media (max-width: 1024px) {
+  input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
 .font-student {
   font-family: var(--font-plus-jakarta), Arial, Helvetica, sans-serif;
 }
@@ -379,6 +387,17 @@ body {
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes student-post-panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
   }
 }
 

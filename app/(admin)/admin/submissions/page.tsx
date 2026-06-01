@@ -13,6 +13,7 @@ import {
   TrendingUp,
   XCircle,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 
 import {
@@ -21,6 +22,10 @@ import {
   type Prisma,
 } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
+import {
+  getLatestProfileImageUrls,
+  getResolvedProfileImageUrl,
+} from "@/lib/profile-images";
 import { AdminSubmissionRowActions } from "../_components/submissions/AdminSubmissionRowActions";
 
 export const revalidate = 120;
@@ -84,6 +89,12 @@ function formatEnumLabel(value: string) {
     .split("_")
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(" ");
+}
+
+function submissionFileProxyUrl(submissionId: string) {
+  const params = new URLSearchParams({ submissionId });
+
+  return `/api/admin/pdf-preview?${params.toString()}`;
 }
 
 function formatNumber(value: number) {
@@ -381,6 +392,8 @@ async function getAdminSubmissionsPageData({
           select: {
             email: true,
             firstName: true,
+            id: true,
+            imageUrl: true,
             lastName: true,
             role: true,
             username: true,
@@ -458,6 +471,9 @@ async function getAdminSubmissionsPageData({
       })),
     ] satisfies SubmissionFilterOption[],
   };
+  const submitterImageUrls = await getLatestProfileImageUrls(
+    submissions.map((submission) => submission.submitter.id),
+  );
 
   return {
     rows: submissions.map((submission, index) => {
@@ -475,13 +491,18 @@ async function getAdminSubmissionsPageData({
         ext: extension,
         extTone: getExtensionTone(extension),
         fileName,
-        fileUrl: file?.url ?? null,
+        fileUrl: file ? submissionFileProxyUrl(submission.id) : null,
         size: formatFileSize(file?.sizeBytes),
         rawStatus: submission.status,
         status: formatEnumLabel(submission.status),
         statusTone: getStatusTone(submission.status),
         submittedAt: dateFormatter.format(submission.createdAt),
         submittedBy: submitterName,
+        submittedByImageUrl: getResolvedProfileImageUrl({
+          fallbackUrl: submission.submitter.imageUrl,
+          latestImageUrls: submitterImageUrls,
+          userId: submission.submitter.id,
+        }),
         submittedByMeta: formatEnumLabel(submission.submitter.role),
         type: formatEnumLabel(submission.type),
         avatarTone: getAvatarTone(index),
@@ -798,11 +819,22 @@ export default async function AdminSubmissionsPage({
 
                     <td className="px-3 py-3.5">
                       <div className="flex min-w-0 items-center gap-3">
-                        <div
-                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${submission.avatarTone}`}
-                        >
-                          {initials(submission.submittedBy)}
-                        </div>
+                        {submission.submittedByImageUrl ? (
+                          <Image
+                            src={submission.submittedByImageUrl}
+                            alt={`${submission.submittedBy} profile image`}
+                            width={36}
+                            height={36}
+                            className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-white/10"
+                            unoptimized
+                          />
+                        ) : (
+                          <div
+                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${submission.avatarTone}`}
+                          >
+                            {initials(submission.submittedBy)}
+                          </div>
+                        )}
                         <div className="min-w-0">
                           <div className="truncate text-[12.5px] font-medium text-slate-100">
                             {submission.submittedBy}

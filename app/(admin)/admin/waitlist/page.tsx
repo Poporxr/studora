@@ -21,7 +21,7 @@ const waitlistPageSize = 12;
 type WaitlistSignup = {
   id: string | number | null;
   email: string | null;
-  matric_no: string | null;
+  university_name: string | null;
   department: string | null;
   source: string | null;
   newsletter_opt_in: boolean | null;
@@ -36,7 +36,7 @@ async function getWaitlistSignups(page: number) {
     const supabase = getSupabaseAdmin();
     const { data, error, count } = await supabase
       .from("waitlist_signups")
-      .select("id,email,matric_no,department,source,newsletter_opt_in,created_at", {
+      .select("id,email,university_name,department,source,newsletter_opt_in,created_at", {
         count: "exact",
       })
       .order("created_at", { ascending: false })
@@ -134,9 +134,9 @@ export default async function AdminWaitlistPage({
       iconBg: "bg-violet-500/10 border-violet-500/20 text-violet-300",
     },
     {
-      label: "Departments",
-      value: uniqueCount(signups, "department").toLocaleString(),
-      sub: "unique interests",
+      label: "Universities",
+      value: uniqueCount(signups, "university_name").toLocaleString(),
+      sub: "unique schools",
       icon: Building2,
       iconBg: "bg-emerald-500/10 border-emerald-500/20 text-emerald-300",
     },
@@ -233,7 +233,7 @@ export default async function AdminWaitlistPage({
 
             <div className="flex flex-wrap gap-2">
               <button className="inline-flex h-9 items-center rounded-[10px] border border-[#25314d] bg-[#0b1120] px-3 text-[12px] font-medium text-slate-200 transition hover:border-indigo-500/25">
-                All Departments
+                All Universities
               </button>
               <button className="inline-flex h-9 items-center rounded-[10px] border border-[#25314d] bg-[#0b1120] px-3 text-[12px] font-medium text-slate-200 transition hover:border-indigo-500/25">
                 All Sources
@@ -253,7 +253,7 @@ export default async function AdminWaitlistPage({
                   Student
                 </th>
                 <th className="w-[18%] border-b border-[#1a2238] px-3 py-3 text-left text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
-                  Matric No
+                  University
                 </th>
                 <th className="w-[20%] border-b border-[#1a2238] px-3 py-3 text-left text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
                   Department
@@ -271,7 +271,7 @@ export default async function AdminWaitlistPage({
               {signups.length > 0 ? (
                 signups.map((signup, index) => (
                   <tr
-                    key={`${signup.email}-${signup.matric_no}-${index}`}
+                    key={`${signup.email}-${signup.university_name}-${index}`}
                     className="border-b border-[#1a2238] transition hover:bg-white/[0.015] last:border-b-0"
                   >
                     <td className="px-4 py-3.5">
@@ -288,7 +288,7 @@ export default async function AdminWaitlistPage({
                     </td>
 
                     <td className="px-3 py-3.5 text-[12.5px] font-medium text-slate-100">
-                      {signup.matric_no ?? "Not provided"}
+                      {signup.university_name ?? "Not provided"}
                     </td>
                     <td className="px-3 py-3.5">
                       <span className="inline-flex max-w-full items-center truncate rounded-full border border-emerald-500/18 bg-emerald-500/14 px-2.5 py-0.5 text-[10.5px] text-emerald-200">

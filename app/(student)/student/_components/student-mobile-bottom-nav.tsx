@@ -43,7 +43,14 @@ export function StudentMobileBottomNav() {
         aria-label="Student mobile navigation"
         className="pointer-events-auto flex w-full items-end justify-between border-t border-[var(--student-border)] bg-[var(--student-shell-strong)] px-2 pb-[calc(env(safe-area-inset-bottom,0px)+1rem)] pt-1 shadow-[0_-10px_30px_rgba(15,23,42,0.05)] backdrop-blur-xl dark:shadow-[0_-10px_30px_rgba(0,0,0,0.22)]"
       >
-        {studentNavItems.map((item) => {
+        {studentNavItems
+          .filter(
+            (item) =>
+              !["/student/bookmarks", "/student/clipped"].includes(
+                item.href,
+              ),
+          )
+          .map((item) => {
           const isResourcesItem =
             item.href === "/student/resources" ||
             item.href === "/student/courses" ||
@@ -105,7 +112,7 @@ export function StudentMobileBottomNav() {
               </span>
             </Link>
           );
-        })}
+          })}
       </nav>
     </div>
   );

@@ -1,9 +1,7 @@
 "use client";
-
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRef, useState } from "react";
 import {
-  ArrowLeft,
   Bookmark,
   CheckCircle2,
   FileText,
@@ -15,7 +13,8 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import { buildAssignmentAnalysis } from "./student-assignment-analyzer-analysis";
+import { StudentBackButton } from "../../student-back-button";
+import { detectAssignmentQuestions } from "@/lib/assignment-question-detection";
 import { MAX_CHARS, MAX_USAGE, MIN_TEXT_CHARS } from "./student-assignment-analyzer-constants";
 import { AssignmentAnalyzerHero } from "./student-assignment-analyzer-hero";
 import { StepBadge } from "./student-assignment-analyzer-shared-ui";
@@ -39,8 +38,13 @@ export function AssignmentInputView({
   const [includeReferences, setIncludeReferences] = useState(true);
   const [isDragging, setIsDragging] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const detectedQuestions = useMemo(
+    () => detectAssignmentQuestions(assignmentText),
+    [assignmentText],
+  );
 
   const analyzeDisabled =
     isAnalyzing ||
@@ -63,6 +67,7 @@ export function AssignmentInputView({
     setDetailLevel("Moderate");
     setPointOfView("Third Person");
     setIncludeReferences(true);
+    setAnalysisError(null);
     setShowMoreMenu(false);
   };
 
@@ -70,37 +75,61 @@ export function AssignmentInputView({
     if (analyzeDisabled) return;
 
     setIsAnalyzing(true);
-    await new Promise((resolve) => setTimeout(resolve, 900));
-    onAnalyze(
-      buildAssignmentAnalysis({
-        text: assignmentText,
-        courseCode,
-        wordCount,
-        tone,
-        detailLevel,
-        pointOfView,
-        includeReferences,
-        fileName: uploadedFile?.name,
-      }),
-    );
-    setIsAnalyzing(false);
+    setAnalysisError(null);
+
+    try {
+      if (inputTab !== "text") {
+        throw new Error("File-based assignment analysis needs extraction and will be wired next.");
+      }
+
+      const response = await fetch("/api/student/tools/assignment-analyzer/analyze", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          assignmentText: assignmentText.trim(),
+          courseCode,
+          wordCount,
+          tone,
+          detailLevel,
+          pointOfView,
+          includeReferences,
+        }),
+      });
+      const payload = (await response.json().catch(() => null)) as
+        | (AssignmentAnalysis & { error?: string })
+        | null;
+
+      if (!response.ok || !payload) {
+        throw new Error(payload?.error || "Could not analyze assignment.");
+      }
+
+      onAnalyze(payload);
+    } catch (error) {
+      setAnalysisError(
+        error instanceof Error
+          ? error.message
+          : "Could not analyze assignment. Try again.",
+      );
+    } finally {
+      setIsAnalyzing(false);
+    }
   };
 
   return (
     <div className="space-y-4 pb-6 pt-1 sm:space-y-5">
       <div className="flex items-center justify-between">
-        <Link
+        <StudentBackButton
+          label="Back to tools"
           href="/student/tools"
-          aria-label="Back to tools"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-700 shadow-[0_8px_20px_rgba(15,23,42,0.05)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
-        >
-          <ArrowLeft className="h-[18px] w-[18px]" strokeWidth={2} />
-        </Link>
+          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
+        />
         <div className="flex gap-2">
           <button
             type="button"
             aria-label="Bookmark"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-700 shadow-[0_8px_20px_rgba(15,23,42,0.05)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
           >
             <Bookmark className="h-[18px] w-[18px]" strokeWidth={2} />
           </button>
@@ -113,24 +142,24 @@ export function AssignmentInputView({
               className={`inline-flex h-10 w-10 items-center justify-center rounded-full border shadow-[0_8px_20px_rgba(15,23,42,0.05)] transition ${
                 showMoreMenu
                   ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] text-[var(--student-accent)]"
-                  : "border-[#e2e8f0] bg-white text-slate-700 hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
+                  : "border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
               }`}
             >
               <MoreHorizontal className="h-[18px] w-[18px]" strokeWidth={2} />
             </button>
             {showMoreMenu ? (
-              <div className="absolute right-0 top-12 z-20 w-[210px] overflow-hidden rounded-[16px] border border-[#e2e8f0] bg-white p-1.5 shadow-[0_12px_32px_rgba(15,23,42,0.12)]">
-                <button
-                  type="button"
-                  className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-[13px] font-medium text-slate-700 transition hover:bg-slate-50"
+              <div className="absolute right-0 top-12 z-20 w-[210px] overflow-hidden rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface)] p-1.5 shadow-[var(--student-shadow)]">
+                <Link
+                  href="/student/tools/assignment-analyzer/history"
+                  className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-[13px] font-medium text-[var(--student-text)] transition hover:bg-[var(--student-surface-alt)]"
                 >
                   <History className="h-4 w-4 text-[var(--student-accent)]" strokeWidth={2} />
                   Analysis history
-                </button>
+                </Link>
                 <button
                   type="button"
                   onClick={resetWorkspace}
-                  className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-[13px] font-medium text-slate-500 transition hover:bg-slate-50"
+                  className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-[13px] font-medium text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
                 >
                   <RotateCcw className="h-4 w-4" strokeWidth={2} />
                   Reset workspace
@@ -144,15 +173,15 @@ export function AssignmentInputView({
       <AssignmentAnalyzerHero usage={usage} />
 
       <div className="space-y-4">
-        <section className="rounded-[24px] border border-[#e2e8f0] bg-white shadow-[0_10px_24px_rgba(15,23,42,0.05)]">
-          <div className="border-b border-[#e2e8f0] px-4 py-4 sm:px-5">
+        <section className="rounded-[24px] border border-[var(--student-border)] bg-[var(--student-surface)] shadow-[var(--student-shadow)]">
+          <div className="border-b border-[var(--student-border)] px-4 py-4 sm:px-5">
             <div className="flex items-center gap-2.5">
               <StepBadge n={1} />
               <div>
-                <h2 className="text-[15px] font-semibold tracking-tight text-slate-900">
+                <h2 className="text-[15px] font-semibold tracking-tight text-[var(--student-text)]">
                   Enter Your Assignment
                 </h2>
-                <p className="mt-1 text-[13px] text-slate-500">
+                <p className="mt-1 text-[13px] text-[var(--student-text-muted)]">
                   Paste the question or upload the assignment brief.
                 </p>
               </div>
@@ -160,7 +189,7 @@ export function AssignmentInputView({
           </div>
 
           <div className="space-y-4 px-4 py-4 sm:px-5">
-            <div className="grid grid-cols-2 gap-2 rounded-[18px] bg-slate-100 p-1.5">
+            <div className="grid grid-cols-2 gap-2 rounded-[18px] bg-[var(--student-surface-alt)] p-1.5">
               {(
                 [
                   { id: "text" as const, label: "Paste Text", icon: PenLine },
@@ -177,7 +206,7 @@ export function AssignmentInputView({
                     className={`inline-flex items-center justify-center gap-2 rounded-[14px] px-3 py-3 text-[13px] font-semibold transition sm:text-[14px] ${
                       active
                         ? "bg-[var(--student-accent)] text-white shadow-[0_10px_22px_rgba(29,155,240,0.22)]"
-                        : "bg-transparent text-slate-600 hover:bg-white hover:text-[var(--student-accent)]"
+                        : "bg-transparent text-[var(--student-text-muted)] hover:bg-[var(--student-surface)] hover:text-[var(--student-accent)]"
                     }`}
                   >
                     <Icon className="h-4 w-4" strokeWidth={2} />
@@ -188,7 +217,7 @@ export function AssignmentInputView({
             </div>
 
             {inputTab === "text" ? (
-              <div className="rounded-[20px] border border-[#e2e8f0] bg-slate-50 p-3 sm:p-4">
+              <div className="rounded-[20px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-3 sm:p-4">
                 <textarea
                   value={assignmentText}
                   onChange={(event) =>
@@ -196,12 +225,26 @@ export function AssignmentInputView({
                   }
                   rows={8}
                   placeholder="Paste your assignment question here..."
-                  className="min-h-[180px] w-full resize-none bg-transparent text-[14px] leading-7 text-slate-800 outline-none placeholder:text-slate-400 sm:min-h-[210px]"
+                  className="min-h-[180px] w-full resize-none bg-transparent text-[14px] leading-7 text-[var(--student-text)] outline-none placeholder:text-[var(--student-text-muted)] sm:min-h-[210px]"
                 />
-                <div className="mt-2 flex justify-end text-[12px] text-slate-500">
+                <div className="mt-2 flex justify-end text-[12px] text-[var(--student-text-muted)]">
                   Min {MIN_TEXT_CHARS} · {assignmentText.length.toLocaleString()} /{" "}
                   {MAX_CHARS.toLocaleString()} characters
                 </div>
+                {detectedQuestions.length > 1 ? (
+                  <div className="mt-3 rounded-[14px] border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-3 py-2.5">
+                    <p className="text-[12.5px] font-semibold text-[var(--student-accent)]">
+                      {detectedQuestions.length} questions detected
+                    </p>
+                    <p className="mt-1 text-[12px] leading-5 text-[var(--student-text-muted)]">
+                      Studora will analyze them together and add separate guidance for each question. For the sharpest result, paste one question at a time.
+                    </p>
+                  </div>
+                ) : (
+                  <p className="mt-3 rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface)] px-3 py-2.5 text-[12px] leading-5 text-[var(--student-text-muted)]">
+                    For best results, analyze one assignment question at a time.
+                  </p>
+                )}
               </div>
             ) : (
               <div
@@ -220,19 +263,19 @@ export function AssignmentInputView({
                 className={`cursor-pointer rounded-[20px] border border-dashed p-5 text-center transition ${
                   isDragging
                     ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)]"
-                    : "border-[#cbd5e1] bg-slate-50"
+                    : "border-[var(--student-border)] bg-[var(--student-surface-alt)]"
                 }`}
               >
                 {uploadedFile ? (
-                  <div className="flex items-center gap-3 rounded-[16px] border border-[#e2e8f0] bg-white px-3.5 py-3 text-left">
+                  <div className="flex items-center gap-3 rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface)] px-3.5 py-3 text-left">
                     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
                       <FileText className="h-5 w-5" strokeWidth={2} />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[14px] font-semibold text-slate-900">
+                      <p className="truncate text-[14px] font-semibold text-[var(--student-text)]">
                         {uploadedFile.name}
                       </p>
-                      <p className="text-[12px] text-slate-500">
+                      <p className="text-[12px] text-[var(--student-text-muted)]">
                         {(uploadedFile.size / 1024 / 1024).toFixed(1)} MB ready
                       </p>
                     </div>
@@ -243,7 +286,7 @@ export function AssignmentInputView({
                         setUploadedFile(null);
                       }}
                       aria-label="Remove file"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#e2e8f0] bg-slate-50 text-slate-500 transition hover:text-rose-500"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface-alt)] text-[var(--student-text-muted)] transition hover:text-rose-500"
                     >
                       <X className="h-4 w-4" strokeWidth={2.3} />
                     </button>
@@ -253,10 +296,10 @@ export function AssignmentInputView({
                     <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-[18px] bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
                       <Upload className="h-6 w-6" strokeWidth={2} />
                     </div>
-                    <p className="text-[15px] font-semibold text-slate-900">
+                    <p className="text-[15px] font-semibold text-[var(--student-text)]">
                       Upload an assignment brief
                     </p>
-                    <p className="mt-2 text-[13px] text-slate-500">
+                    <p className="mt-2 text-[13px] text-[var(--student-text-muted)]">
                       PDF, PNG, and JPG files are supported.
                     </p>
                   </>
@@ -278,15 +321,15 @@ export function AssignmentInputView({
           </div>
         </section>
 
-        <section className="rounded-[24px] border border-[#e2e8f0] bg-white shadow-[0_10px_24px_rgba(15,23,42,0.05)]">
-          <div className="border-b border-[#e2e8f0] px-4 py-4 sm:px-5">
+        <section className="rounded-[24px] border border-[var(--student-border)] bg-[var(--student-surface)] shadow-[var(--student-shadow)]">
+          <div className="border-b border-[var(--student-border)] px-4 py-4 sm:px-5">
             <div className="flex items-center gap-2.5">
               <StepBadge n={2} />
               <div>
-                <h2 className="text-[15px] font-semibold tracking-tight text-slate-900">
+                <h2 className="text-[15px] font-semibold tracking-tight text-[var(--student-text)]">
                   Assignment Details
                 </h2>
-                <p className="mt-1 text-[13px] text-slate-500">
+                <p className="mt-1 text-[13px] text-[var(--student-text-muted)]">
                   Add the course code and expected word count.
                 </p>
               </div>
@@ -294,20 +337,20 @@ export function AssignmentInputView({
           </div>
 
           <div className="grid gap-3 px-4 py-4 sm:grid-cols-2 sm:px-5">
-            <label className="rounded-[16px] border border-[#e2e8f0] bg-slate-50 p-3.5">
-              <span className="mb-2 block text-[12px] font-medium text-slate-500">
+            <label className="rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-3.5">
+              <span className="mb-2 block text-[12px] font-medium text-[var(--student-text-muted)]">
                 Course Code
               </span>
               <input
                 value={courseCode}
                 onChange={(event) => setCourseCode(event.target.value)}
                 placeholder="e.g. CSC 203"
-                className="w-full bg-transparent text-[14px] font-semibold text-slate-900 outline-none placeholder:font-normal placeholder:text-slate-400"
+                className="w-full bg-transparent text-[14px] font-semibold text-[var(--student-text)] outline-none placeholder:font-normal placeholder:text-[var(--student-text-muted)]"
               />
             </label>
 
-            <label className="rounded-[16px] border border-[#e2e8f0] bg-slate-50 p-3.5">
-              <span className="mb-2 block text-[12px] font-medium text-slate-500">
+            <label className="rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-3.5">
+              <span className="mb-2 block text-[12px] font-medium text-[var(--student-text-muted)]">
                 Word Count
               </span>
               <div className="flex items-center gap-2">
@@ -316,23 +359,23 @@ export function AssignmentInputView({
                   onChange={(event) => setWordCount(event.target.value)}
                   placeholder="e.g. 1500"
                   inputMode="numeric"
-                  className="min-w-0 flex-1 bg-transparent text-[14px] font-semibold text-slate-900 outline-none placeholder:font-normal placeholder:text-slate-400"
+                  className="min-w-0 flex-1 bg-transparent text-[14px] font-semibold text-[var(--student-text)] outline-none placeholder:font-normal placeholder:text-[var(--student-text-muted)]"
                 />
-                <span className="text-[12px] font-medium text-slate-500">words</span>
+                <span className="text-[12px] font-medium text-[var(--student-text-muted)]">words</span>
               </div>
             </label>
           </div>
         </section>
 
-        <section className="rounded-[24px] border border-[#e2e8f0] bg-white shadow-[0_10px_24px_rgba(15,23,42,0.05)]">
-          <div className="border-b border-[#e2e8f0] px-4 py-4 sm:px-5">
+        <section className="rounded-[24px] border border-[var(--student-border)] bg-[var(--student-surface)] shadow-[var(--student-shadow)]">
+          <div className="border-b border-[var(--student-border)] px-4 py-4 sm:px-5">
             <div className="flex items-center gap-2.5">
               <StepBadge n={3} />
               <div>
-                <h2 className="text-[15px] font-semibold tracking-tight text-slate-900">
+                <h2 className="text-[15px] font-semibold tracking-tight text-[var(--student-text)]">
                   Writing Preferences
                 </h2>
-                <p className="mt-1 text-[13px] text-slate-500">
+                <p className="mt-1 text-[13px] text-[var(--student-text-muted)]">
                   Choose how the guidance should be shaped.
                 </p>
               </div>
@@ -371,13 +414,13 @@ export function AssignmentInputView({
                 key={field.label}
                 className="grid items-center gap-2 sm:grid-cols-[150px_minmax(0,1fr)]"
               >
-                <span className="text-[14px] font-medium text-slate-700">
+                <span className="text-[14px] font-medium text-[var(--student-text)]">
                   {field.label}
                 </span>
                 <select
                   value={field.value}
                   onChange={(event) => field.onChange(event.target.value)}
-                  className="h-11 rounded-[14px] border border-[#e2e8f0] bg-slate-50 px-3.5 text-[14px] font-semibold text-slate-900 outline-none transition focus:border-[var(--student-accent-border)] focus:bg-white"
+                  className="h-11 rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3.5 text-[14px] font-semibold text-[var(--student-text)] outline-none transition focus:border-[var(--student-accent-border)] focus:bg-[var(--student-surface)]"
                 >
                   {field.options.map((option) => (
                     <option key={option} value={option}>
@@ -388,8 +431,8 @@ export function AssignmentInputView({
               </label>
             ))}
 
-            <label className="flex items-center justify-between gap-4 rounded-[16px] border border-[#e2e8f0] bg-slate-50 px-3.5 py-3">
-              <span className="text-[14px] font-medium text-slate-700">
+            <label className="flex items-center justify-between gap-4 rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3.5 py-3">
+              <span className="text-[14px] font-medium text-[var(--student-text)]">
                 Include References
               </span>
               <button
@@ -398,7 +441,7 @@ export function AssignmentInputView({
                 aria-checked={includeReferences}
                 onClick={() => setIncludeReferences((current) => !current)}
                 className={`flex h-7 w-12 items-center rounded-full p-1 transition ${
-                  includeReferences ? "bg-[var(--student-accent)]" : "bg-slate-300"
+                  includeReferences ? "bg-[var(--student-accent)]" : "bg-[var(--student-border)]"
                 }`}
               >
                 <span
@@ -421,7 +464,13 @@ export function AssignmentInputView({
           {isAnalyzing ? "Analyzing Assignment..." : "Analyze Assignment"}
         </button>
 
-        <p className="flex items-center justify-center gap-2 text-center text-[12px] font-medium text-slate-500">
+        {analysisError ? (
+          <p className="rounded-[14px] border border-rose-200 bg-rose-50 px-4 py-3 text-center text-[13px] font-medium text-rose-700 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300">
+            {analysisError}
+          </p>
+        ) : null}
+
+        <p className="flex items-center justify-center gap-2 text-center text-[12px] font-medium text-[var(--student-text-muted)]">
           <CheckCircle2 className="h-3.5 w-3.5 text-[var(--student-accent)]" strokeWidth={2} />
           AI suggestions only. Review your final submission before sending.
         </p>

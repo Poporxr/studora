@@ -5,6 +5,7 @@ export type DetailLevel = "Brief" | "Moderate" | "Detailed";
 export type PointOfView = "Third Person" | "First Person" | "Neutral";
 
 export type AssignmentAnalysis = {
+  sessionId?: string;
   title: string;
   courseCode: string;
   wordCount: string;
@@ -20,4 +21,14 @@ export type AssignmentAnalysis = {
   keyPoints: string[];
   references: string[];
   openingPreview: string;
+  feedback?: string;
+  strengths?: string[];
+  improvements?: string[];
+  estimatedGrade?: string;
+  questionAnalyses?: Array<{
+    label: string;
+    focus: string;
+    approach: string;
+    watchOut: string;
+  }>;
 };

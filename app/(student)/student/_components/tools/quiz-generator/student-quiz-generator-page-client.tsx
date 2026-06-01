@@ -42,7 +42,7 @@ export function StudentQuizGeneratorPageClient() {
                     className="h-4 w-4 text-[var(--student-accent)]"
                     strokeWidth={2}
                   />
-                  Saved sessions
+                  Session history
                 </Link>
                 <button
                   type="button"

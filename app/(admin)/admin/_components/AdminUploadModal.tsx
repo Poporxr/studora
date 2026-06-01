@@ -23,7 +23,7 @@ type AdminUploadModalProps = {
   accept?: string;
   multiple?: boolean;
   onClose: () => void;
-  onUpload?: (files: File[]) => void;
+  onUpload?: (formData: FormData) => Promise<void> | void;
 };
 
 type UploadStep = 1 | 2 | 3;
@@ -139,6 +139,8 @@ export function AdminUploadModal({
   const [resourceDescription, setResourceDescription] = useState(
     "Comprehensive notes covering arrays, linked lists, stacks, queues, trees, graphs, and hash tables. Includes key concepts, examples, and practice problems with solutions.",
   );
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   if (!open) return null;
@@ -152,16 +154,43 @@ export function AdminUploadModal({
   }
 
   function closeModal() {
+    if (isUploading) return;
     setStep(1);
     setFile(null);
     setIsDragging(false);
+    setUploadError(null);
     onClose();
   }
 
-  function uploadFiles() {
+  async function uploadFiles() {
     if (!file) return;
-    onUpload?.([file]);
-    closeModal();
+
+    setIsUploading(true);
+    setUploadError(null);
+
+    try {
+      const formData = new FormData();
+      formData.set("category", category);
+      formData.set("course", course);
+      formData.set("description", resourceDescription);
+      formData.set("file", file);
+      formData.set("level", level);
+      formData.set("semester", semester);
+      formData.set("title", resourceTitle);
+
+      await onUpload?.(formData);
+      setStep(1);
+      setFile(null);
+      setIsDragging(false);
+      setUploadError(null);
+      onClose();
+    } catch (error) {
+      setUploadError(
+        error instanceof Error ? error.message : "Could not upload this resource.",
+      );
+    } finally {
+      setIsUploading(false);
+    }
   }
 
   return (
@@ -358,6 +387,12 @@ export function AdminUploadModal({
 
           {step === 3 ? (
             <div className="mt-4 space-y-3">
+              {uploadError ? (
+                <div className="rounded-[10px] border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-[12px] leading-5 text-rose-200">
+                  {uploadError}
+                </div>
+              ) : null}
+
               <div>
                 <h3 className="text-[14px] font-semibold text-slate-50">
                   Uploaded File
@@ -402,6 +437,7 @@ export function AdminUploadModal({
           <button
             type="button"
             onClick={step === 1 ? closeModal : () => setStep((current) => (current - 1) as UploadStep)}
+            disabled={isUploading}
             className="inline-flex h-9 items-center justify-center gap-2 rounded-[9px] border border-[#33415f] bg-[#0b1120]/70 px-4 text-[13px] font-semibold text-slate-200 transition hover:border-violet-500/25 hover:bg-[#10172a]"
           >
             {step === 1 ? (
@@ -418,7 +454,7 @@ export function AdminUploadModal({
             <button
               type="button"
               onClick={() => setStep((current) => (current + 1) as UploadStep)}
-              disabled={step === 1 ? !file : !canContinueFromDetails}
+              disabled={isUploading || (step === 1 ? !file : !canContinueFromDetails)}
               className="inline-flex h-9 items-center justify-center gap-2 rounded-[9px] border border-indigo-500/20 bg-gradient-to-br from-indigo-500 to-violet-700 px-7 text-[14px] font-semibold text-white shadow-[0_14px_28px_rgba(79,70,229,0.24)] transition hover:from-indigo-400 hover:to-violet-600 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Next
@@ -428,10 +464,10 @@ export function AdminUploadModal({
             <button
               type="button"
               onClick={uploadFiles}
-              disabled={!file}
+              disabled={!file || isUploading}
               className="inline-flex h-9 items-center justify-center gap-2 rounded-[9px] border border-indigo-500/20 bg-gradient-to-br from-indigo-500 to-violet-700 px-7 text-[14px] font-semibold text-white shadow-[0_14px_28px_rgba(79,70,229,0.24)] transition hover:from-indigo-400 hover:to-violet-600 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Upload
+              {isUploading ? "Uploading..." : "Upload"}
               <Upload className="h-4 w-4" />
             </button>
           )}

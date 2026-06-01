@@ -2,26 +2,31 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowUpDown, Search, Sparkles, X } from "lucide-react";
+import { ArrowUpDown, Search, Sparkles, X } from "lucide-react";
 
 import { StudentAiSummarizerHistoryCard } from "./student-ai-summarizer-history-card";
 import {
   STUDENT_AI_SUMMARIZER_HISTORY_PAGE_SIZE,
-  studentAiSummarizerHistory,
+  type StudentAiSummaryHistoryItem,
 } from "./student-ai-summarizer-history-data";
 import { StudentCourseResourcesPagination } from "../../student-course-resources-pagination";
 import { StudentCourseStatChip } from "../../student-course-stat-chip";
+import { StudentBackButton } from "../../student-back-button";
 import { usePaginatedItems } from "../../use-paginated-items";
 
 type SourceFilter = "All" | "Text" | "PDF";
 
 const sourceFilters: SourceFilter[] = ["All", "Text", "PDF"];
 
-export function StudentAiSummarizerHistoryClient() {
+export function StudentAiSummarizerHistoryClient({
+  history,
+}: {
+  history: StudentAiSummaryHistoryItem[];
+}) {
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>("All");
   const [showSearch, setShowSearch] = useState(false);
   const [search, setSearch] = useState("");
-  const savedCount = studentAiSummarizerHistory.filter(
+  const savedCount = history.filter(
     (item) => item.status === "Saved",
   ).length;
 
@@ -30,20 +35,20 @@ export function StudentAiSummarizerHistoryClient() {
       (accumulator, filter) => {
         accumulator[filter] =
           filter === "All"
-            ? studentAiSummarizerHistory.length
-            : studentAiSummarizerHistory.filter(
+            ? history.length
+            : history.filter(
                 (item) => item.sourceType === filter,
               ).length;
         return accumulator;
       },
       { All: 0, Text: 0, PDF: 0 },
     );
-  }, []);
+  }, [history]);
 
   const filteredHistory = useMemo(() => {
     const query = search.trim().toLowerCase();
 
-    return studentAiSummarizerHistory.filter((item) => {
+    return history.filter((item) => {
       const matchesSource =
         sourceFilter === "All" || item.sourceType === sourceFilter;
       const matchesSearch =
@@ -54,7 +59,7 @@ export function StudentAiSummarizerHistoryClient() {
 
       return matchesSource && matchesSearch;
     });
-  }, [search, sourceFilter]);
+  }, [history, search, sourceFilter]);
 
   const {
     paginatedItems: paginatedHistory,
@@ -77,13 +82,11 @@ export function StudentAiSummarizerHistoryClient() {
     <div className="space-y-5 pb-8 pt-1">
       <section className="space-y-5">
         <div className="flex items-center justify-between gap-3">
-          <Link
+          <StudentBackButton
+            label="Back to AI Note Summarizer"
             href="/student/tools/ai-note-summarizer"
-            aria-label="Back to AI Note Summarizer"
             className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
-          >
-            <ArrowLeft className="h-4 w-4" strokeWidth={2} />
-          </Link>
+          />
 
           <button
             type="button"
@@ -114,7 +117,7 @@ export function StudentAiSummarizerHistoryClient() {
 
             <div className="mt-3 flex flex-wrap gap-2">
               <StudentCourseStatChip
-                value={String(studentAiSummarizerHistory.length)}
+                value={String(history.length)}
                 label="summaries"
               />
               <StudentCourseStatChip value={String(savedCount)} label="saved" />

@@ -1,57 +1,87 @@
 import {
   Bell,
-  Bookmark,
   Download,
+  FileText,
+  GraduationCap,
   LockKeyhole,
+  Paperclip,
+  ScrollText,
   ShieldCheck,
   UserRound,
 } from "lucide-react";
 
 export const accountItems = [
   {
-    href: "/student/settings/edit",
-    title: "Edit Profile",
-    description: "Update your personal information",
+    href: "/student/settings/profile",
+    title: "Personal Profile",
+    description: "Photo, name, username, and bio",
     icon: UserRound,
   },
   {
+    href: "/student/settings/academic",
+    title: "Academic Profile",
+    description: "University, faculty, department, level",
+    icon: GraduationCap,
+  },
+  {
     href: "/student/settings/security",
-    title: "Change Password",
-    description: "Keep your account secure",
+    title: "Account & Security",
+    description: "Email, password, providers",
     icon: LockKeyhole,
   },
   {
-    href: "/student/settings/notifications",
-    title: "Notification Settings",
-    description: "Manage your preferences",
+    href: "/student/settings/preferences",
+    title: "Preferences",
+    description: "Notifications, email, theme, feed",
     icon: Bell,
-  },
-  {
-    href: "/student/settings/privacy",
-    title: "Privacy & Security",
-    description: "Control your data",
-    icon: ShieldCheck,
   },
 ] as const;
 
 export const studyItems = [
   {
-    href: "/student/settings/downloads",
+    href: "/student/downloads",
     title: "Download History",
     description: "View your downloaded materials",
     icon: Download,
   },
   {
-    href: "/student/settings/saved",
-    title: "Saved Items",
-    description: "View your bookmarks and favorites",
-    icon: Bookmark,
+    href: "/student/clipped",
+    title: "Clipped",
+    description: "View your clipped materials and files",
+    icon: Paperclip,
   },
   {
     href: "/student/settings/statistics",
     title: "Study Statistics",
     description: "Track your learning progress",
     icon: UserRound,
+  },
+] as const;
+
+export const legalItems = [
+  {
+    href: "/student/settings/privacy-policy",
+    title: "Privacy Policy",
+    description: "How Studora handles account and product data",
+    icon: ShieldCheck,
+  },
+  {
+    href: "/student/settings/terms",
+    title: "Terms of Service",
+    description: "The rules for access, content, and product use",
+    icon: ScrollText,
+  },
+  {
+    href: "/student/settings/community-guidelines",
+    title: "Community Guidelines",
+    description: "Rules for uploads, conduct, and verification",
+    icon: FileText,
+  },
+  {
+    href: "/student/settings/cookies",
+    title: "Cookie Policy",
+    description: "Cookies, local storage, preferences, and analytics",
+    icon: FileText,
   },
 ] as const;
 

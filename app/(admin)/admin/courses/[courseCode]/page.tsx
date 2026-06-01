@@ -2,7 +2,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import {
-  ArrowLeft,
   ArrowRight,
   CalendarDays,
   CheckCircle2,
@@ -28,6 +27,7 @@ import {
   SubmissionStatus,
 } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
+import { AdminBackButton } from "../../_components/AdminBackButton";
 
 export const revalidate = 120;
 
@@ -103,6 +103,12 @@ const pendingSubmissionStatuses = [
 
 function normalizeCourseCode(value: string) {
   return value.replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
+}
+
+function isUuid(value: string) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    value,
+  );
 }
 
 function formatNumber(value: number) {
@@ -246,17 +252,19 @@ async function getCourseDetailPageData(courseCode: string) {
   const previousThirtyDaysAgo = new Date(now);
   previousThirtyDaysAgo.setDate(previousThirtyDaysAgo.getDate() - 59);
 
-  const candidateCourses = await prisma.course.findMany({
-    where: { deletedAt: null },
+  const course = await prisma.course.findFirst({
+    where: {
+      deletedAt: null,
+      ...(isUuid(courseCode)
+        ? { id: courseCode }
+        : { code: normalizedCode.toUpperCase() }),
+    },
     include: {
       department: { select: { name: true } },
       faculty: { select: { name: true } },
       level: { select: { name: true } },
     },
   });
-  const course = candidateCourses.find(
-    (item) => normalizeCourseCode(item.code) === normalizedCode,
-  );
 
   if (!course) {
     return null;
@@ -463,13 +471,11 @@ export default async function AdminCourseDetailPage({
   return (
     <div className="mx-auto w-full max-w-[1280px] space-y-4">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <Link
-          href="/admin/courses"
+        <AdminBackButton
           className="inline-flex w-fit items-center gap-2 text-[13px] font-medium text-slate-400 transition hover:text-slate-100"
         >
-          <ArrowLeft className="h-4 w-4" />
           Back to courses
-        </Link>
+        </AdminBackButton>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <Link

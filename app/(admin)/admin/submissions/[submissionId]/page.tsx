@@ -1,8 +1,7 @@
-import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import {
-  ArrowLeft,
   BookOpen,
   CalendarDays,
   Check,
@@ -10,7 +9,6 @@ import {
   Download,
   Eye,
   FileText,
-  ShieldCheck,
   Tag,
   University,
   X,
@@ -19,6 +17,11 @@ import {
   SubmissionStatus as PrismaSubmissionStatus,
 } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
+import {
+  getLatestProfileImageUrls,
+  getResolvedProfileImageUrl,
+} from "@/lib/profile-images";
+import { AdminBackButton } from "../../_components/AdminBackButton";
 import { AdminSubmissionDetailActions } from "../../_components/submissions/AdminSubmissionDetailActions";
 import { AdminSubmissionPdfPreview } from "../../_components/submissions/AdminSubmissionPdfPreview";
 
@@ -36,7 +39,6 @@ type SubmissionDetail = {
   id: string;
   title: string;
   subtitle: string;
-  sourceUrl: string;
   fileUrl: string;
   downloadUrl: string;
   ext: string;
@@ -48,6 +50,7 @@ type SubmissionDetail = {
   resourceType: string;
   submittedAt: string;
   submittedBy: string;
+  submittedByImageUrl?: string | null;
   matricNo: string;
   studentStatus: string;
   level: string;
@@ -58,15 +61,8 @@ type SubmissionDetail = {
   timeline: TimelineItem[];
 };
 
-const testPdfUrls = {
-  orimi: "https://www.orimi.com/pdf-test.pdf",
-  usda: "https://www.rd.usda.gov/sites/default/files/pdf-sample_0.pdf",
-  localBookdown: "https://ontheline.trincoll.edu/images/bookdown/sample-local-pdf.pdf",
-  pdfObject: "https://pdfobject.com/pdf/sample.pdf",
-} as const;
-
-function pdfProxyUrl(sourceUrl: string, download = false) {
-  const params = new URLSearchParams({ url: sourceUrl });
+function submissionFileProxyUrl(submissionId: string, download = false) {
+  const params = new URLSearchParams({ submissionId });
 
   if (download) {
     params.set("download", "1");
@@ -75,192 +71,9 @@ function pdfProxyUrl(sourceUrl: string, download = false) {
   return `/api/admin/pdf-preview?${params.toString()}`;
 }
 
-const submissions: SubmissionDetail[] = [
-  {
-    id: "SUB-201",
-    title: "CSC 203 Data Structures Lecture Notes.pdf",
-    subtitle: "Student-uploaded material awaiting admin review",
-    sourceUrl: testPdfUrls.orimi,
-    fileUrl: pdfProxyUrl(testPdfUrls.orimi),
-    downloadUrl: pdfProxyUrl(testPdfUrls.orimi, true),
-    ext: "PDF",
-    size: "2.4 MB",
-    pages: "24",
-    course: "CSC 203",
-    courseTitle: "Data Structures",
-    department: "Computer Science",
-    resourceType: "Lecture Notes",
-    submittedAt: "May 8, 2025 - 10:24 AM",
-    submittedBy: "John O. Adewale",
-    matricNo: "CS21/0456",
-    studentStatus: "Active",
-    level: "200 Level",
-    avatarTone: "bg-[linear-gradient(135deg,#f8fafc,#c084fc)] text-slate-900",
-    summary:
-      "These lecture notes cover fundamental data structures including arrays, linked lists, stacks, queues, trees, and graphs with examples and complexity analysis.",
-    studentNote:
-      "Please find attached the complete lecture notes for all topics covered in CSC 201 so far. Let me know if any changes are needed.",
-    status: "Pending",
-    timeline: [
-      {
-        title: "Uploaded by John O. Adewale",
-        description: "File uploaded successfully",
-        time: "May 8, 2025 - 10:24 AM",
-        icon: FileText,
-        tone: "border-blue-500/25 bg-blue-500/14 text-blue-300",
-      },
-      {
-        title: "Auto-scanned",
-        description: "File scanned for malware and policy compliance",
-        time: "May 8, 2025 - 10:25 AM",
-        icon: ShieldCheck,
-        tone: "border-violet-500/25 bg-violet-500/14 text-violet-300",
-      },
-      {
-        title: "Awaiting review",
-        description: "Pending admin review",
-        time: "May 8, 2025 - 10:25 AM",
-        icon: Clock3,
-        tone: "border-amber-500/25 bg-amber-500/14 text-amber-300",
-      },
-    ],
-  },
-  {
-    id: "SUB-184",
-    title: "MAT 201 Past Questions.pdf",
-    subtitle: "Student-uploaded PDF awaiting admin review",
-    sourceUrl: testPdfUrls.usda,
-    fileUrl: pdfProxyUrl(testPdfUrls.usda),
-    downloadUrl: pdfProxyUrl(testPdfUrls.usda, true),
-    ext: "PDF",
-    size: "5.1 MB",
-    pages: "Sample",
-    course: "MAT 201",
-    courseTitle: "Linear Algebra",
-    department: "Mathematics",
-    resourceType: "Past Questions",
-    submittedAt: "May 8, 2025 - 07:10 AM",
-    submittedBy: "Sarah Johnson",
-    matricNo: "MAT21/0184",
-    studentStatus: "Active",
-    level: "200 Level",
-    avatarTone: "bg-[linear-gradient(135deg,#fef3c7,#34d399)] text-slate-900",
-    summary:
-      "Archived past questions and answer guides for MAT 201 linear algebra revision sessions.",
-    studentNote: "Compiled past questions from the last three sessions for review.",
-    status: "Pending",
-    timeline: [
-      {
-        title: "Uploaded by Sarah Johnson",
-        description: "Archive uploaded successfully",
-        time: "May 8, 2025 - 07:10 AM",
-        icon: FileText,
-        tone: "border-blue-500/25 bg-blue-500/14 text-blue-300",
-      },
-      {
-        title: "Auto-scanned",
-        description: "Archive scanned for policy compliance",
-        time: "May 8, 2025 - 07:12 AM",
-        icon: ShieldCheck,
-        tone: "border-violet-500/25 bg-violet-500/14 text-violet-300",
-      },
-    ],
-  },
-  {
-    id: "SUB-117",
-    title: "Physics Lab Manual 2024.pdf",
-    subtitle: "Student-uploaded laboratory material awaiting admin review",
-    sourceUrl: testPdfUrls.localBookdown,
-    fileUrl: pdfProxyUrl(testPdfUrls.localBookdown),
-    downloadUrl: pdfProxyUrl(testPdfUrls.localBookdown, true),
-    ext: "PDF",
-    size: "12.8 MB",
-    pages: "Sample",
-    course: "PHY 101",
-    courseTitle: "General Physics",
-    department: "Physics",
-    resourceType: "Lab Manual",
-    submittedAt: "May 7, 2025 - 03:12 PM",
-    submittedBy: "Michael Chen",
-    matricNo: "PHY21/0117",
-    studentStatus: "Active",
-    level: "100 Level",
-    avatarTone: "bg-[linear-gradient(135deg,#dbeafe,#f9a8d4)] text-slate-900",
-    summary:
-      "A physics lab manual covering core practical sessions, equipment handling, and observation tables.",
-    studentNote: "Uploaded the current lab guide for PHY 101 practical sessions.",
-    status: "Approved",
-    timeline: [
-      {
-        title: "Uploaded by Michael Chen",
-        description: "File uploaded successfully",
-        time: "May 7, 2025 - 03:12 PM",
-        icon: FileText,
-        tone: "border-blue-500/25 bg-blue-500/14 text-blue-300",
-      },
-      {
-        title: "Approved",
-        description: "Submission approved for resource library",
-        time: "May 7, 2025 - 04:01 PM",
-        icon: Check,
-        tone: "border-emerald-500/25 bg-emerald-500/14 text-emerald-300",
-      },
-    ],
-  },
-  {
-    id: "SUB-166",
-    title: "CSC 203 Assignment 2 Solution.pdf",
-    subtitle: "Student-uploaded material awaiting admin review",
-    sourceUrl: testPdfUrls.pdfObject,
-    fileUrl: pdfProxyUrl(testPdfUrls.pdfObject),
-    downloadUrl: pdfProxyUrl(testPdfUrls.pdfObject, true),
-    ext: "PDF",
-    size: "3.7 MB",
-    pages: "Sample",
-    course: "CSC 203",
-    courseTitle: "Data Structures",
-    department: "Computer Science",
-    resourceType: "Assignment Solution",
-    submittedAt: "May 6, 2025 - 11:42 AM",
-    submittedBy: "Emily Davis",
-    matricNo: "CS21/0166",
-    studentStatus: "Active",
-    level: "200 Level",
-    avatarTone: "bg-[linear-gradient(135deg,#fde68a,#fb7185)] text-slate-900",
-    summary:
-      "Assignment solution document for CSC 203 with worked examples and implementation notes.",
-    studentNote: "Please review the solution guide before it is added to the course resources.",
-    status: "Pending",
-    timeline: [
-      {
-        title: "Uploaded by Emily Davis",
-        description: "File uploaded successfully",
-        time: "May 6, 2025 - 11:42 AM",
-        icon: FileText,
-        tone: "border-blue-500/25 bg-blue-500/14 text-blue-300",
-      },
-      {
-        title: "Awaiting review",
-        description: "Pending admin review",
-        time: "May 6, 2025 - 11:44 AM",
-        icon: Clock3,
-        tone: "border-amber-500/25 bg-amber-500/14 text-amber-300",
-      },
-    ],
-  },
-];
-
-function normalizeSubmissionId(value: string) {
-  return value.toLowerCase();
-}
-
-function getSubmission(submissionId: string) {
-  const normalizedSubmissionId = normalizeSubmissionId(submissionId);
-
-  return (
-    submissions.find(
-      (submission) => normalizeSubmissionId(submission.id) === normalizedSubmissionId,
-    ) ?? null
+function isUuid(value: string) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    value,
   );
 }
 
@@ -320,10 +133,39 @@ function getExtension(fileName: string | null | undefined) {
   return extension ? extension.slice(0, 4).toUpperCase() : "FILE";
 }
 
+function isTransientDatabaseError(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error);
+
+  return [
+    "Server has closed the connection",
+    "Connection terminated",
+    "ECONNRESET",
+    "ECONNREFUSED",
+  ].some((pattern) => message.includes(pattern));
+}
+
+async function retryTransientDatabaseRead<T>(read: () => Promise<T>) {
+  try {
+    return await read();
+  } catch (error) {
+    if (!isTransientDatabaseError(error)) {
+      throw error;
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    return read();
+  }
+}
+
 async function getDatabaseSubmission(
   submissionId: string,
 ): Promise<SubmissionDetail | null> {
-  const submission = await prisma.resourceSubmission.findFirst({
+  if (!isUuid(submissionId)) {
+    return null;
+  }
+
+  const submission = await retryTransientDatabaseRead(() =>
+    prisma.resourceSubmission.findFirst({
     where: { id: submissionId, deletedAt: null },
     include: {
       course: {
@@ -347,6 +189,8 @@ async function getDatabaseSubmission(
         select: {
           email: true,
           firstName: true,
+          id: true,
+          imageUrl: true,
           lastName: true,
           role: true,
           username: true,
@@ -360,7 +204,8 @@ async function getDatabaseSubmission(
         },
       },
     },
-  });
+    }),
+  );
 
   if (!submission) {
     return null;
@@ -368,12 +213,15 @@ async function getDatabaseSubmission(
 
   const file = submission.files[0];
   const fileName = file?.fileName ?? submission.title;
-  const sourceUrl = file?.url ?? "";
+  const sourceUrl = submissionFileProxyUrl(submission.id);
   const submittedAt = new Intl.DateTimeFormat("en-US", {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(submission.createdAt);
   const submittedBy = formatUserName(submission.submitter);
+  const profileImageUrls = await getLatestProfileImageUrls([
+    submission.submitter.id,
+  ]);
   const department =
     submission.course?.department?.name ??
     submission.submitter.studentProfile?.department?.name ??
@@ -383,9 +231,8 @@ async function getDatabaseSubmission(
     id: submission.id,
     title: fileName,
     subtitle: "Student-uploaded material submitted for admin review",
-    sourceUrl,
     fileUrl: sourceUrl,
-    downloadUrl: sourceUrl,
+    downloadUrl: submissionFileProxyUrl(submission.id, true),
     ext: getExtension(fileName),
     size: formatFileSize(file?.sizeBytes),
     pages: "N/A",
@@ -395,6 +242,11 @@ async function getDatabaseSubmission(
     resourceType: formatEnumLabel(submission.type),
     submittedAt,
     submittedBy,
+    submittedByImageUrl: getResolvedProfileImageUrl({
+      fallbackUrl: submission.submitter.imageUrl,
+      latestImageUrls: profileImageUrls,
+      userId: submission.submitter.id,
+    }),
     matricNo: submission.submitter.studentProfile?.matricNumber ?? "N/A",
     studentStatus: formatEnumLabel(submission.submitter.role),
     level:
@@ -515,8 +367,7 @@ export default async function AdminSubmissionDetailPage({
   params: Promise<{ submissionId: string }>;
 }) {
   const { submissionId } = await params;
-  const submission =
-    (await getDatabaseSubmission(submissionId)) ?? getSubmission(submissionId);
+  const submission = await getDatabaseSubmission(submissionId);
 
   if (!submission) {
     notFound();
@@ -527,13 +378,11 @@ export default async function AdminSubmissionDetailPage({
       <div className="space-y-2">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <Link
-              href="/admin/submissions"
+            <AdminBackButton
               className="mb-2 inline-flex w-fit items-center gap-2 text-[13px] font-medium text-slate-400 transition hover:text-slate-100"
             >
-              <ArrowLeft className="h-4 w-4" />
               Back to submissions
-            </Link>
+            </AdminBackButton>
             <h1 className="text-[26px] font-semibold tracking-[-0.04em] text-slate-50">
               Submission Review
             </h1>
@@ -570,6 +419,7 @@ export default async function AdminSubmissionDetailPage({
 
           <Panel title="File Preview">
             <AdminSubmissionPdfPreview
+              downloadUrl={submission.downloadUrl}
               fileUrl={submission.fileUrl}
               fileName={submission.title}
             />
@@ -607,11 +457,22 @@ export default async function AdminSubmissionDetailPage({
         <aside className="space-y-4">
           <Panel title="Submitted By">
             <div className="flex items-start gap-4">
-              <div
-                className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-full text-[16px] font-semibold ${submission.avatarTone}`}
-              >
-                {initials(submission.submittedBy)}
-              </div>
+              {submission.submittedByImageUrl ? (
+                <Image
+                  src={submission.submittedByImageUrl}
+                  alt={`${submission.submittedBy} profile image`}
+                  width={64}
+                  height={64}
+                  className="h-16 w-16 shrink-0 rounded-full object-cover ring-1 ring-white/10"
+                  unoptimized
+                />
+              ) : (
+                <div
+                  className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-full text-[16px] font-semibold ${submission.avatarTone}`}
+                >
+                  {initials(submission.submittedBy)}
+                </div>
+              )}
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="truncate text-[15px] font-semibold text-slate-50">

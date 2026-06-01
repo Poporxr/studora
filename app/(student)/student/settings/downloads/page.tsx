@@ -1,5 +1,7 @@
-import { StudentProfileDownloadsClient } from "../../_components/student-profile-downloads-client";
+import { redirect } from "next/navigation";
 
-export default function SettingsDownloadsPage() {
-  return <StudentProfileDownloadsClient />;
+export const dynamic = "force-dynamic";
+
+export default async function SettingsDownloadsPage() {
+  redirect("/student/downloads");
 }

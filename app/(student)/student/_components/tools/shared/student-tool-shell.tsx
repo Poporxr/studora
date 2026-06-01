@@ -1,12 +1,12 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowLeft } from "lucide-react";
+
+import { StudentBackButton } from "../../student-back-button";
 
 type StudentToolShellProps = {
   children: ReactNode;
   actions?: ReactNode;
-  backHref?: string;
   backLabel?: string;
+  backHref?: string;
   hideHeader?: boolean;
   className?: string;
 };
@@ -25,8 +25,8 @@ const iconButtonClassName =
 export function StudentToolShell({
   children,
   actions,
-  backHref = "/student/tools",
   backLabel = "Back to tools",
+  backHref = "/student/tools",
   hideHeader = false,
   className = "space-y-4 pb-6 pt-1",
 }: StudentToolShellProps) {
@@ -34,13 +34,11 @@ export function StudentToolShell({
     <div className={className}>
       {hideHeader ? null : (
         <div className="flex items-center justify-between">
-          <Link
+          <StudentBackButton
+            label={backLabel}
             href={backHref}
-            aria-label={backLabel}
             className={iconButtonClassName}
-          >
-            <ArrowLeft className="h-[18px] w-[18px]" strokeWidth={2} />
-          </Link>
+          />
 
           {actions ? <div className="flex gap-2">{actions}</div> : null}
         </div>

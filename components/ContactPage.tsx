@@ -35,18 +35,18 @@ export default function ContactPage() {
       <NavBar />
 
       <main className="mx-auto max-w-7xl px-4 pb-20 pt-6 sm:px-6 sm:pt-8 lg:px-8 lg:pt-10">
-        <section className="grid gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-start lg:gap-14">
+        <section className="grid gap-12 lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] lg:items-start lg:gap-16">
           <div className="lg:sticky lg:top-24">
             <p className="mb-3 inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--student-accent)]">
               <MessageSquare className="h-3.5 w-3.5" strokeWidth={2} />
               Contact
             </p>
 
-            <h1 className="max-w-[560px] text-[2.25rem] font-semibold leading-[1.02] tracking-[-0.055em] text-[var(--student-text)] sm:text-[3rem] lg:text-[3.2rem]">
+            <h1 className="max-w-[660px] text-[2.6rem] font-semibold leading-[1.02] tracking-normal text-[var(--student-text)] sm:text-[3.35rem] lg:text-[3.8rem]">
               Talk to us about resources, support, or campus access.
             </h1>
 
-            <p className="mt-4 max-w-[55ch] text-[14px] leading-7 text-[var(--student-text-muted)] sm:text-[15px]">
+            <p className="mt-5 max-w-[62ch] text-[15px] leading-8 text-[var(--student-text-muted)] sm:text-[16px]">
               Reach out if you need help with onboarding, want better resource
               coverage for your school, found a bug, or want to discuss a campus
               or department partnership.

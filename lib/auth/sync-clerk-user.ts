@@ -1,6 +1,12 @@
 import prisma from "@/lib/prisma";
 import { Prisma, UserRole } from "@/app/generated/prisma/client";
 import type { UserJSON } from "@clerk/nextjs/server";
+import {
+  StudentContentPolicyError,
+  validateDisplayNamePart,
+  validateMatricNumberPolicy,
+  validateUsernamePolicy,
+} from "@/lib/student-content-policy";
 
 export class AuthSyncConflictError extends Error {
   status = 409;
@@ -57,6 +63,41 @@ function isUniqueConstraintError(error: unknown) {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
 }
 
+function validDisplayNameOrNull(
+  value: unknown,
+  label: "First name" | "Last name",
+) {
+  const trimmed = stringOrNull(value);
+
+  if (!trimmed) {
+    return null;
+  }
+
+  const validation = validateDisplayNamePart(trimmed, label);
+
+  if (!validation.ok) {
+    throw new StudentContentPolicyError(validation.message);
+  }
+
+  return validation.value;
+}
+
+function validUsernameOrNull(value: unknown) {
+  const trimmed = stringOrNull(value);
+
+  if (!trimmed) {
+    return null;
+  }
+
+  const validation = validateUsernamePolicy(trimmed);
+
+  if (!validation.ok) {
+    throw new StudentContentPolicyError(validation.message);
+  }
+
+  return validation.value || null;
+}
+
 export async function syncClerkUser(user: ClerkUserLike) {
   const primaryEmail = getPrimaryEmail(user);
 
@@ -65,13 +106,17 @@ export async function syncClerkUser(user: ClerkUserLike) {
   }
 
   const email = primaryEmail.emailAddress.toLowerCase();
-  const data = {
+  const imageUrl = stringOrNull(user.imageUrl);
+  const firstName = validDisplayNameOrNull(user.firstName, "First name");
+  const lastName = validDisplayNameOrNull(user.lastName, "Last name");
+  const username = validUsernameOrNull(user.username);
+  const createData = {
     clerkId: user.id,
     email,
-    firstName: user.firstName,
-    lastName: user.lastName,
-    username: stringOrNull(user.username),
-    imageUrl: stringOrNull(user.imageUrl),
+    firstName,
+    lastName,
+    username,
+    imageUrl,
     role: resolveRole(user.publicMetadata.role),
     emailVerified: primaryEmail.verification?.status === "verified",
     lastSignInAt: user.lastSignInAt ? new Date(user.lastSignInAt) : null,
@@ -84,12 +129,16 @@ export async function syncClerkUser(user: ClerkUserLike) {
       unsafe: user.unsafeMetadata,
     }),
   };
+  const updateData = {
+    ...createData,
+    imageUrl: undefined,
+  };
 
   try {
     return await prisma.user.upsert({
       where: { clerkId: user.id },
-      create: data,
-      update: data,
+      create: createData,
+      update: updateData,
     });
   } catch (error) {
     if (!isUniqueConstraintError(error)) {
@@ -113,7 +162,7 @@ export async function syncClerkUser(user: ClerkUserLike) {
 
     return prisma.user.update({
       where: { id: existingUser.id },
-      data,
+      data: updateData,
     });
   }
 }
@@ -141,6 +190,7 @@ export async function syncClerkWebhookUser(user: UserJSON) {
 
 export async function syncStudentProfile({
   userId,
+  universityId,
   matricNumber,
   faculty,
   facultyId,
@@ -153,6 +203,7 @@ export async function syncStudentProfile({
   currentTermId,
 }: {
   userId: string;
+  universityId?: string | null;
   matricNumber: string;
   faculty?: string;
   facultyId?: string | null;
@@ -164,9 +215,29 @@ export async function syncStudentProfile({
   semesterNumber?: number | null;
   currentTermId?: string | null;
 }) {
+  const matricValidation = validateMatricNumberPolicy(matricNumber);
+
+  if (!matricValidation.ok) {
+    throw new StudentContentPolicyError(matricValidation.message);
+  }
+
+  const normalizedMatricNumber = matricValidation.value;
+
+  const universityRecord = universityId
+    ? await prisma.institution.findUnique({
+        where: { id: universityId },
+        select: { id: true },
+      })
+    : null;
+
+  if (!universityRecord) {
+    throw new Error("A university record is required before creating a student profile.");
+  }
+
   const existingProfile = await prisma.studentProfile.findFirst({
     where: {
-      matricNumber,
+      universityId: universityRecord.id,
+      matricNumber: normalizedMatricNumber,
       NOT: { userId },
     },
     select: { id: true },
@@ -193,23 +264,24 @@ export async function syncStudentProfile({
       ? await Promise.all([
           facultyId
             ? prisma.faculty.findFirst({
-                where: { id: facultyId, deletedAt: null },
+                where: { id: facultyId, universityId: universityRecord.id, deletedAt: null },
                 select: { id: true },
               })
             : faculty
               ? prisma.faculty.findFirst({
-                  where: { name: { equals: faculty, mode: "insensitive" }, deletedAt: null },
+                  where: { universityId: universityRecord.id, name: { equals: faculty, mode: "insensitive" }, deletedAt: null },
                   select: { id: true },
                 })
               : null,
           departmentId
             ? prisma.department.findFirst({
-                where: { id: departmentId, deletedAt: null },
+                where: { id: departmentId, universityId: universityRecord.id, deletedAt: null },
                 select: { id: true },
               })
             : department
               ? prisma.department.findFirst({
                   where: {
+                    universityId: universityRecord.id,
                     name: { equals: department, mode: "insensitive" },
                   deletedAt: null,
                 },
@@ -217,23 +289,23 @@ export async function syncStudentProfile({
               })
             : null,
           levelId
-            ? prisma.academicLevel.findUnique({
-                where: { id: levelId },
+            ? prisma.academicLevel.findFirst({
+                where: { id: levelId, universityId: universityRecord.id },
                 select: { id: true },
               })
             : level
               ? prisma.academicLevel.findFirst({
-                  where: { name: { equals: level, mode: "insensitive" } },
+                  where: { universityId: universityRecord.id, name: { equals: level, mode: "insensitive" } },
                   select: { id: true },
                 })
               : null,
           currentTermId
-            ? prisma.academicTerm.findUnique({
-                where: { id: currentTermId },
+            ? prisma.academicTerm.findFirst({
+                where: { id: currentTermId, universityId: universityRecord.id },
                 select: { id: true },
               })
             : prisma.academicTerm.findFirst({
-                where: { isCurrent: true },
+                where: { universityId: universityRecord.id, isCurrent: true },
                 select: { id: true },
               }),
         ])
@@ -265,11 +337,13 @@ export async function syncStudentProfile({
     where: { userId },
     create: {
       userId,
-      matricNumber,
+      universityId: universityRecord.id,
+      matricNumber: normalizedMatricNumber,
       ...academicData,
     },
     update: {
-      matricNumber,
+      universityId: universityRecord.id,
+      matricNumber: normalizedMatricNumber,
       ...academicData,
     },
   });

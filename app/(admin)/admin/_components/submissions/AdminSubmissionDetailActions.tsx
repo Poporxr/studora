@@ -49,9 +49,9 @@ export function AdminSubmissionDetailActions({
         .then((result) => {
           resetModal();
           showToast({
-            title: result.emailSent ? "Submission approved" : "Approved with warning",
+            title: "Submission approved",
             description: result.message,
-            variant: result.emailSent ? "success" : "info",
+            variant: "success",
           });
           router.refresh();
         })
@@ -83,9 +83,9 @@ export function AdminSubmissionDetailActions({
         .then((result) => {
           resetModal();
           showToast({
-            title: result.emailSent ? "Submission rejected" : "Rejected with warning",
+            title: "Submission rejected",
             description: result.message,
-            variant: result.emailSent ? "success" : "info",
+            variant: "success",
           });
           router.refresh();
         })
