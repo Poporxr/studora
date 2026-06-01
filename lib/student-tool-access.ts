@@ -33,6 +33,11 @@ const defaultAssignmentAnalyzerLimits: Required<ToolLimitConfig> = {
   maxInputChars: 5000,
   maxQuestions: 0,
 };
+const defaultFlashcardGeneratorLimits: Required<ToolLimitConfig> = {
+  generationsPerDay: 20,
+  maxInputChars: 12000,
+  maxQuestions: 30,
+};
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -280,6 +285,89 @@ export async function checkAssignmentAnalyzerAccess({
     return {
       allowed: false,
       error: `Daily assignment analysis limit reached. Your plan includes ${limits.generationsPerDay} analyses per day.`,
+      limits,
+    };
+  }
+
+  return {
+    allowed: true,
+    limits,
+  };
+}
+
+export async function checkFlashcardGeneratorAccess({
+  cardCount,
+  inputChars,
+  user,
+}: {
+  cardCount: number;
+  inputChars: number;
+  user: Pick<User, "id">;
+}): Promise<ToolAccessResult> {
+  const subscription = await prisma.subscription.findFirst({
+    where: {
+      userId: user.id,
+      status: {
+        in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING],
+      },
+    },
+    orderBy: { createdAt: "desc" },
+    select: {
+      plan: {
+        select: {
+          toolLimits: true,
+        },
+      },
+    },
+  });
+  const configuredLimits = getToolLimitsFromPlan(
+    subscription?.plan,
+    ToolKey.FLASHCARD_GENERATOR,
+  );
+  const limits: Required<ToolLimitConfig> = {
+    generationsPerDay:
+      configuredLimits.generationsPerDay ??
+      defaultFlashcardGeneratorLimits.generationsPerDay,
+    maxInputChars:
+      configuredLimits.maxInputChars ??
+      defaultFlashcardGeneratorLimits.maxInputChars,
+    maxQuestions:
+      configuredLimits.maxQuestions ??
+      defaultFlashcardGeneratorLimits.maxQuestions,
+  };
+
+  if (inputChars > limits.maxInputChars) {
+    return {
+      allowed: false,
+      error: `This plan supports up to ${limits.maxInputChars.toLocaleString()} characters per flashcard deck.`,
+      limits,
+    };
+  }
+
+  if (cardCount > limits.maxQuestions) {
+    return {
+      allowed: false,
+      error: `This plan supports up to ${limits.maxQuestions} cards per flashcard deck.`,
+      limits,
+    };
+  }
+
+  const startOfDay = new Date();
+  startOfDay.setHours(0, 0, 0, 0);
+
+  const generationsToday = await prisma.toolSession.count({
+    where: {
+      userId: user.id,
+      tool: { key: ToolKey.FLASHCARD_GENERATOR },
+      createdAt: { gte: startOfDay },
+      deletedAt: null,
+    },
+  });
+
+  if (generationsToday >= limits.generationsPerDay) {
+    return {
+      allowed: false,
+      error: `Daily flashcard generation limit reached. Your plan includes ${limits.generationsPerDay} decks per day.`,
       limits,
     };
   }
