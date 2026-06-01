@@ -7,74 +7,74 @@ import { syncClerkUser } from "@/lib/auth/sync-clerk-user";
 const loginRedirect = "/login?reason=unauthorized";
 
 async function findDbUser(clerkId: string) {
-  return prisma.user.findUnique({
-    where: { clerkId },
-    include: {
-      studentProfile: true,
-    },
-  });
+	return prisma.user.findUnique({
+		where: { clerkId },
+		include: {
+			studentProfile: true,
+		},
+	});
 }
 
 export async function getCurrentDbUser() {
-  const { userId } = await auth();
+	const { userId } = await auth();
 
-  if (!userId) {
-    return null;
-  }
+	if (!userId) {
+		return null;
+	}
 
-  const existingUser = await findDbUser(userId);
+	const existingUser = await findDbUser(userId);
 
-  if (existingUser?.deletedAt) {
-    return null;
-  }
+	if (existingUser?.deletedAt) {
+		return null;
+	}
 
-  if (existingUser) {
-    return existingUser;
-  }
+	if (existingUser) {
+		return existingUser;
+	}
 
-  const clerkUser = await currentUser();
+	const clerkUser = await currentUser();
 
-  if (!clerkUser) {
-    return null;
-  }
+	if (!clerkUser) {
+		return null;
+	}
 
-  await syncClerkUser(clerkUser);
+	await syncClerkUser(clerkUser);
 
-  return findDbUser(userId);
+	return findDbUser(userId);
 }
 
 export async function requireCurrentUser() {
-  const user = await getCurrentDbUser();
+	const user = await getCurrentDbUser();
 
-  if (!user) {
-    redirect(loginRedirect);
-  }
+	if (!user) {
+		redirect(loginRedirect);
+	}
 
-  return user;
+	return user;
 }
 
 export async function requireAdminUser() {
-  const user = await requireCurrentUser();
+	const user = await requireCurrentUser();
 
-  if (user.role !== UserRole.ADMIN) {
-    redirect(loginRedirect);
-  }
+	if (user.role !== UserRole.ADMIN) {
+		redirect(loginRedirect);
+	}
 
-  return user;
+	return user;
 }
 
 export async function requireStudentUser() {
-  const user = await requireCurrentUser();
+	const user = await requireCurrentUser();
 
-  if (user.role !== UserRole.STUDENT) {
-    redirect("/admin/dashboard");
-  }
+	if (user.role !== UserRole.STUDENT) {
+		redirect("/admin/dashboard");
+	}
 
-  return user;
+	return user;
 }
 
 export function isStudentOnboardingComplete(
-  user: Awaited<ReturnType<typeof requireStudentUser>>,
+	user: Awaited<ReturnType<typeof requireStudentUser>>,
 ) {
-  return user.onboardingDone && Boolean(user.studentProfile);
+	return user.onboardingDone && Boolean(user.studentProfile);
 }
