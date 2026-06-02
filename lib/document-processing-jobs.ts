@@ -33,7 +33,10 @@ function getQstashClient() {
     return null;
   }
 
-  return new Client({ token });
+  return new Client({
+    baseUrl: process.env.QSTASH_URL,
+    token,
+  });
 }
 
 function validateQstashCallbackUrl(baseUrl: string) {
@@ -59,13 +62,17 @@ function getDeduplicationId(
   uploadedDocumentId: string,
   source: DocumentProcessingJobSource,
 ) {
-  const baseId = `uploaded-document-processing-${source}-${uploadedDocumentId}`;
-
   if (source.endsWith("-retry")) {
-    return `${baseId}-${Date.now()}`;
+    return undefined;
   }
 
-  return baseId;
+  return `uploaded-document-processing-${source}-${uploadedDocumentId}`;
+}
+
+function getMessageId(result: { messageId?: unknown }) {
+  return typeof result.messageId === "string"
+    ? result.messageId
+    : null;
 }
 
 export async function enqueueUploadedDocumentProcessing(
@@ -98,6 +105,9 @@ export async function enqueueUploadedDocumentProcessing(
   if (process.env.INTERNAL_JOB_SECRET) {
     headers["X-Internal-Job-Secret"] = process.env.INTERNAL_JOB_SECRET;
   }
+  const deliveryUrl = `${baseUrl}/api/qstash/document-processing`;
+  const failureCallbackUrl = `${baseUrl}/api/qstash/document-processing/failure`;
+  const deduplicationId = getDeduplicationId(uploadedDocumentId, source);
 
   const result = await client
     .publishJSON({
@@ -105,15 +115,16 @@ export async function enqueueUploadedDocumentProcessing(
         source,
         uploadedDocumentId,
       },
-      deduplicationId: getDeduplicationId(uploadedDocumentId, source),
+      ...(deduplicationId ? { deduplicationId } : {}),
+      failureCallback: failureCallbackUrl,
       headers,
       label: "uploaded-document-processing",
       redact: {
         header: ["X-Internal-Job-Secret"],
       },
       retries: 3,
-      timeout: 300,
-      url: `${baseUrl}/api/internal/document-processing`,
+      timeout: 120,
+      url: deliveryUrl,
     })
     .catch((error) => {
       const message =
@@ -133,16 +144,20 @@ export async function enqueueUploadedDocumentProcessing(
     };
   }
 
+  const messageId = getMessageId(result);
+
   await prisma.uploadedDocument.update({
     data: {
-      processingError: null,
+      processingError: messageId
+        ? `Queued in QStash. Message ID: ${messageId}`
+        : "Queued in QStash.",
       processingStatus: UploadedDocumentProcessingStatus.PENDING,
     },
     where: { id: uploadedDocumentId },
   });
 
   return {
-    messageId: result.messageId,
+    messageId: messageId ?? "queued",
     queued: true,
   };
 }

@@ -50,6 +50,7 @@ export function AdminSubmissionAiProcessingPanel({
   const canRetry =
     status === "FAILED" ||
     status === "NOT_STARTED" ||
+    status === "PENDING" ||
     status === "UNSUPPORTED";
 
   function retryProcessing() {
