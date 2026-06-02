@@ -163,6 +163,20 @@ async function getPresignedUpload(file: File) {
   return parseJsonResponse<PresignedUploadPayload>(response);
 }
 
+async function getFileChecksum(file: File) {
+  if (!crypto.subtle) {
+    throw new Error("Your browser does not support secure file hashing.");
+  }
+
+  const fileBuffer = await file.arrayBuffer();
+  const hashBuffer = await crypto.subtle.digest("SHA-256", fileBuffer);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+
+  return hashArray
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
 function StepIndicator({ currentStep }: { currentStep: UploadStep }) {
   return (
     <div className="flex items-center gap-0">
@@ -450,6 +464,7 @@ export function StudentDashboardUploadClient({
     setUploadStats(null);
 
     try {
+      const checksum = await getFileChecksum(selectedFile);
       const presignedUpload = await getPresignedUpload(selectedFile);
       const uploadRequest = uploadFileToR2({
         file: selectedFile,
@@ -471,6 +486,7 @@ export function StudentDashboardUploadClient({
             category,
             courseId,
             description: description.trim(),
+            checksum,
             fileKey: presignedUpload.fileKey,
             fileName: presignedUpload.fileName,
             fileSize: selectedFile.size,

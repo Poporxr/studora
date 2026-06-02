@@ -8,12 +8,14 @@ import {
   Flag,
   MoreVertical,
   Paperclip,
+  Sparkles,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 
 import { useToast } from "@/components/providers/toast-provider";
 import { bookmarkStudentCourseResource } from "./student-course-resource-actions";
+import { StudentResourceAiToolDialog } from "./student-resource-ai-tool-dialog";
 import { StudentResourceReportDialog } from "./student-resource-report-dialog";
 
 type StudentResourceQuickActionsProps = {
@@ -35,6 +37,7 @@ export function StudentResourceQuickActions({
 }: StudentResourceQuickActionsProps) {
   const { showToast } = useToast();
   const [open, setOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [saved, setSaved] = useState(Boolean(isBookmarked));
   const [copied, setCopied] = useState(false);
@@ -218,6 +221,19 @@ export function StudentResourceQuickActions({
             {copied ? "Copied link" : "Copy link"}
           </button>
 
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              setAiOpen(true);
+            }}
+            className={menuItemClass}
+          >
+            <Sparkles className="h-3.5 w-3.5" strokeWidth={2} />
+            Open with AI
+          </button>
+
           <div className="my-1 h-px bg-[var(--student-border)]" />
 
           <button
@@ -240,6 +256,12 @@ export function StudentResourceQuickActions({
         onClose={() => setReportOpen(false)}
         resourceId={resourceId}
         resourceTitle={title}
+      />
+      <StudentResourceAiToolDialog
+        open={aiOpen}
+        onClose={() => setAiOpen(false)}
+        resourceId={resourceId}
+        title={title}
       />
     </div>
   );
