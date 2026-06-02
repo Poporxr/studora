@@ -15,7 +15,7 @@ export default async function LoginPage({
   const reason = Array.isArray(query?.reason) ? query?.reason[0] : query?.reason;
   const initialNotice =
     reason === "account-conflict"
-      ? "This email is already linked to another Studora account. Sign in with the original account or contact support if you changed Clerk environments."
+      ? "This email is already linked to another Studora account. Sign in with the original account or contact support."
       : reason === "account-suspended"
         ? "Your Studora account has been suspended. Check your email for the moderation reason and review the community guidelines."
         : reason === "account-deactivated"

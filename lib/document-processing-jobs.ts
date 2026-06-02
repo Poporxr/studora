@@ -92,7 +92,7 @@ export async function enqueueUploadedDocumentProcessing(
         source,
         uploadedDocumentId,
       },
-      deduplicationId: `uploaded-document-processing:${uploadedDocumentId}`,
+      deduplicationId: `uploaded-document-processing-${uploadedDocumentId}`,
       headers,
       label: "uploaded-document-processing",
       redact: {
