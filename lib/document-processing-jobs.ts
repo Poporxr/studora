@@ -55,6 +55,19 @@ function validateQstashCallbackUrl(baseUrl: string) {
   }
 }
 
+function getDeduplicationId(
+  uploadedDocumentId: string,
+  source: DocumentProcessingJobSource,
+) {
+  const baseId = `uploaded-document-processing-${source}-${uploadedDocumentId}`;
+
+  if (source.endsWith("-retry")) {
+    return `${baseId}-${Date.now()}`;
+  }
+
+  return baseId;
+}
+
 export async function enqueueUploadedDocumentProcessing(
   uploadedDocumentId: string,
   source: DocumentProcessingJobSource,
@@ -92,7 +105,7 @@ export async function enqueueUploadedDocumentProcessing(
         source,
         uploadedDocumentId,
       },
-      deduplicationId: `uploaded-document-processing-${uploadedDocumentId}`,
+      deduplicationId: getDeduplicationId(uploadedDocumentId, source),
       headers,
       label: "uploaded-document-processing",
       redact: {

@@ -66,6 +66,12 @@ export async function POST(request: NextRequest) {
   const isValidQstashRequest = await verifyQstashRequest(request, rawBody);
 
   if (!isValidQstashRequest || !verifyInternalSecret(request)) {
+    console.error("[document-processing-job] unauthorized request", {
+      hasInternalSecret: Boolean(request.headers.get("x-internal-job-secret")),
+      hasSignature: Boolean(request.headers.get("upstash-signature")),
+      validQstashSignature: isValidQstashRequest,
+    });
+
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 
@@ -79,7 +85,16 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  console.info("[document-processing-job] started", {
+    source: body?.source ?? "unknown",
+    uploadedDocumentId,
+  });
+
   await processUploadedDocument(uploadedDocumentId);
+
+  console.info("[document-processing-job] completed", {
+    uploadedDocumentId,
+  });
 
   return NextResponse.json({
     processed: true,

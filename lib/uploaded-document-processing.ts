@@ -275,9 +275,18 @@ export async function processUploadedDocument(uploadedDocumentId: string) {
   });
 
   try {
+    console.info("[uploaded-document-processing] started", {
+      fileName: document.fileName,
+      mimeType: document.mimeType,
+      uploadedDocumentId: document.id,
+    });
+
     const copiedDuplicate = await copyChunksFromProcessedDuplicate(document);
 
     if (copiedDuplicate) {
+      console.info("[uploaded-document-processing] copied duplicate chunks", {
+        uploadedDocumentId: document.id,
+      });
       return;
     }
 
@@ -291,6 +300,11 @@ export async function processUploadedDocument(uploadedDocumentId: string) {
           processingStatus: UploadedDocumentProcessingStatus.UNSUPPORTED,
         },
         where: { id: document.id },
+      });
+      console.info("[uploaded-document-processing] unsupported file type", {
+        fileName: document.fileName,
+        mimeType: document.mimeType,
+        uploadedDocumentId: document.id,
       });
       return;
     }
@@ -329,7 +343,17 @@ export async function processUploadedDocument(uploadedDocumentId: string) {
         where: { id: document.id },
       }),
     ]);
+    console.info("[uploaded-document-processing] ready", {
+      chunkCount: chunks.length,
+      documentType,
+      uploadedDocumentId: document.id,
+    });
   } catch (error) {
+    console.error("[uploaded-document-processing] failed", {
+      error: error instanceof Error ? error.message : "Document processing failed.",
+      uploadedDocumentId: document.id,
+    });
+
     await prisma.uploadedDocument.update({
       data: {
         processedAt: new Date(),
