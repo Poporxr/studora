@@ -4,6 +4,7 @@ const nextConfig: NextConfig = {
   experimental: {
     proxyClientMaxBodySize: "60mb",
   },
+  serverExternalPackages: ["@napi-rs/canvas", "pdf-parse"],
   images: {
     remotePatterns: [
       {
