@@ -87,35 +87,17 @@ async function getUploadedDocumentBytes(fileKey: string) {
 }
 
 async function extractPdfPages(fileBuffer: Buffer) {
-  const { DOMMatrix, ImageData, Path2D } = await import("@napi-rs/canvas");
-  Object.assign(globalThis, {
-    DOMMatrix: globalThis.DOMMatrix ?? DOMMatrix,
-    ImageData: globalThis.ImageData ?? ImageData,
-    Path2D: globalThis.Path2D ?? Path2D,
+  const { extractText } = await import("unpdf");
+  const result = await extractText(new Uint8Array(fileBuffer), {
+    mergePages: false,
   });
 
-  const { PDFParse } = await import("pdf-parse");
-  const pageBreak = "\n\n--- STUDORA_PAGE_BREAK ---\n\n";
-  const parser = new PDFParse({
-    data: new Uint8Array(fileBuffer),
-  });
-
-  try {
-    const result = await parser.getText({
-      itemJoiner: " ",
-      pageJoiner: pageBreak,
-    });
-
-    return result.text
-      .split(pageBreak)
-      .map((text, index) => ({
-        pageNumber: index + 1,
-        text: normalizeExtractedText(text),
-      }))
-      .filter((page) => page.text);
-  } finally {
-    await parser.destroy();
-  }
+  return result.text
+    .map((text, index) => ({
+      pageNumber: index + 1,
+      text: normalizeExtractedText(text),
+    }))
+    .filter((page) => page.text);
 }
 
 function extractTextFile(fileBuffer: Buffer) {
