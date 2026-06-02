@@ -87,6 +87,13 @@ async function getUploadedDocumentBytes(fileKey: string) {
 }
 
 async function extractPdfPages(fileBuffer: Buffer) {
+  const { DOMMatrix, ImageData, Path2D } = await import("@napi-rs/canvas");
+  Object.assign(globalThis, {
+    DOMMatrix: globalThis.DOMMatrix ?? DOMMatrix,
+    ImageData: globalThis.ImageData ?? ImageData,
+    Path2D: globalThis.Path2D ?? Path2D,
+  });
+
   const { PDFParse } = await import("pdf-parse");
   const pageBreak = "\n\n--- STUDORA_PAGE_BREAK ---\n\n";
   const parser = new PDFParse({
