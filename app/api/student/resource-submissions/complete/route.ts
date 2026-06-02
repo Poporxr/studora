@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import {
   ResourceType,
   UpdateType,
+  UploadedDocumentProcessingStatus,
   UploadedDocumentPurpose,
   UserRole,
 } from "@/app/generated/prisma/client";
@@ -17,6 +18,7 @@ import {
 } from "@/lib/r2-presigned-upload";
 import { resourceUploadTextSchema } from "@/lib/resource-upload-validation";
 import { createStudentNotification } from "@/lib/student-notification-delivery";
+import { processUploadedDocument } from "@/lib/uploaded-document-processing";
 
 export const runtime = "nodejs";
 
@@ -97,6 +99,7 @@ export async function POST(request: Request) {
 
     const payload = (await request.json().catch(() => null)) as {
       category?: unknown;
+      checksum?: unknown;
       courseId?: unknown;
       description?: unknown;
       fileKey?: unknown;
@@ -130,6 +133,11 @@ export async function POST(request: Request) {
     const mimeType =
       typeof payload?.mimeType === "string" && payload.mimeType.trim()
         ? payload.mimeType.trim()
+        : null;
+    const checksum =
+      typeof payload?.checksum === "string" &&
+      /^[a-f0-9]{64}$/i.test(payload.checksum.trim())
+        ? payload.checksum.trim().toLowerCase()
         : null;
     const fileSize =
       typeof payload?.fileSize === "number" ? payload.fileSize : Number.NaN;
@@ -189,6 +197,7 @@ export async function POST(request: Request) {
     }
 
     const { category, courseId, description, semester, title } = parsedFields.data;
+    const storageChecksum = objectHead.ETag?.replace(/^"|"$/g, "") ?? null;
     const course = courseId
       ? await prisma.course.findFirst({
           where: {
@@ -211,23 +220,28 @@ export async function POST(request: Request) {
     }
 
     const fileUrl = getR2PublicUrl(fileKey);
+    let uploadedDocumentId = "";
     const submission = await prisma.$transaction(async (tx) => {
       const uploadedDocument = await tx.uploadedDocument.create({
         data: {
-          checksum: objectHead.ETag?.replace(/^"|"$/g, "") ?? null,
+          checksum: checksum ?? storageChecksum,
           fileKey,
           fileName,
           metadata: {
+            checksumSource: checksum ? "client-sha256" : "storage-etag",
             originalName: fileName,
             semester,
+            storageChecksum,
           },
           mimeType: objectHead.ContentType ?? mimeType,
           ownerId: user.id,
+          processingStatus: UploadedDocumentProcessingStatus.NOT_STARTED,
           purpose: UploadedDocumentPurpose.RESOURCE_FILE,
           sizeBytes: fileSize,
           url: fileUrl,
         },
       });
+      uploadedDocumentId = uploadedDocument.id;
 
       return tx.resourceSubmission.create({
         data: {
@@ -256,6 +270,15 @@ export async function POST(request: Request) {
         },
       });
     });
+
+    if (uploadedDocumentId) {
+      setTimeout(() => {
+        processUploadedDocument(uploadedDocumentId).catch((processingError) => {
+          console.error("Uploaded resource processing failed", processingError);
+        });
+      }, 0);
+    }
+
     await invalidateCacheScopes(["student-home", "student-search"]);
     let notificationSent = true;
 

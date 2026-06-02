@@ -34,6 +34,7 @@ import { ExpandableDescription } from "./expandable-description";
 import { LocalLikeButton } from "./local-like-button";
 import { PostBookmarkButton } from "./post-bookmark-button";
 import { StudentBackButton } from "./student-back-button";
+import { StudentResourceAiToolDialog } from "./student-resource-ai-tool-dialog";
 import { StudentResourceReportDialog } from "./student-resource-report-dialog";
 import type { StudentPost, StudentPostComment } from "./student-post-data";
 import {
@@ -292,6 +293,7 @@ function PostMenu({
   title: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const ref = useRef<HTMLDivElement | null>(null);
 
@@ -353,6 +355,19 @@ function PostMenu({
             Open material
           </Link>
 
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              setAiOpen(true);
+            }}
+            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] font-semibold text-[var(--student-text)] transition hover:bg-[var(--student-surface-alt)]"
+          >
+            <Sparkles className="h-3.5 w-3.5" strokeWidth={2.2} />
+            Open with AI
+          </button>
+
           <div className="my-1 h-px bg-[var(--student-border)]" />
 
           <button
@@ -375,6 +390,12 @@ function PostMenu({
         onClose={() => setReportOpen(false)}
         resourceId={resourceId}
         resourceTitle={title}
+      />
+      <StudentResourceAiToolDialog
+        open={aiOpen}
+        onClose={() => setAiOpen(false)}
+        resourceId={resourceId}
+        title={title}
       />
     </div>
   );

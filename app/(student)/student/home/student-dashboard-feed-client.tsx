@@ -1805,7 +1805,7 @@ function PostOverlay({
   if (!selectedPost) return null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-[var(--student-app-bg)] md:absolute md:inset-0 md:z-40 md:overflow-hidden md:bg-[var(--student-app-bg)]">
+    <div className="fixed inset-0 z-[70] overflow-y-auto bg-[var(--student-app-bg)] md:absolute md:inset-0 md:overflow-hidden md:bg-[var(--student-app-bg)]">
       <div className="h-full min-h-full animate-[student-post-panel-in_120ms_cubic-bezier(0.2,0.8,0.2,1)]">
         <StudentPostPage
           key={selectedPost.post.id}
@@ -2697,7 +2697,7 @@ export function StudentDashboardFeedClient({
             activeFeedTab={activeFeedTab}
             feedRef={feedRef}
             loadMoreRef={loadMoreRef}
-            newPostCount={pendingRefreshCount}
+            newPostCount={selectedPost ? 0 : pendingRefreshCount}
             onFeedTabChange={handleFeedTabChange}
             onOpenPost={openPost}
             onRefresh={applyPendingRefresh}
