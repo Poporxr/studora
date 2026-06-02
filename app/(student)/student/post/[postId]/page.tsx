@@ -1,4 +1,5 @@
 import { StudentPostPage } from "../../_components/student-post-page";
+import { getStudentPost } from "../../_components/student-post-data";
 
 export const dynamic = "force-dynamic";
 
@@ -8,6 +9,7 @@ export default async function StudentSinglePostPage({
   params: Promise<{ postId: string }>;
 }) {
   const { postId } = await params;
+  const post = await getStudentPost(postId, { includeComments: false });
 
-  return <StudentPostPage postId={postId} />;
+  return <StudentPostPage initialPost={post} postId={postId} />;
 }

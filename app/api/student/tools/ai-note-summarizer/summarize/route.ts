@@ -12,15 +12,29 @@ import { getCurrentDbUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
 import { rateLimit } from "@/lib/redis";
 import { checkAiNoteSummarizerAccess } from "@/lib/student-tool-access";
+import { resolveResourceAiContext } from "@/lib/student-resource-ai-context";
 
 export const runtime = "nodejs";
 
 const MIN_INPUT_CHARS = 40;
 const MAX_INPUT_CHARS = 10000;
 
-const requestSchema = z.object({
-  input: z.string().trim().min(MIN_INPUT_CHARS).max(MAX_INPUT_CHARS),
-});
+const requestSchema = z
+  .object({
+    input: z.string().trim().max(MAX_INPUT_CHARS).optional(),
+    resourceId: z.string().trim().min(1).optional(),
+  })
+  .superRefine((value, context) => {
+    if (value.resourceId) return;
+
+    if (!value.input || value.input.length < MIN_INPUT_CHARS) {
+      context.addIssue({
+        code: "custom",
+        message: "Paste at least 40 characters of notes to summarize.",
+        path: ["input"],
+      });
+    }
+  });
 
 const summarySchema = z.object({
   title: z.string().trim().min(3).max(120),
@@ -96,7 +110,33 @@ async function handlePost(request: Request) {
     );
   }
 
-  const { input } = payload.data;
+  const { resourceId } = payload.data;
+  let resourceContext: Awaited<
+    ReturnType<typeof resolveResourceAiContext>
+  > | null = null;
+
+  if (resourceId) {
+    try {
+      resourceContext = await resolveResourceAiContext({
+        maxChars: MAX_INPUT_CHARS,
+        resourceId,
+        toolId: "note-summarizer",
+        user,
+      });
+    } catch (error) {
+      return NextResponse.json(
+        {
+          error:
+            error instanceof Error
+              ? error.message
+              : "Could not load this resource for summarization.",
+        },
+        { status: 400 },
+      );
+    }
+  }
+
+  const input = resourceContext?.content ?? payload.data.input?.trim() ?? "";
   const access = await checkAiNoteSummarizerAccess({
     inputChars: input.length,
     user,
@@ -129,7 +169,13 @@ async function handlePost(request: Request) {
           content: [
             "Summarize these notes for exam revision.",
             "Return clear key points and practical next study actions.",
-            "Notes:",
+            resourceContext
+              ? `Source resource: ${resourceContext.resource.title}. ${
+                  resourceContext.truncated
+                    ? "The supplied content was shortened to fit this tool request."
+                    : "Use the supplied resource content."
+                }`
+              : "Notes:",
             input,
           ].join("\n\n"),
         },
@@ -194,9 +240,20 @@ async function handlePost(request: Request) {
       title: generated.data.title,
       status: ToolSessionStatus.COMPLETED,
       isSaved: true,
+      uploadedDocumentId: resourceContext?.document.id,
       input: {
-        mode: "text",
         input,
+        mode: resourceContext ? "resource" : "text",
+        resource: resourceContext
+          ? {
+              fileName: resourceContext.resource.fileName,
+              id: resourceContext.resource.id,
+              pageCount: resourceContext.resource.pageCount,
+              title: resourceContext.resource.title,
+              truncated: resourceContext.truncated,
+              type: resourceContext.resource.type,
+            }
+          : null,
       },
       output: {
         title: generated.data.title,

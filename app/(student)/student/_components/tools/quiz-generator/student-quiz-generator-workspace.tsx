@@ -2,13 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
+  BookOpen,
   CheckSquare,
   FileUp,
   Lightbulb,
+  Loader2,
   Sparkles,
   Upload,
   X,
 } from "lucide-react";
+import Link from "next/link";
 
 import { QuizHero, StepBadge } from "./student-quiz-generator-hero";
 import {
@@ -47,6 +50,24 @@ type GenerateQuizResponse = {
   questions: PreviewQuestion[];
 };
 
+type ResourceQuizContext = {
+  document: {
+    chunkCount: number;
+    id: string;
+    processingError: string | null;
+    processingStatus: string;
+  };
+  error?: string;
+  resource: {
+    fileName: string;
+    id: string;
+    pageCount: number | null;
+    title: string;
+    type: string;
+  };
+  truncated: boolean;
+};
+
 type StoredQuizAttempt = {
   sessionId: string;
   questions: PreviewQuestion[];
@@ -82,8 +103,10 @@ function formatCountdown(ms: number | null) {
 }
 
 export function StudentQuizGeneratorWorkspace({
+  initialResourceId,
   onStandaloneChange,
 }: {
+  initialResourceId?: string | null;
   onStandaloneChange?: (active: boolean) => void;
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -117,11 +140,17 @@ export function StudentQuizGeneratorWorkspace({
     sourceMode: "Auto",
     includeExplanations: true,
   });
+  const [resourceContext, setResourceContext] =
+    useState<ResourceQuizContext | null>(null);
+  const [resourceError, setResourceError] = useState<string | null>(null);
+  const [resourceLoading, setResourceLoading] = useState(Boolean(initialResourceId));
 
+  const resourceMode = Boolean(initialResourceId);
   const canGenerate =
     usage < QUIZ_MAX_USAGE &&
-    tab === "text" &&
-    notes.trim().length >= QUIZ_MIN_TEXT_CHARS;
+    (resourceMode
+      ? Boolean(resourceContext) && !resourceLoading
+      : tab === "text" && notes.trim().length >= QUIZ_MIN_TEXT_CHARS);
   useStudentMobileNavVisibility(
     showSettingsSheet ||
       showSubmitConfirmation ||
@@ -134,9 +163,63 @@ export function StudentQuizGeneratorWorkspace({
 
   const timeLeftMs = expiresAt === null ? null : Math.max(expiresAt - now, 0);
   const timerLabel = formatCountdown(timeLeftMs);
+  const quizAttemptStorageKey = initialResourceId
+    ? `${QUIZ_ATTEMPT_STORAGE_KEY}:resource:${initialResourceId}`
+    : QUIZ_ATTEMPT_STORAGE_KEY;
 
   useEffect(() => {
-    const storedValue = window.localStorage.getItem(QUIZ_ATTEMPT_STORAGE_KEY);
+    if (!initialResourceId) return;
+
+    let cancelled = false;
+    const resourceId = initialResourceId;
+
+    async function loadResourceContext() {
+      setResourceLoading(true);
+      setResourceError(null);
+
+      try {
+        const response = await fetch(
+          `/api/student/resources/${encodeURIComponent(
+            resourceId,
+          )}/ai-context?tool=quiz-generator`,
+          { cache: "no-store" },
+        );
+        const payload = (await response.json().catch(() => null)) as
+          | ResourceQuizContext
+          | null;
+
+        if (!response.ok || !payload) {
+          throw new Error(payload?.error ?? "Could not load this resource.");
+        }
+
+        if (!cancelled) {
+          setResourceContext(payload);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setResourceError(
+            error instanceof Error
+              ? error.message
+              : "Could not load this resource.",
+          );
+          setResourceContext(null);
+        }
+      } finally {
+        if (!cancelled) {
+          setResourceLoading(false);
+        }
+      }
+    }
+
+    void loadResourceContext();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [initialResourceId]);
+
+  useEffect(() => {
+    const storedValue = window.localStorage.getItem(quizAttemptStorageKey);
 
     if (!storedValue) return;
 
@@ -170,7 +253,7 @@ export function StudentQuizGeneratorWorkspace({
         }
       }, 0);
     } catch {
-      window.localStorage.removeItem(QUIZ_ATTEMPT_STORAGE_KEY);
+      window.localStorage.removeItem(quizAttemptStorageKey);
     }
 
     return () => {
@@ -178,7 +261,7 @@ export function StudentQuizGeneratorWorkspace({
         window.clearTimeout(restoreTimer);
       }
     };
-  }, []);
+  }, [quizAttemptStorageKey]);
 
   useEffect(() => {
     if (!quizStarted) return;
@@ -203,7 +286,7 @@ export function StudentQuizGeneratorWorkspace({
     };
 
     window.localStorage.setItem(
-      QUIZ_ATTEMPT_STORAGE_KEY,
+      quizAttemptStorageKey,
       JSON.stringify(attempt),
     );
   }, [
@@ -215,6 +298,7 @@ export function StudentQuizGeneratorWorkspace({
     selectedAnswers,
     startedAt,
     timeLimit,
+    quizAttemptStorageKey,
   ]);
 
   useEffect(() => {
@@ -264,7 +348,9 @@ export function StudentQuizGeneratorWorkspace({
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          input: notes.trim(),
+          ...(resourceMode && initialResourceId
+            ? { resourceId: initialResourceId }
+            : { input: notes.trim() }),
           settings,
         }),
       });
@@ -320,7 +406,7 @@ export function StudentQuizGeneratorWorkspace({
       };
 
       window.localStorage.setItem(
-        QUIZ_ATTEMPT_STORAGE_KEY,
+        quizAttemptStorageKey,
         JSON.stringify(pausedAttempt),
       );
     }
@@ -335,7 +421,7 @@ export function StudentQuizGeneratorWorkspace({
     if (!generatedSessionId || generatedQuestions.length === 0) return;
 
     const nextStartedAt = startedAt ?? Date.now();
-    const storedValue = window.localStorage.getItem(QUIZ_ATTEMPT_STORAGE_KEY);
+    const storedValue = window.localStorage.getItem(quizAttemptStorageKey);
     let pausedRemainingMs: number | null | undefined;
 
     if (storedValue) {
@@ -391,7 +477,7 @@ export function StudentQuizGeneratorWorkspace({
         throw new Error(payload?.error || "Could not submit quiz.");
       }
 
-      window.localStorage.removeItem(QUIZ_ATTEMPT_STORAGE_KEY);
+      window.localStorage.removeItem(quizAttemptStorageKey);
       setShowSubmitConfirmation(false);
       setQuizStarted(false);
       setQuizSubmitted(true);
@@ -478,20 +564,79 @@ export function StudentQuizGeneratorWorkspace({
           <div className="flex items-center gap-2.5">
             <StepBadge n={1} />
             <h2 className="text-[15px] font-semibold tracking-tight text-slate-900">
-              Add Your Content
+              {resourceMode ? "Selected Resource" : "Add Your Content"}
             </h2>
           </div>
-          <button
-            type="button"
-            onClick={() => setShowTips((current) => !current)}
-            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--student-accent)] transition hover:text-[var(--student-accent)]"
-          >
-            <Lightbulb className="h-3.5 w-3.5" strokeWidth={2} />
-            Tips
-          </button>
+          {resourceMode ? (
+            <Link
+              href="/student/tools/quiz-generator"
+              className="text-[13px] font-semibold text-[var(--student-accent)] transition hover:text-[var(--student-accent-strong)]"
+            >
+              Remove
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setShowTips((current) => !current)}
+              className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--student-accent)] transition hover:text-[var(--student-accent)]"
+            >
+              <Lightbulb className="h-3.5 w-3.5" strokeWidth={2} />
+              Tips
+            </button>
+          )}
         </div>
 
-        <div className="grid grid-cols-2 gap-2 rounded-[18px] bg-slate-100 p-1.5 sm:grid-cols-2">
+        {resourceMode ? (
+          <div className="rounded-[20px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-4">
+            {resourceLoading ? (
+              <div className="flex items-center gap-3">
+                <Loader2 className="h-4 w-4 animate-spin text-[var(--student-accent)]" />
+                <p className="text-[13px] font-semibold text-[var(--student-text-muted)]">
+                  Loading resource...
+                </p>
+              </div>
+            ) : null}
+
+            {!resourceLoading && resourceError ? (
+              <div className="rounded-[14px] border border-rose-500/20 bg-rose-500/10 px-3 py-3">
+                <p className="text-[13px] font-bold text-rose-500">
+                  {resourceError}
+                </p>
+                <p className="mt-1 text-[12px] font-medium leading-5 text-[var(--student-text-muted)]">
+                  Open the tool normally and paste the content manually for now.
+                </p>
+              </div>
+            ) : null}
+
+            {!resourceLoading && resourceContext ? (
+              <div className="flex items-start gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
+                  <BookOpen className="h-5 w-5" strokeWidth={2} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[14px] font-bold text-[var(--student-text)]">
+                    {resourceContext.resource.title}
+                  </p>
+                  <p className="mt-1 text-[12px] font-semibold text-[var(--student-text-muted)]">
+                    {resourceContext.document.chunkCount} prepared chunks
+                    {resourceContext.resource.pageCount
+                      ? ` - ${resourceContext.resource.pageCount} pages`
+                      : ""}{" "}
+                    - {resourceContext.resource.fileName}
+                  </p>
+                  {resourceContext.truncated ? (
+                    <p className="mt-2 text-[12px] font-medium leading-5 text-[var(--student-text-muted)]">
+                      The quiz will use the first prepared section that fits this
+                      tool request.
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-2 rounded-[18px] bg-slate-100 p-1.5 sm:grid-cols-2">
           {[
             { id: "text" as const, label: "Topic/Text", icon: Sparkles },
             { id: "pdf" as const, label: "Upload File", icon: FileUp },
@@ -514,18 +659,18 @@ export function StudentQuizGeneratorWorkspace({
               </button>
             );
           })}
-        </div>
+            </div>
 
-        {showTips ? (
+            {showTips ? (
           <div className="mt-4 rounded-[14px] border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] p-4">
             <p className="text-[13px] leading-6 text-[var(--student-accent)]">
               Enter a short topic for a quick quiz, or paste focused notes for
               questions that follow your material more closely.
             </p>
           </div>
-        ) : null}
+            ) : null}
 
-        {tab === "text" ? (
+            {tab === "text" ? (
           <div className="mt-4 rounded-[20px] border border-[#e2e8f0] bg-slate-50 p-3 sm:p-4">
             <textarea
               value={notes}
@@ -617,6 +762,8 @@ export function StudentQuizGeneratorWorkspace({
               }}
             />
           </div>
+            )}
+          </>
         )}
       </div>
 
@@ -722,7 +869,11 @@ export function StudentQuizGeneratorWorkspace({
         className="inline-flex w-full items-center justify-center gap-2 rounded-[14px] bg-[var(--student-accent)] px-5 py-3.5 text-[15px] font-semibold text-white shadow-[0_12px_24px_rgba(29,155,240,0.24)] transition hover:bg-[var(--student-accent-strong)] disabled:cursor-not-allowed disabled:opacity-50"
       >
         <Sparkles className="h-4.5 w-4.5" strokeWidth={2} />
-        {isGenerating ? "Generating..." : "Generate Quiz"}
+        {isGenerating
+          ? "Generating..."
+          : resourceMode
+            ? "Generate Quiz From Resource"
+            : "Generate Quiz"}
       </button>
 
       {generationError ? (

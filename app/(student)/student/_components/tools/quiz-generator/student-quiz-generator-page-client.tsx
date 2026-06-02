@@ -10,7 +10,11 @@ import {
   StudentToolShell,
 } from "../shared/student-tool-shell";
 
-export function StudentQuizGeneratorPageClient() {
+export function StudentQuizGeneratorPageClient({
+  initialResourceId,
+}: {
+  initialResourceId?: string | null;
+}) {
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [standaloneView, setStandaloneView] = useState(false);
 
@@ -68,7 +72,10 @@ export function StudentQuizGeneratorPageClient() {
         </>
       }
     >
-      <StudentQuizGeneratorWorkspace onStandaloneChange={setStandaloneView} />
+      <StudentQuizGeneratorWorkspace
+        initialResourceId={initialResourceId}
+        onStandaloneChange={setStandaloneView}
+      />
     </StudentToolShell>
   );
 }

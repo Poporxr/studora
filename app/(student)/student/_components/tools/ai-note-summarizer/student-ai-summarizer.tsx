@@ -4,15 +4,18 @@ import { useEffect, useRef, useState } from "react";
 import {
   AlignLeft,
   ArrowLeft,
+  BookOpen,
   Copy,
   FileStack,
   FileText,
   Lightbulb,
+  Loader2,
   Sparkles,
   Trash2,
   Upload,
   X,
 } from "lucide-react";
+import Link from "next/link";
 
 import {
   AI_SUMMARIZER_MAX_CHARS,
@@ -34,6 +37,24 @@ type SummarizeResponse = {
 };
 
 type SummaryResult = SummarizeResponse;
+
+type ResourceSummaryContext = {
+  document: {
+    chunkCount: number;
+    id: string;
+    processingError: string | null;
+    processingStatus: string;
+  };
+  error?: string;
+  resource: {
+    fileName: string;
+    id: string;
+    pageCount: number | null;
+    title: string;
+    type: string;
+  };
+  truncated: boolean;
+};
 
 function SummaryResultView({
   copied,
@@ -141,7 +162,11 @@ function SummaryResultView({
   );
 }
 
-export function StudentAiSummarizer() {
+export function StudentAiSummarizer({
+  initialResourceId,
+}: {
+  initialResourceId?: string | null;
+}) {
   const [tab, setTab] = useState<AiSummarizerTab>("text");
   const [notes, setNotes] = useState("");
   const [isSummarizing, setIsSummarizing] = useState(false);
@@ -152,8 +177,13 @@ export function StudentAiSummarizer() {
   const [isDragging, setIsDragging] = useState(false);
   const [copied, setCopied] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
+  const [resourceContext, setResourceContext] =
+    useState<ResourceSummaryContext | null>(null);
+  const [resourceError, setResourceError] = useState<string | null>(null);
+  const [resourceLoading, setResourceLoading] = useState(Boolean(initialResourceId));
   const fileInputRef = useRef<HTMLInputElement>(null);
   const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const resourceMode = Boolean(initialResourceId);
 
   useEffect(() => {
     return () => {
@@ -163,9 +193,62 @@ export function StudentAiSummarizer() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!initialResourceId) return;
+
+    let cancelled = false;
+    const resourceId = initialResourceId;
+
+    async function loadResourceContext() {
+      setResourceLoading(true);
+      setResourceError(null);
+
+      try {
+        const response = await fetch(
+          `/api/student/resources/${encodeURIComponent(
+            resourceId,
+          )}/ai-context?tool=note-summarizer`,
+          { cache: "no-store" },
+        );
+        const payload = (await response.json().catch(() => null)) as
+          | ResourceSummaryContext
+          | null;
+
+        if (!response.ok || !payload) {
+          throw new Error(payload?.error ?? "Could not load this resource.");
+        }
+
+        if (!cancelled) {
+          setResourceContext(payload);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setResourceError(
+            error instanceof Error
+              ? error.message
+              : "Could not load this resource.",
+          );
+          setResourceContext(null);
+        }
+      } finally {
+        if (!cancelled) {
+          setResourceLoading(false);
+        }
+      }
+    }
+
+    void loadResourceContext();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [initialResourceId]);
+
   const handleSummarizeText = async () => {
     if (
-      notes.trim().length < AI_SUMMARIZER_MIN_TEXT_CHARS ||
+      (resourceMode
+        ? !resourceContext
+        : notes.trim().length < AI_SUMMARIZER_MIN_TEXT_CHARS) ||
       usage >= AI_SUMMARIZER_MAX_USAGE ||
       isSummarizing
     ) {
@@ -180,7 +263,11 @@ export function StudentAiSummarizer() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ input: notes.trim() }),
+        body: JSON.stringify(
+          resourceMode && initialResourceId
+            ? { resourceId: initialResourceId }
+            : { input: notes.trim() },
+        ),
       });
       const payload = (await response.json().catch(() => null)) as
         | (SummarizeResponse & { error?: string })
@@ -251,7 +338,83 @@ export function StudentAiSummarizer() {
 
       <StudentAiSummarizerHero usage={usage} />
 
-      <div className="flex border-b border-[var(--student-border)]">
+      {resourceMode ? (
+        <section className="rounded-[24px] border border-[var(--student-border)] bg-[var(--student-surface)] p-5 shadow-[var(--student-shadow)]">
+          <div className="mb-3.5 flex items-center justify-between gap-3">
+            <span className="text-[14px] font-semibold text-[var(--student-text)]">
+              Selected resource
+            </span>
+            <Link
+              href="/student/tools/ai-note-summarizer"
+              className="text-[13px] font-semibold text-[var(--student-accent)] transition hover:text-[var(--student-accent-strong)]"
+            >
+              Remove
+            </Link>
+          </div>
+
+          {resourceLoading ? (
+            <div className="flex items-center gap-3 rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-3">
+              <Loader2 className="h-4 w-4 animate-spin text-[var(--student-accent)]" />
+              <p className="text-[13px] font-semibold text-[var(--student-text-muted)]">
+                Loading resource...
+              </p>
+            </div>
+          ) : null}
+
+          {!resourceLoading && resourceError ? (
+            <div className="rounded-[14px] border border-rose-500/20 bg-rose-500/10 px-3 py-3">
+              <p className="text-[13px] font-bold text-rose-500">
+                {resourceError}
+              </p>
+              <p className="mt-1 text-[12px] font-medium leading-5 text-[var(--student-text-muted)]">
+                Open the summarizer normally and paste the content manually for now.
+              </p>
+            </div>
+          ) : null}
+
+          {!resourceLoading && resourceContext ? (
+            <div className="flex items-start gap-3 rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-3.5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
+                <BookOpen className="h-5 w-5" strokeWidth={2} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[14px] font-semibold text-[var(--student-text)]">
+                  {resourceContext.resource.title}
+                </p>
+                <p className="mt-1 text-[12px] text-[var(--student-text-muted)]">
+                  {resourceContext.document.chunkCount} prepared chunks
+                  {resourceContext.resource.pageCount
+                    ? ` - ${resourceContext.resource.pageCount} pages`
+                    : ""}{" "}
+                  - {resourceContext.resource.fileName}
+                </p>
+              </div>
+            </div>
+          ) : null}
+
+          <button
+            type="button"
+            onClick={handleSummarizeText}
+            disabled={
+              !resourceContext ||
+              resourceLoading ||
+              isSummarizing ||
+              usage >= AI_SUMMARIZER_MAX_USAGE
+            }
+            className="mt-3.5 flex w-full items-center justify-center gap-2 rounded-[14px] bg-[var(--student-accent)] py-3 text-[14px] font-semibold text-white transition hover:bg-[var(--student-accent-strong)] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <Sparkles className="h-4 w-4" strokeWidth={2} />
+            {isSummarizing ? "Summarizing..." : "Summarize resource"}
+          </button>
+          {summaryError ? (
+            <p className="mt-3 rounded-[13px] border border-rose-200 bg-rose-50 px-3 py-2 text-[13px] font-medium text-rose-700 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300">
+              {summaryError}
+            </p>
+          ) : null}
+        </section>
+      ) : (
+        <>
+          <div className="flex border-b border-[var(--student-border)]">
         {(["text", "pdf"] as AiSummarizerTab[]).map((currentTab) => (
           <button
             key={currentTab}
@@ -270,9 +433,9 @@ export function StudentAiSummarizer() {
             {currentTab === "text" ? "Text" : "Upload PDF"}
           </button>
         ))}
-      </div>
+          </div>
 
-      {tab === "text" && (
+          {tab === "text" && (
         <>
           <div className="rounded-[24px] border border-[var(--student-border)] bg-[var(--student-surface)] p-5 shadow-[var(--student-shadow)]">
             <div className="mb-3.5 flex items-center justify-between gap-3">
@@ -328,9 +491,9 @@ export function StudentAiSummarizer() {
             ) : null}
           </div>
         </>
-      )}
+          )}
 
-      {tab === "pdf" && (
+          {tab === "pdf" && (
         <>
           <div className="rounded-[24px] border border-[var(--student-border)] bg-[var(--student-surface)] p-5 shadow-[var(--student-shadow)]">
             {!pdfFile ? (
@@ -426,6 +589,8 @@ export function StudentAiSummarizer() {
               </p>
             ) : null}
           </div>
+        </>
+          )}
         </>
       )}
 

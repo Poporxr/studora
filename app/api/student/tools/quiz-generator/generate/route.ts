@@ -14,6 +14,7 @@ import { getCurrentDbUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
 import { rateLimit } from "@/lib/redis";
 import { checkQuizGeneratorAccess } from "@/lib/student-tool-access";
+import { resolveResourceAiContext } from "@/lib/student-resource-ai-context";
 
 export const runtime = "nodejs";
 
@@ -21,8 +22,7 @@ const MIN_INPUT_CHARS = 3;
 const MAX_INPUT_CHARS = 8000;
 const MAX_QUESTIONS = 30;
 
-const requestSchema = z.object({
-  input: z.string().trim().min(MIN_INPUT_CHARS).max(MAX_INPUT_CHARS),
+const quizSettingsSchema = z.object({
   settings: z.object({
     count: z.number().int().min(5).max(MAX_QUESTIONS),
     difficulty: z.enum(["Easy", "Medium", "Hard", "Mixed"]).default("Mixed"),
@@ -33,6 +33,22 @@ const requestSchema = z.object({
     includeExplanations: z.boolean(),
   }),
 });
+const requestSchema = quizSettingsSchema
+  .extend({
+    input: z.string().trim().max(MAX_INPUT_CHARS).optional(),
+    resourceId: z.string().trim().min(1).optional(),
+  })
+  .superRefine((value, context) => {
+    if (value.resourceId) return;
+
+    if (!value.input || value.input.length < MIN_INPUT_CHARS) {
+      context.addIssue({
+        code: "custom",
+        message: "Enter a topic or study text before generating a quiz.",
+        path: ["input"],
+      });
+    }
+  });
 
 const generatedQuizSchema = z.object({
   title: z.string().trim().min(3).max(120),
@@ -222,7 +238,32 @@ async function handlePost(request: Request) {
     );
   }
 
-  const { input, settings } = payload.data;
+  const { resourceId, settings } = payload.data;
+  let resourceContext: Awaited<
+    ReturnType<typeof resolveResourceAiContext>
+  > | null = null;
+
+  if (resourceId) {
+    try {
+      resourceContext = await resolveResourceAiContext({
+        maxChars: MAX_INPUT_CHARS,
+        resourceId,
+        toolId: "quiz-generator",
+        user,
+      });
+    } catch (error) {
+      return NextResponse.json(
+        {
+          error:
+            error instanceof Error
+              ? error.message
+              : "Could not load this resource for quiz generation.",
+        },
+        { status: 400 },
+      );
+    }
+  }
+  const input = resourceContext?.content ?? payload.data.input?.trim() ?? "";
   const access = await checkQuizGeneratorAccess({
     inputChars: input.length,
     questionCount: settings.count,
@@ -260,7 +301,13 @@ async function handlePost(request: Request) {
             settings.includeExplanations
               ? "Include concise explanations."
               : "Still provide short answer rationales in the explanation field.",
-            "The source topic or notes are:",
+            resourceContext
+              ? `The source is a prepared Studora resource titled "${resourceContext.resource.title}". ${
+                  resourceContext.truncated
+                    ? "Use the supplied excerpt only; it was shortened to fit this tool request."
+                    : "Use the supplied resource content."
+                }`
+              : "The source topic or notes are:",
             input,
           ].join("\n\n"),
         },
@@ -335,9 +382,20 @@ async function handlePost(request: Request) {
       title: normalizedQuiz.title,
       status: ToolSessionStatus.RUNNING,
       isSaved: true,
+      uploadedDocumentId: resourceContext?.document.id,
       input: {
-        mode: "text",
         input,
+        mode: resourceContext ? "resource" : "text",
+        resource: resourceContext
+          ? {
+              fileName: resourceContext.resource.fileName,
+              id: resourceContext.resource.id,
+              pageCount: resourceContext.resource.pageCount,
+              title: resourceContext.resource.title,
+              truncated: resourceContext.truncated,
+              type: resourceContext.resource.type,
+            }
+          : null,
         settings,
       },
       output: {
