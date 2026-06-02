@@ -1,28 +1,26 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import Link from "next/link";
-import { BookCopy, Bookmark, FileUp, History, Lightbulb, MoreHorizontal, Sparkles, Trash2, Upload, X } from "lucide-react";
-import { StudentBackButton } from "../../student-back-button";
+import { BookCopy, FileUp, Lightbulb, Sparkles, Trash2, Upload, X } from "lucide-react";
+import { buildCardsFromText } from "./student-flashcard-generator-data";
 import { FlashcardHero } from "./student-flashcard-generator-hero";
-import { FlashcardResultView } from "./student-flashcard-generator-result-view";
+import { FlashcardPreview } from "./student-flashcard-generator-preview";
 import { StepBadge } from "./student-flashcard-generator-shared-ui";
-import { MAX_CHARS, MAX_USAGE, MIN_TEXT_CHARS } from "./student-flashcard-generator-constants";
-import type { CardStyle, ContentTab, Difficulty, FlashcardDeck } from "./student-flashcard-generator-types";
+import { MAX_CHARS, MAX_USAGE, MIN_TEXT_CHARS, PDF_SAMPLE_CARDS } from "./student-flashcard-generator-constants";
+import type { CardStyle, ContentTab, Difficulty, Flashcard } from "./student-flashcard-generator-types";
 
 export function StudentFlashcardGeneratorWorkspace() {
   const [tab, setTab] = useState<ContentTab>("text");
   const [notes, setNotes] = useState("");
   const [usage, setUsage] = useState(5);
-  const [cardCount, setCardCount] = useState(10);
+  const [cardCount, setCardCount] = useState(20);
   const [difficulty, setDifficulty] = useState<Difficulty>("Medium");
   const [style, setStyle] = useState<CardStyle>("Q&A (Front/Back)");
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [deck, setDeck] = useState<FlashcardDeck | null>(null);
+  const [flashcards, setFlashcards] = useState<Flashcard[]>(PDF_SAMPLE_CARDS);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [showBack, setShowBack] = useState(false);
+  const [showBack, setShowBack] = useState(true);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [generationError, setGenerationError] = useState<string | null>(null);
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -32,10 +30,6 @@ export function StudentFlashcardGeneratorWorkspace() {
     if (difficulty === "Hard") return "Cards will lean more conceptual and exam-like.";
     return "Balanced cards for revision and understanding.";
   }, [difficulty]);
-  const generateDisabled =
-    isGenerating ||
-    usage >= MAX_USAGE ||
-    (tab === "text" ? notes.trim().length < MIN_TEXT_CHARS : !pdfFile);
 
   const handleGenerate = async () => {
     if (usage >= MAX_USAGE) return;
@@ -43,61 +37,29 @@ export function StudentFlashcardGeneratorWorkspace() {
     if (tab === "pdf" && !pdfFile) return;
 
     setIsGenerating(true);
-    setGenerationError(null);
+    await new Promise((resolve) => setTimeout(resolve, 900));
 
-    try {
-      if (tab !== "text") {
-        throw new Error("PDF flashcard generation needs text extraction and will be wired next.");
-      }
+    const nextCards =
+      tab === "text"
+        ? buildCardsFromText(notes, Math.min(cardCount, 6), style)
+        : PDF_SAMPLE_CARDS.slice(0, Math.min(cardCount, PDF_SAMPLE_CARDS.length)).map((card, index) => ({
+            ...card,
+            id: `${card.id}-${index}`,
+          }));
 
-      const response = await fetch("/api/student/tools/flashcard-generator/generate", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          cardCount,
-          difficulty,
-          notes: notes.trim(),
-          style,
-        }),
-      });
-      const payload = (await response.json().catch(() => null)) as
-        | (FlashcardDeck & { error?: string })
-        | null;
-
-      if (!response.ok || !payload) {
-        throw new Error(payload?.error || "Could not generate flashcards.");
-      }
-
-      setDeck({
-        ...payload,
-        cards: payload.cards.map((card, index) => ({
-          ...card,
-          id: card.id ?? `flashcard-${index + 1}`,
-        })),
-      });
-      setActiveIndex(0);
-      setShowBack(false);
-      setUsage((current) => current + 1);
-    } catch (error) {
-      setGenerationError(
-        error instanceof Error
-          ? error.message
-          : "Could not generate flashcards. Try again.",
-      );
-    } finally {
-      setIsGenerating(false);
-    }
+    setFlashcards(nextCards);
+    setActiveIndex(0);
+    setShowBack(false);
+    setUsage((current) => current + 1);
+    setIsGenerating(false);
   };
 
   const handleClear = () => {
     setNotes("");
     setPdfFile(null);
-    setDeck(null);
+    setFlashcards([]);
     setActiveIndex(0);
     setShowBack(false);
-    setGenerationError(null);
   };
 
   const handlePdf = (file: File) => {
@@ -106,66 +68,8 @@ export function StudentFlashcardGeneratorWorkspace() {
     }
   };
 
-  if (deck) {
-    return (
-      <FlashcardResultView
-        activeIndex={activeIndex}
-        deck={deck}
-        onBack={() => setDeck(null)}
-        onNext={() => {
-          setActiveIndex((current) =>
-            deck.cards.length === 0 ? 0 : (current + 1) % deck.cards.length,
-          );
-          setShowBack(false);
-        }}
-        onPrev={() => {
-          setActiveIndex((current) =>
-            current === 0 ? Math.max(deck.cards.length - 1, 0) : current - 1,
-          );
-          setShowBack(false);
-        }}
-        onReset={handleClear}
-        onSelect={setActiveIndex}
-        setShowBack={setShowBack}
-        showBack={showBack}
-      />
-    );
-  }
-
   return (
     <div className="space-y-4 pb-1 sm:space-y-5">
-      <div className="flex items-center justify-between">
-        <StudentBackButton
-          label="Back to tools"
-          href="/student/tools"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
-        />
-
-        <div className="flex gap-2">
-          <button
-            type="button"
-            aria-label="Bookmark flashcard generator"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
-          >
-            <Bookmark className="h-4 w-4" strokeWidth={2} />
-          </button>
-          <Link
-            href="/student/tools/flashcard-generator/history"
-            aria-label="Open flashcard history"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
-          >
-            <History className="h-4 w-4" strokeWidth={2} />
-          </Link>
-          <button
-            type="button"
-            aria-label="More flashcard options"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
-          >
-            <MoreHorizontal className="h-4 w-4" strokeWidth={2} />
-          </button>
-        </div>
-      </div>
-
       <FlashcardHero usage={usage} />
 
       <div className="rounded-[24px] border border-[#e2e8f0] bg-white shadow-[0_10px_24px_rgba(15,23,42,0.05)]">
@@ -184,12 +88,6 @@ export function StudentFlashcardGeneratorWorkspace() {
               How it works?
             </button>
           </div>
-
-          {generationError ? (
-            <p className="rounded-[14px] border border-rose-200 bg-rose-50 px-4 py-3 text-center text-[13px] font-medium text-rose-700 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300">
-              {generationError}
-            </p>
-          ) : null}
         </div>
 
         <div className="space-y-4 px-4 py-4 sm:px-5 sm:py-5">
@@ -234,7 +132,7 @@ export function StudentFlashcardGeneratorWorkspace() {
                 value={notes}
                 onChange={(event) => setNotes(event.target.value.slice(0, MAX_CHARS))}
                 rows={8}
-                placeholder="Enter a topic like PCM, photosynthesis, linked lists, or paste your notes here..."
+                placeholder="Paste your notes, textbook content, or study material here..."
                 className="min-h-[180px] w-full resize-none bg-transparent text-[14px] leading-7 text-slate-800 outline-none placeholder:text-slate-400 sm:min-h-[210px]"
               />
               <div className="mt-2 flex justify-end text-[12px] text-slate-500">
@@ -315,6 +213,29 @@ export function StudentFlashcardGeneratorWorkspace() {
             </div>
           )}
 
+          <div className="grid grid-cols-[minmax(0,148px)_minmax(0,1fr)] gap-2.5 sm:grid-cols-[168px_minmax(0,1fr)]">
+            <button
+              type="button"
+              onClick={handleClear}
+              className="inline-flex min-w-0 items-center justify-center gap-2 rounded-[14px] border border-[#e2e8f0] bg-slate-50 px-3 py-3 text-[13px] font-semibold text-slate-700 transition hover:bg-slate-100 sm:px-5 sm:text-[14px]"
+            >
+              <Trash2 className="h-4 w-4" strokeWidth={2} />
+              Clear
+            </button>
+            <button
+              type="button"
+              onClick={handleGenerate}
+              disabled={
+                isGenerating ||
+                usage >= MAX_USAGE ||
+                (tab === "text" ? notes.trim().length < MIN_TEXT_CHARS : !pdfFile)
+              }
+              className="inline-flex min-w-0 items-center justify-center gap-2 rounded-[14px] bg-[var(--student-accent)] px-3 py-3 text-[13px] font-semibold text-white shadow-[0_12px_24px_rgba(29,155,240,0.24)] transition hover:bg-[var(--student-accent-strong)] disabled:cursor-not-allowed disabled:opacity-50 sm:px-5 sm:text-[14px]"
+            >
+              <Sparkles className="h-4 w-4" strokeWidth={2} />
+              {isGenerating ? "Generating..." : "Generate Flashcards"}
+            </button>
+          </div>
         </div>
 
         <div className="border-t border-[#e2e8f0] px-4 py-4 sm:px-5">
@@ -408,38 +329,24 @@ export function StudentFlashcardGeneratorWorkspace() {
             </div>
           ) : null}
 
-          <div className="mt-4 rounded-[18px] border border-[#e2e8f0] bg-slate-50 p-3.5 sm:p-4">
-            <div className="mb-3 flex flex-wrap items-center gap-2 text-[12px] text-slate-500">
-              <span className="rounded-full bg-white px-2.5 py-1 font-medium text-slate-700 ring-1 ring-[#e2e8f0]">
-                {cardCount} cards
-              </span>
-              <span className="rounded-full bg-white px-2.5 py-1 font-medium text-slate-700 ring-1 ring-[#e2e8f0]">
-                {difficulty}
-              </span>
-              <span className="rounded-full bg-white px-2.5 py-1 font-medium text-slate-700 ring-1 ring-[#e2e8f0]">
-                {style}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-[minmax(0,148px)_minmax(0,1fr)] gap-2.5 sm:grid-cols-[168px_minmax(0,1fr)]">
-              <button
-                type="button"
-                onClick={handleClear}
-                className="inline-flex min-w-0 items-center justify-center gap-2 rounded-[14px] border border-[#e2e8f0] bg-white px-3 py-3 text-[13px] font-semibold text-slate-700 transition hover:bg-slate-100 sm:px-5 sm:text-[14px]"
-              >
-                <Trash2 className="h-4 w-4" strokeWidth={2} />
-                Clear
-              </button>
-              <button
-                type="button"
-                onClick={handleGenerate}
-                disabled={generateDisabled}
-                className="inline-flex min-w-0 items-center justify-center gap-2 rounded-[14px] bg-[var(--student-accent)] px-3 py-3 text-[13px] font-semibold text-white shadow-[0_12px_24px_rgba(29,155,240,0.24)] transition hover:bg-[var(--student-accent-strong)] disabled:cursor-not-allowed disabled:opacity-50 sm:px-5 sm:text-[14px]"
-              >
-                <Sparkles className="h-4 w-4" strokeWidth={2} />
-                {isGenerating ? "Generating..." : "Generate Flashcards"}
-              </button>
-            </div>
+          <div className="mt-4">
+            <FlashcardPreview
+              cards={flashcards}
+              activeIndex={activeIndex}
+              showBack={showBack}
+              setShowBack={setShowBack}
+              onPrev={() =>
+                setActiveIndex((current) =>
+                  current === 0 ? Math.max(flashcards.length - 1, 0) : current - 1,
+                )
+              }
+              onNext={() =>
+                setActiveIndex((current) =>
+                  flashcards.length === 0 ? 0 : (current + 1) % flashcards.length,
+                )
+              }
+              style={style}
+            />
           </div>
 
           <div className="mt-4 rounded-[24px] border border-[#e2e8f0] bg-white px-4 py-3 shadow-[0_10px_24px_rgba(15,23,42,0.05)]">

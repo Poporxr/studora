@@ -1,8 +1,8 @@
 import type { Flashcard } from "./student-flashcard-generator-types";
 
 export const MAX_USAGE = 20;
-export const MAX_CHARS = 12000;
-export const MIN_TEXT_CHARS = 3;
+export const MAX_CHARS = 50000;
+export const MIN_TEXT_CHARS = 80;
 
 export const SAMPLE_FRONTS = [
   "What is the core concept introduced in this material?",
