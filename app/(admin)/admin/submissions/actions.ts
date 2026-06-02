@@ -13,9 +13,15 @@ import { requireAdminUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
 import { invalidateCacheScopes } from "@/lib/redis";
 import { createStudentNotification } from "@/lib/student-notification-delivery";
+import { processUploadedDocument } from "@/lib/uploaded-document-processing";
 
 type SubmissionActionResult = {
   message: string;
+};
+
+type SubmissionAiProcessingResult = {
+  message: string;
+  status: string;
 };
 
 function slugify(value: string) {
@@ -142,6 +148,15 @@ export async function approveSubmission(
 
     return resource;
   });
+  const uploadedDocumentIds = submission.files
+    .map((file) => file.uploadedDocumentId)
+    .filter((id): id is string => Boolean(id));
+
+  for (const uploadedDocumentId of uploadedDocumentIds) {
+    processUploadedDocument(uploadedDocumentId).catch((error) => {
+      console.error("Approved submission document processing failed", error);
+    });
+  }
 
   await createStudentNotification({
     actionUrl: `/student/resource/${resource.slug}`,
@@ -170,7 +185,64 @@ export async function approveSubmission(
   ]);
 
   return {
-    message: "Submission approved. The uploader was notified in-app.",
+    message:
+      uploadedDocumentIds.length > 0
+        ? "Submission approved. AI preparation started in the background."
+        : "Submission approved. The uploader was notified in-app.",
+  };
+}
+
+export async function retrySubmissionAiProcessing(
+  submissionId: string,
+): Promise<SubmissionAiProcessingResult> {
+  await requireAdminUser();
+  const submission = await getSubmissionForReview(submissionId);
+  const uploadedDocumentId = submission.files[0]?.uploadedDocumentId;
+
+  if (!uploadedDocumentId) {
+    throw new Error("This submission has no uploaded document to process.");
+  }
+
+  await processUploadedDocument(uploadedDocumentId);
+
+  const document = await prisma.uploadedDocument.findUnique({
+    where: { id: uploadedDocumentId },
+    select: {
+      _count: {
+        select: {
+          chunks: true,
+        },
+      },
+      processingError: true,
+      processingStatus: true,
+    },
+  });
+
+  if (!document) {
+    throw new Error("Uploaded document was not found.");
+  }
+
+  revalidatePath(`/admin/submissions/${submissionId}`);
+
+  if (document.processingStatus === "READY") {
+    return {
+      message: `${document._count.chunks} chunk${
+        document._count.chunks === 1 ? "" : "s"
+      } saved for AI tools.`,
+      status: document.processingStatus,
+    };
+  }
+
+  if (document.processingStatus === "FAILED") {
+    return {
+      message: document.processingError ?? "AI preparation failed.",
+      status: document.processingStatus,
+    };
+  }
+
+  return {
+    message: `AI preparation status: ${document.processingStatus.toLowerCase()}.`,
+    status: document.processingStatus,
   };
 }
 

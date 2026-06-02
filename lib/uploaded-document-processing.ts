@@ -1,4 +1,6 @@
 import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { join } from "path";
+import { pathToFileURL } from "url";
 import {
   UploadedDocumentProcessingStatus,
   type UploadedDocument,
@@ -88,6 +90,9 @@ async function getUploadedDocumentBytes(fileKey: string) {
 
 async function extractPdfPages(fileBuffer: Buffer) {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  pdfjs.GlobalWorkerOptions.workerSrc = pathToFileURL(
+    join(process.cwd(), "node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs"),
+  ).href;
   const documentTask = pdfjs.getDocument({
     data: new Uint8Array(fileBuffer),
     disableWorker: true,

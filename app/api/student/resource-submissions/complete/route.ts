@@ -18,7 +18,6 @@ import {
 } from "@/lib/r2-presigned-upload";
 import { resourceUploadTextSchema } from "@/lib/resource-upload-validation";
 import { createStudentNotification } from "@/lib/student-notification-delivery";
-import { processUploadedDocument } from "@/lib/uploaded-document-processing";
 
 export const runtime = "nodejs";
 
@@ -220,7 +219,6 @@ export async function POST(request: Request) {
     }
 
     const fileUrl = getR2PublicUrl(fileKey);
-    let uploadedDocumentId = "";
     const submission = await prisma.$transaction(async (tx) => {
       const uploadedDocument = await tx.uploadedDocument.create({
         data: {
@@ -241,7 +239,6 @@ export async function POST(request: Request) {
           url: fileUrl,
         },
       });
-      uploadedDocumentId = uploadedDocument.id;
 
       return tx.resourceSubmission.create({
         data: {
@@ -270,14 +267,6 @@ export async function POST(request: Request) {
         },
       });
     });
-
-    if (uploadedDocumentId) {
-      setTimeout(() => {
-        processUploadedDocument(uploadedDocumentId).catch((processingError) => {
-          console.error("Uploaded resource processing failed", processingError);
-        });
-      }, 0);
-    }
 
     await invalidateCacheScopes(["student-home", "student-search"]);
     let notificationSent = true;

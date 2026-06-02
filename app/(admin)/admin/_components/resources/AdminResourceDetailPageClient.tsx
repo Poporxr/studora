@@ -24,6 +24,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { AdminBackButton } from "../AdminBackButton";
 import { AdminConfirmModal } from "../AdminConfirmModal";
+import { AdminSubmissionAiProcessingPanel } from "../submissions/AdminSubmissionAiProcessingPanel";
 import { AdminSubmissionPdfPreview } from "../submissions/AdminSubmissionPdfPreview";
 
 type ConfirmAction = {
@@ -34,6 +35,12 @@ type ConfirmAction = {
 };
 
 export type AdminResourceDetail = {
+  aiProcessing: {
+    chunkCount: number;
+    error: string | null;
+    status: string;
+  } | null;
+  id: string;
   title: string;
   status: string;
   statusTone: string;
@@ -411,6 +418,29 @@ export function AdminResourceDetailPageClient({
             fileUrl={resource.fileUrl === "#" ? "" : resource.fileUrl}
             fileName={resource.filename}
           />
+        </div>
+      </Panel>
+
+      <Panel className="rounded-[14px] p-5">
+        <SectionHeader
+          icon={Sparkles}
+          title="AI Preparation"
+          description="Manage reusable text chunks for AI tools on this resource."
+        />
+
+        <div className="mt-5">
+          {resource.aiProcessing ? (
+            <AdminSubmissionAiProcessingPanel
+              chunkCount={resource.aiProcessing.chunkCount}
+              error={resource.aiProcessing.error}
+              resourceId={resource.id}
+              status={resource.aiProcessing.status}
+            />
+          ) : (
+            <p className="rounded-[12px] border border-amber-500/25 bg-amber-500/10 px-3 py-3 text-[12.5px] leading-5 text-amber-200">
+              No uploaded document is linked to this resource.
+            </p>
+          )}
         </div>
       </Panel>
 

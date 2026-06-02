@@ -179,6 +179,19 @@ async function getAdminResourceDetailPageData(id: string) {
       },
       files: {
         orderBy: { sortOrder: "asc" },
+        include: {
+          uploadedDocument: {
+            select: {
+              _count: {
+                select: {
+                  chunks: true,
+                },
+              },
+              processingError: true,
+              processingStatus: true,
+            },
+          },
+        },
         take: 1,
       },
       term: {
@@ -236,6 +249,14 @@ async function getAdminResourceDetailPageData(id: string) {
     resource.term?.name ??
     formatSemester(resource.term?.semester ?? resource.course?.semester);
   const resourceDetail: AdminResourceDetail = {
+    aiProcessing: file?.uploadedDocument
+      ? {
+          chunkCount: file.uploadedDocument._count.chunks,
+          error: file.uploadedDocument.processingError,
+          status: file.uploadedDocument.processingStatus,
+        }
+      : null,
+    id: resource.id,
     title: resource.title,
     status: formatEnumLabel(resource.status),
     statusTone: getStatusTone(resource.status),

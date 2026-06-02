@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Loader2, RefreshCw, Sparkles, X } from "lucide-react";
+import { Loader2, Sparkles, X } from "lucide-react";
 
 import { clientRateLimitedFetch } from "@/lib/client-rate-limit";
 
@@ -50,45 +50,7 @@ export function StudentResourceAiToolDialog({
   const [payload, setPayload] = useState<ResourceAiToolsPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [processing, setProcessing] = useState(false);
-
-  async function prepareResource() {
-    setProcessing(true);
-    setError(null);
-
-    try {
-      const response = await clientRateLimitedFetch(
-        `/api/student/resources/${encodeURIComponent(resourceId)}/ai-tools`,
-        { method: "POST" },
-        {
-          key: `resource-ai-process:${resourceId}`,
-          limit: 4,
-          minIntervalMs: 1000,
-          windowMs: 60_000,
-        },
-      );
-      const data = (await response.json().catch(() => null)) as {
-        document?: ResourceAiToolsPayload["document"];
-        error?: string;
-      } | null;
-
-      if (!response.ok || !data?.document) {
-        throw new Error(data?.error ?? "Could not prepare this resource.");
-      }
-
-      setPayload((current) =>
-        current ? { ...current, document: data.document ?? current.document } : current,
-      );
-    } catch (prepareError) {
-      setError(
-        prepareError instanceof Error
-          ? prepareError.message
-          : "Could not prepare this resource.",
-      );
-    } finally {
-      setProcessing(false);
-    }
-  }
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     if (!open) return;
@@ -99,17 +61,19 @@ export function StudentResourceAiToolDialog({
       setError(null);
 
       try {
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), 15_000);
         const response = await clientRateLimitedFetch(
           `/api/student/resources/${encodeURIComponent(resourceId)}/ai-tools`,
-          { cache: "no-store" },
+          { cache: "no-store", signal: controller.signal },
           {
             dedupe: true,
-            key: `resource-ai-tools:${resourceId}`,
+            key: `resource-ai-tools:${resourceId}:${refreshKey}`,
             limit: 40,
             minIntervalMs: 250,
             windowMs: 10_000,
           },
-        );
+        ).finally(() => window.clearTimeout(timeout));
         const data = (await response.json().catch(() => null)) as
           | ResourceAiToolsPayload
           | null;
@@ -140,16 +104,23 @@ export function StudentResourceAiToolDialog({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [open, resourceId]);
-
-  if (!open || typeof document === "undefined") return null;
+  }, [open, resourceId, refreshKey]);
 
   const status = payload?.document?.processingStatus ?? null;
   const ready = status === "READY";
   const preparing = status === "PENDING";
-  const canPrepare =
-    Boolean(payload?.document) &&
-    (status === "FAILED" || status === "NOT_STARTED");
+
+  useEffect(() => {
+    if (!open || !preparing) return;
+
+    const timer = window.setTimeout(() => {
+      setRefreshKey((current) => current + 1);
+    }, 3500);
+
+    return () => window.clearTimeout(timer);
+  }, [open, preparing, refreshKey]);
+
+  if (!open || typeof document === "undefined") return null;
 
   const dialog = (
     <div className="fixed inset-0 z-[90] flex items-end bg-black/45 px-3 py-4 backdrop-blur-sm sm:items-center sm:justify-center">
@@ -248,10 +219,32 @@ export function StudentResourceAiToolDialog({
                 </div>
               ) : null}
 
+              {status === "NOT_STARTED" ? (
+                <div className="rounded-xl border border-[var(--student-border)] px-3 py-3">
+                  <p className="text-[12.5px] font-bold text-[var(--student-text)]">
+                    AI tools are not ready for this resource yet.
+                  </p>
+                  <p className="mt-1 text-[12px] font-medium leading-5 text-[var(--student-text-muted)]">
+                    Upload the file manually inside the tool for now.
+                  </p>
+                </div>
+              ) : null}
+
               {status === "UNSUPPORTED" ? (
                 <div className="rounded-xl border border-[var(--student-border)] px-3 py-3">
                   <p className="text-[12.5px] font-bold text-[var(--student-text)]">
                     This file type is not supported for AI yet.
+                  </p>
+                </div>
+              ) : null}
+
+              {status === "FAILED" ? (
+                <div className="rounded-xl border border-rose-500/20 bg-rose-500/10 px-3 py-3">
+                  <p className="text-[12.5px] font-bold text-rose-500">
+                    AI tools are unavailable for this resource right now.
+                  </p>
+                  <p className="mt-1 text-[12px] font-medium leading-5 text-[var(--student-text-muted)]">
+                    Upload the file manually inside the tool for now.
                   </p>
                 </div>
               ) : null}
@@ -262,22 +255,6 @@ export function StudentResourceAiToolDialog({
                     This resource does not have an uploaded file for AI yet.
                   </p>
                 </div>
-              ) : null}
-
-              {canPrepare ? (
-                <button
-                  type="button"
-                  onClick={prepareResource}
-                  disabled={processing}
-                  className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[var(--student-accent)] text-[12.5px] font-black text-white transition hover:bg-[var(--student-accent-strong)] disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {processing ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <RefreshCw className="h-4 w-4" />
-                  )}
-                  {status === "FAILED" ? "Retry preparing" : "Prepare resource"}
-                </button>
               ) : null}
             </>
           ) : null}

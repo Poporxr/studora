@@ -9,7 +9,6 @@ import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
 import { getResourceAiTools } from "@/lib/resource-ai-tools";
-import { processUploadedDocument } from "@/lib/uploaded-document-processing";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -34,6 +33,11 @@ async function getResourceForAi(resourceId: string) {
         select: {
           uploadedDocument: {
             select: {
+              _count: {
+                select: {
+                  chunks: true,
+                },
+              },
               id: true,
               processingError: true,
               processingStatus: true,
@@ -49,12 +53,30 @@ async function getResourceForAi(resourceId: string) {
   });
 }
 
-function startProcessingQuietly(uploadedDocumentId: string) {
-  setTimeout(() => {
-    processUploadedDocument(uploadedDocumentId).catch((error) => {
-      console.error("Resource AI document processing failed", error);
-    });
-  }, 0);
+function formatDocumentStatus(document: {
+  _count: { chunks: number };
+  id: string;
+  processingError: string | null;
+  processingStatus: UploadedDocumentProcessingStatus;
+} | null) {
+  if (!document) return null;
+
+  if (
+    document.processingStatus !== UploadedDocumentProcessingStatus.READY &&
+    document._count.chunks > 0
+  ) {
+    return {
+      id: document.id,
+      processingError: null,
+      processingStatus: UploadedDocumentProcessingStatus.READY,
+    };
+  }
+
+  return {
+    id: document.id,
+    processingError: document.processingError,
+    processingStatus: document.processingStatus,
+  };
 }
 
 export async function GET(
@@ -78,7 +100,9 @@ export async function GET(
     return NextResponse.json({ error: "Resource not found." }, { status: 404 });
   }
 
-  const uploadedDocument = resource.files[0]?.uploadedDocument ?? null;
+  const uploadedDocument = formatDocumentStatus(
+    resource.files[0]?.uploadedDocument ?? null,
+  );
   const tools = getResourceAiTools(resource.type);
 
   return NextResponse.json(
@@ -114,36 +138,10 @@ export async function POST(
   if (limited) return limited;
 
   const { resourceId } = await params;
-  const resource = await getResourceForAi(resourceId);
+  void resourceId;
 
-  if (!resource) {
-    return NextResponse.json({ error: "Resource not found." }, { status: 404 });
-  }
-
-  const uploadedDocument = resource.files[0]?.uploadedDocument ?? null;
-
-  if (!uploadedDocument) {
-    return NextResponse.json(
-      { error: "This resource has no uploaded document to process." },
-      { status: 400 },
-    );
-  }
-
-  if (uploadedDocument.processingStatus === UploadedDocumentProcessingStatus.PENDING) {
-    return NextResponse.json({
-      document: uploadedDocument,
-      started: false,
-    });
-  }
-
-  startProcessingQuietly(uploadedDocument.id);
-
-  return NextResponse.json({
-    document: {
-      ...uploadedDocument,
-      processingError: null,
-      processingStatus: UploadedDocumentProcessingStatus.PENDING,
-    },
-    started: true,
-  });
+  return NextResponse.json(
+    { error: "Only admins can prepare resource files for AI." },
+    { status: 403 },
+  );
 }

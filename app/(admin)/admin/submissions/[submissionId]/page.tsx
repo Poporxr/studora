@@ -22,6 +22,7 @@ import {
   getResolvedProfileImageUrl,
 } from "@/lib/profile-images";
 import { AdminBackButton } from "../../_components/AdminBackButton";
+import { AdminSubmissionAiProcessingPanel } from "../../_components/submissions/AdminSubmissionAiProcessingPanel";
 import { AdminSubmissionDetailActions } from "../../_components/submissions/AdminSubmissionDetailActions";
 import { AdminSubmissionPdfPreview } from "../../_components/submissions/AdminSubmissionPdfPreview";
 
@@ -36,6 +37,11 @@ type TimelineItem = {
 };
 
 type SubmissionDetail = {
+  aiProcessing: {
+    chunkCount: number;
+    error: string | null;
+    status: string;
+  } | null;
   id: string;
   title: string;
   subtitle: string;
@@ -182,6 +188,17 @@ async function getDatabaseSubmission(
         select: {
           fileName: true,
           sizeBytes: true,
+          uploadedDocument: {
+            select: {
+              _count: {
+                select: {
+                  chunks: true,
+                },
+              },
+              processingError: true,
+              processingStatus: true,
+            },
+          },
           url: true,
         },
       },
@@ -228,6 +245,13 @@ async function getDatabaseSubmission(
     "Unassigned";
 
   return {
+    aiProcessing: file?.uploadedDocument
+      ? {
+          chunkCount: file.uploadedDocument._count.chunks,
+          error: file.uploadedDocument.processingError,
+          status: file.uploadedDocument.processingStatus,
+        }
+      : null,
     id: submission.id,
     title: fileName,
     subtitle: "Student-uploaded material submitted for admin review",
@@ -500,6 +524,21 @@ export default async function AdminSubmissionDetailPage({
               status={submission.status}
               submissionId={submission.id}
             />
+          </Panel>
+
+          <Panel title="AI Preparation">
+            {submission.aiProcessing ? (
+              <AdminSubmissionAiProcessingPanel
+                chunkCount={submission.aiProcessing.chunkCount}
+                error={submission.aiProcessing.error}
+                status={submission.aiProcessing.status}
+                submissionId={submission.id}
+              />
+            ) : (
+              <p className="rounded-[12px] border border-amber-500/25 bg-amber-500/10 px-3 py-3 text-[12.5px] leading-5 text-amber-200">
+                No uploaded document is linked to this submission.
+              </p>
+            )}
           </Panel>
 
           <div className="grid grid-cols-2 gap-3">
