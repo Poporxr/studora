@@ -1,6 +1,4 @@
 import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
-import { join } from "path";
-import { pathToFileURL } from "url";
 import {
   UploadedDocumentProcessingStatus,
   type UploadedDocument,
@@ -89,33 +87,28 @@ async function getUploadedDocumentBytes(fileKey: string) {
 }
 
 async function extractPdfPages(fileBuffer: Buffer) {
-  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
-  pdfjs.GlobalWorkerOptions.workerSrc = pathToFileURL(
-    join(process.cwd(), "node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs"),
-  ).href;
-  const documentTask = pdfjs.getDocument({
+  const { PDFParse } = await import("pdf-parse");
+  const pageBreak = "\n\n--- STUDORA_PAGE_BREAK ---\n\n";
+  const parser = new PDFParse({
     data: new Uint8Array(fileBuffer),
   });
-  const pdf = await documentTask.promise;
-  const pages: Array<{ pageNumber: number; text: string }> = [];
 
-  for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
-    const page = await pdf.getPage(pageNumber);
-    const content = await page.getTextContent();
-    const text = content.items
-      .map((item) => ("str" in item ? item.str : ""))
-      .filter(Boolean)
-      .join(" ");
-
-    pages.push({
-      pageNumber,
-      text: normalizeExtractedText(text),
+  try {
+    const result = await parser.getText({
+      itemJoiner: " ",
+      pageJoiner: pageBreak,
     });
+
+    return result.text
+      .split(pageBreak)
+      .map((text, index) => ({
+        pageNumber: index + 1,
+        text: normalizeExtractedText(text),
+      }))
+      .filter((page) => page.text);
+  } finally {
+    await parser.destroy();
   }
-
-  await pdf.destroy();
-
-  return pages.filter((page) => page.text);
 }
 
 function extractTextFile(fileBuffer: Buffer) {

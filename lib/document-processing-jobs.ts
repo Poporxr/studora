@@ -138,6 +138,13 @@ export async function enqueueUploadedDocumentProcessing(
     });
 
   if ("error" in result) {
+    console.error("[qstash-document-processing] publish failed", {
+      error: result.error,
+      source,
+      uploadedDocumentId,
+      url: deliveryUrl,
+    });
+
     return {
       queued: false,
       reason: result.error,
@@ -145,6 +152,14 @@ export async function enqueueUploadedDocumentProcessing(
   }
 
   const messageId = getMessageId(result);
+
+  console.info("[qstash-document-processing] published", {
+    failureCallbackUrl,
+    messageId: messageId ?? "unknown",
+    source,
+    uploadedDocumentId,
+    url: deliveryUrl,
+  });
 
   await prisma.uploadedDocument.update({
     data: {
