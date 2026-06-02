@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 
 import { requireAdminUser } from "@/lib/auth/current-user";
+import { enqueueUploadedDocumentProcessing } from "@/lib/document-processing-jobs";
 import prisma from "@/lib/prisma";
-import { processUploadedDocument } from "@/lib/uploaded-document-processing";
 
 type ResourceAiProcessingResult = {
   message: string;
@@ -40,17 +40,14 @@ export async function retryResourceAiProcessing(
     throw new Error("This resource has no uploaded document to process.");
   }
 
-  await processUploadedDocument(uploadedDocumentId);
+  const job = await enqueueUploadedDocumentProcessing(
+    uploadedDocumentId,
+    "admin-resource-retry",
+  );
 
   const document = await prisma.uploadedDocument.findUnique({
     where: { id: uploadedDocumentId },
     select: {
-      _count: {
-        select: {
-          chunks: true,
-        },
-      },
-      processingError: true,
       processingStatus: true,
     },
   });
@@ -61,24 +58,15 @@ export async function retryResourceAiProcessing(
 
   revalidatePath(`/admin/resources/${resource.id}`);
 
-  if (document.processingStatus === "READY") {
+  if (job.queued) {
     return {
-      message: `${document._count.chunks} chunk${
-        document._count.chunks === 1 ? "" : "s"
-      } saved for AI tools.`,
-      status: document.processingStatus,
-    };
-  }
-
-  if (document.processingStatus === "FAILED") {
-    return {
-      message: document.processingError ?? "AI preparation failed.",
-      status: document.processingStatus,
+      message: "AI preparation was queued in the background.",
+      status: "PENDING",
     };
   }
 
   return {
-    message: `AI preparation status: ${document.processingStatus.toLowerCase()}.`,
+    message: job.reason,
     status: document.processingStatus,
   };
 }
