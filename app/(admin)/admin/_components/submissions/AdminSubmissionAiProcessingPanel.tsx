@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Bot, CheckCircle2, Loader2, RefreshCw, XCircle } from "lucide-react";
 
@@ -47,11 +47,27 @@ export function AdminSubmissionAiProcessingPanel({
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
   const { showToast } = useToast();
+  const displayMessage =
+    status === "FAILED" || status === "UNSUPPORTED"
+      ? error || message
+      : message || error || "";
   const canRetry =
     status === "FAILED" ||
     status === "NOT_STARTED" ||
     status === "PENDING" ||
     status === "UNSUPPORTED";
+
+  useEffect(() => {
+    if (status !== "PENDING") {
+      return;
+    }
+
+    const intervalId = window.setInterval(() => {
+      router.refresh();
+    }, 4000);
+
+    return () => window.clearInterval(intervalId);
+  }, [router, status]);
 
   function retryProcessing() {
     startTransition(() => {
@@ -111,7 +127,7 @@ export function AdminSubmissionAiProcessingPanel({
             ? `${chunkCount} reusable AI chunk${
                 chunkCount === 1 ? "" : "s"
               } saved.`
-            : message || "AI preparation will run after approval."}
+            : displayMessage || "AI preparation will run after approval."}
         </p>
       </div>
 
