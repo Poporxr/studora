@@ -86,21 +86,39 @@ export async function enqueueUploadedDocumentProcessing(
     headers["X-Internal-Job-Secret"] = process.env.INTERNAL_JOB_SECRET;
   }
 
-  const result = await client.publishJSON({
-    body: {
-      source,
-      uploadedDocumentId,
-    },
-    deduplicationId: `uploaded-document-processing:${uploadedDocumentId}`,
-    headers,
-    label: "uploaded-document-processing",
-    redact: {
-      header: ["X-Internal-Job-Secret"],
-    },
-    retries: 3,
-    timeout: 300,
-    url: `${baseUrl}/api/internal/document-processing`,
-  });
+  const result = await client
+    .publishJSON({
+      body: {
+        source,
+        uploadedDocumentId,
+      },
+      deduplicationId: `uploaded-document-processing:${uploadedDocumentId}`,
+      headers,
+      label: "uploaded-document-processing",
+      redact: {
+        header: ["X-Internal-Job-Secret"],
+      },
+      retries: 3,
+      timeout: 300,
+      url: `${baseUrl}/api/internal/document-processing`,
+    })
+    .catch((error) => {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "QStash could not queue document processing.";
+
+      return {
+        error: message,
+      };
+    });
+
+  if ("error" in result) {
+    return {
+      queued: false,
+      reason: result.error,
+    };
+  }
 
   await prisma.uploadedDocument.update({
     data: {
