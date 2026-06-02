@@ -95,7 +95,6 @@ async function extractPdfPages(fileBuffer: Buffer) {
   ).href;
   const documentTask = pdfjs.getDocument({
     data: new Uint8Array(fileBuffer),
-    disableWorker: true,
   });
   const pdf = await documentTask.promise;
   const pages: Array<{ pageNumber: number; text: string }> = [];
