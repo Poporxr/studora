@@ -496,7 +496,9 @@ export function StudentAiSummarizer({
 
   const handleSummarizePdf = async () => {
     if (!pdfFile || usage >= AI_SUMMARIZER_MAX_USAGE) return;
-    setSummaryError("PDF summarization needs document extraction and will be wired next.");
+    setSummaryError(
+      "Direct PDF upload is not available here yet. Use Open with AI from a prepared resource, or paste the content as text.",
+    );
   };
 
   const handleCopy = (text: string | null) => {

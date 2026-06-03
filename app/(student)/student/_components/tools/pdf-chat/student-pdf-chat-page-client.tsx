@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Bookmark, MoreHorizontal, RotateCcw } from "lucide-react";
+import { Bookmark, History, MoreHorizontal, RotateCcw } from "lucide-react";
 
 import { StudentPdfChatWorkspace } from "./student-pdf-chat-workspace";
 import {
@@ -38,11 +38,11 @@ export function StudentPdfChatPageClient() {
                   href="/student/tools/pdf-chat/saved"
                   className="flex items-center gap-2.5 rounded-[12px] px-3 py-2.5 text-[13px] font-medium text-[var(--student-text)] transition hover:bg-[var(--student-surface-alt)]"
                 >
-                  <Bookmark
+                  <History
                     className="h-4 w-4 text-[var(--student-accent)]"
                     strokeWidth={2}
                   />
-                  Saved chats
+                  Chat history
                 </Link>
                 <button
                   type="button"
@@ -54,14 +54,13 @@ export function StudentPdfChatPageClient() {
                   />
                   Save current chat
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setShowMoreMenu(false)}
+                <Link
+                  href="/student/tools/pdf-chat"
                   className="flex w-full items-center gap-2.5 rounded-[12px] px-3 py-2.5 text-left text-[13px] font-medium text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
                 >
                   <RotateCcw className="h-4 w-4" strokeWidth={2} />
                   Reset chat
-                </button>
+                </Link>
               </div>
             ) : null}
           </div>

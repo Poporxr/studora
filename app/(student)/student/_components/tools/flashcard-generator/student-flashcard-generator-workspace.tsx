@@ -147,7 +147,7 @@ export function StudentFlashcardGeneratorWorkspace({
     if (usage >= MAX_USAGE) return;
     if (resourceMode && !resourceContext) return;
     if (!resourceMode && tab === "text" && notes.trim().length < MIN_TEXT_CHARS) return;
-    if (!resourceMode && tab === "pdf" && !pdfFile) return;
+    if (!resourceMode && tab === "pdf") return;
 
     setIsGenerating(true);
     setGenerationError(null);
@@ -234,7 +234,7 @@ export function StudentFlashcardGeneratorWorkspace({
       ? Boolean(resourceContext) && !resourceLoading
       : tab === "text"
         ? notes.trim().length >= MIN_TEXT_CHARS
-        : Boolean(pdfFile));
+        : false);
 
   if (deck) {
     return (
@@ -266,13 +266,13 @@ export function StudentFlashcardGeneratorWorkspace({
     <div className="space-y-4 pb-1 sm:space-y-5">
       <FlashcardHero usage={usage} />
 
-      <div className="rounded-[24px] border border-[#e2e8f0] bg-white shadow-[0_10px_24px_rgba(15,23,42,0.05)]">
-        <div className="border-b border-[#e2e8f0] px-4 py-4 sm:px-5">
+      <div className="rounded-[24px] border border-[var(--student-border)] bg-[var(--student-surface)] shadow-[var(--student-shadow)]">
+        <div className="border-b border-[var(--student-border)] px-4 py-4 sm:px-5">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <StepBadge n={1} />
-              <h2 className="text-[15px] font-semibold tracking-tight text-slate-900">
-                Add Your Content
+              <h2 className="text-[15px] font-semibold tracking-tight text-[var(--student-text)]">
+                {resourceMode ? "Selected resource" : "Add Your Content"}
               </h2>
             </div>
             <button
@@ -286,9 +286,9 @@ export function StudentFlashcardGeneratorWorkspace({
 
         <div className="space-y-4 px-4 py-4 sm:px-5 sm:py-5">
           {resourceMode ? (
-            <div className="rounded-[20px] border border-[#e2e8f0] bg-slate-50 p-3 sm:p-4">
+            <div className="rounded-[20px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-3 sm:p-4">
               <div className="mb-3 flex items-center justify-between gap-3">
-                <p className="text-[13px] font-semibold text-slate-700">
+                <p className="text-[13px] font-semibold text-[var(--student-text)]">
                   Selected resource
                 </p>
                 <Link
@@ -300,9 +300,9 @@ export function StudentFlashcardGeneratorWorkspace({
               </div>
 
               {resourceLoading ? (
-                <div className="flex items-center gap-3 rounded-[16px] border border-[#e2e8f0] bg-white px-3.5 py-3">
+                <div className="flex items-center gap-3 rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface)] px-3.5 py-3">
                   <Loader2 className="h-4 w-4 animate-spin text-[var(--student-accent)]" />
-                  <p className="text-[13px] font-semibold text-slate-500">
+                  <p className="text-[13px] font-semibold text-[var(--student-text-muted)]">
                     Loading resource...
                   </p>
                 </div>
@@ -313,22 +313,22 @@ export function StudentFlashcardGeneratorWorkspace({
                   <p className="text-[13px] font-bold text-rose-500">
                     {resourceError}
                   </p>
-                  <p className="mt-1 text-[12px] font-medium leading-5 text-slate-500">
+                  <p className="mt-1 text-[12px] font-medium leading-5 text-[var(--student-text-muted)]">
                     Open the tool normally and paste the content manually for now.
                   </p>
                 </div>
               ) : null}
 
               {!resourceLoading && resourceContext ? (
-                <div className="flex items-start gap-3 rounded-[16px] border border-[#e2e8f0] bg-white p-3.5">
+                <div className="flex items-start gap-3 rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface)] p-3.5">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
                     <BookOpen className="h-5 w-5" strokeWidth={2} />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[14px] font-semibold text-slate-900">
+                    <p className="truncate text-[14px] font-semibold text-[var(--student-text)]">
                       {resourceContext.resource.title}
                     </p>
-                    <p className="mt-1 text-[12px] text-slate-500">
+                    <p className="mt-1 text-[12px] text-[var(--student-text-muted)]">
                       {resourceContext.resource.pageCount
                         ? `${resourceContext.resource.pageCount} pages`
                         : "Prepared resource"}{" "}
@@ -341,7 +341,7 @@ export function StudentFlashcardGeneratorWorkspace({
               ) : null}
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-2 rounded-[18px] bg-slate-100 p-1.5 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-2 rounded-[18px] bg-[var(--student-surface-alt)] p-1.5 sm:grid-cols-2">
               {(
                 [
                   {
@@ -366,7 +366,7 @@ export function StudentFlashcardGeneratorWorkspace({
                     className={`inline-flex items-center justify-center gap-2 rounded-[14px] px-4 py-3 text-[14px] font-semibold transition ${
                       active
                         ? "bg-[var(--student-accent)] text-white shadow-[0_10px_22px_rgba(29,155,240,0.22)]"
-                        : "bg-transparent text-slate-600 hover:bg-white hover:text-[var(--student-accent)]"
+                        : "bg-transparent text-[var(--student-text-muted)] hover:bg-[var(--student-surface)] hover:text-[var(--student-accent)]"
                     }`}
                   >
                     <Icon className="h-4 w-4" strokeWidth={2} />
@@ -378,15 +378,15 @@ export function StudentFlashcardGeneratorWorkspace({
           )}
 
           {!resourceMode && tab === "text" ? (
-            <div className="rounded-[20px] border border-[#e2e8f0] bg-slate-50 p-3 sm:p-4">
+            <div className="rounded-[20px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-3 sm:p-4">
               <textarea
                 value={notes}
                 onChange={(event) => setNotes(event.target.value.slice(0, MAX_CHARS))}
                 rows={8}
                 placeholder="Paste your notes, textbook content, or study material here..."
-                className="min-h-[180px] w-full resize-none bg-transparent text-[14px] leading-7 text-slate-800 outline-none placeholder:text-slate-400 sm:min-h-[210px]"
+                className="min-h-[180px] w-full resize-none bg-transparent text-[14px] leading-7 text-[var(--student-text)] outline-none placeholder:text-[var(--student-text-muted)] sm:min-h-[210px]"
               />
-              <div className="mt-2 flex justify-end text-[12px] text-slate-500">
+              <div className="mt-2 flex justify-end text-[12px] text-[var(--student-text-muted)]">
                 Min {MIN_TEXT_CHARS} · {notes.length.toLocaleString()} /{" "}
                 {MAX_CHARS.toLocaleString()} characters
               </div>
@@ -409,17 +409,17 @@ export function StudentFlashcardGeneratorWorkspace({
               className={`rounded-[20px] border border-dashed p-5 text-center transition ${
                 isDragging
                   ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)]"
-                  : "border-[#cbd5e1] bg-slate-50"
+                  : "border-[var(--student-border)] bg-[var(--student-surface-alt)]"
               }`}
             >
               {pdfFile ? (
-                <div className="flex items-center gap-3 rounded-[16px] border border-[#e2e8f0] bg-white px-3.5 py-3 text-left">
+                <div className="flex items-center gap-3 rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface)] px-3.5 py-3 text-left">
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
                     <BookCopy className="h-5 w-5" strokeWidth={2} />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[14px] font-semibold text-slate-900">{pdfFile.name}</p>
-                    <p className="text-[12px] text-slate-500">
+                    <p className="truncate text-[14px] font-semibold text-[var(--student-text)]">{pdfFile.name}</p>
+                    <p className="text-[12px] text-[var(--student-text-muted)]">
                       {(pdfFile.size / 1024 / 1024).toFixed(1)} MB
                     </p>
                   </div>
@@ -427,7 +427,7 @@ export function StudentFlashcardGeneratorWorkspace({
                     type="button"
                     onClick={() => setPdfFile(null)}
                     aria-label="Remove PDF"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#e2e8f0] bg-slate-50 text-slate-500 transition hover:text-rose-500"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface-alt)] text-[var(--student-text-muted)] transition hover:text-rose-500"
                   >
                     <X className="h-4 w-4" strokeWidth={2.3} />
                   </button>
@@ -437,9 +437,9 @@ export function StudentFlashcardGeneratorWorkspace({
                   <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-[18px] bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
                     <Upload className="h-6 w-6" strokeWidth={2} />
                   </div>
-                  <p className="text-[15px] font-semibold text-slate-900">Upload a PDF to generate cards</p>
-                  <p className="mt-2 text-[13px] text-slate-500">
-                    Drag and drop here or choose a file from your device.
+                  <p className="text-[15px] font-semibold text-[var(--student-text)]">Direct PDF upload is not available yet</p>
+                  <p className="mt-2 text-[13px] text-[var(--student-text-muted)]">
+                    Use Open with AI from a prepared resource, or paste the content as text.
                   </p>
                   <button
                     type="button"
@@ -470,7 +470,7 @@ export function StudentFlashcardGeneratorWorkspace({
             <button
               type="button"
               onClick={handleClear}
-              className="inline-flex min-w-0 items-center justify-center gap-2 rounded-[14px] border border-[#e2e8f0] bg-slate-50 px-3 py-3 text-[13px] font-semibold text-slate-700 transition hover:bg-slate-100 sm:px-5 sm:text-[14px]"
+              className="inline-flex min-w-0 items-center justify-center gap-2 rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-3 text-[13px] font-semibold text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface)] sm:px-5 sm:text-[14px]"
             >
               <Trash2 className="h-4 w-4" strokeWidth={2} />
               Clear
@@ -482,7 +482,11 @@ export function StudentFlashcardGeneratorWorkspace({
               className="inline-flex min-w-0 items-center justify-center gap-2 rounded-[14px] bg-[var(--student-accent)] px-3 py-3 text-[13px] font-semibold text-white shadow-[0_12px_24px_rgba(29,155,240,0.24)] transition hover:bg-[var(--student-accent-strong)] disabled:cursor-not-allowed disabled:opacity-50 sm:px-5 sm:text-[14px]"
             >
               <Sparkles className="h-4 w-4" strokeWidth={2} />
-              {isGenerating ? "Generating..." : "Generate Flashcards"}
+              {isGenerating
+                ? "Generating..."
+                : tab === "pdf" && !resourceMode
+                  ? "Use Text or Prepared Resource"
+                  : "Generate Flashcards"}
             </button>
           </div>
           {generationError ? (

@@ -965,3 +965,42 @@ export function StudentDetailSkeleton() {
     </div>
   );
 }
+
+export function StudentToolHistorySkeleton() {
+  return (
+    <div className="space-y-5 pb-8 pt-1">
+      <StudentFloatingHeaderSkeleton />
+
+      <section className="space-y-4">
+        <div>
+          <SkeletonBlock className="h-6 w-28 rounded-[6px]" />
+          <SkeletonBlock className="mt-2.5 h-8 w-64 max-w-full rounded-[14px]" />
+          <div className="mt-3 space-y-2">
+            <SkeletonBlock className="h-4 w-full max-w-[38rem] rounded-full" />
+            <SkeletonBlock className="h-4 w-4/5 max-w-[32rem] rounded-full" />
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <SkeletonBlock className="h-8 w-24 rounded-full" />
+            <SkeletonBlock className="h-8 w-24 rounded-full" />
+            <SkeletonBlock className="h-8 w-24 rounded-full" />
+          </div>
+        </div>
+
+        <SkeletonBlock className="h-[74px] w-full rounded-[20px]" />
+      </section>
+
+      <section className="space-y-4">
+        <StudentFilterPillsSkeleton count={4} />
+        <div className="flex items-center justify-between gap-3">
+          <SkeletonBlock className="h-4 w-28 rounded-full" />
+          <SkeletonBlock className="h-8 w-20 rounded-[8px]" />
+        </div>
+        <div className="space-y-2.5">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <StudentListCardSkeleton key={index} />
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}

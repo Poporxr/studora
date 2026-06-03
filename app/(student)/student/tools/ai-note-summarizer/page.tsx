@@ -9,6 +9,7 @@ export default async function AiSummarizerPage({
 
   return (
     <StudentAiSummarizer
+      key={typeof resourceId === "string" ? resourceId : "text"}
       initialResourceId={typeof resourceId === "string" ? resourceId : null}
     />
   );

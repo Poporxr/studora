@@ -62,6 +62,7 @@ export function StudentFlashcardGeneratorPageClient({
       }
     >
       <StudentFlashcardGeneratorWorkspace
+        key={initialResourceId ?? "text"}
         initialResourceId={initialResourceId}
         onStandaloneChange={setStandaloneView}
       />

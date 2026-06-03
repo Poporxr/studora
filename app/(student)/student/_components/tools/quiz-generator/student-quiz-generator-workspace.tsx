@@ -737,8 +737,8 @@ export function StudentQuizGeneratorWorkspace({
                   Upload a file to generate quiz questions
                 </p>
                 <p className="mt-2 text-[13px] text-slate-500">
-                  File-based quiz generation will use the same saved session flow
-                  after document extraction is wired.
+                  Direct file upload is not available in this tool yet. Use
+                  Open with AI from a prepared resource, or paste a topic/text.
                 </p>
                 <button
                   type="button"
@@ -872,6 +872,8 @@ export function StudentQuizGeneratorWorkspace({
         <Sparkles className="h-4.5 w-4.5" strokeWidth={2} />
         {isGenerating
           ? "Generating..."
+          : !resourceMode && tab === "pdf"
+            ? "Use Text or Prepared Resource"
           : resourceMode
             ? "Generate Quiz From Resource"
             : "Generate Quiz"}

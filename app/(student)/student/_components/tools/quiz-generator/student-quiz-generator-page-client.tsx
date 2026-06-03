@@ -58,14 +58,13 @@ export function StudentQuizGeneratorPageClient({
                   />
                   Save current session
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setShowMoreMenu(false)}
+                <Link
+                  href="/student/tools/quiz-generator"
                   className="flex w-full items-center gap-2.5 rounded-[12px] px-3 py-2.5 text-left text-[13px] font-medium text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
                 >
                   <RotateCcw className="h-4 w-4" strokeWidth={2} />
                   Reset quiz
-                </button>
+                </Link>
               </div>
             ) : null}
           </div>
@@ -73,6 +72,7 @@ export function StudentQuizGeneratorPageClient({
       }
     >
       <StudentQuizGeneratorWorkspace
+        key={initialResourceId ?? "text"}
         initialResourceId={initialResourceId}
         onStandaloneChange={setStandaloneView}
       />
