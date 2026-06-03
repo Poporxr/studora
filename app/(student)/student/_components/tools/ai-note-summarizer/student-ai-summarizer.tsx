@@ -28,6 +28,7 @@ import { StudentAiSummarizerTips } from "./student-ai-summarizer-tips";
 import { StudentAiSummarizerTopbar } from "./student-ai-summarizer-topbar";
 
 type SummarizeResponse = {
+  mode: "text";
   sessionId: string;
   title: string;
   summary: string;
@@ -36,7 +37,26 @@ type SummarizeResponse = {
   readingMinutes: number;
 };
 
-type SummaryResult = SummarizeResponse;
+type DocumentSummaryResponse = {
+  mode: "document";
+  sessionId: string;
+  title: string;
+  overview: string;
+  sections: Array<{
+    heading: string;
+    summary: string;
+    points: string[];
+  }>;
+  keyConcepts: Array<{
+    term: string;
+    explanation: string;
+  }>;
+  examFocus: string[];
+  revisionChecklist: string[];
+  readingMinutes: number;
+};
+
+type SummaryResult = SummarizeResponse | DocumentSummaryResponse;
 
 type ResourceSummaryContext = {
   document: {
@@ -67,6 +87,17 @@ function SummaryResultView({
   onBack: () => void;
   onCopy: (text: string) => void;
 }) {
+  if (result.mode === "document") {
+    return (
+      <DocumentSummaryResultView
+        copied={copied}
+        result={result}
+        onBack={onBack}
+        onCopy={onCopy}
+      />
+    );
+  }
+
   const copyText = [
     result.title,
     "",
@@ -144,6 +175,179 @@ function SummaryResultView({
         </h2>
         <div className="mt-4 space-y-2.5">
           {result.actionItems.map((item) => (
+            <div
+              key={item}
+              className="flex items-center gap-3 rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-2.5"
+            >
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px] bg-[var(--student-accent-soft)] text-[var(--student-accent)]">
+                <Lightbulb className="h-3.5 w-3.5" strokeWidth={2} />
+              </span>
+              <p className="text-[12.5px] leading-5 text-[var(--student-text-muted)]">
+                {item}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function DocumentSummaryResultView({
+  copied,
+  result,
+  onBack,
+  onCopy,
+}: {
+  copied: boolean;
+  result: DocumentSummaryResponse;
+  onBack: () => void;
+  onCopy: (text: string) => void;
+}) {
+  const copyText = [
+    result.title,
+    "",
+    "Overview",
+    result.overview,
+    "",
+    "Sections",
+    ...result.sections.flatMap((section) => [
+      section.heading,
+      section.summary,
+      ...section.points.map((point) => `- ${point}`),
+      "",
+    ]),
+    "Key concepts",
+    ...result.keyConcepts.map(
+      (concept) => `- ${concept.term}: ${concept.explanation}`,
+    ),
+    "",
+    "Exam focus",
+    ...result.examFocus.map((point) => `- ${point}`),
+    "",
+    "Revision checklist",
+    ...result.revisionChecklist.map((item) => `- ${item}`),
+  ].join("\n");
+
+  return (
+    <div className="space-y-4 pb-6">
+      <div className="flex items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Back to summarizer"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-accent)]"
+        >
+          <ArrowLeft className="h-4.5 w-4.5" strokeWidth={2} />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onCopy(copyText)}
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] px-4 text-[13px] font-semibold text-[var(--student-text-muted)] shadow-[var(--student-shadow)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-accent)]"
+        >
+          <Copy className="h-4 w-4" strokeWidth={2} />
+          {copied ? "Copied" : "Copy"}
+        </button>
+      </div>
+
+      <section className="rounded-[24px] border border-[var(--student-border)] bg-[var(--student-surface)] p-5 shadow-[var(--student-shadow)]">
+        <span className="inline-flex items-center gap-2 rounded-[8px] border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--student-accent)]">
+          <FileText className="h-3.5 w-3.5" strokeWidth={2} />
+          Document study guide
+        </span>
+        <h1 className="mt-3 text-[24px] font-semibold leading-tight tracking-tight text-[var(--student-text)]">
+          {result.title}
+        </h1>
+        <p className="mt-3 text-[14px] leading-7 text-[var(--student-text-muted)]">
+          {result.overview}
+        </p>
+        <div className="mt-4 inline-flex rounded-[10px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-2 text-[12px] font-medium text-[var(--student-text-muted)]">
+          {result.readingMinutes} min review
+        </div>
+      </section>
+
+      <section className="rounded-[22px] border border-[var(--student-border)] bg-[var(--student-surface)] p-5 shadow-[var(--student-shadow)]">
+        <h2 className="text-[15px] font-semibold text-[var(--student-text)]">
+          Section breakdown
+        </h2>
+        <div className="mt-4 space-y-3">
+          {result.sections.map((section) => (
+            <article
+              key={section.heading}
+              className="rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-3.5"
+            >
+              <h3 className="text-[13.5px] font-semibold text-[var(--student-text)]">
+                {section.heading}
+              </h3>
+              <p className="mt-1.5 text-[12.5px] leading-6 text-[var(--student-text-muted)]">
+                {section.summary}
+              </p>
+              <ul className="mt-3 space-y-2">
+                {section.points.map((point) => (
+                  <li key={point} className="flex items-start gap-2">
+                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--student-accent)]" />
+                    <span className="text-[12.5px] leading-5 text-[var(--student-text-muted)]">
+                      {point}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="grid gap-4 lg:grid-cols-2">
+        <div className="rounded-[22px] border border-[var(--student-border)] bg-[var(--student-surface)] p-5 shadow-[var(--student-shadow)]">
+          <h2 className="text-[15px] font-semibold text-[var(--student-text)]">
+            Key concepts
+          </h2>
+          <div className="mt-4 space-y-2.5">
+            {result.keyConcepts.map((concept) => (
+              <div
+                key={concept.term}
+                className="rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-2.5"
+              >
+                <p className="text-[12.5px] font-semibold text-[var(--student-text)]">
+                  {concept.term}
+                </p>
+                <p className="mt-1 text-[12px] leading-5 text-[var(--student-text-muted)]">
+                  {concept.explanation}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="rounded-[22px] border border-[var(--student-border)] bg-[var(--student-surface)] p-5 shadow-[var(--student-shadow)]">
+          <h2 className="text-[15px] font-semibold text-[var(--student-text)]">
+            Exam focus
+          </h2>
+          <div className="mt-4 space-y-2.5">
+            {result.examFocus.map((point, index) => (
+              <div
+                key={point}
+                className="flex gap-3 rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-2.5"
+              >
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px] bg-[var(--student-accent-soft)] text-[12px] font-semibold text-[var(--student-accent)]">
+                  {index + 1}
+                </span>
+                <p className="text-[12.5px] leading-5 text-[var(--student-text-muted)]">
+                  {point}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="rounded-[22px] border border-[var(--student-border)] bg-[var(--student-surface)] p-5 shadow-[var(--student-shadow)]">
+        <h2 className="text-[15px] font-semibold text-[var(--student-text)]">
+          Revision checklist
+        </h2>
+        <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+          {result.revisionChecklist.map((item) => (
             <div
               key={item}
               className="flex items-center gap-3 rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-2.5"
@@ -270,7 +474,7 @@ export function StudentAiSummarizer({
         ),
       });
       const payload = (await response.json().catch(() => null)) as
-        | (SummarizeResponse & { error?: string })
+        | (SummaryResult & { error?: string })
         | null;
 
       if (!response.ok || !payload) {
@@ -382,11 +586,12 @@ export function StudentAiSummarizer({
                   {resourceContext.resource.title}
                 </p>
                 <p className="mt-1 text-[12px] text-[var(--student-text-muted)]">
-                  {resourceContext.document.chunkCount} prepared chunks
                   {resourceContext.resource.pageCount
-                    ? ` - ${resourceContext.resource.pageCount} pages`
-                    : ""}{" "}
-                  - {resourceContext.resource.fileName}
+                    ? `${resourceContext.resource.pageCount} pages`
+                    : "Prepared resource"}{" "}
+                  {resourceContext.resource.fileName
+                    ? `- ${resourceContext.resource.fileName}`
+                    : ""}
                 </p>
               </div>
             </div>

@@ -4,13 +4,27 @@ import prisma from "@/lib/prisma";
 export type StudentAiSummaryHistoryItem = {
   id: string;
   title: string;
-  sourceType: "Text" | "PDF";
+  sourceType: "Text" | "PDF" | "Resource";
   sourceName: string;
   inputPreview: string;
   sourceContent: string;
   summaryPreview: string;
   summaryPoints: string[];
   suggestedActions: string[];
+  documentSummary: {
+    examFocus: string[];
+    keyConcepts: Array<{
+      explanation: string;
+      term: string;
+    }>;
+    overview: string;
+    revisionChecklist: string[];
+    sections: Array<{
+      heading: string;
+      points: string[];
+      summary: string;
+    }>;
+  } | null;
   createdAt: string;
   wordCount: string;
   status: "Saved" | "Generated";
@@ -45,13 +59,69 @@ function getSourceInput(session: ToolSessionWithSummary) {
   return getString(input.input, "");
 }
 
+function getStringArray(value: unknown) {
+  return Array.isArray(value)
+    ? value.filter(
+        (item): item is string => typeof item === "string" && item.trim().length > 0,
+      )
+    : [];
+}
+
+function getDocumentSummary(output: unknown): StudentAiSummaryHistoryItem["documentSummary"] {
+  if (!isRecord(output) || output.mode !== "document") {
+    return null;
+  }
+
+  const sections = Array.isArray(output.sections)
+    ? output.sections
+        .filter(isRecord)
+        .map((section) => ({
+          heading: getString(section.heading, "Section"),
+          points: getStringArray(section.points),
+          summary: getString(section.summary, ""),
+        }))
+        .filter((section) => section.summary || section.points.length > 0)
+    : [];
+  const keyConcepts = Array.isArray(output.keyConcepts)
+    ? output.keyConcepts
+        .filter(isRecord)
+        .map((concept) => ({
+          explanation: getString(concept.explanation, ""),
+          term: getString(concept.term, "Concept"),
+        }))
+        .filter((concept) => concept.explanation)
+    : [];
+
+  return {
+    examFocus: getStringArray(output.examFocus),
+    keyConcepts,
+    overview: getString(output.overview, ""),
+    revisionChecklist: getStringArray(output.revisionChecklist),
+    sections,
+  };
+}
+
 function mapSummary(
   session: ToolSessionWithSummary,
 ): StudentAiSummaryHistoryItem | null {
   if (!session.aiSummary) return null;
 
-  const sourceContent = getSourceInput(session);
-  const sourceType = "Text";
+  const input = isRecord(session.input) ? session.input : {};
+  const resource = isRecord(input.resource) ? input.resource : null;
+  const mode = getString(input.mode, "text");
+  const sourceType = mode === "resource" ? "Resource" : "Text";
+  const sourceName =
+    sourceType === "Resource"
+      ? getString(resource?.title, "Prepared resource")
+      : "Pasted notes";
+  const fileName = getString(resource?.fileName, "");
+  const pageCount =
+    typeof resource?.pageCount === "number" ? `${resource.pageCount} pages` : "";
+  const sourceContent =
+    sourceType === "Resource"
+      ? [fileName, pageCount].filter(Boolean).join(" - ") || sourceName
+      : getSourceInput(session);
+  const documentSummary = getDocumentSummary(session.output);
   const title = session.title ?? session.aiSummary.sourceTitle ?? "AI note summary";
   const wordCount = `${session.aiSummary.summary
     .split(/\s+/)
@@ -61,12 +131,13 @@ function mapSummary(
     id: session.id,
     title,
     sourceType,
-    sourceName: "Pasted notes",
+    sourceName,
     inputPreview: sourceContent.slice(0, 140),
     sourceContent,
     summaryPreview: session.aiSummary.summary,
     summaryPoints: session.aiSummary.keyPoints,
     suggestedActions: session.aiSummary.actionItems,
+    documentSummary,
     createdAt: formatDate(session.createdAt),
     wordCount,
     status: session.isSaved ? "Saved" : "Generated",

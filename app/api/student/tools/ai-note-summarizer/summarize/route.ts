@@ -36,18 +36,50 @@ const requestSchema = z
     }
   });
 
-const summarySchema = z.object({
-  title: z.string().trim().min(3).max(120),
-  summary: z.string().trim().min(30).max(1800),
-  keyPoints: z.array(z.string().trim().min(8).max(300)).min(3).max(8),
-  actionItems: z.array(z.string().trim().min(8).max(220)).min(2).max(6),
-  readingMinutes: z.number().int().min(1).max(60),
+const textSummarySchema = z.object({
+  mode: z.literal("text"),
+  title: z.string().trim().min(1),
+  summary: z.string().trim().min(1),
+  keyPoints: z.array(z.string().trim().min(1)).min(1),
+  actionItems: z.array(z.string().trim().min(1)).min(1),
+  readingMinutes: z.number().int().min(1),
 });
 
-function buildGroqSchema() {
+const documentSummarySchema = z.object({
+  mode: z.literal("document"),
+  title: z.string().trim().min(1),
+  overview: z.string().trim().min(1),
+  sections: z
+    .array(
+      z.object({
+        heading: z.string().trim().min(1),
+        summary: z.string().trim().min(1),
+        points: z.array(z.string().trim().min(1)).min(1),
+      }),
+    )
+    .min(1),
+  keyConcepts: z
+    .array(
+      z.object({
+        term: z.string().trim().min(1),
+        explanation: z.string().trim().min(1),
+      }),
+    )
+    .min(1),
+  examFocus: z.array(z.string().trim().min(1)).min(1),
+  revisionChecklist: z.array(z.string().trim().min(1)).min(1),
+  readingMinutes: z.number().int().min(1),
+});
+
+type TextSummary = z.infer<typeof textSummarySchema>;
+type DocumentSummary = z.infer<typeof documentSummarySchema>;
+type GeneratedSummary = TextSummary | DocumentSummary;
+
+function buildTextGroqSchema() {
   return {
     type: "object",
     properties: {
+      mode: { type: "string", enum: ["text"] },
       title: { type: "string" },
       summary: { type: "string" },
       keyPoints: {
@@ -60,9 +92,127 @@ function buildGroqSchema() {
       },
       readingMinutes: { type: "integer" },
     },
-    required: ["title", "summary", "keyPoints", "actionItems", "readingMinutes"],
+    required: [
+      "mode",
+      "title",
+      "summary",
+      "keyPoints",
+      "actionItems",
+      "readingMinutes",
+    ],
     additionalProperties: false,
   };
+}
+
+function buildDocumentGroqSchema() {
+  return {
+    type: "object",
+    properties: {
+      mode: { type: "string", enum: ["document"] },
+      title: { type: "string" },
+      overview: { type: "string" },
+      sections: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            heading: { type: "string" },
+            summary: { type: "string" },
+            points: {
+              type: "array",
+              items: { type: "string" },
+            },
+          },
+          required: ["heading", "summary", "points"],
+          additionalProperties: false,
+        },
+      },
+      keyConcepts: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            term: { type: "string" },
+            explanation: { type: "string" },
+          },
+          required: ["term", "explanation"],
+          additionalProperties: false,
+        },
+      },
+      examFocus: {
+        type: "array",
+        items: { type: "string" },
+      },
+      revisionChecklist: {
+        type: "array",
+        items: { type: "string" },
+      },
+      readingMinutes: { type: "integer" },
+    },
+    required: [
+      "mode",
+      "title",
+      "overview",
+      "sections",
+      "keyConcepts",
+      "examFocus",
+      "revisionChecklist",
+      "readingMinutes",
+    ],
+    additionalProperties: false,
+  };
+}
+
+function getCompactSummary(generated: GeneratedSummary) {
+  if (generated.mode === "text") {
+    return {
+      actionItems: generated.actionItems,
+      keyPoints: generated.keyPoints,
+      summary: generated.summary,
+    };
+  }
+
+  return {
+    actionItems: generated.revisionChecklist,
+    keyPoints: [
+      ...generated.sections.flatMap((section) => section.points).slice(0, 5),
+      ...generated.examFocus.slice(0, 3),
+    ].slice(0, 8),
+    summary: generated.overview,
+  };
+}
+
+function normalizeGeneratedSummary(generated: GeneratedSummary): GeneratedSummary {
+  if (generated.mode === "text") {
+    return {
+      ...generated,
+      actionItems: generated.actionItems.slice(0, 8),
+      keyPoints: generated.keyPoints.slice(0, 10),
+      summary: generated.summary.slice(0, 2400),
+      title: generated.title.slice(0, 160),
+    };
+  }
+
+  return {
+    ...generated,
+    examFocus: generated.examFocus.slice(0, 10),
+    keyConcepts: generated.keyConcepts.slice(0, 12),
+    overview: generated.overview.slice(0, 3000),
+    revisionChecklist: generated.revisionChecklist.slice(0, 10),
+    sections: generated.sections.slice(0, 8).map((section) => ({
+      ...section,
+      heading: section.heading.slice(0, 160),
+      points: section.points.slice(0, 8),
+      summary: section.summary.slice(0, 1200),
+    })),
+    title: generated.title.slice(0, 180),
+  };
+}
+
+function normalizeReadingMinutes(generated: GeneratedSummary) {
+  const maxMinutes = generated.mode === "document" ? 90 : 60;
+
+  return Math.min(Math.max(generated.readingMinutes, 1), maxMinutes);
 }
 
 async function handlePost(request: Request) {
@@ -153,31 +303,39 @@ async function handlePost(request: Request) {
     apiKey: process.env.AI_NOTE_SUMMARIZER_GROQ_API_KEY,
   });
   const model = process.env.AI_NOTE_SUMMARIZER_GROQ_MODEL || "openai/gpt-oss-20b";
+  const documentMode = Boolean(resourceContext);
+  const schema = documentMode ? buildDocumentGroqSchema() : buildTextGroqSchema();
   const completion = await groq.chat.completions
     .create({
       model,
       temperature: 0.25,
-      max_completion_tokens: 3500,
+      max_completion_tokens: documentMode ? 5200 : 3500,
       messages: [
         {
           role: "system",
           content:
-            "You turn student notes into concise revision summaries. Stay faithful to the supplied notes. Do not invent details that are not supported by the notes.",
+            "You turn student study material into accurate revision output. Stay faithful to the supplied material. Do not invent details that are not supported by the source.",
         },
         {
           role: "user",
-          content: [
-            "Summarize these notes for exam revision.",
-            "Return clear key points and practical next study actions.",
-            resourceContext
-              ? `Source resource: ${resourceContext.resource.title}. ${
-                  resourceContext.truncated
+          content: documentMode
+            ? [
+                "Create a structured document study guide from this prepared resource.",
+                "Prioritize student UX: a useful overview, section breakdown, key concepts, exam focus, and a revision checklist.",
+                "Do not return the compact pasted-notes format.",
+                `Source resource: ${resourceContext?.resource.title}. ${
+                  resourceContext?.truncated
                     ? "The supplied content was shortened to fit this tool request."
                     : "Use the supplied resource content."
-                }`
-              : "Notes:",
-            input,
-          ].join("\n\n"),
+                }`,
+                input,
+              ].join("\n\n")
+            : [
+                "Summarize these notes for exam revision.",
+                "Return a concise overview, clear key points, and practical next study actions.",
+                "Notes:",
+                input,
+              ].join("\n\n"),
         },
       ],
       response_format: {
@@ -185,7 +343,7 @@ async function handlePost(request: Request) {
         json_schema: {
           name: "studora_ai_note_summary",
           strict: true,
-          schema: buildGroqSchema(),
+          schema,
         },
       },
     })
@@ -214,14 +372,27 @@ async function handlePost(request: Request) {
       return null;
     }
   })();
-  const generated = summarySchema.safeParse(parsedContent);
+  const generated = documentMode
+    ? documentSummarySchema.safeParse(parsedContent)
+    : textSummarySchema.safeParse(parsedContent);
 
   if (!generated.success) {
+    console.error("[ai-note-summarizer] invalid generated summary", {
+      documentMode,
+      issues: generated.error.issues.map((issue) => ({
+        message: issue.message,
+        path: issue.path.join("."),
+      })),
+    });
+
     return NextResponse.json(
       { error: "Generated summary did not match the expected format." },
       { status: 502 },
     );
   }
+  const normalizedSummary = normalizeGeneratedSummary(generated.data);
+  const compact = getCompactSummary(normalizedSummary);
+  const readingMinutes = normalizeReadingMinutes(normalizedSummary);
 
   const tool = await prisma.tool.upsert({
     where: { key: ToolKey.AI_NOTE_SUMMARIZER },
@@ -237,7 +408,7 @@ async function handlePost(request: Request) {
     data: {
       userId: user.id,
       toolId: tool.id,
-      title: generated.data.title,
+      title: normalizedSummary.title,
       status: ToolSessionStatus.COMPLETED,
       isSaved: true,
       uploadedDocumentId: resourceContext?.document.id,
@@ -256,20 +427,21 @@ async function handlePost(request: Request) {
           : null,
       },
       output: {
-        title: generated.data.title,
-        summary: generated.data.summary,
-        keyPoints: generated.data.keyPoints,
-        actionItems: generated.data.actionItems,
+        ...normalizedSummary,
+        title: normalizedSummary.title,
+        summary: compact.summary,
+        keyPoints: compact.keyPoints,
+        actionItems: compact.actionItems,
         model,
       },
       completedAt: new Date(),
       aiSummary: {
         create: {
-          sourceTitle: generated.data.title,
-          summary: generated.data.summary,
-          keyPoints: generated.data.keyPoints,
-          actionItems: generated.data.actionItems,
-          readingMinutes: generated.data.readingMinutes,
+          sourceTitle: normalizedSummary.title,
+          summary: compact.summary,
+          keyPoints: compact.keyPoints,
+          actionItems: compact.actionItems,
+          readingMinutes,
         },
       },
     },
@@ -281,11 +453,8 @@ async function handlePost(request: Request) {
   return NextResponse.json(
     {
       sessionId: savedSession.id,
-      title: generated.data.title,
-      summary: generated.data.summary,
-      keyPoints: generated.data.keyPoints,
-      actionItems: generated.data.actionItems,
-      readingMinutes: generated.data.readingMinutes,
+      ...normalizedSummary,
+      readingMinutes,
     },
     {
       headers: {

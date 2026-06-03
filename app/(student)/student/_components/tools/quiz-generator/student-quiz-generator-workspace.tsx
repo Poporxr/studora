@@ -618,11 +618,12 @@ export function StudentQuizGeneratorWorkspace({
                     {resourceContext.resource.title}
                   </p>
                   <p className="mt-1 text-[12px] font-semibold text-[var(--student-text-muted)]">
-                    {resourceContext.document.chunkCount} prepared chunks
                     {resourceContext.resource.pageCount
-                      ? ` - ${resourceContext.resource.pageCount} pages`
-                      : ""}{" "}
-                    - {resourceContext.resource.fileName}
+                      ? `${resourceContext.resource.pageCount} pages`
+                      : "Prepared resource"}{" "}
+                    {resourceContext.resource.fileName
+                      ? `- ${resourceContext.resource.fileName}`
+                      : ""}
                   </p>
                   {resourceContext.truncated ? (
                     <p className="mt-2 text-[12px] font-medium leading-5 text-[var(--student-text-muted)]">

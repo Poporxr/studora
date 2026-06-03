@@ -123,9 +123,9 @@ export function StudentResourceAiToolDialog({
   if (!open || typeof document === "undefined") return null;
 
   const dialog = (
-    <div className="fixed inset-0 z-[90] flex items-end bg-black/45 px-3 py-4 backdrop-blur-sm sm:items-center sm:justify-center">
-      <div className="w-full rounded-2xl border border-[var(--student-border)] bg-[var(--student-surface)] shadow-[var(--student-shadow-lg)] sm:max-w-md">
-        <div className="flex items-start justify-between gap-3 border-b border-[var(--student-border)] px-4 py-3">
+    <div className="fixed inset-0 z-[90] flex items-end bg-black/50 px-3 py-4 backdrop-blur-sm transition dark:bg-black/75 sm:items-center sm:justify-center">
+      <div className="w-full overflow-hidden rounded-[22px] border border-[var(--student-border)] bg-[var(--student-surface)] shadow-[var(--student-shadow-lg)] transition dark:border-white/10 dark:bg-[#070a0f] dark:shadow-[0_24px_80px_rgba(0,0,0,0.7)] sm:max-w-md">
+        <div className="flex items-start justify-between gap-3 border-b border-[var(--student-border)] bg-[var(--student-surface)]/95 px-4 py-3 dark:border-white/10 dark:bg-white/[0.02]">
           <div className="min-w-0">
             <p className="text-[13px] font-black text-[var(--student-text)]">
               Open with AI
@@ -138,15 +138,15 @@ export function StudentResourceAiToolDialog({
             type="button"
             onClick={onClose}
             aria-label="Close AI tools"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)] dark:hover:bg-white/10"
           >
             <X className="h-4 w-4" strokeWidth={2.3} />
           </button>
         </div>
 
-        <div className="px-4 py-4">
+        <div className="bg-[var(--student-surface)] px-4 py-4 dark:bg-[#070a0f]">
           {loading ? (
-            <div className="flex items-center gap-3 rounded-xl border border-[var(--student-border)] px-3 py-3">
+            <div className="flex items-center gap-3 rounded-xl border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-3 dark:border-white/10 dark:bg-white/[0.03]">
               <Loader2 className="h-4 w-4 animate-spin text-[var(--student-accent)]" />
               <p className="text-[12.5px] font-semibold text-[var(--student-text-muted)]">
                 Checking available AI tools...
@@ -176,9 +176,9 @@ export function StudentResourceAiToolDialog({
                         key={tool.id}
                         href={href}
                         onClick={onClose}
-                        className="flex items-start gap-3 rounded-xl border border-[var(--student-border)] px-3 py-3 transition hover:border-[var(--student-accent-border)] hover:bg-[var(--student-surface-alt)]"
+                        className="flex items-start gap-3 rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] px-3 py-3 transition duration-200 hover:border-[var(--student-accent-border)] hover:bg-[var(--student-surface-alt)] dark:border-white/10 dark:bg-white/[0.025] dark:hover:border-sky-400/40 dark:hover:bg-sky-400/10"
                       >
-                        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--student-accent-soft)] text-[var(--student-accent)]">
+                        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)] dark:bg-sky-400/10 dark:ring-sky-400/25">
                           <Sparkles className="h-4 w-4" strokeWidth={2.3} />
                         </span>
                         <span className="min-w-0">
@@ -196,7 +196,7 @@ export function StudentResourceAiToolDialog({
               ) : null}
 
               {ready && payload.tools.length === 0 ? (
-                <div className="rounded-xl border border-[var(--student-border)] px-3 py-3">
+                <div className="rounded-xl border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-3 dark:border-white/10 dark:bg-white/[0.03]">
                   <p className="text-[12.5px] font-bold text-[var(--student-text)]">
                     No AI tool is available for this resource type yet.
                   </p>
@@ -204,7 +204,7 @@ export function StudentResourceAiToolDialog({
               ) : null}
 
               {preparing ? (
-                <div className="rounded-xl border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-3 py-3">
+                <div className="rounded-xl border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-3 py-3 dark:border-sky-400/25 dark:bg-sky-400/10">
                   <div className="flex items-center gap-3">
                     <Loader2 className="h-4 w-4 animate-spin text-[var(--student-accent)]" />
                     <div>
@@ -220,7 +220,7 @@ export function StudentResourceAiToolDialog({
               ) : null}
 
               {status === "NOT_STARTED" ? (
-                <div className="rounded-xl border border-[var(--student-border)] px-3 py-3">
+                <div className="rounded-xl border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-3 dark:border-white/10 dark:bg-white/[0.03]">
                   <p className="text-[12.5px] font-bold text-[var(--student-text)]">
                     AI tools are not ready for this resource yet.
                   </p>
@@ -231,7 +231,7 @@ export function StudentResourceAiToolDialog({
               ) : null}
 
               {status === "UNSUPPORTED" ? (
-                <div className="rounded-xl border border-[var(--student-border)] px-3 py-3">
+                <div className="rounded-xl border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-3 dark:border-white/10 dark:bg-white/[0.03]">
                   <p className="text-[12.5px] font-bold text-[var(--student-text)]">
                     This file type is not supported for AI yet.
                   </p>
@@ -250,7 +250,7 @@ export function StudentResourceAiToolDialog({
               ) : null}
 
               {!payload.document ? (
-                <div className="rounded-xl border border-[var(--student-border)] px-3 py-3">
+                <div className="rounded-xl border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-3 dark:border-white/10 dark:bg-white/[0.03]">
                   <p className="text-[12.5px] font-bold text-[var(--student-text)]">
                     This resource does not have an uploaded file for AI yet.
                   </p>
