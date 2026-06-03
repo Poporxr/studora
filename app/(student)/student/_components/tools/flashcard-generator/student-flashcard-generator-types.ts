@@ -6,4 +6,14 @@ export type Flashcard = {
   id: string;
   front: string;
   back: string;
+  hint?: string;
+};
+
+export type FlashcardDeck = {
+  cards: Flashcard[];
+  description: string;
+  difficulty: Difficulty;
+  sessionId?: string;
+  style: CardStyle;
+  title: string;
 };
