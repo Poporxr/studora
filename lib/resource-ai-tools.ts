@@ -4,6 +4,7 @@ export type ResourceAiToolId =
   | "assignment-analyzer"
   | "flashcard-generator"
   | "note-summarizer"
+  | "pdf-chat"
   | "quiz-generator";
 
 export type ResourceAiTool = {
@@ -50,13 +51,20 @@ const assignmentAnalyzer = tool({
   label: "Assignment Analyzer",
 });
 
+const pdfChat = tool({
+  description: "Ask focused questions about the prepared resource.",
+  href: "/student/tools/pdf-chat",
+  id: "pdf-chat",
+  label: "PDF Chat",
+});
+
 export function getResourceAiTools(resourceType: ResourceType) {
   if (resourceType === ResourceType.PAST_QUESTION) {
-    return [quizGenerator, flashcardGenerator];
+    return [pdfChat, quizGenerator, flashcardGenerator];
   }
 
   if (resourceType === ResourceType.PAST_QUESTION_SOLUTION) {
-    return [quizGenerator, flashcardGenerator, noteSummarizer];
+    return [pdfChat, quizGenerator, flashcardGenerator, noteSummarizer];
   }
 
   if (resourceType === ResourceType.ASSIGNMENT) {
@@ -64,7 +72,7 @@ export function getResourceAiTools(resourceType: ResourceType) {
   }
 
   if (resourceType === ResourceType.ASSIGNMENT_SOLUTION) {
-    return [assignmentAnalyzer, noteSummarizer, flashcardGenerator];
+    return [assignmentAnalyzer, pdfChat, noteSummarizer, flashcardGenerator];
   }
 
   if (resourceType === ResourceType.CODE_TEMPLATE) {
@@ -72,8 +80,8 @@ export function getResourceAiTools(resourceType: ResourceType) {
   }
 
   if (resourceType === ResourceType.CHEAT_SHEET) {
-    return [flashcardGenerator, quizGenerator];
+    return [pdfChat, flashcardGenerator, quizGenerator];
   }
 
-  return [noteSummarizer, quizGenerator, flashcardGenerator];
+  return [pdfChat, noteSummarizer, quizGenerator, flashcardGenerator];
 }

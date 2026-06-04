@@ -1,1 +1,6 @@
-export type ChatMessage = { role: "user" | "ai"; text: string };
+export type ChatMessage = {
+  id?: string;
+  role: "user" | "ai";
+  streaming?: boolean;
+  text: string;
+};

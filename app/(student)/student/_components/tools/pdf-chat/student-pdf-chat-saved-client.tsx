@@ -11,22 +11,26 @@ import { usePaginatedItems } from "../../use-paginated-items";
 import { StudentPdfChatSavedCard } from "./student-pdf-chat-saved-card";
 import {
   STUDENT_PDF_CHAT_SAVED_PAGE_SIZE,
-  studentPdfChatSavedChats,
+  type StudentPdfChatSavedItem,
 } from "./student-pdf-chat-saved-data";
 
-type StatusFilter = "All" | "Saved" | "Pinned";
+type StatusFilter = "All" | "Saved" | "Completed";
 
-const statusFilters: StatusFilter[] = ["All", "Saved", "Pinned"];
+const statusFilters: StatusFilter[] = ["All", "Saved", "Completed"];
 
-export function StudentPdfChatSavedClient() {
+export function StudentPdfChatSavedClient({
+  savedChats,
+}: {
+  savedChats: StudentPdfChatSavedItem[];
+}) {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("All");
   const [showSearch, setShowSearch] = useState(false);
   const [search, setSearch] = useState("");
-  const savedCount = studentPdfChatSavedChats.filter(
+  const savedCount = savedChats.filter(
     (item) => item.status === "Saved",
   ).length;
 
-  const totalQuestions = studentPdfChatSavedChats.reduce(
+  const totalQuestions = savedChats.reduce(
     (total, item) => total + item.questionCount,
     0,
   );
@@ -36,19 +40,19 @@ export function StudentPdfChatSavedClient() {
       (accumulator, filter) => {
         accumulator[filter] =
           filter === "All"
-            ? studentPdfChatSavedChats.length
-            : studentPdfChatSavedChats.filter((item) => item.status === filter)
+            ? savedChats.length
+            : savedChats.filter((item) => item.status === filter)
                 .length;
         return accumulator;
       },
-      { All: 0, Saved: 0, Pinned: 0 },
+      { All: 0, Saved: 0, Completed: 0 },
     );
-  }, []);
+  }, [savedChats]);
 
   const filteredSavedChats = useMemo(() => {
     const query = search.trim().toLowerCase();
 
-    return studentPdfChatSavedChats.filter((item) => {
+    return savedChats.filter((item) => {
       const matchesStatus =
         statusFilter === "All" || item.status === statusFilter;
       const matchesSearch =
@@ -60,7 +64,7 @@ export function StudentPdfChatSavedClient() {
 
       return matchesStatus && matchesSearch;
     });
-  }, [search, statusFilter]);
+  }, [savedChats, search, statusFilter]);
 
   const {
     paginatedItems: paginatedSavedChats,
@@ -115,7 +119,7 @@ export function StudentPdfChatSavedClient() {
 
             <div className="mt-3 flex flex-wrap gap-2">
               <StudentCourseStatChip
-                value={String(studentPdfChatSavedChats.length)}
+                value={String(savedChats.length)}
                 label="chats"
               />
               <StudentCourseStatChip value={String(savedCount)} label="saved" />
@@ -236,7 +240,7 @@ export function StudentPdfChatSavedClient() {
               No saved PDF chats found
             </h2>
             <p className="mt-1 text-[13px] leading-6 text-[var(--student-text-muted)]">
-              Save an important PDF chat or try another search keyword.
+              Open a prepared resource with PDF Chat, then ask a question to save it here.
             </p>
           </div>
         )}

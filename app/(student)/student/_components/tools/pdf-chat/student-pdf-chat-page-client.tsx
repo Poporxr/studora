@@ -10,7 +10,13 @@ import {
   StudentToolShell,
 } from "../shared/student-tool-shell";
 
-export function StudentPdfChatPageClient() {
+export function StudentPdfChatPageClient({
+  initialResourceId,
+  initialUploadedDocumentId,
+}: {
+  initialResourceId?: string | null;
+  initialUploadedDocumentId?: string | null;
+}) {
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [standaloneView, setStandaloneView] = useState(false);
 
@@ -67,7 +73,12 @@ export function StudentPdfChatPageClient() {
         </>
       }
     >
-      <StudentPdfChatWorkspace onStandaloneChange={setStandaloneView} />
+      <StudentPdfChatWorkspace
+        key={initialResourceId ?? "upload"}
+        initialResourceId={initialResourceId}
+        initialUploadedDocumentId={initialUploadedDocumentId}
+        onStandaloneChange={setStandaloneView}
+      />
     </StudentToolShell>
   );
 }

@@ -13,6 +13,7 @@ function isResourceAiToolId(value: string | null): value is ResourceAiToolId {
     value === "assignment-analyzer" ||
     value === "flashcard-generator" ||
     value === "note-summarizer" ||
+    value === "pdf-chat" ||
     value === "quiz-generator"
   );
 }

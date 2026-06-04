@@ -189,10 +189,6 @@ export function StudentSidebar({ user: _user }: { user: StudentSession }) {
             className="hidden h-8 w-auto text-white lg:block"
           />
         </Link>
-
-        <span className="ml-auto hidden shrink-0 rounded-[5px] border border-white/10 bg-white/8 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.08em] text-zinc-400 lg:inline-flex">
-          Student
-        </span>
       </div>
 
       <nav className="no-scrollbar flex flex-1 flex-col overflow-y-auto px-3 pb-3 pt-3">

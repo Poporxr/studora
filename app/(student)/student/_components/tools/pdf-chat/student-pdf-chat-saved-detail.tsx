@@ -156,15 +156,17 @@ export function StudentPdfChatSavedDetail({
       </DetailSection>
 
       <Link
-        href="/student/tools/pdf-chat"
+        href={item.continueHref ?? "/student/tools/pdf-chat"}
         className="flex items-center justify-between gap-4 rounded-[20px] border border-[var(--student-accent-border)] bg-[linear-gradient(135deg,var(--student-accent-soft),var(--student-surface))] px-4 py-3.5 shadow-[var(--student-shadow)] transition hover:border-[var(--student-accent)]"
       >
         <div className="min-w-0">
           <p className="text-[14px] font-medium text-[var(--student-text)]">
-            Start another PDF chat
+            {item.continueHref ? "Continue this PDF chat" : "Start another PDF chat"}
           </p>
           <p className="mt-1 text-[12px] leading-5 text-[var(--student-text-muted)]">
-            Upload a PDF and ask new questions from your study material.
+            {item.continueHref
+              ? "Reopen the prepared resource and keep asking from the same material."
+              : "Upload a PDF and ask new questions from your study material."}
           </p>
         </div>
 
