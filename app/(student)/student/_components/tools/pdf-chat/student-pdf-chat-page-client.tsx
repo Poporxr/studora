@@ -11,14 +11,20 @@ import {
 } from "../shared/student-tool-shell";
 
 export function StudentPdfChatPageClient({
+  backHref,
+  entryMode = "manual",
   initialResourceId,
+  initialSessionId,
   initialUploadedDocumentId,
 }: {
+  backHref?: string;
+  entryMode?: "manual" | "resource" | "session";
   initialResourceId?: string | null;
+  initialSessionId?: string | null;
   initialUploadedDocumentId?: string | null;
 }) {
   const [showMoreMenu, setShowMoreMenu] = useState(false);
-  const [standaloneView, setStandaloneView] = useState(false);
+  const [standaloneView, setStandaloneView] = useState(entryMode === "session");
 
   return (
     <StudentToolShell
@@ -74,8 +80,11 @@ export function StudentPdfChatPageClient({
       }
     >
       <StudentPdfChatWorkspace
-        key={initialResourceId ?? "upload"}
+        key={initialSessionId ?? initialResourceId ?? "upload"}
+        backHref={backHref}
+        entryMode={entryMode}
         initialResourceId={initialResourceId}
+        initialSessionId={initialSessionId}
         initialUploadedDocumentId={initialUploadedDocumentId}
         onStandaloneChange={setStandaloneView}
       />

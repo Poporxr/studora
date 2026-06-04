@@ -297,30 +297,42 @@ export async function POST(request: Request) {
     ].join("\n");
   }
 
-  const [userMessage, assistantMessage] = await prisma.$transaction([
-    prisma.pdfChatMessage.create({
-      data: {
-        content: payload.data.message,
-        pdfChatSessionId: session.id,
-        role: ChatRole.USER,
-      },
-    }),
-    prisma.pdfChatMessage.create({
-      data: {
-        citations: relevantChunks.map((chunk) => ({
-          chunkIndex: chunk.chunkIndex,
-          pageEnd: chunk.pageEnd,
-          pageStart: chunk.pageStart,
-        })),
-        content: answer,
-        pdfChatSessionId: session.id,
-        role: ChatRole.ASSISTANT,
-      },
-    }),
+  const citations = relevantChunks.map((chunk) => ({
+    chunkIndex: chunk.chunkIndex,
+    pageEnd: chunk.pageEnd,
+    pageStart: chunk.pageStart,
+  }));
+  const now = new Date();
+
+  const userMessage = await prisma.pdfChatMessage.create({
+    data: {
+      content: payload.data.message,
+      pdfChatSessionId: session.id,
+      role: ChatRole.USER,
+    },
+    select: {
+      content: true,
+      id: true,
+    },
+  });
+  const assistantMessage = await prisma.pdfChatMessage.create({
+    data: {
+      citations,
+      content: answer,
+      pdfChatSessionId: session.id,
+      role: ChatRole.ASSISTANT,
+    },
+    select: {
+      content: true,
+      id: true,
+    },
+  });
+
+  await Promise.all([
     prisma.toolSession.update({
       where: { id: session.toolSession.id },
       data: {
-        completedAt: new Date(),
+        completedAt: now,
         output: {
           lastAnswer: answer,
           model,
@@ -330,7 +342,7 @@ export async function POST(request: Request) {
     }),
     prisma.pdfChatSession.update({
       where: { id: session.id },
-      data: { updatedAt: new Date() },
+      data: { updatedAt: now },
     }),
   ]);
 
@@ -341,11 +353,7 @@ export async function POST(request: Request) {
         role: "ai",
         text: assistantMessage.content,
       },
-      citations: relevantChunks.map((chunk) => ({
-        chunkIndex: chunk.chunkIndex,
-        pageEnd: chunk.pageEnd,
-        pageStart: chunk.pageStart,
-      })),
+      citations,
       userMessage: {
         id: userMessage.id,
         role: "user",

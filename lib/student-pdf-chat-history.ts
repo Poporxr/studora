@@ -98,9 +98,6 @@ function makeSummary(messages: PdfChatWithRelations["messages"]) {
 function mapPdfChat(session: PdfChatWithRelations): StudentPdfChatSavedItem {
   const resource = getInputResource(session);
   const file = session.toolSession.uploadedDocument?.resourceFiles[0] ?? null;
-  const resourceId =
-    getString(resource?.id, "") || file?.resource.id || "";
-  const uploadedDocumentId = session.toolSession.uploadedDocumentId ?? "";
   const pdfName =
     session.toolSession.uploadedDocument?.fileName ||
     getString(resource?.fileName, "Prepared PDF");
@@ -132,10 +129,7 @@ function mapPdfChat(session: PdfChatWithRelations): StudentPdfChatSavedItem {
       "Ask a follow-up question from the same resource if anything is still unclear.",
       "Use the resource with summarizer or flashcards when you need a different study format.",
     ],
-    continueHref:
-      resourceId && uploadedDocumentId
-        ? `/student/tools/pdf-chat?resourceId=${encodeURIComponent(resourceId)}&uploadedDocumentId=${encodeURIComponent(uploadedDocumentId)}`
-        : null,
+    continueHref: `/student/tools/pdf-chat/session/${session.id}`,
   };
 }
 

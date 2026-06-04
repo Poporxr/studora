@@ -2,40 +2,50 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AlertCircle, Loader2 } from "lucide-react";
 
 import { useStudentMobileNavVisibility } from "../../use-student-mobile-nav-visibility";
 import { MAX_USAGE } from "./student-pdf-chat-constants";
 import { PdfChatHero } from "./student-pdf-chat-hero";
 import { ChatSessionView } from "./student-pdf-chat-session-view";
+import { StudentPdfChatSessionLoading } from "./student-pdf-chat-session-loading";
 import { StartChatSection } from "./student-pdf-chat-start-section";
 import { PdfUploadSection } from "./student-pdf-chat-upload-section";
 import type { ChatMessage } from "./student-pdf-chat-types";
 
 export function StudentPdfChatWorkspace({
+  backHref,
+  entryMode = "manual",
   initialResourceId,
+  initialSessionId,
   initialUploadedDocumentId,
   onStandaloneChange,
 }: {
+  backHref?: string;
+  entryMode?: "manual" | "resource" | "session";
   initialResourceId?: string | null;
+  initialSessionId?: string | null;
   initialUploadedDocumentId?: string | null;
   onStandaloneChange?: (active: boolean) => void;
 }) {
+  const router = useRouter();
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [question, setQuestion] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [usage, setUsage] = useState(2);
-  const [chatStarted, setChatStarted] = useState(Boolean(initialResourceId));
+  const [chatStarted, setChatStarted] = useState(Boolean(initialResourceId || initialSessionId));
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [resourceTitle, setResourceTitle] = useState<string | null>(null);
   const [resourceFileName, setResourceFileName] = useState<string | null>(null);
-  const [resourceLoading, setResourceLoading] = useState(Boolean(initialResourceId));
+  const [resourceLoading, setResourceLoading] = useState(Boolean(initialResourceId || initialSessionId));
   const [resourceError, setResourceError] = useState<string | null>(null);
   const revealTimerRef = useRef<number | null>(null);
 
-  const resourceMode = Boolean(initialResourceId);
+  const resourceMode = entryMode === "resource";
+  const sessionMode = entryMode === "session";
   const canStart = resourceMode ? Boolean(sessionId) : Boolean(pdfFile);
   useStudentMobileNavVisibility(chatStarted, onStandaloneChange, chatStarted);
 
@@ -54,29 +64,34 @@ export function StudentPdfChatWorkspace({
   };
 
   useEffect(() => {
-    if (!initialResourceId) return;
+    if (!initialResourceId && !initialSessionId) return;
 
     let cancelled = false;
 
-    async function startResourceSession() {
+    async function startSession() {
       setResourceLoading(true);
       setResourceError(null);
 
       try {
-        const response = await fetch(
-          "/api/student/tools/pdf-chat/sessions",
-          {
-            body: JSON.stringify({
-              resourceId: initialResourceId,
-              ...(initialUploadedDocumentId
-                ? { uploadedDocumentId: initialUploadedDocumentId }
-                : {}),
-            }),
-            cache: "no-store",
-            headers: { "Content-Type": "application/json" },
-            method: "POST",
-          },
-        );
+        const response = initialSessionId
+          ? await fetch(
+              `/api/student/tools/pdf-chat/sessions/${encodeURIComponent(initialSessionId)}`,
+              { cache: "no-store" },
+            )
+          : await fetch(
+              "/api/student/tools/pdf-chat/sessions",
+              {
+                body: JSON.stringify({
+                  resourceId: initialResourceId,
+                  ...(initialUploadedDocumentId
+                    ? { uploadedDocumentId: initialUploadedDocumentId }
+                    : {}),
+                }),
+                cache: "no-store",
+                headers: { "Content-Type": "application/json" },
+                method: "POST",
+              },
+            );
         const data = (await response.json().catch(() => null)) as
           | {
               error?: string;
@@ -92,7 +107,7 @@ export function StudentPdfChatWorkspace({
           | null;
 
         if (!response.ok || !data) {
-          throw new Error(data?.error ?? "Could not open this resource with PDF Chat.");
+          throw new Error(data?.error ?? "Could not open this PDF chat.");
         }
 
         if (cancelled) return;
@@ -108,7 +123,7 @@ export function StudentPdfChatWorkspace({
           setResourceError(
             error instanceof Error
               ? error.message
-              : "Could not open this resource with PDF Chat.",
+              : "Could not open this PDF chat.",
           );
           setChatStarted(false);
         }
@@ -119,13 +134,13 @@ export function StudentPdfChatWorkspace({
       }
     }
 
-    void startResourceSession();
+    void startSession();
 
     return () => {
       cancelled = true;
       stopReveal();
     };
-  }, [initialResourceId, initialUploadedDocumentId]);
+  }, [initialResourceId, initialSessionId, initialUploadedDocumentId]);
 
   const handleFile = (file: File) => {
     if (file.type === "application/pdf") {
@@ -187,9 +202,23 @@ export function StudentPdfChatWorkspace({
     setUsage((current) => current + 1);
   };
 
+  const handleBack = () => {
+    if (backHref) {
+      router.push(backHref);
+      return;
+    }
+
+    setChatStarted(false);
+  };
+
   const revealAnswer = (answer: string, id?: string) => {
+    if (revealTimerRef.current) {
+      window.clearInterval(revealTimerRef.current);
+      revealTimerRef.current = null;
+    }
+
     let index = 0;
-    const charsPerTick = answer.length > 1200 ? 7 : answer.length > 600 ? 5 : 3;
+    const charsPerTick = answer.length > 1200 ? 14 : answer.length > 600 ? 10 : 6;
 
     setMessages((current) => [
       ...current,
@@ -212,10 +241,41 @@ export function StudentPdfChatWorkspace({
       if (complete) {
         stopReveal();
       }
-    }, 28);
+    }, 45);
   };
 
-  if (resourceMode && (!sessionId || resourceLoading || resourceError)) {
+  if (sessionMode && !resourceError && (!sessionId || resourceLoading)) {
+    return <StudentPdfChatSessionLoading />;
+  }
+
+  if (sessionMode && resourceError) {
+    return (
+      <div className="fixed inset-x-0 top-0 z-40 flex h-dvh flex-col overflow-hidden bg-[var(--student-shell)] md:left-[96px] lg:left-[264px]">
+        <div className="flex min-h-0 flex-1 items-center justify-center px-4">
+          <div className="w-full max-w-[420px] rounded-[22px] border border-[var(--student-border)] bg-[var(--student-surface)] p-5 text-center shadow-[0_12px_30px_rgba(15,23,42,0.06)] dark:shadow-none">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-[15px] bg-rose-500/10 text-rose-500 ring-1 ring-rose-500/20">
+              <AlertCircle className="h-5 w-5" strokeWidth={2.2} />
+            </span>
+            <p className="mt-4 text-[14px] font-black text-[var(--student-text)]">
+              Could not open this PDF chat
+            </p>
+            <p className="mt-2 text-[12.5px] font-medium leading-5 text-[var(--student-text-muted)]">
+              {resourceError}
+            </p>
+            <button
+              type="button"
+              onClick={handleBack}
+              className="mt-4 inline-flex rounded-full border border-[var(--student-border)] px-3.5 py-2 text-[12px] font-bold text-[var(--student-text)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
+            >
+              Back to chat history
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if ((resourceMode || sessionMode) && (!sessionId || resourceLoading || resourceError)) {
     return (
       <div className="space-y-4">
         <PdfChatHero usage={usage} />
@@ -230,7 +290,7 @@ export function StudentPdfChatWorkspace({
                   Opening PDF Chat
                 </p>
                 <p className="mt-1 text-[12.5px] font-medium text-[var(--student-text-muted)]">
-                  Loading the prepared resource session.
+                  Loading the prepared chat session.
                 </p>
               </div>
             </div>
@@ -243,7 +303,7 @@ export function StudentPdfChatWorkspace({
               </span>
               <div className="min-w-0">
                 <p className="text-[14px] font-black text-[var(--student-text)]">
-                  PDF Chat is not available for this resource
+                  PDF Chat is not available
                 </p>
                 <p className="mt-1 text-[12.5px] font-medium leading-5 text-[var(--student-text-muted)]">
                   {resourceError}
@@ -252,7 +312,7 @@ export function StudentPdfChatWorkspace({
                   href="/student/tools/pdf-chat"
                   className="mt-3 inline-flex rounded-full border border-[var(--student-border)] px-3 py-1.5 text-[12px] font-bold text-[var(--student-text)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
                 >
-                  Use PDF Chat manually
+                  Open PDF Chat
                 </Link>
               </div>
             </div>
@@ -265,15 +325,17 @@ export function StudentPdfChatWorkspace({
   if (chatStarted) {
     return (
       <ChatSessionView
+        backLabel={sessionMode ? "Back to chat history" : undefined}
         question={question}
         messages={messages}
+        menuBackLabel={sessionMode ? "Back to chat history" : undefined}
         title={resourceTitle ?? "AI PDF Chat"}
         subtitle={resourceFileName ?? "Ask questions from your uploaded PDF"}
         isSending={isSending}
         usage={usage}
         onQuestionChange={setQuestion}
         onSend={handleSend}
-        onBack={() => setChatStarted(false)}
+        onBack={handleBack}
         onClearChat={() => {
           setMessages([]);
           setQuestion("");

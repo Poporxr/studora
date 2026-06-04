@@ -2,59 +2,29 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowUpDown, MessageCircle, Search, X } from "lucide-react";
+import { MessageCircle, Search, X } from "lucide-react";
 
-import { StudentCourseResourcesPagination } from "../../student-course-resources-pagination";
 import { StudentCourseStatChip } from "../../student-course-stat-chip";
 import { StudentBackButton } from "../../student-back-button";
-import { usePaginatedItems } from "../../use-paginated-items";
 import { StudentPdfChatSavedCard } from "./student-pdf-chat-saved-card";
-import {
-  STUDENT_PDF_CHAT_SAVED_PAGE_SIZE,
-  type StudentPdfChatSavedItem,
-} from "./student-pdf-chat-saved-data";
-
-type StatusFilter = "All" | "Saved" | "Completed";
-
-const statusFilters: StatusFilter[] = ["All", "Saved", "Completed"];
+import type { StudentPdfChatSavedItem } from "./student-pdf-chat-saved-data";
 
 export function StudentPdfChatSavedClient({
   savedChats,
 }: {
   savedChats: StudentPdfChatSavedItem[];
 }) {
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("All");
   const [showSearch, setShowSearch] = useState(false);
   const [search, setSearch] = useState("");
-  const savedCount = savedChats.filter(
-    (item) => item.status === "Saved",
-  ).length;
-
   const totalQuestions = savedChats.reduce(
     (total, item) => total + item.questionCount,
     0,
   );
 
-  const statusCounts = useMemo(() => {
-    return statusFilters.reduce<Record<StatusFilter, number>>(
-      (accumulator, filter) => {
-        accumulator[filter] =
-          filter === "All"
-            ? savedChats.length
-            : savedChats.filter((item) => item.status === filter)
-                .length;
-        return accumulator;
-      },
-      { All: 0, Saved: 0, Completed: 0 },
-    );
-  }, [savedChats]);
-
   const filteredSavedChats = useMemo(() => {
     const query = search.trim().toLowerCase();
 
     return savedChats.filter((item) => {
-      const matchesStatus =
-        statusFilter === "All" || item.status === statusFilter;
       const matchesSearch =
         !query ||
         item.title.toLowerCase().includes(query) ||
@@ -62,23 +32,9 @@ export function StudentPdfChatSavedClient({
         item.course.toLowerCase().includes(query) ||
         item.summary.toLowerCase().includes(query);
 
-      return matchesStatus && matchesSearch;
+      return matchesSearch;
     });
-  }, [savedChats, search, statusFilter]);
-
-  const {
-    paginatedItems: paginatedSavedChats,
-    resetPage,
-    safePage,
-    setCurrentPage,
-    totalPages,
-  } = usePaginatedItems(filteredSavedChats, STUDENT_PDF_CHAT_SAVED_PAGE_SIZE);
-
-  function resetFilters() {
-    setStatusFilter("All");
-    setSearch("");
-    resetPage();
-  }
+  }, [savedChats, search]);
 
   return (
     <div className="space-y-5 pb-8 pt-1">
@@ -122,7 +78,6 @@ export function StudentPdfChatSavedClient({
                 value={String(savedChats.length)}
                 label="chats"
               />
-              <StudentCourseStatChip value={String(savedCount)} label="saved" />
               <StudentCourseStatChip
                 value={String(totalQuestions)}
                 label="questions"
@@ -152,39 +107,6 @@ export function StudentPdfChatSavedClient({
       </section>
 
       <section className="space-y-4">
-        <div className="flex flex-wrap items-center gap-2">
-          {statusFilters.map((filter) => (
-            <button
-              key={filter}
-              type="button"
-              onClick={() => {
-                setStatusFilter(filter);
-                resetPage();
-              }}
-              className={`inline-flex items-center gap-1.5 rounded-[8px] border px-3 py-1.5 text-[12px] font-medium transition ${
-                statusFilter === filter
-                  ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] text-[var(--student-accent)]"
-                  : "border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] hover:bg-[var(--student-surface-alt)]"
-              }`}
-            >
-              {filter}
-              <span className="text-[10px] opacity-70">
-                {statusCounts[filter]}
-              </span>
-            </button>
-          ))}
-
-          {(statusFilter !== "All" || search.trim()) ? (
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="ml-auto text-[12px] font-medium text-[var(--student-accent)]"
-            >
-              Clear all
-            </button>
-          ) : null}
-        </div>
-
         {showSearch ? (
           <label className="flex items-center gap-3 rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-3 shadow-[var(--student-shadow)] focus-within:border-[var(--student-accent-border)]">
             <Search
@@ -197,7 +119,6 @@ export function StudentPdfChatSavedClient({
               value={search}
               onChange={(event) => {
                 setSearch(event.target.value);
-                resetPage();
               }}
               placeholder="Search PDF chats"
               className="w-full bg-transparent text-[14px] text-[var(--student-text)] outline-none placeholder:text-[var(--student-text-muted)]"
@@ -207,7 +128,6 @@ export function StudentPdfChatSavedClient({
                 type="button"
                 onClick={() => {
                   setSearch("");
-                  resetPage();
                 }}
                 className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-black/5 text-[var(--student-text-muted)]"
                 aria-label="Clear PDF chat search"
@@ -218,19 +138,13 @@ export function StudentPdfChatSavedClient({
           </label>
         ) : null}
 
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-[12px] text-[var(--student-text-muted)]">
-            {filteredSavedChats.length} saved chats found
-          </p>
-          <span className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--student-border)] bg-[var(--student-surface)] px-3 py-1.5 text-[12px] font-medium text-[var(--student-text-muted)]">
-            <ArrowUpDown className="h-[13px] w-[13px]" strokeWidth={2} />
-            Latest
-          </span>
-        </div>
+        <p className="text-[12px] text-[var(--student-text-muted)]">
+          {filteredSavedChats.length} recent chats
+        </p>
 
-        {paginatedSavedChats.length > 0 ? (
-          <div className="space-y-2.5">
-            {paginatedSavedChats.map((item) => (
+        {filteredSavedChats.length > 0 ? (
+          <div className="rounded-[18px] border border-[var(--student-border)] bg-[var(--student-surface)] p-1.5 shadow-[var(--student-shadow)]">
+            {filteredSavedChats.map((item) => (
               <StudentPdfChatSavedCard key={item.id} item={item} />
             ))}
           </div>
@@ -245,11 +159,6 @@ export function StudentPdfChatSavedClient({
           </div>
         )}
 
-        <StudentCourseResourcesPagination
-          currentPage={safePage}
-          totalPages={totalPages}
-          onPageChange={setCurrentPage}
-        />
       </section>
     </div>
   );

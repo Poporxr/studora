@@ -1,291 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Copy, MoreHorizontal, Paperclip, Sparkles, Square } from "lucide-react";
 import { MAX_USAGE, SUGGESTED_QUESTIONS } from "./student-pdf-chat-constants";
+import { StudentPdfChatMarkdown } from "./student-pdf-chat-markdown";
 import type { ChatMessage } from "./student-pdf-chat-types";
 
-function isMarkdownTable(lines: string[], startIndex: number) {
-  const header = lines[startIndex];
-  const divider = lines[startIndex + 1];
-
-  return (
-    Boolean(header?.includes("|")) &&
-    Boolean(divider?.includes("|")) &&
-    /^(\s*\|?\s*:?-{3,}:?\s*)+\|?\s*$/.test(divider)
-  );
-}
-
-function splitTableRow(row: string) {
-  return row
-    .trim()
-    .replace(/^\|/, "")
-    .replace(/\|$/, "")
-    .split("|")
-    .map((cell) => cell.trim());
-}
-
-function normalizeMessageText(text: string) {
-  return text
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<\/p>/gi, "\n")
-    .replace(/<p>/gi, "")
-    .replace(/&nbsp;/gi, " ")
-    .trim();
-}
-
-function InlineText({ text }: { text: string }) {
-  const parts = text.split(/(\*\*[^*]+\*\*|\\\([^)]+\\\)|\b[A-Za-z][A-Za-z0-9]*_\{[^}]+\}|\b[A-Za-z][A-Za-z0-9]*\^\{[^}]+\}|\b[A-Za-z][A-Za-z0-9]*\^[0-9]+|[A-Z]\s*\/\s*[A-Za-z0-9]+)/g);
-
-  return (
-    <>
-      {parts.map((part, index) => {
-        if (part.startsWith("**") && part.endsWith("**")) {
-          return (
-            <strong
-              key={`${part}-${index}`}
-              className="font-black text-[var(--student-text)]"
-            >
-              {part.slice(2, -2)}
-            </strong>
-          );
-        }
-
-        if (part.startsWith("\\(") && part.endsWith("\\)")) {
-          return <FormulaText key={`${part}-${index}`} value={part.slice(2, -2)} />;
-        }
-
-        if (/^[A-Za-z][A-Za-z0-9]*_\{[^}]+\}$/.test(part)) {
-          const [base, subscript] = part.split("_{");
-
-          return (
-            <span key={`${part}-${index}`} className="font-semibold">
-              {base}
-              <sub className="text-[0.72em]">{subscript?.replace("}", "")}</sub>
-            </span>
-          );
-        }
-
-        if (/^[A-Za-z][A-Za-z0-9]*\^\{[^}]+\}$/.test(part)) {
-          const [base, exponent] = part.split("^{");
-
-          return (
-            <span key={`${part}-${index}`} className="font-semibold">
-              {base}
-              <sup className="text-[0.72em]">{exponent?.replace("}", "")}</sup>
-            </span>
-          );
-        }
-
-        if (/^[A-Za-z][A-Za-z0-9]*\^[0-9]+$/.test(part)) {
-          const [base, exponent] = part.split("^");
-
-          return (
-            <span key={`${part}-${index}`} className="font-semibold">
-              {base}
-              <sup className="text-[0.72em]">{exponent}</sup>
-            </span>
-          );
-        }
-
-        if (/^[A-Z]\s*\/\s*[A-Za-z0-9]+$/.test(part)) {
-          const [top, bottom] = part.split("/");
-
-          return (
-            <span
-              key={`${part}-${index}`}
-              className="mx-0.5 inline-flex translate-y-1 flex-col items-center align-middle text-[0.86em] font-semibold leading-none"
-            >
-              <span>{top?.trim()}</span>
-              <span className="my-0.5 h-px w-full min-w-4 bg-current" />
-              <span>{bottom?.trim()}</span>
-            </span>
-          );
-        }
-
-        return <span key={`${part}-${index}`}>{part}</span>;
-      })}
-    </>
-  );
-}
-
-function FormulaText({ value }: { value: string }) {
-  const normalized = value
-    .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, "$1/$2")
-    .replace(/\\cdot/g, "·")
-    .replace(/\\times/g, "×")
-    .replace(/\\min/g, "min")
-    .replace(/\\text\{([^}]+)\}/g, "$1")
-    .trim();
-  const tokens = normalized.split(/(\s*=\s*|\s*\+\s*|\s*-\s*|\s*·\s*|\s*×\s*|\s*\/\s*|[A-Za-z][A-Za-z0-9]*_\{[^}]+\}|[A-Za-z][A-Za-z0-9]*\^\{[^}]+\}|[A-Za-z][A-Za-z0-9]*\^[0-9]+)/g);
-
-  return (
-    <span className="mx-1 inline-flex max-w-full flex-wrap items-center gap-1 rounded-md border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-1.5 py-0.5 font-mono text-[0.92em] text-[var(--student-text)]">
-      {tokens.filter(Boolean).map((token, index) => {
-        const compact = token.trim();
-
-        if (!compact) return null;
-
-        if (compact === "/") {
-          return <span key={`${token}-${index}`}>/</span>;
-        }
-
-        if (/^[A-Za-z][A-Za-z0-9]*_\{[^}]+\}$/.test(compact)) {
-          const [base, subscript] = compact.split("_{");
-
-          return (
-            <span key={`${token}-${index}`}>
-              {base}
-              <sub>{subscript?.replace("}", "")}</sub>
-            </span>
-          );
-        }
-
-        if (/^[A-Za-z][A-Za-z0-9]*\^\{[^}]+\}$/.test(compact)) {
-          const [base, exponent] = compact.split("^{");
-
-          return (
-            <span key={`${token}-${index}`}>
-              {base}
-              <sup>{exponent?.replace("}", "")}</sup>
-            </span>
-          );
-        }
-
-        if (/^[A-Za-z][A-Za-z0-9]*\^[0-9]+$/.test(compact)) {
-          const [base, exponent] = compact.split("^");
-
-          return (
-            <span key={`${token}-${index}`}>
-              {base}
-              <sup>{exponent}</sup>
-            </span>
-          );
-        }
-
-        return <span key={`${token}-${index}`}>{compact}</span>;
-      })}
-    </span>
-  );
-}
-
-function MessageContent({ streaming, text }: { streaming?: boolean; text: string }) {
-  if (streaming) {
-    return (
-      <div className="whitespace-pre-wrap text-[13.5px] leading-7 text-[var(--student-text)]">
-        <InlineText text={normalizeMessageText(text)} />
-      </div>
-    );
-  }
-
-  const lines = normalizeMessageText(text).split("\n");
-  const elements: ReactNode[] = [];
-  let index = 0;
-
-  while (index < lines.length) {
-    if (isMarkdownTable(lines, index)) {
-      const header = splitTableRow(lines[index] ?? "");
-      const rows: string[][] = [];
-      index += 2;
-
-      while (index < lines.length && lines[index]?.includes("|")) {
-        rows.push(splitTableRow(lines[index] ?? ""));
-        index += 1;
-      }
-
-      elements.push(
-        <div
-          key={`table-${index}`}
-          className="-mx-1 my-3 overflow-x-auto rounded-[14px] border border-[var(--student-border)] [-ms-overflow-style:none] [scrollbar-width:none] sm:mx-0 [&::-webkit-scrollbar]:hidden"
-        >
-          <table className="min-w-[620px] border-collapse text-left text-[12px] sm:min-w-full sm:text-[12.5px]">
-            <thead className="bg-[var(--student-surface-alt)] text-[var(--student-text)]">
-              <tr>
-                {header.map((cell) => (
-                  <th
-                    key={cell}
-                    className="border-b border-r border-[var(--student-border)] px-3 py-2 font-black last:border-r-0"
-                  >
-                    <InlineText text={cell} />
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row, rowIndex) => (
-                <tr key={`${row.join("-")}-${rowIndex}`}>
-                  {header.map((_, cellIndex) => (
-                    <td
-                      key={`${rowIndex}-${cellIndex}`}
-                      className="border-b border-r border-[var(--student-border)] px-3 py-2 align-top text-[var(--student-text-muted)] last:border-r-0"
-                    >
-                      <InlineText text={row[cellIndex] ?? ""} />
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>,
-      );
-      continue;
-    }
-
-    const line = lines[index]?.trim() ?? "";
-
-    if (!line) {
-      index += 1;
-      continue;
-    }
-
-    if (/^#{1,3}\s+/.test(line)) {
-      elements.push(
-        <p key={`heading-${index}`} className="mt-3 text-[14px] font-black text-[var(--student-text)]">
-          <InlineText text={line.replace(/^#{1,3}\s+/, "")} />
-        </p>,
-      );
-      index += 1;
-      continue;
-    }
-
-    if (/^[-*]\s+/.test(line) || /^\d+\.\s+/.test(line)) {
-      const items: string[] = [];
-
-      while (
-        index < lines.length &&
-        (/^[-*]\s+/.test(lines[index]?.trim() ?? "") ||
-          /^\d+\.\s+/.test(lines[index]?.trim() ?? ""))
-      ) {
-        items.push((lines[index] ?? "").trim().replace(/^[-*]\s+/, "").replace(/^\d+\.\s+/, ""));
-        index += 1;
-      }
-
-      elements.push(
-        <ul key={`list-${index}`} className="my-2 space-y-1.5 pl-4">
-          {items.map((item) => (
-            <li key={item} className="list-disc text-[13.5px] leading-6 text-[var(--student-text)]">
-              <InlineText text={item} />
-            </li>
-          ))}
-        </ul>,
-      );
-      continue;
-    }
-
-    elements.push(
-      <p key={`paragraph-${index}`} className="my-1.5 text-[13.5px] leading-7 text-[var(--student-text)]">
-        <InlineText text={line} />
-      </p>,
-    );
-    index += 1;
-  }
-
-  return <>{elements}</>;
-}
-
 export function ChatSessionView({
+  backLabel = "Back to PDF chat setup",
   question,
   messages,
+  menuBackLabel = "Change PDF",
   subtitle = "Ask questions from your uploaded PDF",
   title = "AI PDF Chat",
   isSending,
@@ -296,8 +21,10 @@ export function ChatSessionView({
   onClearChat,
   onStopStreaming,
 }: {
+  backLabel?: string;
   question: string;
   messages: ChatMessage[];
+  menuBackLabel?: string;
   subtitle?: string;
   title?: string;
   isSending: boolean;
@@ -334,7 +61,7 @@ export function ChatSessionView({
         <button
           type="button"
           onClick={onBack}
-          aria-label="Back to PDF chat setup"
+          aria-label={backLabel}
           className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[0_4px_12px_rgba(15,23,42,0.05)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)] sm:h-9 sm:w-9"
         >
           <ArrowLeft className="h-4.5 w-4.5" strokeWidth={2} />
@@ -393,7 +120,7 @@ export function ChatSessionView({
                 }}
                 className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-left text-[13px] font-medium text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
               >
-                Change PDF
+                {menuBackLabel}
               </button>
             </div>
           ) : null}
@@ -425,7 +152,10 @@ export function ChatSessionView({
                   {message.role === "ai" ? (
                     <div className="group max-w-[86%]">
                       <div>
-                        <MessageContent streaming={message.streaming} text={message.text} />
+                        <StudentPdfChatMarkdown
+                          streaming={message.streaming}
+                          text={message.text}
+                        />
                         {message.streaming ? (
                           <span className="ml-1 inline-block h-4 w-1.5 translate-y-0.5 animate-pulse rounded-full bg-[var(--student-accent)]" />
                         ) : null}
