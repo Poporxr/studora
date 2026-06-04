@@ -499,7 +499,7 @@ export function StudentFlashcardGeneratorWorkspace({
       </div>
 
       {showGenerateModal ? (
-        <div className="fixed inset-0 z-[95] flex items-end bg-black/55 px-3 py-4 backdrop-blur-sm dark:bg-black/75 sm:items-center sm:justify-center">
+        <div className="fixed inset-0 z-[95] flex items-end bg-black/55 px-3 pb-[calc(env(safe-area-inset-bottom,0px)+5.5rem)] pt-4 backdrop-blur-sm dark:bg-black/75 sm:items-center sm:justify-center sm:py-4">
           <div className="w-full overflow-hidden rounded-[22px] border border-[#e2e8f0] bg-white shadow-[0_24px_80px_rgba(15,23,42,0.24)] dark:border-white/10 dark:bg-[#070a0f] sm:max-w-md">
             <div className="flex items-start justify-between gap-3 border-b border-[#e2e8f0] px-4 py-3 dark:border-white/10">
               <div>
@@ -583,7 +583,7 @@ export function StudentFlashcardGeneratorWorkspace({
               </div>
             </div>
 
-            <div className="grid grid-cols-[120px_minmax(0,1fr)] gap-2 border-t border-[#e2e8f0] px-4 py-3 dark:border-white/10">
+            <div className="grid grid-cols-[120px_minmax(0,1fr)] gap-2 border-t border-[#e2e8f0] px-4 pb-[calc(env(safe-area-inset-bottom,0px)+1rem)] pt-3 dark:border-white/10 sm:py-3">
               <button
                 type="button"
                 onClick={() => setShowGenerateModal(false)}
