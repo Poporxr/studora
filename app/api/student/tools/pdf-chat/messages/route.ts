@@ -9,6 +9,7 @@ import {
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
+import { retrieveResourceAiContext } from "@/lib/resource-ai-retrieval";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -18,71 +19,7 @@ const requestSchema = z.object({
   sessionId: z.string().uuid(),
 });
 
-type RankedChunk = {
-  chunkIndex: number;
-  pageEnd: number | null;
-  pageStart: number | null;
-  score: number;
-  text: string;
-};
-
-function getSearchTerms(message: string) {
-  const stopWords = new Set([
-    "about",
-    "after",
-    "again",
-    "also",
-    "from",
-    "that",
-    "this",
-    "what",
-    "when",
-    "where",
-    "which",
-    "with",
-  ]);
-
-  return message
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, " ")
-    .split(/\s+/)
-    .map((term) => term.trim())
-    .filter((term) => term.length > 2 && !stopWords.has(term))
-    .slice(0, 16);
-}
-
-function scoreChunk(text: string, terms: string[]) {
-  const normalized = text.toLowerCase();
-  let score = 0;
-
-  for (const term of terms) {
-    let index = normalized.indexOf(term);
-
-    while (index !== -1) {
-      score += term.length > 5 ? 3 : 1;
-      index = normalized.indexOf(term, index + term.length);
-    }
-  }
-
-  return score;
-}
-
-function formatChunksForPrompt(chunks: RankedChunk[]) {
-  return chunks
-    .map((chunk, index) => {
-      const page =
-        chunk.pageStart && chunk.pageEnd
-          ? `pages ${chunk.pageStart}-${chunk.pageEnd}`
-          : chunk.pageStart
-            ? `page ${chunk.pageStart}`
-            : `chunk ${chunk.chunkIndex + 1}`;
-
-      return `[Source ${index + 1}, ${page}]\n${chunk.text}`;
-    })
-    .join("\n\n---\n\n");
-}
-
-function buildFallbackAnswer(message: string, chunks: RankedChunk[]) {
+function buildFallbackAnswer(message: string, chunks: Array<{ text: string }>) {
   const previewPoints = chunks
     .flatMap((chunk) =>
       chunk.text
@@ -126,37 +63,6 @@ function wantsComparisonTable(message: string) {
     normalized.includes("difference between") ||
     normalized.includes("differences between")
   );
-}
-
-async function getRelevantChunks(uploadedDocumentId: string, message: string) {
-  const chunks = await prisma.uploadedDocumentChunk.findMany({
-    where: { uploadedDocumentId },
-    orderBy: { chunkIndex: "asc" },
-    select: {
-      chunkIndex: true,
-      pageEnd: true,
-      pageStart: true,
-      text: true,
-    },
-    take: 80,
-  });
-
-  const terms = getSearchTerms(message);
-  const ranked = chunks
-    .map((chunk) => ({
-      ...chunk,
-      score: terms.length > 0 ? scoreChunk(chunk.text, terms) : 0,
-    }))
-    .sort((first, second) => {
-      if (second.score !== first.score) return second.score - first.score;
-      return first.chunkIndex - second.chunkIndex;
-    });
-
-  const selected = ranked.some((chunk) => chunk.score > 0)
-    ? ranked.filter((chunk) => chunk.score > 0).slice(0, 8)
-    : ranked.slice(0, 6);
-
-  return selected.sort((first, second) => first.chunkIndex - second.chunkIndex);
 }
 
 export async function POST(request: Request) {
@@ -220,19 +126,19 @@ export async function POST(request: Request) {
     );
   }
 
-  const relevantChunks = await getRelevantChunks(
-    session.toolSession.uploadedDocumentId,
-    payload.data.message,
-  );
+  const retrieval = await retrieveResourceAiContext({
+    maxChunks: 8,
+    message: payload.data.message,
+    uploadedDocumentId: session.toolSession.uploadedDocumentId,
+  });
 
-  if (relevantChunks.length === 0) {
+  if (retrieval.chunks.length === 0) {
     return NextResponse.json(
       { error: "No prepared text chunks are available for this PDF." },
       { status: 400 },
     );
   }
 
-  const sourceContext = formatChunksForPrompt(relevantChunks);
   const recentMessages = [...session.messages]
     .reverse()
     .map((message) => ({
@@ -252,10 +158,11 @@ export async function POST(request: Request) {
           content:
             [
               "You are Studora's study assistant for a PDF resource.",
-              "Use the provided source chunks as the main evidence.",
+              "Use the provided document outline, summaries, and source chunks as the main evidence.",
               "You may add general study strategy, exam prioritization, and explanation scaffolding when it helps the student, but clearly keep the academic facts grounded in the source chunks.",
               "Never return the user's question as the whole answer.",
               "If the chunks do not contain enough academic detail, say what is missing and still help the student decide what to revise from the available material.",
+              "When possible, cite the page, chapter, or section used.",
               "Use readable markdown: short headings, bullets, and numbered steps.",
               "Do not use a table for normal summaries, overviews, definitions, explanations, or lists of key points.",
               "Use a markdown table only when the user explicitly asks for a table, comparison, differentiation, or differences.",
@@ -268,8 +175,11 @@ export async function POST(request: Request) {
           role: "user",
           content: [
             `PDF title: ${session.toolSession.title ?? "Prepared resource"}`,
-            "Relevant source chunks:",
-            sourceContext,
+            `Detected request intent: ${retrieval.intent}`,
+            retrieval.document.warnings.length > 0
+              ? `Extraction warnings: ${retrieval.document.warnings.join("; ")}`
+              : null,
+            retrieval.contextText,
           ].join("\n\n"),
         },
         ...recentMessages.slice(-4),
@@ -286,7 +196,7 @@ export async function POST(request: Request) {
   let answer = completion?.choices[0]?.message.content?.trim();
 
   if (!answer) {
-    answer = buildFallbackAnswer(payload.data.message, relevantChunks);
+    answer = buildFallbackAnswer(payload.data.message, retrieval.chunks);
   }
 
   if (normalizeAnswer(answer) === normalizeAnswer(payload.data.message)) {
@@ -297,11 +207,7 @@ export async function POST(request: Request) {
     ].join("\n");
   }
 
-  const citations = relevantChunks.map((chunk) => ({
-    chunkIndex: chunk.chunkIndex,
-    pageEnd: chunk.pageEnd,
-    pageStart: chunk.pageStart,
-  }));
+  const citations = retrieval.citations;
   const now = new Date();
 
   const userMessage = await prisma.pdfChatMessage.create({

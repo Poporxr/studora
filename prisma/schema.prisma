@@ -233,6 +233,9 @@ enum UploadedDocumentProcessingStatus {
   NOT_STARTED
   PENDING
   READY
+  READY_WITH_WARNINGS
+  OCR_REQUIRED
+  LOW_CONFIDENCE_EXTRACTION
   FAILED
   UNSUPPORTED
 }
@@ -654,8 +657,10 @@ model UploadedDocument {
   createdAt        DateTime                         @default(now())
   deletedAt        DateTime?
 
-  owner           User?                    @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  owner           User?                     @relation(fields: [ownerId], references: [id], onDelete: SetNull)
   chunks          UploadedDocumentChunk[]
+  sections        UploadedDocumentSection[]
+  summaries       UploadedDocumentSummary[]
   resourceFiles   ResourceFile[]
   submissionFiles ResourceSubmissionFile[]
   toolSessions    ToolSession[]
@@ -671,18 +676,70 @@ model UploadedDocument {
 model UploadedDocumentChunk {
   id                 String   @id @default(uuid()) @db.Uuid
   uploadedDocumentId String   @db.Uuid
+  sectionId          String?  @db.Uuid
   chunkIndex         Int
   pageStart          Int?
   pageEnd            Int?
   text               String   @db.Text
   tokenCount         Int?
+  contentPreview     String?
+  previousChunkId    String?  @db.Uuid
+  nextChunkId        String?  @db.Uuid
   metadata           Json?
   createdAt          DateTime @default(now())
 
-  uploadedDocument UploadedDocument @relation(fields: [uploadedDocumentId], references: [id], onDelete: Cascade)
+  uploadedDocument UploadedDocument         @relation(fields: [uploadedDocumentId], references: [id], onDelete: Cascade)
+  section          UploadedDocumentSection? @relation(fields: [sectionId], references: [id], onDelete: SetNull)
 
   @@unique([uploadedDocumentId, chunkIndex])
   @@index([uploadedDocumentId])
+  @@index([sectionId])
+  @@index([uploadedDocumentId, pageStart])
+}
+
+model UploadedDocumentSection {
+  id                 String   @id @default(uuid()) @db.Uuid
+  uploadedDocumentId String   @db.Uuid
+  parentSectionId    String?  @db.Uuid
+  level              Int
+  title              String
+  headingPath        String[]
+  pageStart          Int?
+  pageEnd            Int?
+  sortOrder          Int
+  confidence         Decimal? @db.Decimal(5, 2)
+  metadata           Json?
+  createdAt          DateTime @default(now())
+
+  uploadedDocument          UploadedDocument          @relation(fields: [uploadedDocumentId], references: [id], onDelete: Cascade)
+  parentSection             UploadedDocumentSection?  @relation("SectionTree", fields: [parentSectionId], references: [id], onDelete: Cascade)
+  childSections             UploadedDocumentSection[] @relation("SectionTree")
+  chunks                    UploadedDocumentChunk[]
+  uploadedDocumentSummaries UploadedDocumentSummary[]
+
+  @@index([uploadedDocumentId, sortOrder])
+  @@index([uploadedDocumentId, level])
+}
+
+model UploadedDocumentSummary {
+  id                 String   @id @default(uuid()) @db.Uuid
+  uploadedDocumentId String   @db.Uuid
+  sectionId          String?  @db.Uuid
+  kind               String
+  title              String?
+  summary            String   @db.Text
+  keyPoints          String[]
+  tokenCount         Int?
+  model              String?
+  sourceVersion      String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  uploadedDocument UploadedDocument         @relation(fields: [uploadedDocumentId], references: [id], onDelete: Cascade)
+  section          UploadedDocumentSection? @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+
+  @@index([uploadedDocumentId, kind])
+  @@index([sectionId])
 }
 
 model Resource {

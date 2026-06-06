@@ -33,11 +33,37 @@ export type ResolvedResourceAiContext = {
   truncated: boolean;
 };
 
-function joinChunksWithinLimit(chunks: Array<{ text: string }>, maxChars: number) {
+function getBalancedChunks(
+  chunks: Array<{ chunkIndex: number; sectionId: string | null; text: string }>,
+) {
+  const selected: typeof chunks = [];
+  const seenSections = new Set<string>();
+
+  for (const chunk of chunks) {
+    const key = chunk.sectionId ?? `chunk-${chunk.chunkIndex}`;
+    if (seenSections.has(key)) continue;
+
+    selected.push(chunk);
+    seenSections.add(key);
+  }
+
+  for (const chunk of chunks) {
+    if (!selected.includes(chunk)) {
+      selected.push(chunk);
+    }
+  }
+
+  return selected.sort((first, second) => first.chunkIndex - second.chunkIndex);
+}
+
+function joinChunksWithinLimit(
+  chunks: Array<{ chunkIndex: number; sectionId: string | null; text: string }>,
+  maxChars: number,
+) {
   let content = "";
   let truncated = false;
 
-  for (const chunk of chunks) {
+  for (const chunk of getBalancedChunks(chunks)) {
     const next = content ? `${content}\n\n${chunk.text}` : chunk.text;
 
     if (next.length <= maxChars) {
@@ -97,7 +123,11 @@ export async function resolveResourceAiContext({
               chunks: includeContent
                 ? {
                     orderBy: { chunkIndex: "asc" },
-                    select: { text: true },
+                    select: {
+                      chunkIndex: true,
+                      sectionId: true,
+                      text: true,
+                    },
                   }
                 : false,
               id: true,
