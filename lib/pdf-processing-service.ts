@@ -48,6 +48,20 @@ function isPdfDocument(document: { fileName: string; mimeType: string | null }) 
   return fileName.endsWith(".pdf") || mimeType.includes("pdf");
 }
 
+function normalizeSecret(value: string) {
+  const trimmed = value.trim();
+
+  if (
+    trimmed.length >= 2 &&
+    trimmed[0] === trimmed[trimmed.length - 1] &&
+    (trimmed[0] === "'" || trimmed[0] === "\"")
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+
+  return trimmed;
+}
+
 async function copyChunksFromProcessedDuplicate(document: {
   checksum: string | null;
   id: string;
@@ -126,11 +140,13 @@ async function callPdfService({
   source: PdfProcessingSource;
   uploadedDocumentId: string;
 }) {
-  const secret = process.env.INTERNAL_JOB_SECRET;
+  const rawSecret = process.env.INTERNAL_JOB_SECRET;
 
-  if (!secret) {
+  if (!rawSecret) {
     throw new Error("INTERNAL_JOB_SECRET is required for PDF processing.");
   }
+
+  const secret = normalizeSecret(rawSecret);
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), getPdfServiceTimeoutMs());
@@ -146,6 +162,7 @@ async function callPdfService({
       headers: {
         Authorization: `Bearer ${secret}`,
         "Content-Type": "application/json",
+        "X-Internal-Job-Secret": secret,
       },
       method: "POST",
       signal: controller.signal,
