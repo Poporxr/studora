@@ -196,7 +196,7 @@ export function ChatSessionView({
           )}
         </div>
       </main>
-
+          
       <div className="shrink-0 border-t border-[var(--student-border)] bg-[var(--student-shell)]/95 px-4 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] pt-2 backdrop-blur-xl">
         <div className="mx-auto max-w-[960px] space-y-1.5">
           <div className="-mx-4 overflow-hidden px-4">
