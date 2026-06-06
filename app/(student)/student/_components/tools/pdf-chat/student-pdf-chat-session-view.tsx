@@ -1,7 +1,20 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Copy, MoreHorizontal, Paperclip, Sparkles, Square } from "lucide-react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  ArrowLeft,
+  ArrowUp,
+  Check,
+  Copy,
+  Globe,
+  MapPin,
+  MoreHorizontal,
+  Paperclip,
+  RefreshCw,
+  Square,
+  ThumbsDown,
+  ThumbsUp,
+} from "lucide-react";
 import { MAX_USAGE, SUGGESTED_QUESTIONS } from "./student-pdf-chat-constants";
 import { StudentPdfChatMarkdown } from "./student-pdf-chat-markdown";
 import type { ChatMessage } from "./student-pdf-chat-types";
@@ -56,202 +69,295 @@ export function ChatSessionView({
   };
 
   return (
-    <div className="fixed inset-x-0 top-0 z-40 flex h-dvh flex-col overflow-hidden bg-[var(--student-shell)] md:left-[96px] lg:left-[264px]">
-      <header className="z-10 flex h-[64px] shrink-0 items-center justify-between gap-2.5 border-b border-[var(--student-border)] bg-[var(--student-shell)] px-3 shadow-[0_4px_14px_rgba(15,23,42,0.04)] sm:px-4 md:h-[76px]">
+    <div className="fixed inset-x-0 top-0 z-40 flex h-dvh flex-col overflow-hidden bg-[#f5f5f5] text-[var(--student-text)] dark:bg-[#0d0d0d] md:left-[96px] lg:left-[264px]">
+      {/* Header */}
+      <header className="z-10 flex h-[52px] shrink-0 items-center justify-between px-4 md:h-[56px]">
+        {/* Back */}
         <button
           type="button"
           onClick={onBack}
           aria-label={backLabel}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] shadow-[0_4px_12px_rgba(15,23,42,0.05)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)] sm:h-9 sm:w-9"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] text-slate-400 transition hover:bg-black/5 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-white/[0.07] dark:hover:text-slate-300"
         >
-          <ArrowLeft className="h-4.5 w-4.5" strokeWidth={2} />
+          <ArrowLeft className="h-4 w-4" strokeWidth={2.5} />
         </button>
 
-        <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[12px] bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)] sm:h-9 sm:w-9 sm:rounded-[13px]">
-            <Sparkles className="h-4 w-4 sm:h-4.5 sm:w-4.5" strokeWidth={2} />
-          </div>
-          <div className="min-w-0">
-            <p className="truncate text-[13px] font-bold text-[var(--student-text)] sm:text-[14px]">{title}</p>
-            <p className="mt-0.5 truncate text-[11px] text-[var(--student-text-muted)]">
-              {subtitle}
-            </p>
-          </div>
+        <div className="mx-3 min-w-0 flex-1 text-center">
+          <p className="truncate text-[13px] font-black text-slate-950 dark:text-slate-100 md:text-[14px]">
+            {title}
+          </p>
+          <p className="mx-auto mt-0.5 max-w-[360px] truncate text-[11px] font-semibold text-slate-400 dark:text-slate-600">
+            {subtitle}
+          </p>
         </div>
 
-        <div className="relative">
-          <button
-            type="button"
-            aria-label="More chat options"
-            aria-expanded={showMenu}
-            onClick={() => setShowMenu((current) => !current)}
-            className={`inline-flex h-8 w-8 items-center justify-center rounded-full border shadow-[0_4px_12px_rgba(15,23,42,0.05)] transition sm:h-9 sm:w-9 ${
-              showMenu
-                ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] text-[var(--student-accent)]"
-                : "border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
-            }`}
-          >
-            <MoreHorizontal className="h-4.5 w-4.5" strokeWidth={2} />
-          </button>
+        <div className="flex items-center gap-2">
+          <div className="relative">
+            <button
+              type="button"
+              aria-label="More options"
+              aria-expanded={showMenu}
+              onClick={() => setShowMenu((v) => !v)}
+              className={`inline-flex h-8 w-8 items-center justify-center rounded-[10px] transition ${
+                showMenu
+                  ? "bg-black/8 text-slate-700 dark:bg-white/10 dark:text-slate-200"
+                  : "text-slate-400 hover:bg-black/5 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-white/[0.07] dark:hover:text-slate-300"
+              }`}
+            >
+              <MoreHorizontal className="h-[18px] w-[18px]" strokeWidth={1.8} />
+            </button>
 
-          {showMenu ? (
-            <div className="absolute right-0 top-12 z-30 w-[200px] overflow-hidden rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface)] p-1.5 shadow-[0_14px_34px_rgba(15,23,42,0.14)]">
-              <button
-                type="button"
-                className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-left text-[13px] font-medium text-[var(--student-text)] transition hover:bg-[var(--student-surface-alt)]"
-              >
-                Save chat
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onClearChat();
-                  setShowMenu(false);
-                }}
-                className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-left text-[13px] font-medium text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
-              >
-                Clear messages
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onBack();
-                  setShowMenu(false);
-                }}
-                className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-left text-[13px] font-medium text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
-              >
-                {menuBackLabel}
-              </button>
-            </div>
-          ) : null}
+            {showMenu ? (
+              <div className="absolute right-0 top-10 z-30 w-[192px] overflow-hidden rounded-[14px] border border-slate-200/80 bg-white p-1 shadow-[0_16px_40px_rgba(0,0,0,0.12)] dark:border-white/[0.08] dark:bg-[#1a1a1a] dark:shadow-[0_16px_40px_rgba(0,0,0,0.5)]">
+                <button
+                  type="button"
+                  className="flex w-full items-center rounded-[9px] px-3 py-2 text-left text-[12.5px] font-semibold text-slate-800 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.06]"
+                >
+                  Save chat
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { onClearChat(); setShowMenu(false); }}
+                  className="flex w-full items-center rounded-[9px] px-3 py-2 text-left text-[12.5px] font-semibold text-slate-500 transition hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/[0.06]"
+                >
+                  Clear messages
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { onBack(); setShowMenu(false); }}
+                  className="flex w-full items-center rounded-[9px] px-3 py-2 text-left text-[12.5px] font-semibold text-slate-500 transition hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/[0.06]"
+                >
+                  {menuBackLabel}
+                </button>
+              </div>
+            ) : null}
+          </div>
+
         </div>
       </header>
 
-      <main className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-4 py-3">
-        <div className="mx-auto w-full max-w-[960px] space-y-4">
+      {/* Messages */}
+      <main className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-4 sm:px-6">
+        <div className="mx-auto flex min-h-full w-full max-w-[760px] flex-col xl:max-w-[820px]">
+
           {messages.length === 0 ? (
-            <div className="flex min-h-[320px] flex-col items-center justify-center px-4 py-8 text-center">
-              <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
-                <Sparkles className="h-7 w-7" strokeWidth={2} />
-              </div>
-              <h1 className="text-[22px] font-bold tracking-tight text-[var(--student-text)]">
-                Hi! I&apos;m your PDF assistant
+            /* Empty state */
+            <div className="flex min-h-[calc(100dvh-240px)] flex-col items-start justify-center px-0 py-8">
+              <h1 className="text-[28px] font-black tracking-[-0.02em] text-slate-950 dark:text-slate-50 sm:text-[34px]">
+                What can I help with?
               </h1>
-              <p className="mt-3 max-w-[30rem] text-[14px] leading-7 text-[var(--student-text-muted)]">
-                Ask me anything about your document. I can summarize, explain key
-                points, and help you find important information.
-              </p>
+              <div className="mt-5 flex flex-wrap gap-2">
+                {SUGGESTED_QUESTIONS.slice(0, 4).map((sq) => (
+                  <button
+                    key={sq}
+                    type="button"
+                    onClick={() => onSend(sq)}
+                    disabled={isSending || usage >= MAX_USAGE}
+                    className="rounded-[10px] border border-slate-200 bg-white px-3.5 py-2 text-[12.5px] font-semibold text-slate-700 shadow-[0_2px_8px_rgba(0,0,0,0.06)] transition hover:border-slate-300 hover:shadow-[0_4px_12px_rgba(0,0,0,0.09)] disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300 dark:hover:border-white/[0.14]"
+                  >
+                    {sq}
+                  </button>
+                ))}
+              </div>
             </div>
           ) : (
-            <div className="space-y-3">
+            /* Message list */
+            <div className="space-y-5 pb-3 pt-4">
               {messages.map((message, index) => (
                 <div
                   key={`${message.role}-${index}`}
                   className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}
                 >
                   {message.role === "ai" ? (
-                    <div className="group max-w-[86%]">
+                    /* AI message: no bubble, plain text */
+                    <div className="group w-full max-w-[100%]">
                       <div>
                         <StudentPdfChatMarkdown
                           streaming={message.streaming}
                           text={message.text}
                         />
                         {message.streaming ? (
-                          <span className="ml-1 inline-block h-4 w-1.5 translate-y-0.5 animate-pulse rounded-full bg-[var(--student-accent)]" />
+                          <span className="ml-1 inline-block h-3.5 w-1 translate-y-0.5 animate-pulse rounded-full bg-slate-400 dark:bg-slate-500" />
                         ) : null}
                       </div>
+
+                      {/* Reaction row */}
                       {!message.streaming && message.text ? (
-                        <button
-                          type="button"
-                          onClick={() => copyMessage(message.text, index)}
-                          aria-label={copiedIndex === index ? "Copied" : "Copy AI response"}
-                          className="mt-1 inline-flex h-7 w-7 items-center justify-center text-[var(--student-text-muted)] transition hover:text-[var(--student-accent)]"
-                        >
-                          {copiedIndex === index ? (
-                            <Check className="h-3.5 w-3.5" strokeWidth={2.2} />
-                          ) : (
-                            <Copy className="h-3.5 w-3.5" strokeWidth={2.2} />
-                          )}
-                        </button>
+                        <div className="mt-2.5 flex items-center gap-0.5">
+                          <ActionIconButton
+                            aria-label={copiedIndex === index ? "Copied" : "Copy"}
+                            onClick={() => copyMessage(message.text, index)}
+                          >
+                            {copiedIndex === index ? (
+                              <Check className="h-3.5 w-3.5" strokeWidth={2.2} />
+                            ) : (
+                              <Copy className="h-3.5 w-3.5" strokeWidth={2} />
+                            )}
+                          </ActionIconButton>
+                          <ActionIconButton aria-label="Thumbs up">
+                            <ThumbsUp className="h-3.5 w-3.5" strokeWidth={2} />
+                          </ActionIconButton>
+                          <ActionIconButton aria-label="Thumbs down">
+                            <ThumbsDown className="h-3.5 w-3.5" strokeWidth={2} />
+                          </ActionIconButton>
+                          <ActionIconButton aria-label="Regenerate">
+                            <RefreshCw className="h-3.5 w-3.5" strokeWidth={2} />
+                          </ActionIconButton>
+                        </div>
                       ) : null}
                     </div>
                   ) : (
-                    <div className="max-w-[84%] rounded-[16px] rounded-br-[5px] bg-[var(--student-accent)] px-4 py-3 text-[13px] leading-relaxed text-white">
+                    /* User message: rounded bubble */
+                    <div className="max-w-[78%] rounded-[18px] rounded-br-[5px] bg-white px-4 py-2.5 text-[13.5px] font-medium leading-relaxed text-slate-800 shadow-[0_2px_10px_rgba(0,0,0,0.08)] dark:bg-[#1e1e1e] dark:text-slate-200 dark:shadow-[0_2px_10px_rgba(0,0,0,0.3)] sm:max-w-[68%]">
                       {message.text}
                     </div>
                   )}
                 </div>
               ))}
+
+              {/* Typing indicator */}
               {isSending && !hasStreamingMessage ? (
                 <div className="flex justify-start">
-                  <div className="flex min-h-8 items-center gap-1.5 px-1">
-                    <span className="h-2 w-2 animate-bounce rounded-full bg-[var(--student-accent)] [animation-delay:0ms]" />
-                    <span className="h-2 w-2 animate-bounce rounded-full bg-[var(--student-accent)] [animation-delay:150ms]" />
-                    <span className="h-2 w-2 animate-bounce rounded-full bg-[var(--student-accent)] [animation-delay:300ms]" />
+                  <div className="flex h-8 items-center gap-1">
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-400 [animation-delay:0ms] dark:bg-slate-500" />
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-400 [animation-delay:150ms] dark:bg-slate-500" />
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-400 [animation-delay:300ms] dark:bg-slate-500" />
                   </div>
                 </div>
               ) : null}
+
               <div ref={messagesEndRef} />
             </div>
           )}
         </div>
       </main>
-          
-      <div className="shrink-0 border-t border-[var(--student-border)] bg-[var(--student-shell)]/95 px-4 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] pt-2 backdrop-blur-xl">
-        <div className="mx-auto max-w-[960px] space-y-1.5">
-          <div className="-mx-4 overflow-hidden px-4">
-            <div className="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
-              {SUGGESTED_QUESTIONS.map((suggestedQuestion) => (
-                <button
-                  key={suggestedQuestion}
-                  type="button"
-                  onClick={() => onSend(suggestedQuestion)}
-                  disabled={isSending || usage >= MAX_USAGE}
-                  className="shrink-0 rounded-full border border-[var(--student-accent-border)] bg-[color-mix(in_srgb,var(--student-accent)_16%,var(--student-surface))] px-3.5 py-1.5 text-[12px] font-semibold text-[var(--student-accent)] shadow-[0_6px_16px_rgba(29,155,240,0.12)] transition hover:bg-[var(--student-accent-soft)] disabled:cursor-not-allowed disabled:opacity-50 md:px-3 md:py-1 md:text-[11px]"
-                >
-                  {suggestedQuestion}
-                </button>
-              ))}
+
+      {/* Bottom input bar */}
+      <div className="shrink-0 px-4 pb-[calc(env(safe-area-inset-bottom,0px)+1rem)] pt-2 sm:px-6">
+        <div className="mx-auto w-full max-w-[760px] space-y-2 xl:max-w-[820px]">
+
+          {/* Suggestion chips: only when there are messages */}
+          {messages.length > 0 ? (
+            <div className="-mx-1 overflow-hidden px-1">
+              <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                {SUGGESTED_QUESTIONS.map((sq) => (
+                  <button
+                    key={sq}
+                    type="button"
+                    onClick={() => onSend(sq)}
+                    disabled={isSending || usage >= MAX_USAGE}
+                    className="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11.5px] font-semibold text-slate-600 shadow-[0_1px_4px_rgba(0,0,0,0.06)] transition hover:border-slate-300 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-400 dark:hover:border-white/[0.14]"
+                  >
+                    {sq}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {/* Input card */}
+          <div className="overflow-hidden rounded-[20px] border border-slate-200/80 bg-white shadow-[0_4px_20px_rgba(0,0,0,0.07)] transition-shadow focus-within:shadow-[0_6px_28px_rgba(0,0,0,0.11)] dark:border-white/[0.07] dark:bg-[#1a1a1a] dark:shadow-[0_4px_20px_rgba(0,0,0,0.4)]">
+            {/* Textarea */}
+            <div className="px-4 pt-3.5">
+              <textarea
+                value={question}
+                onChange={(e) => onQuestionChange(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    onSend();
+                  }
+                }}
+                placeholder="Ask anything"
+                rows={1}
+                className="max-h-[120px] min-h-[28px] w-full resize-none bg-transparent text-[14px] font-medium leading-relaxed text-slate-900 outline-none placeholder:text-slate-400 dark:text-slate-100 dark:placeholder:text-slate-600"
+              />
+            </div>
+
+            {/* Toolbar row */}
+            <div className="flex items-center justify-between px-3 pb-3 pt-2">
+              {/* Tool icons */}
+              <div className="flex items-center gap-0.5">
+                <ToolIconButton aria-label="Attach file">
+                  <Paperclip className="h-4 w-4" strokeWidth={1.8} />
+                </ToolIconButton>
+                <ToolIconButton aria-label="Web search">
+                  <Globe className="h-4 w-4" strokeWidth={1.8} />
+                </ToolIconButton>
+                <ToolIconButton aria-label="Location">
+                  <MapPin className="h-4 w-4" strokeWidth={1.8} />
+                </ToolIconButton>
+                <ToolIconButton aria-label="More tools">
+                  <MoreHorizontal className="h-4 w-4" strokeWidth={1.8} />
+                </ToolIconButton>
+              </div>
+
+              {/* Send / Stop button */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (isSending) { onStopStreaming?.(); return; }
+                  onSend();
+                }}
+                disabled={(!question.trim() && !isSending) || usage >= MAX_USAGE}
+                className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-slate-950 text-white shadow-[0_2px_8px_rgba(0,0,0,0.18)] transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-35 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
+              >
+                {isSending ? (
+                  <Square className="h-3 w-3 fill-current" strokeWidth={0} />
+                ) : (
+                  <ArrowUp className="h-4 w-4" strokeWidth={2.5} />
+                )}
+              </button>
             </div>
           </div>
 
-          <div className="flex items-end gap-2.5 rounded-[28px] border border-[var(--student-border)] bg-[var(--student-surface)] px-3.5 py-1.5 shadow-[0_10px_28px_rgba(15,23,42,0.10)] transition-colors focus-within:border-[var(--student-accent-border)]">
-            <Paperclip className="mb-2 h-[17px] w-[17px] shrink-0 text-[var(--student-text-muted)]" strokeWidth={2} />
-            <textarea
-              value={question}
-              onChange={(event) => onQuestionChange(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && !event.shiftKey) {
-                  event.preventDefault();
-                  onSend();
-                }
-              }}
-              placeholder="Ask anything about your PDF..."
-              rows={1}
-              className="max-h-24 min-h-8 flex-1 resize-none bg-transparent py-1.5 text-[14px] leading-relaxed text-[var(--student-text)] outline-none placeholder:text-[var(--student-text-muted)] md:min-h-8"
-            />
-            <button
-              type="button"
-              onClick={() => {
-                if (isSending) {
-                  onStopStreaming?.();
-                  return;
-                }
-
-                onSend();
-              }}
-              disabled={(!question.trim() && !isSending) || usage >= MAX_USAGE}
-              className="mb-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-white shadow-[0_6px_14px_rgba(29,155,240,0.28)] transition hover:bg-[var(--student-accent-strong)] disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {isSending ? (
-                <Square className="h-3.5 w-3.5 fill-current" strokeWidth={2.5} />
-              ) : (
-                <ArrowRight className="h-4.5 w-4.5" strokeWidth={2.5} />
-              )}
-            </button>
-          </div>
+          {/* Disclaimer */}
+          <p className="hidden text-center text-[10.5px] font-medium leading-none text-slate-400 dark:text-slate-600 min-[380px]:block sm:text-[11px]">
+            AI can make mistakes. Please double-check responses.
+          </p>
         </div>
       </div>
     </div>
+  );
+}
+
+/* Small reusable icon button for AI message reactions */
+function ActionIconButton({
+  children,
+  onClick,
+  "aria-label": ariaLabel,
+}: {
+  children: ReactNode;
+  onClick?: () => void;
+  "aria-label": string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={ariaLabel}
+      onClick={onClick}
+      className="inline-flex h-7 w-7 items-center justify-center rounded-[8px] text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:text-slate-600 dark:hover:bg-white/[0.06] dark:hover:text-slate-400"
+    >
+      {children}
+    </button>
+  );
+}
+
+/* Small reusable icon button for the input toolbar */
+function ToolIconButton({
+  children,
+  "aria-label": ariaLabel,
+}: {
+  children: ReactNode;
+  "aria-label": string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={ariaLabel}
+      className="inline-flex h-7 w-7 items-center justify-center rounded-[8px] text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:text-slate-500 dark:hover:bg-white/[0.06] dark:hover:text-slate-300"
+    >
+      {children}
+    </button>
   );
 }

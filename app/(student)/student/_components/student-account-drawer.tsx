@@ -136,19 +136,19 @@ function AccountDrawerLink({
       href={item.href}
       onClick={onClick}
       aria-current={active ? "page" : undefined}
-      className={`group flex min-h-11 items-center gap-3 rounded-[8px] px-2 text-[15px] font-black transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)] dark:focus-visible:ring-white/35 ${
+      className={`group flex min-h-[40px] items-center gap-3 rounded-[10px] px-3 text-[13.5px] font-bold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 dark:focus-visible:ring-white/20 ${
         active
-          ? "bg-slate-100 text-slate-950 dark:bg-white/10 dark:text-white"
-          : "text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-zinc-300 dark:hover:bg-white/7 dark:hover:text-white"
+          ? "bg-slate-950 text-white shadow-[0_2px_8px_rgba(15,23,42,0.14)] dark:bg-white dark:text-slate-950"
+          : "text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-slate-200"
       }`}
     >
       <Icon
-        className={`h-[23px] w-[23px] shrink-0 ${
+        className={`h-[17px] w-[17px] shrink-0 transition-all duration-150 ${
           active
-            ? "text-slate-950 dark:text-white"
-            : "text-slate-500 group-hover:text-slate-950 dark:text-zinc-400 dark:group-hover:text-white"
+            ? "fill-current text-white dark:text-slate-950"
+            : "fill-none text-slate-400 group-hover:text-slate-700 dark:text-slate-500 dark:group-hover:text-slate-300"
         }`}
-        strokeWidth={3}
+        strokeWidth={active ? 2.8 : 2.2}
       />
       <span className="min-w-0 flex-1 truncate">{item.label}</span>
     </Link>
@@ -173,15 +173,12 @@ function AccountDrawerContent({
 
   useEffect(() => {
     if (!open) return;
-
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };
     const previousOverflow = document.body.style.overflow;
-
     document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKeyDown);
-
     return () => {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKeyDown);
@@ -195,9 +192,7 @@ function AccountDrawerContent({
 
   const handleSignOut = async () => {
     if (isSigningOut) return;
-
     setIsSigningOut(true);
-
     try {
       await signOut({ redirectUrl: "/" });
     } catch {
@@ -215,33 +210,36 @@ function AccountDrawerContent({
       className={`fixed inset-0 z-[80] ${open ? "" : "pointer-events-none"}`}
       aria-hidden={!open}
     >
+      {/* Backdrop */}
       <button
         type="button"
         aria-label="Close account menu"
         onClick={onClose}
-        className={`absolute inset-0 bg-black/45 transition-opacity duration-200 dark:bg-black/75 ${
+        className={`absolute inset-0 bg-black/25 backdrop-blur-[2px] transition-opacity duration-200 dark:bg-black/60 ${
           open ? "opacity-100" : "opacity-0"
         }`}
       />
 
+      {/* Drawer panel */}
       <aside
         id="student-account-drawer"
         role="dialog"
         aria-modal="true"
         aria-label="Student account menu"
-        className={`absolute inset-y-0 left-0 flex w-[min(78vw,262px)] flex-col border-r border-slate-200 bg-white text-slate-950 shadow-[0_24px_80px_rgba(15,23,42,0.18)] transition-transform duration-300 ease-out dark:border-white/10 dark:bg-[#050505] dark:text-white dark:shadow-[0_24px_80px_rgba(0,0,0,0.55)] ${
+        className={`absolute inset-y-0 left-0 flex w-[min(80vw,268px)] flex-col border-r border-slate-200/80 bg-[#f5f5f5] text-slate-950 shadow-[2px_0_32px_rgba(15,23,42,0.10)] transition-transform duration-300 ease-out dark:border-white/[0.06] dark:bg-[#0d0d0d] dark:text-white dark:shadow-[2px_0_32px_rgba(0,0,0,0.5)] ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="border-b border-slate-200 px-4 pb-4 pt-[calc(env(safe-area-inset-top,0px)+1rem)] dark:border-white/10">
-          <div className="flex min-w-0 items-center gap-3">
+        {/* User card */}
+        <div className="border-b border-slate-200/80 px-4 pb-4 pt-[calc(env(safe-area-inset-top,0px)+1rem)] dark:border-white/[0.06]">
+          <div className="flex items-center gap-3">
             {user.imageUrl ? (
               <Image
                 src={user.imageUrl}
                 alt="Student profile image"
                 width={44}
                 height={44}
-                className="h-11 w-11 shrink-0 rounded-full object-cover ring-2 ring-slate-200 dark:ring-white/20"
+                className="h-11 w-11 shrink-0 rounded-full object-cover ring-2 ring-slate-200 dark:ring-white/10"
                 unoptimized
               />
             ) : (
@@ -250,56 +248,53 @@ function AccountDrawerContent({
                 variant="avatar"
                 initials={initials}
                 tone="violet"
-                className="h-11 w-11 shrink-0 rounded-full ring-2 ring-slate-200 dark:ring-white/20"
+                className="h-11 w-11 shrink-0 rounded-full ring-2 ring-slate-200 dark:ring-white/10"
               />
             )}
 
             <div className="min-w-0">
               <div className="flex min-w-0 items-center gap-1.5">
-                <p className="truncate text-[15px] font-black text-slate-950 dark:text-white">
+                <p className="truncate text-[14.5px] font-black text-slate-950 dark:text-white">
                   {user.name}
                 </p>
                 {user.verified ? (
                   <span
-                    className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-white"
+                    className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-slate-950 text-white dark:bg-white dark:text-slate-950"
                     title="Verified student"
                   >
-                    <Check className="h-2.5 w-2.5" strokeWidth={3.2} />
+                    <Check className="h-2.5 w-2.5" strokeWidth={3} />
                   </span>
                 ) : null}
               </div>
-              <p className="truncate text-[12px] font-semibold text-slate-500 dark:text-zinc-400">
+              <p className="truncate text-[12px] font-semibold text-slate-400 dark:text-slate-500">
                 {user.username}
               </p>
             </div>
           </div>
 
-          <div className="mt-4 space-y-1.5 text-[12px] font-bold">
-            <p className="min-w-0 truncate text-slate-700 dark:text-zinc-300">
-              <span className="text-slate-400 dark:text-zinc-500">University</span>
-              <span className="px-1.5 text-slate-300 dark:text-zinc-600">/</span>
-              {user.university}
-            </p>
-            <p className="min-w-0 truncate text-slate-700 dark:text-zinc-300">
-              <span className="text-slate-400 dark:text-zinc-500">Department</span>
-              <span className="px-1.5 text-slate-300 dark:text-zinc-600">/</span>
-              {user.department}
-            </p>
-            <p className="min-w-0 truncate text-slate-700 dark:text-zinc-300">
-              <span className="text-slate-400 dark:text-zinc-500">Level</span>
-              <span className="px-1.5 text-slate-300 dark:text-zinc-600">/</span>
-              {user.level}
-            </p>
-            <p className="min-w-0 truncate text-slate-700 dark:text-zinc-300">
-              <span className="text-slate-400 dark:text-zinc-500">Uploads</span>
-              <span className="px-1.5 text-slate-300 dark:text-zinc-600">/</span>
-              {user.totalUploads.toLocaleString()}
-            </p>
+          {/* Meta info */}
+          <div className="mt-4 space-y-1 rounded-[12px] bg-white px-3 py-3 shadow-[0_1px_4px_rgba(15,23,42,0.06)] dark:bg-white/[0.04] dark:shadow-none">
+            {[
+              { label: "University", value: user.university },
+              { label: "Department", value: user.department },
+              { label: "Level", value: user.level },
+              { label: "Uploads", value: user.totalUploads.toLocaleString() },
+            ].map(({ label, value }) => (
+              <div key={label} className="flex min-w-0 items-center gap-2">
+                <span className="w-[72px] shrink-0 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-400 dark:text-slate-600">
+                  {label}
+                </span>
+                <span className="min-w-0 truncate text-[12px] font-semibold text-slate-700 dark:text-slate-300">
+                  {value}
+                </span>
+              </div>
+            ))}
           </div>
         </div>
 
+        {/* Nav */}
         <div className="no-scrollbar flex-1 overflow-y-auto px-3 py-3">
-          <nav aria-label="Account navigation" className="space-y-1.5">
+          <nav aria-label="Account navigation" className="space-y-0.5">
             {primaryAccountItems.map((item) => (
               <AccountDrawerLink
                 key={item.href}
@@ -312,12 +307,15 @@ function AccountDrawerContent({
             <button
               type="button"
               onClick={handleNotifications}
-              className="group flex min-h-11 w-full items-center gap-3 rounded-[8px] px-2 text-left text-[15px] font-black text-slate-600 transition hover:bg-slate-100 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)] dark:text-zinc-300 dark:hover:bg-white/7 dark:hover:text-white dark:focus-visible:ring-white/35"
+              className="group flex min-h-[40px] w-full items-center gap-3 rounded-[10px] px-3 text-left text-[13.5px] font-bold text-slate-500 transition-all duration-150 hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-slate-200 dark:focus-visible:ring-white/20"
             >
-              <Bell className="h-[23px] w-[23px] shrink-0 text-slate-500 group-hover:text-slate-950 dark:text-zinc-400 dark:group-hover:text-white" strokeWidth={3} />
+              <Bell
+                className="h-[17px] w-[17px] shrink-0 fill-none text-slate-400 group-hover:text-slate-700 dark:text-slate-500 dark:group-hover:text-slate-300"
+                strokeWidth={2.2}
+              />
               <span className="min-w-0 flex-1 truncate">Notifications</span>
               {unreadCount > 0 ? (
-                <span className="rounded-full bg-slate-950 px-2 py-0.5 text-[11px] font-black text-white dark:bg-white dark:text-black">
+                <span className="rounded-full bg-slate-950 px-1.5 py-0.5 text-[10px] font-black text-white dark:bg-white dark:text-slate-950">
                   {unreadCount > 9 ? "9+" : unreadCount}
                 </span>
               ) : null}
@@ -326,9 +324,9 @@ function AccountDrawerContent({
 
           <nav
             aria-label="More account links"
-            className="mt-3 border-t border-slate-200 pt-3 dark:border-white/10"
+            className="mt-2 border-t border-slate-200/80 pt-2 dark:border-white/[0.06]"
           >
-            <div className="space-y-1.5">
+            <div className="space-y-0.5">
               {secondaryAccountItems.map((item) => (
                 <AccountDrawerLink
                   key={item.href}
@@ -341,18 +339,22 @@ function AccountDrawerContent({
           </nav>
         </div>
 
-        <div className="border-t border-slate-200 px-3 pb-[calc(env(safe-area-inset-bottom,0px)+0.85rem)] pt-3 dark:border-white/10">
+        {/* Sign out */}
+        <div className="shrink-0 border-t border-slate-200/80 px-3 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] pt-2.5 dark:border-white/[0.06]">
           <button
             type="button"
             onClick={handleSignOut}
             disabled={isSigningOut}
             aria-busy={isSigningOut}
-            className="group flex min-h-11 w-full items-center gap-3 rounded-[8px] px-2 text-left text-[15px] font-black text-red-400 transition hover:bg-red-500/12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-200 disabled:cursor-not-allowed disabled:opacity-75"
+            className="group flex min-h-[40px] w-full items-center gap-3 rounded-[10px] px-3 text-left text-[13.5px] font-bold text-red-400 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-200 disabled:cursor-not-allowed disabled:opacity-60 dark:hover:bg-red-500/10"
           >
             {isSigningOut ? (
-              <Spinner className="h-[23px] w-[23px] shrink-0 text-red-400" />
+              <Spinner className="h-[17px] w-[17px] shrink-0 text-red-400" />
             ) : (
-              <LogOut className="h-[23px] w-[23px] shrink-0 text-red-400" strokeWidth={3} />
+              <LogOut
+                className="h-[17px] w-[17px] shrink-0 fill-none text-red-400"
+                strokeWidth={2.2}
+              />
             )}
             <span className="min-w-0 flex-1 truncate">
               {isSigningOut ? "Signing out..." : "Log out"}
@@ -373,10 +375,7 @@ export function StudentAccountDrawerProvider({
 }) {
   const [open, setOpen] = useState(false);
   const value = useMemo(
-    () => ({
-      open: () => setOpen(true),
-      user,
-    }),
+    () => ({ open: () => setOpen(true), user }),
     [user],
   );
 
@@ -394,14 +393,9 @@ export function StudentAccountDrawerProvider({
 
 export function useStudentAccountDrawer() {
   const context = useContext(StudentAccountDrawerContext);
-
   if (!context) {
-    return {
-      open: () => {},
-      user: null,
-    };
+    return { open: () => {}, user: null };
   }
-
   return context;
 }
 
@@ -415,7 +409,6 @@ export function StudentAccountMenuTrigger({
   fallbackClassName?: string;
 }) {
   const { open, user } = useStudentAccountDrawer();
-
   if (!user) return null;
 
   return (

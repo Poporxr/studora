@@ -87,19 +87,19 @@ type SelectedPostState = {
 
 function PostOverlayLoading() {
   return (
-    <div className="flex min-h-full w-full items-center justify-center bg-[var(--student-app-bg)]">
-      <div className="w-full max-w-[640px] animate-[student-post-panel-in_120ms_cubic-bezier(0.2,0.8,0.2,1)] bg-[var(--student-surface)] px-5 py-6 md:min-h-full md:border-x md:border-[var(--student-border)]">
+    <div className="flex min-h-full w-full items-center justify-center bg-[#f5f5f5] dark:bg-[#0d0d0d]">
+      <div className="w-full max-w-[640px] animate-[student-post-panel-in_120ms_cubic-bezier(0.2,0.8,0.2,1)] bg-white px-5 py-6 shadow-[0_2px_10px_rgba(0,0,0,0.06)] md:min-h-full md:border-x md:border-slate-200/80 dark:bg-[#111] dark:md:border-white/[0.06]">
         <div className="flex items-center justify-between">
-          <div className="h-9 w-9 rounded-full bg-[var(--student-surface-alt)]" />
-          <div className="h-4 w-16 rounded-full bg-[var(--student-surface-alt)]" />
-          <div className="h-9 w-9 rounded-full bg-[var(--student-surface-alt)]" />
+          <div className="h-9 w-9 rounded-full bg-slate-100 dark:bg-white/[0.06]" />
+          <div className="h-4 w-16 rounded-full bg-slate-100 dark:bg-white/[0.06]" />
+          <div className="h-9 w-9 rounded-full bg-slate-100 dark:bg-white/[0.06]" />
         </div>
         <div className="mt-8 flex gap-3">
-          <div className="h-11 w-11 rounded-full bg-[var(--student-surface-alt)]" />
+          <div className="h-11 w-11 rounded-full bg-slate-100 dark:bg-white/[0.06]" />
           <div className="min-w-0 flex-1 space-y-3">
-            <div className="h-4 w-2/3 rounded-full bg-[var(--student-surface-alt)]" />
-            <div className="h-6 w-full rounded-full bg-[var(--student-surface-alt)]" />
-            <div className="h-24 rounded-2xl bg-[var(--student-surface-alt)]" />
+            <div className="h-4 w-2/3 rounded-full bg-slate-100 dark:bg-white/[0.06]" />
+            <div className="h-6 w-full rounded-full bg-slate-100 dark:bg-white/[0.06]" />
+            <div className="h-24 rounded-2xl bg-slate-100 dark:bg-white/[0.06]" />
           </div>
         </div>
       </div>
@@ -249,26 +249,21 @@ function getEmptyFeedPages(
 function dedupeFeedItems(items: StudentDashboardFeedItem[]) {
   const seen = new Set<string>();
   const deduped: StudentDashboardFeedItem[] = [];
-
   for (const item of items) {
     if (seen.has(item.id)) continue;
-
     seen.add(item.id);
     deduped.push(item);
   }
-
   return deduped;
 }
 
 function normalizeStoredFeedPage(page?: FeedPageState): FeedPageState {
   if (!page) return emptyFeedState();
-
   const items = Array.isArray(page.items)
     ? dedupeFeedItems(page.items).slice(0, maxStoredFeedItemsPerTab)
     : [];
   const status =
     page.status === "loading" ? (items.length > 0 ? "ready" : "idle") : page.status;
-
   return {
     error: typeof page.error === "string" ? page.error : null,
     hasFetched: Boolean(page.hasFetched),
@@ -277,9 +272,7 @@ function normalizeStoredFeedPage(page?: FeedPageState): FeedPageState {
     nextCursor: typeof page.nextCursor === "string" ? page.nextCursor : null,
     status: status === "ready" || status === "idle" || status === "loading"
       ? status
-      : items.length > 0
-        ? "ready"
-        : "idle",
+      : items.length > 0 ? "ready" : "idle",
   };
 }
 
@@ -294,11 +287,9 @@ function trimStoredFeedPages(
 
 function readStoredFeedSession(key: string): StoredFeedSession | null {
   if (typeof window === "undefined") return null;
-
   try {
     const rawSession = window.sessionStorage.getItem(key);
     if (!rawSession) return null;
-
     const parsed = JSON.parse(rawSession) as Partial<StoredFeedSession>;
     if (
       typeof parsed.savedAt === "number" &&
@@ -307,20 +298,16 @@ function readStoredFeedSession(key: string): StoredFeedSession | null {
       window.sessionStorage.removeItem(key);
       return null;
     }
-
     if (
       parsed.activeFeedTab !== "my-university" &&
       parsed.activeFeedTab !== "across-universities"
     ) {
       return null;
     }
-
     if (!parsed.feedPages) return null;
-
     const feedPages = trimStoredFeedPages(
       parsed.feedPages as Record<FeedTabId, FeedPageState>,
     );
-
     return {
       activeFeedTab: parsed.activeFeedTab,
       feedPages,
@@ -338,7 +325,6 @@ function readStoredFeedSession(key: string): StoredFeedSession | null {
 
 function writeStoredFeedSession(key: string, session: StoredFeedSession) {
   if (typeof window === "undefined") return;
-
   try {
     window.sessionStorage.setItem(
       key,
@@ -356,18 +342,15 @@ function writeStoredFeedSession(key: string, session: StoredFeedSession) {
 function isProductionGradeFeedImpression(entry: IntersectionObserverEntry) {
   const targetRect = entry.boundingClientRect;
   const visibleRect = entry.intersectionRect;
-
   if (!entry.isIntersecting || targetRect.width <= 0 || targetRect.height <= 0) {
     return false;
   }
-
   const widthRatio = visibleRect.width / targetRect.width;
   const visibleHeight = visibleRect.height;
   const requiredVisibleHeight = Math.min(
     feedImpressionMinVisibleHeightPx,
     targetRect.height * feedImpressionMinRatio,
   );
-
   return (
     entry.intersectionRatio >= feedImpressionMinRatio &&
     widthRatio >= feedImpressionMinWidthRatio &&
@@ -387,23 +370,18 @@ function useStudentFeedImpressionTracking({
   const flushTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingIdsRef = useRef<Set<string>>(new Set());
   const sentIdsRef = useRef<Set<string>>(new Set());
-  const visibleTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(
-    new Map(),
-  );
+  const visibleTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
   const flushPendingImpressions = useCallback(() => {
     if (flushTimeoutRef.current) {
       clearTimeout(flushTimeoutRef.current);
       flushTimeoutRef.current = null;
     }
-
     const resourceIds = Array.from(pendingIdsRef.current).slice(0, 20);
     if (resourceIds.length === 0) return;
-
     for (const resourceId of resourceIds) {
       pendingIdsRef.current.delete(resourceId);
     }
-
     void clientRateLimitedFetch(
       "/api/student/home-feed/impressions",
       {
@@ -439,15 +417,12 @@ function useStudentFeedImpressionTracking({
   const queueImpression = useCallback(
     (resourceId: string) => {
       if (sentIdsRef.current.has(resourceId)) return;
-
       sentIdsRef.current.add(resourceId);
       pendingIdsRef.current.add(resourceId);
-
       if (pendingIdsRef.current.size >= feedImpressionBatchSize) {
         flushPendingImpressions();
         return;
       }
-
       if (!flushTimeoutRef.current) {
         flushTimeoutRef.current = setTimeout(
           flushPendingImpressions,
@@ -463,17 +438,13 @@ function useStudentFeedImpressionTracking({
     const cards = Array.from(
       feedElement?.querySelectorAll<HTMLElement>("[data-feed-item-id]") ?? [],
     );
-
     if (cards.length === 0) return;
-
     const clearTimer = (resourceId: string) => {
       const timer = visibleTimersRef.current.get(resourceId);
       if (!timer) return;
-
       clearTimeout(timer);
       visibleTimersRef.current.delete(resourceId);
     };
-
     const startTimer = (resourceId: string) => {
       if (
         document.visibilityState !== "visible" ||
@@ -482,24 +453,19 @@ function useStudentFeedImpressionTracking({
       ) {
         return;
       }
-
       const timer = setTimeout(() => {
         visibleTimersRef.current.delete(resourceId);
-
         if (document.visibilityState === "visible") {
           queueImpression(resourceId);
         }
       }, feedImpressionDwellMs);
-
       visibleTimersRef.current.set(resourceId, timer);
     };
-
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           const resourceId = (entry.target as HTMLElement).dataset.feedItemId;
           if (!resourceId) continue;
-
           if (isProductionGradeFeedImpression(entry)) {
             startTimer(resourceId);
           } else {
@@ -512,14 +478,11 @@ function useStudentFeedImpressionTracking({
         threshold: [0, 0.25, 0.5, 0.6, 0.75, 1],
       },
     );
-
     for (const card of cards) {
       observer.observe(card);
     }
-
     return () => {
       observer.disconnect();
-
       for (const card of cards) {
         const resourceId = card.dataset.feedItemId;
         if (resourceId) clearTimer(resourceId);
@@ -533,19 +496,15 @@ function useStudentFeedImpressionTracking({
         for (const timer of visibleTimersRef.current.values()) {
           clearTimeout(timer);
         }
-
         visibleTimersRef.current.clear();
         flushPendingImpressions();
       }
     };
-
     document.addEventListener("visibilitychange", handleVisibilityChange);
     window.addEventListener("pagehide", flushPendingImpressions);
-
     return () => {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("pagehide", flushPendingImpressions);
-
       if (flushTimeoutRef.current) {
         clearTimeout(flushTimeoutRef.current);
       }
@@ -553,37 +512,34 @@ function useStudentFeedImpressionTracking({
   }, [flushPendingImpressions]);
 }
 
+// ── Tone config — kept for dept avatar colors ────────────────────────────────
 const toneConfig: Record<
   StudentDashboardFeedItem["departmentTone"],
-  { avatar: string; badge: string; ring: string }
+  { avatar: string; badge: string }
 > = {
   amber: {
     avatar: "bg-amber-500 text-white",
     badge: "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300",
-    ring: "ring-amber-200 dark:ring-amber-500/20",
   },
   blue: {
     avatar: "bg-blue-600 text-white",
     badge: "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300",
-    ring: "ring-blue-200 dark:ring-blue-500/20",
   },
   emerald: {
     avatar: "bg-emerald-600 text-white",
     badge: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300",
-    ring: "ring-emerald-200 dark:ring-emerald-500/20",
   },
   rose: {
     avatar: "bg-rose-500 text-white",
     badge: "bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300",
-    ring: "ring-rose-200 dark:ring-rose-500/20",
   },
   violet: {
     avatar: "bg-violet-600 text-white",
     badge: "bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300",
-    ring: "ring-violet-200 dark:ring-violet-500/20",
   },
 };
 
+// ── Feed action button ────────────────────────────────────────────────────────
 function FeedAction({
   icon: Icon,
   label,
@@ -601,15 +557,15 @@ function FeedAction({
   onMouseEnter?: () => void;
   onTouchStart?: (event: ReactTouchEvent<HTMLAnchorElement>) => void;
 }) {
-  const className = `group inline-flex min-w-0 items-center gap-1 rounded-full px-2.5 py-1.5 text-[12px] font-semibold transition-all duration-150 ${
+  const className = `group inline-flex min-w-0 items-center gap-1 rounded-full px-2 py-1.5 text-[12px] font-semibold transition-all duration-150 ${
     accent
       ? "text-[var(--student-accent)] hover:bg-[var(--student-accent-soft)] hover:text-[var(--student-accent-strong)]"
-      : "text-[var(--student-text-soft)] hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
+      : "text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:text-slate-600 dark:hover:bg-white/[0.06] dark:hover:text-slate-400"
   }`;
   const content = (
     <>
       <Icon
-        className="h-4 w-4 shrink-0 transition-transform duration-150 group-hover:scale-110"
+        className="h-[15px] w-[15px] shrink-0 transition-transform duration-150 group-hover:scale-110"
         strokeWidth={2}
       />
       {label ? <span className="text-[11px] tabular-nums">{label}</span> : null}
@@ -638,6 +594,7 @@ function FeedAction({
   );
 }
 
+// ── Dept avatar ───────────────────────────────────────────────────────────────
 function getCardAvatarImageUrl(
   item: StudentDashboardFeedItem,
   viewer: StudentDashboardViewer,
@@ -651,7 +608,6 @@ function getCardAvatarImageUrl(
   ) {
     return null;
   }
-
   return item.authorImageUrl;
 }
 
@@ -674,9 +630,9 @@ function DeptAvatar({
         <Image
           src={avatarImageUrl}
           alt={`${item.author} profile image`}
-          width={44}
-          height={44}
-          className="h-11 w-11 rounded-full object-cover transition-transform duration-150 hover:scale-105 md:h-10 md:w-10"
+          width={40}
+          height={40}
+          className="h-10 w-10 rounded-full object-cover transition-transform duration-150 hover:scale-105"
           unoptimized
         />
       </Link>
@@ -687,37 +643,36 @@ function DeptAvatar({
     <Link
       href={item.authorProfileHref}
       aria-label={`Open ${item.author} profile`}
-      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[12px] font-black transition-transform duration-150 hover:scale-105 md:h-10 md:w-10 md:text-[11px] ${toneConfig[item.departmentTone].avatar}`}
+      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[11px] font-black transition-transform duration-150 hover:scale-105 ${toneConfig[item.departmentTone].avatar}`}
     >
       {item.departmentInitials}
     </Link>
   );
 }
 
+// ── PDF preview card ──────────────────────────────────────────────────────────
 function PdfPreview({ item }: { item: StudentDashboardFeedItem }) {
   return (
-    <div className="mt-3 overflow-hidden rounded-2xl border border-[var(--student-border)] bg-[var(--student-surface-alt)] md:rounded-xl">
+    <div className="mt-3 overflow-hidden rounded-[14px] border border-slate-200/80 bg-slate-50 dark:border-white/[0.06] dark:bg-white/[0.03]">
       <div className="flex items-stretch">
-        {/* PDF icon column */}
-        <div className="flex w-14 shrink-0 flex-col items-center justify-center border-r border-[var(--student-border)] bg-[var(--student-surface)] py-4">
-          <span className="relative flex h-9 w-7 flex-col items-center justify-center rounded-[6px] bg-red-500 text-[9px] font-black leading-none text-white shadow-sm">
-            <span className="absolute -right-0 top-0 h-2.5 w-2.5 rounded-bl-[4px] rounded-tr-[6px] bg-red-300" />
+        {/* PDF icon */}
+        <div className="flex w-12 shrink-0 flex-col items-center justify-center border-r border-slate-200/80 bg-white py-4 dark:border-white/[0.06] dark:bg-white/[0.04]">
+          <span className="relative flex h-8 w-6 flex-col items-center justify-center rounded-[5px] bg-red-500 text-[8px] font-black leading-none text-white shadow-sm">
+            <span className="absolute -right-0 top-0 h-2 w-2 rounded-bl-[3px] rounded-tr-[5px] bg-red-300" />
             PDF
           </span>
         </div>
-
         {/* Content */}
-        <div className="min-w-0 flex-1 px-4 py-3">
-          <p className="truncate text-[12px] font-bold text-[var(--student-text)]">
+        <div className="min-w-0 flex-1 px-3.5 py-3">
+          <p className="truncate text-[12px] font-bold text-slate-800 dark:text-slate-200">
             {item.previewTitle}
           </p>
-          <p className="mt-1 line-clamp-2 text-[11px] leading-[1.6] text-[var(--student-text-muted)]">
+          <p className="mt-1 line-clamp-2 text-[11px] leading-[1.6] text-slate-500 dark:text-slate-500">
             {item.previewBody}
           </p>
         </div>
-
-        {/* Meta column */}
-        <div className="flex shrink-0 flex-col items-end justify-center gap-1 border-l border-[var(--student-border)] px-4 py-3 text-[11px] font-medium text-[var(--student-text-soft)]">
+        {/* Meta */}
+        <div className="flex shrink-0 flex-col items-end justify-center gap-1 border-l border-slate-200/80 px-3.5 py-3 text-[11px] font-medium text-slate-400 dark:border-white/[0.06] dark:text-slate-600">
           <span>{item.fileSize}</span>
           <span>{item.pages}</span>
         </div>
@@ -726,22 +681,16 @@ function PdfPreview({ item }: { item: StudentDashboardFeedItem }) {
   );
 }
 
-function BadgePill({
-  label,
-  tone: _tone,
-}: {
-  label: string;
-  tone: StudentDashboardFeedItem["departmentTone"];
-}) {
-  void _tone;
-
+// ── Badge pill ────────────────────────────────────────────────────────────────
+function BadgePill({ label }: { label: string; tone: StudentDashboardFeedItem["departmentTone"] }) {
   return (
-    <span className="inline-flex items-center text-[10px] font-black uppercase tracking-[0.1em] text-[var(--student-accent)]">
+    <span className="inline-flex items-center text-[9.5px] font-black uppercase tracking-[0.12em] text-[var(--student-accent)]">
       {label}
     </span>
   );
 }
 
+// ── Viewer avatar ─────────────────────────────────────────────────────────────
 function ViewerAvatar({
   viewer,
   className,
@@ -761,7 +710,6 @@ function ViewerAvatar({
       />
     );
   }
-
   return (
     <DefaultImage
       alt="Student profile image"
@@ -773,6 +721,7 @@ function ViewerAvatar({
   );
 }
 
+// ── Desktop composer ──────────────────────────────────────────────────────────
 function DesktopComposer({
   onUploadOpen,
   viewer,
@@ -789,22 +738,19 @@ function DesktopComposer({
   ];
 
   return (
-    <div className="hidden border-b border-[var(--student-border)] px-5 py-4 md:block">
-      <div className="flex gap-4">
-        <ViewerAvatar
-          viewer={viewer}
-          className="h-11 w-11 rounded-full ring-1 ring-[var(--student-accent-border)]"
-        />
-        <div className="min-w-0 flex-1 rounded-2xl border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-4 py-3">
+    <div className="hidden border-b border-slate-200/80 bg-white px-5 py-4 dark:border-white/[0.06] dark:bg-[#111] md:block">
+      <div className="flex gap-3.5">
+        <ViewerAvatar viewer={viewer} className="h-10 w-10 rounded-full" />
+        <div className="min-w-0 flex-1 overflow-hidden rounded-[16px] border border-slate-200/80 bg-[#f5f5f5] px-4 py-3 dark:border-white/[0.06] dark:bg-white/[0.03]">
           <button
             type="button"
             onClick={onUploadOpen}
-            className="block w-full truncate text-left text-[15px] font-medium text-[var(--student-text-muted)]"
+            className="block w-full truncate text-left text-[14px] font-medium text-slate-400 transition hover:text-slate-600 dark:text-slate-600 dark:hover:text-slate-400"
           >
             Share a note, handout, or past question
           </button>
-          <div className="mt-5 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-1.5">
+          <div className="mt-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-0.5">
               {composerTools.map((tool) => {
                 const Icon = tool.icon;
                 return (
@@ -813,9 +759,9 @@ function DesktopComposer({
                     type="button"
                     aria-label={tool.label}
                     title={tool.label}
-                    className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--student-text-muted)] transition hover:bg-[var(--student-accent-soft)] hover:text-[var(--student-accent)]"
+                    className="flex h-8 w-8 items-center justify-center rounded-[9px] text-slate-400 transition hover:bg-slate-200/60 hover:text-slate-700 dark:text-slate-600 dark:hover:bg-white/[0.06] dark:hover:text-slate-300"
                   >
-                    <Icon className="h-4 w-4" strokeWidth={2} />
+                    <Icon className="h-[15px] w-[15px]" strokeWidth={2} />
                   </button>
                 );
               })}
@@ -823,7 +769,7 @@ function DesktopComposer({
             <button
               type="button"
               onClick={onUploadOpen}
-              className="rounded-full bg-[var(--student-accent)] px-5 py-2 text-[13px] font-extrabold text-white shadow-[var(--student-shadow)] transition hover:bg-[var(--student-accent-strong)]"
+              className="rounded-[10px] bg-slate-950 px-4 py-1.5 text-[12.5px] font-bold text-white shadow-[0_2px_8px_rgba(15,23,42,0.16)] transition hover:bg-slate-800 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
             >
               Post
             </button>
@@ -834,6 +780,7 @@ function DesktopComposer({
   );
 }
 
+// ── Desktop feed tabs ─────────────────────────────────────────────────────────
 function DesktopFeedTabs({
   activeFeedTab,
   onFeedTabChange,
@@ -843,7 +790,7 @@ function DesktopFeedTabs({
 }) {
   return (
     <nav
-      className="sticky top-0 z-30 hidden h-16 grid-cols-2 border-b border-[var(--student-border)] bg-[var(--student-shell-strong)] backdrop-blur-xl md:grid"
+      className="sticky top-0 z-30 hidden h-[52px] grid-cols-2 border-b border-slate-200/80 bg-white/80 backdrop-blur-xl dark:border-white/[0.06] dark:bg-[#111]/80 md:grid"
       aria-label="Feed filters"
     >
       {feedTabs.map((tab) => {
@@ -855,21 +802,51 @@ function DesktopFeedTabs({
             type="button"
             onClick={() => onFeedTabChange(tab.id)}
             aria-current={active ? "page" : undefined}
-            className={`relative flex items-center justify-center gap-2 px-4 text-[14px] font-extrabold transition-colors duration-150 ${
+            className={`relative flex items-center justify-center gap-2 text-[13px] font-bold transition-colors duration-150 ${
               active
-                ? "text-[var(--student-accent)]"
-                : "text-[var(--student-text-muted)] hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
+                ? "text-slate-950 dark:text-white"
+                : "text-slate-400 hover:text-slate-700 dark:text-slate-600 dark:hover:text-slate-300"
             }`}
           >
-            <Icon className="h-4 w-4" strokeWidth={2.5} />
+            <Icon className="h-[15px] w-[15px]" strokeWidth={active ? 2.8 : 2.2} />
             {tab.label}
             {active ? (
-              <span className="absolute inset-x-9 bottom-0 h-[3px] rounded-t-full bg-[var(--student-accent)]" />
+              <span className="absolute inset-x-8 bottom-0 h-[2px] rounded-t-full bg-slate-950 dark:bg-white" />
             ) : null}
           </button>
         );
       })}
     </nav>
+  );
+}
+
+// ── Desktop right rail ────────────────────────────────────────────────────────
+function RailSection({
+  icon: Icon,
+  title,
+  children,
+  footer,
+}: {
+  icon: LucideIcon;
+  title: string;
+  children: React.ReactNode;
+  footer?: React.ReactNode;
+}) {
+  return (
+    <section className="overflow-hidden rounded-[16px] border border-slate-200/80 bg-white shadow-[0_2px_8px_rgba(15,23,42,0.05)] dark:border-white/[0.06] dark:bg-[#111] dark:shadow-none">
+      <div className="flex items-center gap-2 border-b border-slate-200/80 px-4 py-3 dark:border-white/[0.06]">
+        <Icon className="h-[14px] w-[14px] text-slate-400 dark:text-slate-600" strokeWidth={2.2} />
+        <h2 className="text-[12px] font-black uppercase tracking-[0.08em] text-slate-500 dark:text-slate-500">
+          {title}
+        </h2>
+      </div>
+      <div className="px-4 py-3">{children}</div>
+      {footer ? (
+        <div className="border-t border-slate-200/80 px-4 py-2.5 dark:border-white/[0.06]">
+          {footer}
+        </div>
+      ) : null}
+    </section>
   );
 }
 
@@ -879,172 +856,162 @@ function DesktopRightRail({
   rightRail: StudentDashboardRightRailData;
 }) {
   return (
-    /*
-     * RIGHT RAIL — full height, independent scroll like a sidebar.
-     * h-full + overflow-y-auto gives it its own scroll container.
-     * Scrollbar is hidden visually but still functional.
-     */
-    <aside className="hidden h-full w-[320px] shrink-0 overflow-y-auto border-l border-[var(--student-border)] px-4 py-4 lg:block xl:w-[360px] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <aside className="hidden h-full w-[300px] shrink-0 overflow-y-auto border-l border-slate-200/80 px-4 py-4 dark:border-white/[0.06] lg:block xl:w-[336px] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       <div className="space-y-3">
+
         {/* Campus Trends */}
-        <section className="rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4 shadow-[var(--student-shadow)]">
-          <div className="mb-3 flex items-center gap-2">
-            <TrendingUp className="h-4 w-4 text-[var(--student-accent)]" strokeWidth={2.4} />
-            <h2 className="text-[13px] font-extrabold text-[var(--student-text)]">
-              Trending on campus
-            </h2>
-          </div>
-          {rightRail.campusTrends.length > 0 ? (
-            <div className="space-y-3">
-              {rightRail.campusTrends.map((trend) => (
+        <RailSection
+          icon={TrendingUp}
+          title="Trending on campus"
+          footer={
+            rightRail.campusTrends.length > 0 ? (
               <Link
-                key={`${trend.href}-${trend.title}`}
-                href={trend.href}
-                className="flex items-center gap-2 rounded-lg px-1 py-1 transition hover:bg-[var(--student-surface-alt)]"
+                href="/student/search"
+                className="text-[11px] font-bold text-slate-400 transition hover:text-slate-700 dark:text-slate-600 dark:hover:text-slate-300"
               >
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[12px] font-bold text-[var(--student-text)]">
-                    {trend.title}
-                  </p>
-                  <p className="truncate text-[10.5px] text-[var(--student-text-muted)]">
-                    {trend.context}
-                  </p>
-                </div>
-                <span className="shrink-0 text-[10.5px] font-semibold tabular-nums text-[var(--student-text-soft)]">
-                  {trend.posts}
-                </span>
-                <MoreHorizontal className="h-3.5 w-3.5 shrink-0 text-[var(--student-text-muted)]" />
+                Show more
               </Link>
+            ) : undefined
+          }
+        >
+          {rightRail.campusTrends.length > 0 ? (
+            <div className="space-y-0.5">
+              {rightRail.campusTrends.map((trend) => (
+                <Link
+                  key={`${trend.href}-${trend.title}`}
+                  href={trend.href}
+                  className="flex items-center gap-2 rounded-[10px] px-2 py-2 transition hover:bg-slate-50 dark:hover:bg-white/[0.04]"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[12px] font-bold text-slate-800 dark:text-slate-200">
+                      {trend.title}
+                    </p>
+                    <p className="truncate text-[10.5px] text-slate-400 dark:text-slate-600">
+                      {trend.context}
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-[10.5px] font-semibold tabular-nums text-slate-400 dark:text-slate-600">
+                    {trend.posts}
+                  </span>
+                </Link>
               ))}
             </div>
           ) : (
-            <p className="rounded-lg bg-[var(--student-surface-alt)] px-3 py-3 text-[12px] leading-5 text-[var(--student-text-muted)]">
-              No campus trends are available yet.
+            <p className="rounded-[10px] bg-slate-50 px-3 py-3 text-[12px] leading-5 text-slate-400 dark:bg-white/[0.03] dark:text-slate-600">
+              No campus trends yet.
             </p>
           )}
-          {rightRail.campusTrends.length > 0 ? (
-            <Link
-              href="/student/search"
-              className="mt-3 inline-flex text-[11.5px] font-semibold text-[var(--student-accent)] transition hover:text-[var(--student-accent-strong)]"
-            >
-              Show more
-            </Link>
-          ) : null}
-        </section>
+        </RailSection>
 
         {/* Top Contributors */}
-        <section className="rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4 shadow-[var(--student-shadow)]">
-          <div className="mb-3 flex items-center gap-2">
-            <UsersRound className="h-4 w-4 text-[var(--student-accent)]" strokeWidth={2.4} />
-            <h2 className="text-[13px] font-extrabold text-[var(--student-text)]">
-              Top contributors
-            </h2>
-          </div>
+        <RailSection
+          icon={UsersRound}
+          title="Top contributors"
+          footer={
+            rightRail.topContributors.length > 0 ? (
+              <Link
+                href="/student/search"
+                className="text-[11px] font-bold text-slate-400 transition hover:text-slate-700 dark:text-slate-600 dark:hover:text-slate-300"
+              >
+                Show more
+              </Link>
+            ) : undefined
+          }
+        >
           {rightRail.topContributors.length > 0 ? (
-            <div className="space-y-3">
-              {rightRail.topContributors.map((contributor) => {
-              const tone = toneConfig[contributor.tone];
-              return (
+            <div className="space-y-1">
+              {rightRail.topContributors.map((contributor) => (
                 <Link
                   key={contributor.handle}
                   href={contributor.href}
-                  className="group flex items-center gap-2.5 rounded-lg transition hover:bg-[var(--student-surface-alt)]"
+                  className="group flex items-center gap-2.5 rounded-[10px] px-2 py-2 transition hover:bg-slate-50 dark:hover:bg-white/[0.04]"
                 >
                   {contributor.imageUrl ? (
                     <Image
                       src={contributor.imageUrl}
                       alt={`${contributor.name} profile image`}
-                      width={32}
-                      height={32}
-                      className="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-[var(--student-border)]"
+                      width={30}
+                      height={30}
+                      className="h-[30px] w-[30px] shrink-0 rounded-full object-cover"
                       unoptimized
                     />
                   ) : (
                     <span
-                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[10px] font-black ring-1 ring-[var(--student-border)] ${tone.avatar}`}
+                      className={`flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full text-[10px] font-black ${toneConfig[contributor.tone].avatar}`}
                     >
                       {contributor.initials}
                     </span>
                   )}
                   <div className="min-w-0 flex-1">
                     <div className="flex min-w-0 items-center gap-1">
-                      <p className="truncate text-[12px] font-bold text-[var(--student-text)]">
+                      <p className="truncate text-[12px] font-bold text-slate-800 dark:text-slate-200">
                         {contributor.name}
                       </p>
                       {contributor.topContributor ? (
-                        <span className="shrink-0 rounded-full bg-[var(--student-accent-soft)] px-1.5 py-px text-[9px] font-bold text-[var(--student-accent)]">
+                        <span className="shrink-0 rounded-full bg-slate-100 px-1.5 py-px text-[9px] font-bold text-slate-500 dark:bg-white/[0.06] dark:text-slate-500">
                           Top
                         </span>
                       ) : null}
                     </div>
-                    <p className="truncate text-[10.5px] text-[var(--student-text-muted)]">
+                    <p className="truncate text-[10.5px] text-slate-400 dark:text-slate-600">
                       {contributor.meta || contributor.handle}
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-full border border-[var(--student-accent)] px-3 py-1 text-[11px] font-bold text-[var(--student-accent)] transition group-hover:bg-[var(--student-accent)] group-hover:text-white">
+                  <span className="shrink-0 rounded-full border border-slate-200 px-2.5 py-0.5 text-[10.5px] font-bold text-slate-500 transition group-hover:border-slate-950 group-hover:bg-slate-950 group-hover:text-white dark:border-white/[0.08] dark:text-slate-500 dark:group-hover:border-white dark:group-hover:bg-white dark:group-hover:text-slate-950">
                     View
                   </span>
                 </Link>
-              );
-              })}
-            </div>
-          ) : (
-            <p className="rounded-lg bg-[var(--student-surface-alt)] px-3 py-3 text-[12px] leading-5 text-[var(--student-text-muted)]">
-              No contributor data is available yet.
-            </p>
-          )}
-          {rightRail.topContributors.length > 0 ? (
-            <Link
-              href="/student/search"
-              className="mt-3 inline-flex text-[11.5px] font-semibold text-[var(--student-accent)] transition hover:text-[var(--student-accent-strong)]"
-            >
-              Show more
-            </Link>
-          ) : null}
-        </section>
-
-        {/* Trending Courses */}
-        <section className="rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4 shadow-[var(--student-shadow)]">
-          <div className="mb-3 flex items-center gap-2">
-            <BookOpenText className="h-4 w-4 text-[var(--student-accent)]" strokeWidth={2.4} />
-            <h2 className="text-[13px] font-extrabold text-[var(--student-text)]">
-              Trending courses
-            </h2>
-          </div>
-          {rightRail.trendingCourses.length > 0 ? (
-            <div className="space-y-1">
-              {rightRail.trendingCourses.map((course) => (
-              <Link
-                key={course.code}
-                href={course.href}
-                className="flex items-center gap-2.5 rounded-lg px-1.5 py-1.5 transition hover:bg-[var(--student-surface-alt)]"
-              >
-                <span className="w-[58px] shrink-0 rounded-md border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-1.5 py-0.5 text-center text-[10px] font-extrabold text-[var(--student-accent)]">
-                  {course.code}
-                </span>
-                <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-[var(--student-text-muted)]">
-                  {course.title}
-                </span>
-                <span className="shrink-0 text-[10.5px] font-semibold text-[var(--student-text-soft)]">
-                  {course.resources}
-                </span>
-              </Link>
               ))}
             </div>
           ) : (
-            <p className="rounded-lg bg-[var(--student-surface-alt)] px-3 py-3 text-[12px] leading-5 text-[var(--student-text-muted)]">
-              No course trend data is available yet.
+            <p className="rounded-[10px] bg-slate-50 px-3 py-3 text-[12px] leading-5 text-slate-400 dark:bg-white/[0.03] dark:text-slate-600">
+              No contributor data yet.
             </p>
           )}
+        </RailSection>
+
+        {/* Trending Courses */}
+        <RailSection
+          icon={BookOpenText}
+          title="Trending courses"
+          footer={
+            rightRail.trendingCourses.length > 0 ? (
+              <Link
+                href="/student/courses"
+                className="text-[11px] font-bold text-slate-400 transition hover:text-slate-700 dark:text-slate-600 dark:hover:text-slate-300"
+              >
+                View all courses
+              </Link>
+            ) : undefined
+          }
+        >
           {rightRail.trendingCourses.length > 0 ? (
-            <Link
-              href="/student/courses"
-              className="mt-3 inline-flex text-[11.5px] font-semibold text-[var(--student-accent)] transition hover:text-[var(--student-accent-strong)]"
-            >
-              View all courses
-            </Link>
-          ) : null}
-        </section>
+            <div className="space-y-0.5">
+              {rightRail.trendingCourses.map((course) => (
+                <Link
+                  key={course.code}
+                  href={course.href}
+                  className="flex items-center gap-2.5 rounded-[10px] px-2 py-2 transition hover:bg-slate-50 dark:hover:bg-white/[0.04]"
+                >
+                  <span className="w-[54px] shrink-0 rounded-[7px] border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-center text-[10px] font-black text-slate-600 dark:border-white/[0.06] dark:bg-white/[0.04] dark:text-slate-400">
+                    {course.code}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-slate-500 dark:text-slate-500">
+                    {course.title}
+                  </span>
+                  <span className="shrink-0 text-[10.5px] font-semibold text-slate-400 dark:text-slate-600">
+                    {course.resources}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <p className="rounded-[10px] bg-slate-50 px-3 py-3 text-[12px] leading-5 text-slate-400 dark:bg-white/[0.03] dark:text-slate-600">
+              No course trend data yet.
+            </p>
+          )}
+        </RailSection>
+
       </div>
     </aside>
   );
@@ -1052,24 +1019,24 @@ function DesktopRightRail({
 
 function DesktopRightRailSkeleton() {
   return (
-    <aside className="hidden h-full w-[320px] shrink-0 overflow-y-auto border-l border-[var(--student-border)] px-4 py-4 lg:block xl:w-[360px]">
+    <aside className="hidden h-full w-[300px] shrink-0 overflow-y-auto border-l border-slate-200/80 px-4 py-4 dark:border-white/[0.06] lg:block xl:w-[336px]">
       <div className="space-y-3">
         {Array.from({ length: 3 }, (_, section) => (
           <section
             key={section}
-            className="rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4 shadow-[var(--student-shadow)]"
+            className="overflow-hidden rounded-[16px] border border-slate-200/80 bg-white dark:border-white/[0.06] dark:bg-[#111]"
           >
-            <div className="mb-4 flex items-center gap-2">
-              <div className="h-4 w-4 rounded-full bg-[var(--student-surface-alt)]" />
-              <div className="h-3.5 w-28 rounded-full bg-[var(--student-surface-alt)]" />
+            <div className="flex items-center gap-2 border-b border-slate-200/80 px-4 py-3 dark:border-white/[0.06]">
+              <div className="h-[14px] w-[14px] rounded-full bg-slate-100 dark:bg-white/[0.06]" />
+              <div className="h-3 w-24 rounded-full bg-slate-100 dark:bg-white/[0.06]" />
             </div>
-            <div className="space-y-3">
+            <div className="space-y-2.5 px-4 py-3">
               {Array.from({ length: section === 2 ? 4 : 3 }, (_, item) => (
-                <div key={item} className="flex animate-pulse items-center gap-2">
-                  <div className="h-8 w-8 rounded-full bg-[var(--student-surface-alt)]" />
+                <div key={item} className="flex animate-pulse items-center gap-2.5 px-2">
+                  <div className="h-[30px] w-[30px] rounded-full bg-slate-100 dark:bg-white/[0.06]" />
                   <div className="min-w-0 flex-1">
-                    <div className="h-3 w-4/5 rounded-full bg-[var(--student-surface-alt)]" />
-                    <div className="mt-1.5 h-2.5 w-3/5 rounded-full bg-[var(--student-surface-alt)]" />
+                    <div className="h-3 w-4/5 rounded-full bg-slate-100 dark:bg-white/[0.06]" />
+                    <div className="mt-1.5 h-2.5 w-3/5 rounded-full bg-slate-100 dark:bg-white/[0.06]" />
                   </div>
                 </div>
               ))}
@@ -1081,6 +1048,7 @@ function DesktopRightRailSkeleton() {
   );
 }
 
+// ── Feed card ─────────────────────────────────────────────────────────────────
 function FeedCard({
   active,
   item,
@@ -1108,7 +1076,6 @@ function FeedCard({
     options?: { commentsActive?: boolean },
   ) => {
     handlePostNavigation();
-
     if (
       event.defaultPrevented ||
       event.button !== 0 ||
@@ -1119,7 +1086,6 @@ function FeedCard({
     ) {
       return;
     }
-
     event.preventDefault();
     onOpenPost(getPostSnapshot(), options);
   };
@@ -1130,16 +1096,11 @@ function FeedCard({
         setMenuOpen(false);
       }
     }
-
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setMenuOpen(false);
-      }
+      if (event.key === "Escape") setMenuOpen(false);
     }
-
     document.addEventListener("mousedown", handlePointerDown);
     document.addEventListener("keydown", handleKeyDown);
-
     return () => {
       document.removeEventListener("mousedown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
@@ -1151,178 +1112,174 @@ function FeedCard({
       <article
         data-feed-item-id={item.id}
         data-active={active}
-        className={`group relative border-b border-[var(--student-border)] px-4 pb-1.5 pt-4 transition-colors duration-300 sm:px-6 md:px-5 md:pb-1.5 md:pt-4 ${
-          active
-            ? "bg-[var(--student-surface-alt)]"
-            : "hover:bg-[var(--student-surface-alt)]"
+        className={`group relative border-b border-slate-200/80 px-4 pb-2 pt-4 transition-colors duration-200 dark:border-white/[0.06] sm:px-5 ${
+          active ? "bg-slate-50/80 dark:bg-white/[0.025]" : "bg-white hover:bg-slate-50/80 dark:bg-transparent dark:hover:bg-white/[0.025]"
         }`}
       >
-      <div className="flex gap-3 md:gap-4">
-        <div className="flex flex-col items-center gap-2 pt-0.5">
-          <DeptAvatar item={item} viewer={viewer} />
-        </div>
+        <div className="flex gap-3">
+          {/* Avatar */}
+          <div className="pt-0.5">
+            <DeptAvatar item={item} viewer={viewer} />
+          </div>
 
-        <div className="min-w-0 flex-1 pb-0.5">
-          {/* Header row */}
-          <div className="flex min-w-0 items-start justify-between gap-2">
-            <div className="min-w-0 flex-1">
-              <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
-                <Link
-                  href={item.authorProfileHref}
-                  className="truncate text-[13.5px] font-extrabold text-[var(--student-text)] transition hover:text-[var(--student-accent)] sm:text-[14px] md:text-[13px]"
-                >
-                  {item.author}
-                </Link>
-                {item.authorVerified ? (
-                  <span
-                    className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-white"
-                    title="Verified student"
-                  >
-                    <Check className="h-2.5 w-2.5" strokeWidth={3} />
-                  </span>
-                ) : null}
-                <span className="text-[12px] text-[var(--student-text-muted)]">
-                  {item.authorHandle}
-                </span>
-                <span className="text-[var(--student-text-soft)]">.</span>
-                <span className="text-[12px] text-[var(--student-text-muted)]">
-                  {item.time}
-                </span>
-              </div>
-
-              {showUniversity && item.universityName ? (
-                <div
-                  title={item.universityName}
-                  className="mt-1 flex min-w-0 items-center gap-1.5 text-[12px] font-semibold text-[var(--student-text-muted)]"
-                >
-                  <School className="h-3.5 w-3.5 shrink-0 text-[var(--student-text-soft)]" />
-                  <span className="min-w-0 truncate sm:whitespace-normal">
-                    {item.universityName}
-                  </span>
-                </div>
-              ) : null}
-
-              {/* Course tags */}
-              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                {[item.category, item.meta].map((tag) => (
-                  <span
-                    key={tag}
-                    className="text-[10.5px] font-extrabold uppercase tracking-[0.08em] text-[var(--student-accent)]"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            <div className="relative shrink-0" ref={menuRef}>
-              <button
-                type="button"
-                aria-haspopup="menu"
-                aria-expanded={menuOpen}
-                aria-label="More options"
-                onClick={() => setMenuOpen((current) => !current)}
-                className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--student-text-soft)] opacity-100 transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)] md:opacity-0 md:group-hover:opacity-100"
-              >
-                <MoreHorizontal className="h-4 w-4" />
-              </button>
-              {menuOpen ? (
-                <div
-                  role="menu"
-                  className="absolute right-0 top-8 z-40 w-44 rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] p-1.5 shadow-[var(--student-shadow-lg)]"
-                >
+          <div className="min-w-0 flex-1 pb-0.5">
+            {/* Header row */}
+            <div className="flex min-w-0 items-start justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
                   <Link
-                    href={item.previewHref}
-                    role="menuitem"
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] font-semibold text-[var(--student-text)] transition hover:bg-[var(--student-surface-alt)]"
-                    onClick={() => setMenuOpen(false)}
+                    href={item.authorProfileHref}
+                    className="truncate text-[13px] font-black text-slate-900 transition hover:text-[var(--student-accent)] dark:text-slate-100"
                   >
-                    <Eye className="h-3.5 w-3.5" strokeWidth={2.2} />
-                    Preview resource
+                    {item.author}
                   </Link>
-                  <div className="my-1 h-px bg-[var(--student-border)]" />
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] font-semibold text-rose-600 transition hover:bg-rose-500/10"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setReportOpen(true);
-                    }}
-                  >
-                    <Flag className="h-3.5 w-3.5" strokeWidth={2.2} />
-                    Report resource
-                  </button>
+                  {item.authorVerified ? (
+                    <span
+                      className="flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full bg-slate-950 text-white dark:bg-white dark:text-slate-950"
+                      title="Verified student"
+                    >
+                      <Check className="h-2 w-2" strokeWidth={3} />
+                    </span>
+                  ) : null}
+                  <span className="text-[12px] text-slate-400 dark:text-slate-600">
+                    {item.authorHandle}
+                  </span>
+                  <span className="text-slate-300 dark:text-slate-700">·</span>
+                  <span className="text-[12px] text-slate-400 dark:text-slate-600">
+                    {item.time}
+                  </span>
                 </div>
-              ) : null}
+
+                {showUniversity && item.universityName ? (
+                  <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11.5px] font-semibold text-slate-400 dark:text-slate-600">
+                    <School className="h-3 w-3 shrink-0" strokeWidth={2} />
+                    <span className="min-w-0 truncate">{item.universityName}</span>
+                  </div>
+                ) : null}
+
+                {/* Course tags */}
+                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                  {[item.category, item.meta].map((tag) => (
+                    <span
+                      key={tag}
+                      className="text-[10px] font-black uppercase tracking-[0.1em] text-[var(--student-accent)]"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              {/* Menu */}
+              <div className="relative shrink-0" ref={menuRef}>
+                <button
+                  type="button"
+                  aria-haspopup="menu"
+                  aria-expanded={menuOpen}
+                  aria-label="More options"
+                  onClick={() => setMenuOpen((v) => !v)}
+                  className="flex h-7 w-7 items-center justify-center rounded-full text-slate-400 opacity-100 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-600 dark:hover:bg-white/[0.06] dark:hover:text-slate-400 md:opacity-0 md:group-hover:opacity-100"
+                >
+                  <MoreHorizontal className="h-[15px] w-[15px]" strokeWidth={2} />
+                </button>
+                {menuOpen ? (
+                  <div
+                    role="menu"
+                    className="absolute right-0 top-8 z-40 w-44 overflow-hidden rounded-[14px] border border-slate-200/80 bg-white p-1 shadow-[0_8px_24px_rgba(15,23,42,0.12)] dark:border-white/[0.06] dark:bg-[#1a1a1a] dark:shadow-[0_8px_24px_rgba(0,0,0,0.4)]"
+                  >
+                    <Link
+                      href={item.previewHref}
+                      role="menuitem"
+                      className="flex w-full items-center gap-2 rounded-[9px] px-2.5 py-2 text-left text-[12px] font-semibold text-slate-700 transition hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-white/[0.06]"
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      <Eye className="h-3.5 w-3.5" strokeWidth={2.2} />
+                      Preview resource
+                    </Link>
+                    <div className="my-0.5 h-px bg-slate-100 dark:bg-white/[0.06]" />
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="flex w-full items-center gap-2 rounded-[9px] px-2.5 py-2 text-left text-[12px] font-semibold text-red-400 transition hover:bg-red-50 dark:hover:bg-red-500/10"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        setReportOpen(true);
+                      }}
+                    >
+                      <Flag className="h-3.5 w-3.5" strokeWidth={2.2} />
+                      Report resource
+                    </button>
+                  </div>
+                ) : null}
+              </div>
             </div>
-          </div>
 
-          {/* Content */}
-          <Link
-            href={item.href}
-            className="mt-2.5 block"
-            onClick={(event) => handlePostOpen(event)}
-            onMouseEnter={handlePostNavigation}
-            onTouchStart={handlePostNavigation}
-          >
-            <h2 className="text-[15px] font-extrabold leading-snug tracking-tight text-[var(--student-text)] sm:text-[17px] md:text-[14px]">
-              {item.title}
-            </h2>
-          </Link>
-          <ExpandableDescription
-            text={item.description}
-            className="mt-1.5 text-[13px] leading-[1.65] text-[var(--student-text-muted)] md:text-[12px] md:leading-[1.6]"
-          />
-          <Link
-            href={item.href}
-            className="mt-2.5 block"
-            onClick={(event) => handlePostOpen(event)}
-            onMouseEnter={handlePostNavigation}
-            onTouchStart={handlePostNavigation}
-          >
-            <PdfPreview item={item} />
-          </Link>
-
-          {/* Badge */}
-          <div className="mt-2.5">
-            <BadgePill label={item.badge} tone={item.departmentTone} />
-          </div>
-
-          {/* Actions */}
-          <div className="mt-1.5 flex items-center gap-2">
-            <FeedAction
-              icon={MessageCircle}
-              label={item.comments}
+            {/* Title */}
+            <Link
               href={item.href}
-              onClick={(event) =>
-                handlePostOpen(event, { commentsActive: true })
-              }
+              className="mt-2 block"
+              onClick={(event) => handlePostOpen(event)}
               onMouseEnter={handlePostNavigation}
               onTouchStart={handlePostNavigation}
+            >
+              <h2 className="text-[14px] font-black leading-snug tracking-tight text-slate-900 transition hover:text-slate-700 dark:text-slate-100 dark:hover:text-slate-300">
+                {item.title}
+              </h2>
+            </Link>
+
+            <ExpandableDescription
+              text={item.description}
+              className="mt-1 text-[12.5px] leading-[1.65] text-slate-500 dark:text-slate-500"
             />
-            <FeedAction icon={Repeat2} label={item.reposts} />
-            <LocalLikeButton
-              initialLabel={item.likes}
-              initialLiked={Boolean(item.viewerLiked)}
-              live={false}
-              resourceId={item.id}
-              viewerUserId={viewer.userId}
-              className="group inline-flex min-w-0 items-center gap-1 rounded-full px-2.5 py-1.5 text-[12px] font-semibold text-[var(--student-text-soft)] transition-all duration-150 hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
-              iconClassName="h-4 w-4"
-            />
-            <FeedAction icon={BarChart3} label={item.views} />
-            <span className="flex-1" />
-            <PostBookmarkButton
-              initialBookmarked={Boolean(item.viewerBookmarked)}
-              resourceId={item.id}
-              className="group inline-flex min-w-0 items-center gap-1 rounded-full px-2.5 py-1.5 text-[12px] font-semibold text-[var(--student-text-soft)] transition-all duration-150 hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)] disabled:opacity-70"
-            />
-            <FeedAction icon={ArrowUpFromLine} accent />
+
+            <Link
+              href={item.href}
+              className="mt-2.5 block"
+              onClick={(event) => handlePostOpen(event)}
+              onMouseEnter={handlePostNavigation}
+              onTouchStart={handlePostNavigation}
+            >
+              <PdfPreview item={item} />
+            </Link>
+
+            {/* Badge */}
+            <div className="mt-2">
+              <BadgePill label={item.badge} tone={item.departmentTone} />
+            </div>
+
+            {/* Actions */}
+            <div className="mt-1 flex items-center gap-1">
+              <FeedAction
+                icon={MessageCircle}
+                label={item.comments}
+                href={item.href}
+                onClick={(event) => handlePostOpen(event, { commentsActive: true })}
+                onMouseEnter={handlePostNavigation}
+                onTouchStart={handlePostNavigation}
+              />
+              <FeedAction icon={Repeat2} label={item.reposts} />
+              <LocalLikeButton
+                initialLabel={item.likes}
+                initialLiked={Boolean(item.viewerLiked)}
+                live={false}
+                resourceId={item.id}
+                viewerUserId={viewer.userId}
+                className="group inline-flex min-w-0 items-center gap-1 rounded-full px-2 py-1.5 text-[12px] font-semibold text-slate-400 transition-all duration-150 hover:bg-slate-100 hover:text-slate-600 dark:text-slate-600 dark:hover:bg-white/[0.06] dark:hover:text-slate-400"
+                iconClassName="h-[15px] w-[15px]"
+              />
+              <FeedAction icon={BarChart3} label={item.views} />
+              <span className="flex-1" />
+              <PostBookmarkButton
+                initialBookmarked={Boolean(item.viewerBookmarked)}
+                resourceId={item.id}
+                className="group inline-flex min-w-0 items-center gap-1 rounded-full px-2 py-1.5 text-[12px] font-semibold text-slate-400 transition-all duration-150 hover:bg-slate-100 hover:text-slate-600 disabled:opacity-70 dark:text-slate-600 dark:hover:bg-white/[0.06] dark:hover:text-slate-400"
+              />
+              <FeedAction icon={ArrowUpFromLine} accent />
+            </div>
           </div>
         </div>
-      </div>
       </article>
+
       <StudentResourceReportDialog
         open={reportOpen}
         onClose={() => setReportOpen(false)}
@@ -1333,6 +1290,7 @@ function FeedCard({
   );
 }
 
+// ── Empty feed ────────────────────────────────────────────────────────────────
 function EmptyFeed({ tab }: { tab: FeedTab["id"] }) {
   const message =
     tab === "across-universities"
@@ -1340,16 +1298,13 @@ function EmptyFeed({ tab }: { tab: FeedTab["id"] }) {
       : "No resources are available for your university feed yet.";
 
   return (
-    <div className="px-4 py-12 text-center sm:px-6 md:px-5">
-      <div className="mx-auto max-w-sm rounded-2xl border border-dashed border-[var(--student-border)] bg-[var(--student-surface)] px-5 py-8">
-        <BookOpenText
-          className="mx-auto h-6 w-6 text-[var(--student-text-soft)]"
-          strokeWidth={2.2}
-        />
-        <p className="mt-3 text-[14px] font-extrabold text-[var(--student-text)]">
+    <div className="px-4 py-14 text-center sm:px-6">
+      <div className="mx-auto max-w-sm rounded-[16px] border border-slate-200/80 bg-white px-5 py-8 shadow-[0_2px_8px_rgba(15,23,42,0.05)] dark:border-white/[0.06] dark:bg-[#111]">
+        <BookOpenText className="mx-auto h-5 w-5 text-slate-300 dark:text-slate-700" strokeWidth={2.2} />
+        <p className="mt-3 text-[13.5px] font-black text-slate-800 dark:text-slate-200">
           Nothing to show
         </p>
-        <p className="mt-1.5 text-[12.5px] leading-5 text-[var(--student-text-muted)]">
+        <p className="mt-1.5 text-[12px] leading-5 text-slate-400 dark:text-slate-600">
           {message}
         </p>
       </div>
@@ -1357,6 +1312,7 @@ function EmptyFeed({ tab }: { tab: FeedTab["id"] }) {
   );
 }
 
+// ── Feed caught up ────────────────────────────────────────────────────────────
 function FeedCaughtUp({
   loading,
   onViewOlder,
@@ -1368,8 +1324,8 @@ function FeedCaughtUp({
 }) {
   if (showingOlder) {
     return (
-      <div className="px-4 py-6 text-center sm:px-6 md:px-5">
-        <p className="text-[12px] font-semibold text-[var(--student-text-muted)]">
+      <div className="px-4 py-6 text-center">
+        <p className="text-[12px] font-semibold text-slate-400 dark:text-slate-600">
           No more older posts to show.
         </p>
       </div>
@@ -1377,23 +1333,20 @@ function FeedCaughtUp({
   }
 
   return (
-    <div className="px-4 py-6 sm:px-6 md:px-5">
-      <div className="rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-5 text-center">
-        <BookOpenText
-          className="mx-auto h-5 w-5 text-[var(--student-text-soft)]"
-          strokeWidth={2.2}
-        />
-        <p className="mt-2 text-[13px] font-extrabold text-[var(--student-text)]">
+    <div className="px-4 py-6">
+      <div className="rounded-[16px] border border-slate-200/80 bg-white px-4 py-5 text-center shadow-[0_2px_8px_rgba(15,23,42,0.05)] dark:border-white/[0.06] dark:bg-[#111]">
+        <BookOpenText className="mx-auto h-5 w-5 text-slate-300 dark:text-slate-700" strokeWidth={2.2} />
+        <p className="mt-2 text-[13px] font-black text-slate-800 dark:text-slate-200">
           You&apos;re all caught up
         </p>
-        <p className="mt-1 text-[12px] leading-5 text-[var(--student-text-muted)]">
+        <p className="mt-1 text-[12px] leading-5 text-slate-400 dark:text-slate-600">
           You&apos;ve seen the latest matching resources.
         </p>
         <button
           type="button"
           onClick={onViewOlder}
           disabled={loading}
-          className="mt-3 inline-flex h-9 items-center justify-center rounded-full bg-[var(--student-accent)] px-4 text-[12px] font-extrabold text-white transition hover:bg-[var(--student-accent-strong)] disabled:cursor-not-allowed disabled:opacity-60"
+          className="mt-3 inline-flex h-8 items-center justify-center rounded-[10px] bg-slate-950 px-4 text-[12px] font-bold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
         >
           {loading ? "Loading older posts" : "View older posts"}
         </button>
@@ -1402,24 +1355,25 @@ function FeedCaughtUp({
   );
 }
 
+// ── Feed skeleton ─────────────────────────────────────────────────────────────
 function FeedSkeleton() {
   return (
-    <div className="border-b border-[var(--student-border)] px-4 py-4 sm:px-6 md:px-5">
-      <div className="flex gap-3 md:gap-4">
-        <div className="h-10 w-10 shrink-0 rounded-full bg-[var(--student-surface-alt)] sm:h-11 sm:w-11 md:h-9 md:w-9" />
+    <div className="border-b border-slate-200/80 bg-white px-4 py-4 dark:border-white/[0.06] dark:bg-transparent sm:px-5">
+      <div className="flex gap-3">
+        <div className="h-10 w-10 shrink-0 rounded-full bg-slate-100 dark:bg-white/[0.06]" />
         <div className="min-w-0 flex-1 animate-pulse">
           <div className="flex items-center gap-2">
-            <div className="h-3.5 w-28 rounded-full bg-[var(--student-surface-alt)]" />
-            <div className="h-3 w-16 rounded-full bg-[var(--student-surface-alt)]" />
+            <div className="h-3 w-24 rounded-full bg-slate-100 dark:bg-white/[0.06]" />
+            <div className="h-3 w-14 rounded-full bg-slate-100 dark:bg-white/[0.06]" />
           </div>
-          <div className="mt-3 h-4 w-4/5 rounded-full bg-[var(--student-surface-alt)]" />
-          <div className="mt-2 h-3 w-full rounded-full bg-[var(--student-surface-alt)]" />
-          <div className="mt-1.5 h-3 w-2/3 rounded-full bg-[var(--student-surface-alt)]" />
-          <div className="mt-3 h-20 rounded-2xl bg-[var(--student-surface-alt)]" />
+          <div className="mt-3 h-4 w-4/5 rounded-full bg-slate-100 dark:bg-white/[0.06]" />
+          <div className="mt-2 h-3 w-full rounded-full bg-slate-100 dark:bg-white/[0.06]" />
+          <div className="mt-1.5 h-3 w-2/3 rounded-full bg-slate-100 dark:bg-white/[0.06]" />
+          <div className="mt-3 h-[72px] rounded-[14px] bg-slate-100 dark:bg-white/[0.06]" />
           <div className="mt-3 flex gap-2">
-            <div className="h-5 w-16 rounded-full bg-[var(--student-surface-alt)]" />
-            <div className="h-5 w-16 rounded-full bg-[var(--student-surface-alt)]" />
-            <div className="h-5 w-16 rounded-full bg-[var(--student-surface-alt)]" />
+            <div className="h-5 w-12 rounded-full bg-slate-100 dark:bg-white/[0.06]" />
+            <div className="h-5 w-12 rounded-full bg-slate-100 dark:bg-white/[0.06]" />
+            <div className="h-5 w-12 rounded-full bg-slate-100 dark:bg-white/[0.06]" />
           </div>
         </div>
       </div>
@@ -1437,22 +1391,17 @@ function FeedSkeletonList({ count = 4 }: { count?: number }) {
   );
 }
 
-function FeedError({
-  message,
-  onRetry,
-}: {
-  message: string;
-  onRetry: () => void;
-}) {
+// ── Feed error ────────────────────────────────────────────────────────────────
+function FeedError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div className="px-4 py-10 text-center sm:px-6 md:px-5">
-      <div className="mx-auto max-w-sm rounded-2xl border border-rose-200 bg-rose-50 px-5 py-6 text-rose-700 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300">
-        <p className="text-[13px] font-extrabold">Could not load this feed.</p>
+    <div className="px-4 py-10 text-center sm:px-6">
+      <div className="mx-auto max-w-sm rounded-[16px] border border-red-200/80 bg-red-50 px-5 py-6 text-red-600 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300">
+        <p className="text-[13px] font-black">Could not load this feed.</p>
         <p className="mt-1.5 text-[12px] leading-5">{message}</p>
         <button
           type="button"
           onClick={onRetry}
-          className="mt-4 inline-flex h-9 items-center justify-center rounded-full bg-rose-600 px-4 text-[12px] font-bold text-white transition hover:bg-rose-700"
+          className="mt-4 inline-flex h-8 items-center justify-center rounded-[10px] bg-red-600 px-4 text-[12px] font-bold text-white transition hover:bg-red-700"
         >
           Retry
         </button>
@@ -1461,6 +1410,7 @@ function FeedError({
   );
 }
 
+// ── Upload options overlay ────────────────────────────────────────────────────
 function UploadOptionsOverlay({
   error,
   onClose,
@@ -1473,16 +1423,16 @@ function UploadOptionsOverlay({
   status: "loading" | "error";
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-[var(--student-app-bg)] md:items-center md:justify-center md:bg-slate-950/55 md:p-6 md:backdrop-blur-sm">
-      <div className="flex min-h-0 w-full flex-1 flex-col bg-[var(--student-app-bg)] md:max-w-[520px] md:flex-none md:overflow-hidden md:rounded-[24px] md:border md:border-white/15 md:shadow-[0_24px_80px_rgba(15,23,42,0.36)]">
-        <header className="flex h-13 shrink-0 items-center justify-between border-b border-slate-100 px-4 dark:border-[var(--student-border)] md:px-5">
+    <div className="fixed inset-0 z-50 flex flex-col bg-[#f5f5f5] dark:bg-[#0d0d0d] md:items-center md:justify-center md:bg-black/30 md:p-6 md:backdrop-blur-sm">
+      <div className="flex min-h-0 w-full flex-1 flex-col bg-[#f5f5f5] dark:bg-[#0d0d0d] md:max-w-[520px] md:flex-none md:overflow-hidden md:rounded-[20px] md:border md:border-slate-200/80 md:bg-white md:shadow-[0_16px_48px_rgba(15,23,42,0.16)] dark:md:border-white/[0.06] dark:md:bg-[#111]">
+        <header className="flex h-[52px] shrink-0 items-center justify-between border-b border-slate-200/80 px-4 dark:border-white/[0.06]">
           <button
             type="button"
             onClick={onClose}
             aria-label="Close upload"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-[var(--student-text-muted)] dark:hover:bg-[var(--student-surface-alt)] dark:hover:text-[var(--student-text)]"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-white/[0.06] dark:hover:text-slate-300"
           >
-            <X className="h-4 w-4" strokeWidth={2.5} />
+            <X className="h-4 w-4" strokeWidth={2.2} />
           </button>
           <p className="text-[13px] font-black text-slate-900 dark:text-white">
             Upload Resource
@@ -1494,11 +1444,11 @@ function UploadOptionsOverlay({
           <div className="max-w-sm">
             {status === "loading" ? (
               <>
-                <div className="mx-auto h-9 w-9 animate-spin rounded-full border-[3px] border-slate-200 border-t-[var(--student-accent)] dark:border-white/15 dark:border-t-[var(--student-accent)]" />
+                <div className="mx-auto h-8 w-8 animate-spin rounded-full border-[2.5px] border-slate-200 border-t-slate-950 dark:border-white/10 dark:border-t-white" />
                 <p className="mt-4 text-[13px] font-black text-slate-900 dark:text-white">
                   Preparing upload
                 </p>
-                <p className="mt-1.5 text-[12px] font-semibold leading-5 text-slate-500 dark:text-[var(--student-text-muted)]">
+                <p className="mt-1.5 text-[12px] font-medium leading-5 text-slate-400 dark:text-slate-600">
                   Loading your courses and upload options.
                 </p>
               </>
@@ -1507,13 +1457,13 @@ function UploadOptionsOverlay({
                 <p className="text-[13px] font-black text-slate-900 dark:text-white">
                   Could not prepare upload
                 </p>
-                <p className="mt-1.5 text-[12px] font-semibold leading-5 text-slate-500 dark:text-[var(--student-text-muted)]">
+                <p className="mt-1.5 text-[12px] font-medium leading-5 text-slate-400 dark:text-slate-600">
                   {error ?? "Check your connection and try again."}
                 </p>
                 <button
                   type="button"
                   onClick={onRetry}
-                  className="mt-4 inline-flex h-10 items-center justify-center rounded-full bg-[var(--student-accent)] px-5 text-[12.5px] font-black text-white transition hover:bg-[var(--student-accent-strong)]"
+                  className="mt-4 inline-flex h-9 items-center justify-center rounded-[10px] bg-slate-950 px-5 text-[12.5px] font-bold text-white transition hover:bg-slate-800 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
                 >
                   Try again
                 </button>
@@ -1526,6 +1476,7 @@ function UploadOptionsOverlay({
   );
 }
 
+// ── Mobile feed header ────────────────────────────────────────────────────────
 function MobileFeedHeader({
   activeFeedTab,
   chromeHidden,
@@ -1541,36 +1492,38 @@ function MobileFeedHeader({
 }) {
   return (
     <header
-      className={`fixed inset-x-0 top-0 z-40 bg-[var(--student-shell)] backdrop-blur-xl transition-transform duration-300 ease-out will-change-transform md:hidden ${
+      className={`fixed inset-x-0 top-0 z-40 border-b border-slate-200/80 bg-[#f5f5f5]/90 backdrop-blur-xl transition-transform duration-300 ease-out will-change-transform dark:border-white/[0.06] dark:bg-[#0d0d0d]/90 md:hidden ${
         chromeHidden ? "-translate-y-full" : "translate-y-0"
       }`}
     >
-      <div className="flex h-14 items-center justify-between gap-3 px-4 pt-1 md:hidden">
+      {/* Top bar */}
+      <div className="flex h-[52px] items-center justify-between gap-3 px-4">
         <button
           type="button"
           onClick={onAccountOpen}
           aria-label="Open account menu"
           aria-haspopup="dialog"
           aria-controls="student-account-drawer"
-          className="relative shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--student-app-bg)]"
+          className="relative shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#f5f5f5] dark:focus-visible:ring-white/20"
         >
-          <ViewerAvatar viewer={viewer} className="h-9 w-9 rounded-full" />
-          <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-[var(--student-app-bg)] bg-[var(--student-accent)]" />
+          <ViewerAvatar viewer={viewer} className="h-[34px] w-[34px] rounded-full" />
+          <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#f5f5f5] bg-emerald-400 dark:border-[#0d0d0d]" />
         </button>
 
-        <Link href="/student/home" className="text-[var(--student-text)]">
-          <StudoraLogo compact className="h-8 w-auto" />
+        <Link href="/student/home" className="text-slate-950 dark:text-white">
+          <StudoraLogo compact className="h-7 w-auto" />
         </Link>
 
         <StudentNotificationsTrigger
-          className="relative flex h-9 w-9 items-center justify-center rounded-full text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)] focus-visible:outline-none"
-          iconClassName="h-5 w-5"
-          dotClassName="absolute right-1.5 top-1.5 h-2 w-2 rounded-full border-2 border-[var(--student-app-bg)] bg-[var(--student-accent)]"
+          className="relative flex h-[34px] w-[34px] items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none dark:text-slate-600 dark:hover:bg-white/[0.06] dark:hover:text-slate-400"
+          iconClassName="h-[18px] w-[18px]"
+          dotClassName="absolute right-1 top-1 h-2 w-2 rounded-full border-2 border-[#f5f5f5] bg-emerald-400 dark:border-[#0d0d0d]"
         />
       </div>
 
+      {/* Tab bar */}
       <nav
-        className="grid h-10 grid-cols-2 items-stretch px-2 md:hidden"
+        className="grid h-9 grid-cols-2 items-stretch px-2"
         aria-label="Feed filters"
       >
         {feedTabs.map((tab) => {
@@ -1582,16 +1535,16 @@ function MobileFeedHeader({
               type="button"
               onClick={() => onFeedTabChange(tab.id)}
               aria-current={active ? "page" : undefined}
-              className={`relative flex items-center justify-center gap-1.5 text-[12.5px] font-bold transition-colors ${
+              className={`relative flex items-center justify-center gap-1.5 text-[12px] font-bold transition-colors ${
                 active
-                  ? "text-[var(--student-accent)]"
-                  : "text-[var(--student-text-muted)] hover:text-[var(--student-text)]"
+                  ? "text-slate-950 dark:text-white"
+                  : "text-slate-400 hover:text-slate-700 dark:text-slate-600 dark:hover:text-slate-400"
               }`}
             >
-              <Icon className="h-3.5 w-3.5" strokeWidth={2.5} />
+              <Icon className="h-3.5 w-3.5" strokeWidth={active ? 2.8 : 2.2} />
               {tab.label}
               {active ? (
-                <span className="absolute inset-x-4 bottom-0 h-[2px] rounded-t-full bg-[var(--student-accent)]" />
+                <span className="absolute inset-x-4 bottom-0 h-[2px] rounded-t-full bg-slate-950 dark:bg-white" />
               ) : null}
             </button>
           );
@@ -1601,29 +1554,25 @@ function MobileFeedHeader({
   );
 }
 
-function FeedRefreshBar({
-  count,
-  onClick,
-}: {
-  count: number;
-  onClick: () => void;
-}) {
+// ── Feed refresh bar ──────────────────────────────────────────────────────────
+function FeedRefreshBar({ count, onClick }: { count: number; onClick: () => void }) {
   if (count <= 0) return null;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-[6.5rem] z-50 flex justify-center px-3 md:top-[4.75rem]">
+    <div className="pointer-events-none fixed inset-x-0 top-[6.5rem] z-50 flex justify-center px-3 md:top-[4.5rem]">
       <button
         type="button"
         onClick={onClick}
-        className="pointer-events-auto inline-flex h-7 max-w-[calc(100vw-2rem)] items-center justify-center gap-1.5 rounded-full bg-[var(--student-accent)] px-2.5 text-[10.5px] font-extrabold text-white shadow-[0_10px_28px_rgba(29,155,240,0.28)] ring-1 ring-white/20 transition hover:bg-[var(--student-accent-strong)] sm:h-8 sm:px-3 sm:text-[11px]"
+        className="pointer-events-auto inline-flex h-7 max-w-[calc(100vw-2rem)] items-center justify-center gap-1.5 rounded-full bg-slate-950 px-2.5 text-[10.5px] font-bold text-white shadow-[0_8px_20px_rgba(15,23,42,0.20)] transition hover:bg-slate-800 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100 sm:h-8 sm:px-3 sm:text-[11px]"
       >
-        <ArrowUpFromLine className="h-2.5 w-2.5 sm:h-3 sm:w-3" strokeWidth={2.7} />
+        <ArrowUpFromLine className="h-2.5 w-2.5 sm:h-3 sm:w-3" strokeWidth={2.5} />
         Show {count === 1 ? "1 new post" : `${count} new posts`}
       </button>
     </div>
   );
 }
 
+// ── Feed list ─────────────────────────────────────────────────────────────────
 function StudentFeedList({
   activeFeedItemId,
   activeFeedItems,
@@ -1657,10 +1606,7 @@ function StudentFeedList({
       {initialLoading ? (
         <FeedSkeletonList />
       ) : activeFeedPage.error && activeFeedItems.length === 0 ? (
-        <FeedError
-          message={activeFeedPage.error}
-          onRetry={() => onRetry("replace")}
-        />
+        <FeedError message={activeFeedPage.error} onRetry={() => onRetry("replace")} />
       ) : activeFeedItems.length > 0 ? (
         activeFeedItems.map((item) => (
           <FeedCard
@@ -1677,11 +1623,11 @@ function StudentFeedList({
       )}
       {loadingMore ? <FeedSkeletonList count={2} /> : null}
       {activeFeedPage.error && activeFeedItems.length > 0 ? (
-        <div className="px-4 py-4 sm:px-6 md:px-5">
+        <div className="px-4 py-4 sm:px-6">
           <button
             type="button"
             onClick={() => onRetry("append")}
-            className="flex w-full items-center justify-center rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-[12px] font-bold text-rose-700 transition hover:bg-rose-100 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300"
+            className="flex w-full items-center justify-center rounded-[14px] border border-red-200/80 bg-red-50 px-4 py-3 text-[12px] font-bold text-red-600 transition hover:bg-red-100/80 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300"
           >
             Retry loading more
           </button>
@@ -1703,6 +1649,7 @@ function StudentFeedList({
   );
 }
 
+// ── Feed column ───────────────────────────────────────────────────────────────
 function StudentFeedColumn({
   activeFeedItemId,
   activeFeedItems,
@@ -1739,13 +1686,10 @@ function StudentFeedColumn({
   return (
     <section
       ref={feedRef}
-      className="relative min-w-0 flex-1 md:h-full md:overflow-y-auto md:border-x md:border-[var(--student-border)] md:[-ms-overflow-style:none] md:[scrollbar-width:none] md:[&::-webkit-scrollbar]:hidden"
+      className="relative min-w-0 flex-1 md:h-full md:overflow-y-auto md:border-x md:border-slate-200/80 dark:md:border-white/[0.06] md:[-ms-overflow-style:none] md:[scrollbar-width:none] md:[&::-webkit-scrollbar]:hidden"
     >
       <FeedRefreshBar count={newPostCount} onClick={onRefresh} />
-      <DesktopFeedTabs
-        activeFeedTab={activeFeedTab}
-        onFeedTabChange={onFeedTabChange}
-      />
+      <DesktopFeedTabs activeFeedTab={activeFeedTab} onFeedTabChange={onFeedTabChange} />
       <DesktopComposer onUploadOpen={onUploadOpen} viewer={viewer} />
       <StudentFeedList
         activeFeedItemId={activeFeedItemId}
@@ -1763,6 +1707,7 @@ function StudentFeedColumn({
   );
 }
 
+// ── Upload / post overlay helpers ─────────────────────────────────────────────
 function UploadLayer({
   onClose,
   onRetry,
@@ -1778,10 +1723,7 @@ function UploadLayer({
 
   if (uploadOptions.status === "ready") {
     return (
-      <StudentDashboardUploadClient
-        courses={uploadOptions.courses}
-        onClose={onClose}
-      />
+      <StudentDashboardUploadClient courses={uploadOptions.courses} onClose={onClose} />
     );
   }
 
@@ -1805,7 +1747,7 @@ function PostOverlay({
   if (!selectedPost) return null;
 
   return (
-    <div className="fixed inset-0 z-[70] overflow-y-auto bg-[var(--student-app-bg)] md:absolute md:inset-0 md:overflow-hidden md:bg-[var(--student-app-bg)]">
+    <div className="fixed inset-0 z-[70] overflow-y-auto bg-[#f5f5f5] dark:bg-[#0d0d0d] md:absolute md:inset-0 md:overflow-hidden md:bg-[#f5f5f5] dark:md:bg-[#0d0d0d]">
       <div className="h-full min-h-full animate-[student-post-panel-in_120ms_cubic-bezier(0.2,0.8,0.2,1)]">
         <StudentPostPage
           key={selectedPost.post.id}
@@ -1820,6 +1762,7 @@ function PostOverlay({
   );
 }
 
+// ── Hooks (unchanged logic, same as original) ─────────────────────────────────
 function useStudentUploadOptions({
   activeFeedTab,
   getFeedScrollTop,
@@ -1842,14 +1785,11 @@ function useStudentUploadOptions({
 
   const openUpload = useCallback(() => {
     const currentScrollTop = getFeedScrollTop();
-
     scrollByTabRef.current[activeFeedTab] = currentScrollTop;
     lastScrollTopRef.current = currentScrollTop;
     setUploadOpen(true);
 
-    if (uploadOptions.status === "ready" || uploadOptions.status === "loading") {
-      return;
-    }
+    if (uploadOptions.status === "ready" || uploadOptions.status === "loading") return;
 
     setUploadOptions({ courses: null, error: null, status: "loading" });
     void clientRateLimitedFetch(
@@ -1867,51 +1807,30 @@ function useStudentUploadOptions({
           courses?: StudentResourceUploadCourseOption[];
           error?: string;
         };
-
         if (!response.ok) {
           throw new Error(payload.error ?? "Could not load upload options.");
         }
-
-        setUploadOptions({
-          courses: payload.courses ?? [],
-          error: null,
-          status: "ready",
-        });
+        setUploadOptions({ courses: payload.courses ?? [], error: null, status: "ready" });
       })
       .catch((error) => {
         setUploadOptions({
           courses: null,
-          error:
-            error instanceof Error
-              ? error.message
-              : "Could not load upload options.",
+          error: error instanceof Error ? error.message : "Could not load upload options.",
           status: "error",
         });
       });
-  }, [
-    activeFeedTab,
-    getFeedScrollTop,
-    lastScrollTopRef,
-    scrollByTabRef,
-    uploadOptions.status,
-  ]);
+  }, [activeFeedTab, getFeedScrollTop, lastScrollTopRef, scrollByTabRef, uploadOptions.status]);
 
   const closeUpload = useCallback(() => {
     const storedScrollTop =
       scrollByTabRef.current[activeFeedTab] ?? lastScrollTopRef.current;
-
     setUploadOpen(false);
     window.requestAnimationFrame(() => {
       setFeedScrollTop(storedScrollTop);
     });
   }, [activeFeedTab, lastScrollTopRef, scrollByTabRef, setFeedScrollTop]);
 
-  return {
-    closeUpload,
-    openUpload,
-    uploadOpen,
-    uploadOptions,
-  };
+  return { closeUpload, openUpload, uploadOpen, uploadOptions };
 }
 
 function useStudentFeedScroll({
@@ -1947,26 +1866,20 @@ function useStudentFeedScroll({
   const getFeedScrollTarget = useCallback(() => {
     const feedElement = feedRef.current;
     if (!feedElement) return null;
-
     if (window.innerWidth >= 768) return feedElement;
-
     return feedElement.closest("main") ?? window;
   }, [feedRef]);
 
   const getFeedScrollTop = useCallback(() => {
     const scrollTarget = getFeedScrollTarget();
     if (!scrollTarget) return 0;
-
-    return scrollTarget instanceof Window
-      ? scrollTarget.scrollY
-      : scrollTarget.scrollTop;
+    return scrollTarget instanceof Window ? scrollTarget.scrollY : scrollTarget.scrollTop;
   }, [getFeedScrollTarget]);
 
   const setFeedScrollTop = useCallback(
     (scrollTop: number) => {
       const scrollTarget = getFeedScrollTarget();
       if (!scrollTarget) return;
-
       scrollTarget.scrollTo({ top: scrollTop, left: 0, behavior: "auto" });
       lastScrollTopRef.current = scrollTop;
     },
@@ -1976,72 +1889,45 @@ function useStudentFeedScroll({
   useEffect(() => {
     const feedElement = feedRef.current;
     const storedSession = storedFeedSessionRef.current;
-
     if (!feedElement || !storedSession || restoredScrollRef.current) return;
-
     const storedScrollTop =
       storedSession.scrollByTab?.[activeFeedTab] ??
       (storedSession.activeFeedTab === activeFeedTab ? storedSession.scrollTop : 0);
-
     if (activeFeedItems.length === 0 || storedScrollTop <= 0) return;
-
     const frameId = window.requestAnimationFrame(() => {
       setFeedScrollTop(storedScrollTop);
       restoredScrollRef.current = true;
     });
-
     return () => window.cancelAnimationFrame(frameId);
-  }, [
-    activeFeedItems.length,
-    activeFeedTab,
-    feedRef,
-    setFeedScrollTop,
-    storedFeedSessionRef,
-  ]);
+  }, [activeFeedItems.length, activeFeedTab, feedRef, setFeedScrollTop, storedFeedSessionRef]);
 
   useEffect(() => {
     const feedElement = feedRef.current;
     if (!feedElement) return;
-
     const isMd = () => window.innerWidth >= 768;
     const getMobileScrollTarget = () => feedElement.closest("main") ?? window;
-    const getActiveScrollTarget = () =>
-      isMd() ? feedElement : getMobileScrollTarget();
+    const getActiveScrollTarget = () => isMd() ? feedElement : getMobileScrollTarget();
     const getScrollTop = () => {
       const scrollTarget = getActiveScrollTarget();
-
-      return scrollTarget instanceof Window
-        ? scrollTarget.scrollY
-        : scrollTarget.scrollTop;
+      return scrollTarget instanceof Window ? scrollTarget.scrollY : scrollTarget.scrollTop;
     };
     const getScrollProgress = () => {
       const scrollTarget = getActiveScrollTarget();
-      const scrollTop =
-        scrollTarget instanceof Window ? scrollTarget.scrollY : scrollTarget.scrollTop;
-      const scrollHeight =
-        scrollTarget instanceof Window
-          ? document.documentElement.scrollHeight
-          : scrollTarget.scrollHeight;
-      const clientHeight =
-        scrollTarget instanceof Window ? window.innerHeight : scrollTarget.clientHeight;
+      const scrollTop = scrollTarget instanceof Window ? scrollTarget.scrollY : scrollTarget.scrollTop;
+      const scrollHeight = scrollTarget instanceof Window ? document.documentElement.scrollHeight : scrollTarget.scrollHeight;
+      const clientHeight = scrollTarget instanceof Window ? window.innerHeight : scrollTarget.clientHeight;
       const availableScroll = scrollHeight - clientHeight;
-
       return availableScroll > 0 ? scrollTop / availableScroll : 0;
     };
-
     const syncMobileNav = (hidden: boolean) => {
       if (chromeHiddenRef.current === hidden) return;
       chromeHiddenRef.current = hidden;
       setChromeHidden(hidden);
-      window.dispatchEvent(
-        new CustomEvent("student-mobile-nav-visibility", { detail: { hidden } }),
-      );
+      window.dispatchEvent(new CustomEvent("student-mobile-nav-visibility", { detail: { hidden } }));
     };
-
     const handleScroll = () => {
       const currentScrollTop = getScrollTop();
       const delta = currentScrollTop - lastScrollTopRef.current;
-
       if (currentScrollTop < 24) {
         accumulatedDeltaRef.current = 0;
         syncMobileNav(false);
@@ -2049,40 +1935,22 @@ function useStudentFeedScroll({
         const directionChanged =
           (delta > 0 && accumulatedDeltaRef.current < 0) ||
           (delta < 0 && accumulatedDeltaRef.current > 0);
-        accumulatedDeltaRef.current = directionChanged
-          ? delta
-          : accumulatedDeltaRef.current + delta;
-
-        if (accumulatedDeltaRef.current > 28) {
-          syncMobileNav(true);
-          accumulatedDeltaRef.current = 0;
-        } else if (accumulatedDeltaRef.current < -28) {
-          syncMobileNav(false);
-          accumulatedDeltaRef.current = 0;
-        }
+        accumulatedDeltaRef.current = directionChanged ? delta : accumulatedDeltaRef.current + delta;
+        if (accumulatedDeltaRef.current > 28) { syncMobileNav(true); accumulatedDeltaRef.current = 0; }
+        else if (accumulatedDeltaRef.current < -28) { syncMobileNav(false); accumulatedDeltaRef.current = 0; }
       }
-
       lastScrollTopRef.current = Math.max(currentScrollTop, 0);
       scrollByTabRef.current[activeFeedTab] = lastScrollTopRef.current;
-
-      if (
-        getScrollProgress() > 0.5 &&
-        activeFeedPage.nextCursor &&
-        activeFeedPage.status !== "loading"
-      ) {
+      if (getScrollProgress() > 0.5 && activeFeedPage.nextCursor && activeFeedPage.status !== "loading") {
         void loadFeedPage(activeFeedTab, "append");
       }
-
       persistFeedSession("throttled");
     };
-
     const mobileScrollTarget = getMobileScrollTarget();
-
     lastScrollTopRef.current = getScrollTop();
     feedElement.addEventListener("scroll", handleScroll, { passive: true });
     mobileScrollTarget.addEventListener("scroll", handleScroll, { passive: true });
     window.addEventListener("resize", handleScroll);
-
     return () => {
       feedElement.removeEventListener("scroll", handleScroll);
       mobileScrollTarget.removeEventListener("scroll", handleScroll);
@@ -2090,115 +1958,65 @@ function useStudentFeedScroll({
       syncMobileNav(false);
     };
   }, [
-    activeFeedPage.nextCursor,
-    activeFeedPage.status,
-    activeFeedTab,
-    feedRef,
-    lastScrollTopRef,
-    loadFeedPage,
-    persistFeedSession,
-    scrollByTabRef,
+    activeFeedPage.nextCursor, activeFeedPage.status, activeFeedTab,
+    feedRef, lastScrollTopRef, loadFeedPage, persistFeedSession, scrollByTabRef,
   ]);
 
   useEffect(() => {
     const sentinel = loadMoreRef.current;
     const feedElement = feedRef.current;
-
-    if (
-      !sentinel ||
-      !activeFeedPage.nextCursor ||
-      activeFeedPage.status === "loading"
-    ) {
-      return;
-    }
-
+    if (!sentinel || !activeFeedPage.nextCursor || activeFeedPage.status === "loading") return;
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
           void loadFeedPage(activeFeedTab, "append");
         }
       },
-      {
-        root: window.innerWidth >= 768 ? feedElement : null,
-        rootMargin: "480px 0px",
-      },
+      { root: window.innerWidth >= 768 ? feedElement : null, rootMargin: "480px 0px" },
     );
-
     observer.observe(sentinel);
-
     return () => observer.disconnect();
-  }, [
-    activeFeedPage.nextCursor,
-    activeFeedPage.status,
-    activeFeedTab,
-    feedRef,
-    loadFeedPage,
-    loadMoreRef,
-  ]);
+  }, [activeFeedPage.nextCursor, activeFeedPage.status, activeFeedTab, feedRef, loadFeedPage, loadMoreRef]);
 
   useEffect(() => {
     const feedElement = feedRef.current;
-    const cards = Array.from(
-      feedElement?.querySelectorAll<HTMLElement>("[data-feed-item-id]") ?? [],
-    );
-
-    if (cards.length === 0) {
-      setActiveFeedItemId(null);
-      return;
-    }
-
+    const cards = Array.from(feedElement?.querySelectorAll<HTMLElement>("[data-feed-item-id]") ?? []);
+    if (cards.length === 0) { setActiveFeedItemId(null); return; }
     const ratios = new Map<string, number>();
     const setMostVisibleCard = () => {
       let nextId = cards[0]?.dataset.feedItemId ?? null;
       let bestRatio = -1;
-
       for (const card of cards) {
         const id = card.dataset.feedItemId;
         if (!id) continue;
-
         const ratio = ratios.get(id) ?? 0;
-        if (ratio > bestRatio) {
-          bestRatio = ratio;
-          nextId = id;
-        }
+        if (ratio > bestRatio) { bestRatio = ratio; nextId = id; }
       }
-
       setActiveFeedItemId((current) => (current === nextId ? current : nextId));
     };
-
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           const id = (entry.target as HTMLElement).dataset.feedItemId;
           if (id) ratios.set(id, entry.intersectionRatio);
         }
-
         setMostVisibleCard();
       },
-      {
-        root: window.innerWidth >= 768 ? feedElement : null,
-        threshold: [0, 0.25, 0.5, 0.75, 1],
-      },
+      { root: window.innerWidth >= 768 ? feedElement : null, threshold: [0, 0.25, 0.5, 0.75, 1] },
     );
-
     for (const card of cards) {
       const id = card.dataset.feedItemId;
       if (id) ratios.set(id, 0);
       observer.observe(card);
     }
-
     setMostVisibleCard();
-
     return () => observer.disconnect();
   }, [activeFeedItems, activeFeedTab, feedRef, setActiveFeedItemId]);
 
-  return {
-    chromeHidden,
-    getFeedScrollTop,
-    setFeedScrollTop,
-  };
+  return { chromeHidden, getFeedScrollTop, setFeedScrollTop };
 }
 
+// ── Main client component ─────────────────────────────────────────────────────
 export function StudentDashboardFeedClient({
   initialFeed,
   viewer,
@@ -2209,43 +2027,27 @@ export function StudentDashboardFeedClient({
   const accountDrawer = useStudentAccountDrawer();
   const feedSessionKey = getFeedSessionKey(viewer.userId);
   const storedFeedSessionRef = useRef<StoredFeedSession | null>(null);
-  const [activeFeedTab, setActiveFeedTab] = useState<FeedTabId>(
-    "my-university",
-  );
+  const [activeFeedTab, setActiveFeedTab] = useState<FeedTabId>("my-university");
   const [feedPages, setFeedPages] = useState<Record<FeedTabId, FeedPageState>>(
     () => getEmptyFeedPages(initialFeed),
   );
-  const [rightRail, setRightRail] = useState<StudentDashboardRightRailData | null>(
-    null,
-  );
+  const [rightRail, setRightRail] = useState<StudentDashboardRightRailData | null>(null);
   const [activeFeedItemId, setActiveFeedItemId] = useState<string | null>(
     initialFeed?.items[0]?.id ?? null,
   );
-  const [selectedPost, setSelectedPost] = useState<SelectedPostState | null>(
-    null,
-  );
-  const [pendingRefresh, setPendingRefresh] = useState<FeedApiResponse | null>(
-    null,
-  );
+  const [selectedPost, setSelectedPost] = useState<SelectedPostState | null>(null);
+  const [pendingRefresh, setPendingRefresh] = useState<FeedApiResponse | null>(null);
+
   const activeFeedPage = feedPages[activeFeedTab];
   const acrossUniversitiesFeedPage = feedPages["across-universities"];
   const activeFeedItems = activeFeedPage.items;
   const pendingRefreshCount = pendingRefresh
-    ? Math.max(
-        1,
-        (() => {
-          const currentFirstId = activeFeedItems[0]?.id;
-          if (!currentFirstId) return pendingRefresh.items.length;
-
-          const currentFirstIndex = pendingRefresh.items.findIndex(
-            (item) => item.id === currentFirstId,
-          );
-
-          return currentFirstIndex > 0
-            ? currentFirstIndex
-            : pendingRefresh.items.length;
-        })(),
-      )
+    ? Math.max(1, (() => {
+        const currentFirstId = activeFeedItems[0]?.id;
+        if (!currentFirstId) return pendingRefresh.items.length;
+        const currentFirstIndex = pendingRefresh.items.findIndex((item) => item.id === currentFirstId);
+        return currentFirstIndex > 0 ? currentFirstIndex : pendingRefresh.items.length;
+      })())
     : 0;
   const showUniversity = activeFeedTab === "across-universities";
 
@@ -2255,12 +2057,9 @@ export function StudentDashboardFeedClient({
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const inFlightFeedRequestsRef = useRef<Set<string>>(new Set());
   const lastScrollTopRef = useRef(0);
-  const storageWriteTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null,
-  );
+  const storageWriteTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const scrollByTabRef = useRef<Record<FeedTabId, number>>({
-    "across-universities":
-      storedFeedSessionRef.current?.scrollByTab?.["across-universities"] ?? 0,
+    "across-universities": storedFeedSessionRef.current?.scrollByTab?.["across-universities"] ?? 0,
     "my-university":
       storedFeedSessionRef.current?.scrollByTab?.["my-university"] ??
       (storedFeedSessionRef.current?.activeFeedTab === "my-university"
@@ -2281,16 +2080,11 @@ export function StudentDashboardFeedClient({
           scrollTop: lastScrollTopRef.current,
         });
       };
-
       if (mode === "immediate") {
-        if (storageWriteTimeoutRef.current) {
-          clearTimeout(storageWriteTimeoutRef.current);
-          storageWriteTimeoutRef.current = null;
-        }
+        if (storageWriteTimeoutRef.current) { clearTimeout(storageWriteTimeoutRef.current); storageWriteTimeoutRef.current = null; }
         write();
         return;
       }
-
       if (!storageWriteTimeoutRef.current) {
         storageWriteTimeoutRef.current = setTimeout(write, 300);
       }
@@ -2301,16 +2095,12 @@ export function StudentDashboardFeedClient({
   useEffect(() => {
     const storedSession = readStoredFeedSession(feedSessionKey);
     if (!storedSession) return;
-
     storedFeedSessionRef.current = storedSession;
     scrollByTabRef.current = {
-      "across-universities":
-        storedSession.scrollByTab?.["across-universities"] ?? 0,
+      "across-universities": storedSession.scrollByTab?.["across-universities"] ?? 0,
       "my-university":
         storedSession.scrollByTab?.["my-university"] ??
-        (storedSession.activeFeedTab === "my-university"
-          ? storedSession.scrollTop
-          : 0),
+        (storedSession.activeFeedTab === "my-university" ? storedSession.scrollTop : 0),
     };
     lastScrollTopRef.current = storedSession.scrollTop;
     setActiveFeedTab(storedSession.activeFeedTab);
@@ -2319,83 +2109,44 @@ export function StudentDashboardFeedClient({
 
   useEffect(
     () => () => {
-      if (storageWriteTimeoutRef.current) {
-        clearTimeout(storageWriteTimeoutRef.current);
-      }
+      if (storageWriteTimeoutRef.current) clearTimeout(storageWriteTimeoutRef.current);
     },
     [],
   );
 
   const loadFeedPage = useCallback(
-    async (
-      tab: FeedTabId,
-      mode: "append" | "replace",
-      options: { includeSeen?: boolean } = {},
-    ) => {
+    async (tab: FeedTabId, mode: "append" | "replace", options: { includeSeen?: boolean } = {}) => {
       const current = feedPagesRef.current[tab];
       const includeSeen = Boolean(options.includeSeen);
-      const cursor =
-        mode === "append"
-          ? includeSeen
-            ? current.nextCursor ?? current.items.at(-1)?.id ?? null
-            : current.nextCursor
-          : null;
+      const cursor = mode === "append"
+        ? includeSeen ? current.nextCursor ?? current.items.at(-1)?.id ?? null : current.nextCursor
+        : null;
       const requestKey = `${tab}:${mode}:${includeSeen ? "seen" : "fresh"}:${cursor ?? "first"}`;
-
       if (current.status === "loading") return;
       if (mode === "append" && !cursor && !includeSeen) return;
       if (inFlightFeedRequestsRef.current.has(requestKey)) return;
-
       inFlightFeedRequestsRef.current.add(requestKey);
-
-      setFeedPages((pages) => ({
-        ...pages,
-        [tab]: {
-          ...pages[tab],
-          error: null,
-          status: "loading",
-        },
-      }));
-
+      setFeedPages((pages) => ({ ...pages, [tab]: { ...pages[tab], error: null, status: "loading" } }));
       try {
         const params = new URLSearchParams({ limit: "12", tab });
-        if (mode === "append" && cursor) {
-          params.set("cursor", cursor);
-        }
-        if (includeSeen) {
-          params.set("includeSeen", "1");
-        }
-
+        if (mode === "append" && cursor) params.set("cursor", cursor);
+        if (includeSeen) params.set("includeSeen", "1");
         const response = await clientRateLimitedFetch(
           `/api/student/home-feed?${params.toString()}`,
-          {
-            cache: "no-store",
-          },
-          {
-            dedupe: true,
-            key: `student-home-feed:${requestKey}`,
-            limit: 18,
-            minIntervalMs: 200,
-            windowMs: 10_000,
-          },
+          { cache: "no-store" },
+          { dedupe: true, key: `student-home-feed:${requestKey}`, limit: 18, minIntervalMs: 200, windowMs: 10_000 },
         );
-
-        if (!response.ok) {
-          throw new Error("The latest resources could not be fetched.");
-        }
-
+        if (!response.ok) throw new Error("The latest resources could not be fetched.");
         const payload = (await response.json()) as FeedApiResponse;
-
         setFeedPages((pages) => ({
           ...pages,
           [tab]: {
             error: null,
             hasFetched: true,
             showingOlder: includeSeen || (mode === "append" && pages[tab].showingOlder),
-            items:
-              mode === "append"
-                ? dedupeFeedItems([...pages[tab].items, ...payload.items])
-                : dedupeFeedItems(payload.items),
+            items: mode === "append"
+              ? dedupeFeedItems([...pages[tab].items, ...payload.items])
+              : dedupeFeedItems(payload.items),
             nextCursor: payload.nextCursor,
             status: "ready",
           },
@@ -2405,10 +2156,7 @@ export function StudentDashboardFeedClient({
           ...pages,
           [tab]: {
             ...pages[tab],
-            error:
-              error instanceof Error
-                ? error.message
-                : "The latest resources could not be fetched.",
+            error: error instanceof Error ? error.message : "The latest resources could not be fetched.",
             hasFetched: true,
             status: "ready",
           },
@@ -2420,71 +2168,36 @@ export function StudentDashboardFeedClient({
     [],
   );
 
-  const { chromeHidden, getFeedScrollTop, setFeedScrollTop } =
-    useStudentFeedScroll({
-      activeFeedItems,
-      activeFeedPage,
-      activeFeedTab,
-      feedRef,
-      lastScrollTopRef,
-      loadFeedPage,
-      loadMoreRef,
-      persistFeedSession,
-      scrollByTabRef,
-      setActiveFeedItemId,
-      storedFeedSessionRef,
-    });
-
-  useStudentFeedImpressionTracking({
-    activeFeedItems,
-    activeFeedTab,
-    feedRef,
+  const { chromeHidden, getFeedScrollTop, setFeedScrollTop } = useStudentFeedScroll({
+    activeFeedItems, activeFeedPage, activeFeedTab, feedRef,
+    lastScrollTopRef, loadFeedPage, loadMoreRef, persistFeedSession,
+    scrollByTabRef, setActiveFeedItemId, storedFeedSessionRef,
   });
 
-  const { closeUpload, openUpload, uploadOpen, uploadOptions } =
-    useStudentUploadOptions({
-      activeFeedTab,
-      getFeedScrollTop,
-      lastScrollTopRef,
-      scrollByTabRef,
-      setFeedScrollTop,
-    });
+  useStudentFeedImpressionTracking({ activeFeedItems, activeFeedTab, feedRef });
+
+  const { closeUpload, openUpload, uploadOpen, uploadOptions } = useStudentUploadOptions({
+    activeFeedTab, getFeedScrollTop, lastScrollTopRef, scrollByTabRef, setFeedScrollTop,
+  });
 
   const openPost = useCallback(
     (post: StudentPost, options?: { commentsActive?: boolean }) => {
       const currentScrollTop = getFeedScrollTop();
       const commentsActive = Boolean(options?.commentsActive);
-
       scrollByTabRef.current[activeFeedTab] = currentScrollTop;
       lastScrollTopRef.current = currentScrollTop;
       writeStudentPostSnapshot(post);
-      setSelectedPost({
-        commentsActive,
-        post,
-      });
-
+      setSelectedPost({ commentsActive, post });
       if (commentsActive) {
         const params = new URLSearchParams({ resourceId: post.id });
-
         void clientRateLimitedFetch(
           `/api/student/comments?${params.toString()}`,
           { cache: "no-store" },
-          {
-            dedupe: true,
-            key: `student-comments:${post.id}`,
-            limit: 80,
-            minIntervalMs: 0,
-            windowMs: 10_000,
-          },
+          { dedupe: true, key: `student-comments:${post.id}`, limit: 80, minIntervalMs: 0, windowMs: 10_000 },
         )
           .then(async (response) => {
-            const payload = (await response.json().catch(() => null)) as {
-              comments?: StudentPostComment[];
-            } | null;
-
-            if (response.ok && payload?.comments) {
-              writeStudentCommentsSnapshot(post.id, payload.comments);
-            }
+            const payload = (await response.json().catch(() => null)) as { comments?: StudentPostComment[] } | null;
+            if (response.ok && payload?.comments) writeStudentCommentsSnapshot(post.id, payload.comments);
           })
           .catch(() => {});
       }
@@ -2493,25 +2206,18 @@ export function StudentDashboardFeedClient({
   );
 
   const closePost = useCallback(() => {
-    const storedScrollTop =
-      scrollByTabRef.current[activeFeedTab] ?? lastScrollTopRef.current;
-
+    const storedScrollTop = scrollByTabRef.current[activeFeedTab] ?? lastScrollTopRef.current;
     setSelectedPost(null);
-    window.requestAnimationFrame(() => {
-      setFeedScrollTop(storedScrollTop);
-    });
+    window.requestAnimationFrame(() => { setFeedScrollTop(storedScrollTop); });
   }, [activeFeedTab, setFeedScrollTop]);
 
   const handleFeedTabChange = useCallback(
     (tab: FeedTabId) => {
       if (tab === activeFeedTab) return;
-
       scrollByTabRef.current[activeFeedTab] = getFeedScrollTop();
       setPendingRefresh(null);
       setActiveFeedTab(tab);
-      window.requestAnimationFrame(() => {
-        setFeedScrollTop(scrollByTabRef.current[tab] ?? 0);
-      });
+      window.requestAnimationFrame(() => { setFeedScrollTop(scrollByTabRef.current[tab] ?? 0); });
     },
     [activeFeedTab, getFeedScrollTop, setFeedScrollTop],
   );
@@ -2526,60 +2232,39 @@ export function StudentDashboardFeedClient({
     const tab = activeFeedTabRef.current;
     const currentFirstId = feedPagesRef.current[tab].items[0]?.id;
     if (!currentFirstId) return;
-
     try {
       const params = new URLSearchParams({ limit: "12", tab });
       const response = await clientRateLimitedFetch(
         `/api/student/home-feed?${params.toString()}`,
         { cache: "no-store" },
-        {
-          dedupe: true,
-          key: `student-home-feed-refresh:${tab}`,
-          limit: 6,
-          minIntervalMs: 8_000,
-          windowMs: 60_000,
-        },
+        { dedupe: true, key: `student-home-feed-refresh:${tab}`, limit: 6, minIntervalMs: 8_000, windowMs: 60_000 },
       );
-
       if (!response.ok) return;
-
       const payload = (await response.json()) as FeedApiResponse;
       const nextFirstId = payload.items[0]?.id;
-
-      if (nextFirstId && nextFirstId !== currentFirstId) {
-        setPendingRefresh(payload);
-      }
+      if (nextFirstId && nextFirstId !== currentFirstId) setPendingRefresh(payload);
     } catch {
-      // Refresh checks are secondary; normal feed loading still handles errors.
+      // Refresh checks are secondary.
     }
   }, []);
 
   useEffect(() => {
-    const interval = window.setInterval(() => {
-      void checkForFreshFeed();
-    }, 60_000);
-
+    const interval = window.setInterval(() => { void checkForFreshFeed(); }, 60_000);
     return () => window.clearInterval(interval);
   }, [checkForFreshFeed]);
 
   const applyPendingRefresh = useCallback(() => {
     if (!pendingRefresh) return;
-
     setFeedPages((pages) => ({
       ...pages,
       [activeFeedTab]: {
-        error: null,
-        hasFetched: true,
-        showingOlder: false,
+        error: null, hasFetched: true, showingOlder: false,
         items: dedupeFeedItems(pendingRefresh.items),
-        nextCursor: pendingRefresh.nextCursor,
-        status: "ready",
+        nextCursor: pendingRefresh.nextCursor, status: "ready",
       },
     }));
     setPendingRefresh(null);
-    window.requestAnimationFrame(() => {
-      setFeedScrollTop(0);
-    });
+    window.requestAnimationFrame(() => { setFeedScrollTop(0); });
   }, [activeFeedTab, pendingRefresh, setFeedScrollTop]);
 
   const handleViewOlderPosts = useCallback(() => {
@@ -2588,73 +2273,39 @@ export function StudentDashboardFeedClient({
 
   useEffect(() => {
     let cancelled = false;
-
     async function loadRightRail() {
       try {
         const response = await clientRateLimitedFetch(
           "/api/student/home-right-rail",
-          {
-            cache: "no-store",
-          },
-          {
-            dedupe: true,
-            key: "student-home-right-rail",
-            limit: 6,
-            minIntervalMs: 500,
-            windowMs: 30_000,
-          },
+          { cache: "no-store" },
+          { dedupe: true, key: "student-home-right-rail", limit: 6, minIntervalMs: 500, windowMs: 30_000 },
         );
-        const payload = (await response.json().catch(() => null)) as {
-          rightRail?: StudentDashboardRightRailData;
-        } | null;
-
+        const payload = (await response.json().catch(() => null)) as { rightRail?: StudentDashboardRightRailData } | null;
         if (!response.ok || !payload?.rightRail || cancelled) return;
-
         setRightRail(payload.rightRail);
       } catch {
-        // The right rail is secondary; keep the main feed interactive if it fails.
+        // Right rail is secondary.
       }
     }
-
     const schedule = (callback: IdleRequestCallback): number | ReturnType<typeof setTimeout> =>
       "requestIdleCallback" in window
         ? window.requestIdleCallback(callback, { timeout: 1800 })
-        : globalThis.setTimeout(
-            () => callback({ didTimeout: false, timeRemaining: () => 0 }),
-            250,
-          );
+        : globalThis.setTimeout(() => callback({ didTimeout: false, timeRemaining: () => 0 }), 250);
     const cancel = (handle: number | ReturnType<typeof setTimeout>) => {
-      if ("cancelIdleCallback" in window) {
-        window.cancelIdleCallback(handle as number);
-        return;
-      }
-
+      if ("cancelIdleCallback" in window) { window.cancelIdleCallback(handle as number); return; }
       globalThis.clearTimeout(handle);
     };
-    const handle = schedule(() => {
-      void loadRightRail();
-    });
-
-    return () => {
-      cancelled = true;
-      cancel(handle);
-    };
+    const handle = schedule(() => { void loadRightRail(); });
+    return () => { cancelled = true; cancel(handle); };
   }, []);
 
   useEffect(() => {
     const schedule = (callback: IdleRequestCallback): number | ReturnType<typeof setTimeout> =>
       "requestIdleCallback" in window
         ? window.requestIdleCallback(callback)
-        : globalThis.setTimeout(
-            () => callback({ didTimeout: false, timeRemaining: () => 0 }),
-            1,
-          );
+        : globalThis.setTimeout(() => callback({ didTimeout: false, timeRemaining: () => 0 }), 1);
     const cancel = (handle: number | ReturnType<typeof setTimeout>) => {
-      if ("cancelIdleCallback" in window) {
-        window.cancelIdleCallback(handle as number);
-        return;
-      }
-
+      if ("cancelIdleCallback" in window) { window.cancelIdleCallback(handle as number); return; }
       globalThis.clearTimeout(handle);
     };
     const handle = schedule(() => {
@@ -2663,21 +2314,16 @@ export function StudentDashboardFeedClient({
         void loadFeedPage("across-universities", "replace");
       }
     });
-
     return () => cancel(handle);
-  }, [
-    acrossUniversitiesFeedPage.hasFetched,
-    acrossUniversitiesFeedPage.status,
-    loadFeedPage,
-  ]);
+  }, [acrossUniversitiesFeedPage.hasFetched, acrossUniversitiesFeedPage.status, loadFeedPage]);
 
   useEffect(() => {
     persistFeedSession("immediate");
   }, [activeFeedTab, feedPages, persistFeedSession]);
 
   return (
-    <div className="relative bg-[var(--student-app-bg)] pb-[7rem] md:flex md:h-full md:pb-0 md:flex-col md:overflow-hidden">
-      {/* ── MOBILE HEADER ─────────────────────────────────────────────── */}
+    <div className="relative bg-[#f5f5f5] pb-[7rem] dark:bg-[#0d0d0d] md:flex md:h-full md:flex-col md:overflow-hidden md:pb-0">
+      {/* Mobile header */}
       <MobileFeedHeader
         activeFeedTab={activeFeedTab}
         chromeHidden={chromeHidden}
@@ -2686,10 +2332,9 @@ export function StudentDashboardFeedClient({
         viewer={viewer}
       />
 
-      {/* ── BODY ──────────────────────────────────────────────────────── */}
+      {/* Body */}
       <div className="pt-[96px] md:flex md:min-h-0 md:flex-1 md:overflow-hidden md:pt-0">
         <div className="md:mx-auto md:flex md:h-full md:w-full md:max-w-[1180px] xl:max-w-[1280px]">
-
           <StudentFeedColumn
             activeFeedItemId={activeFeedItemId}
             activeFeedItems={activeFeedItems}
@@ -2707,29 +2352,21 @@ export function StudentDashboardFeedClient({
             showUniversity={showUniversity}
             viewer={viewer}
           />
-
-          {/* RIGHT RAIL */}
           {rightRail ? <DesktopRightRail rightRail={rightRail} /> : <DesktopRightRailSkeleton />}
         </div>
       </div>
 
-      {/* ── FAB (mobile) ──────────────────────────────────────────────── */}
+      {/* Mobile FAB */}
       <button
         type="button"
         onClick={openUpload}
         aria-label="Create or upload resource"
-        className="fixed bottom-[5.65rem] right-5 z-30 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--student-accent)] text-white shadow-[0_12px_28px_rgba(29,155,240,0.32)] transition-all duration-200 hover:scale-105 hover:bg-[var(--student-accent-strong)] active:scale-95 md:hidden"
+        className="fixed bottom-[5.65rem] right-5 z-30 flex h-12 w-12 items-center justify-center rounded-full bg-slate-950 text-white shadow-[0_8px_20px_rgba(15,23,42,0.22)] transition-all duration-200 hover:scale-105 hover:bg-slate-800 active:scale-95 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100 md:hidden"
       >
-        <SquarePen className="h-5 w-5" strokeWidth={2.7} />
+        <SquarePen className="h-5 w-5" strokeWidth={2.5} />
       </button>
 
-      <UploadLayer
-        onClose={closeUpload}
-        onRetry={openUpload}
-        uploadOpen={uploadOpen}
-        uploadOptions={uploadOptions}
-      />
-
+      <UploadLayer onClose={closeUpload} onRetry={openUpload} uploadOpen={uploadOpen} uploadOptions={uploadOptions} />
       <PostOverlay onClose={closePost} selectedPost={selectedPost} />
     </div>
   );
