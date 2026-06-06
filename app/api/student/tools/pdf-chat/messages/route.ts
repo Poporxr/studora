@@ -19,7 +19,44 @@ const requestSchema = z.object({
   sessionId: z.string().uuid(),
 });
 
-function buildFallbackAnswer(message: string, chunks: Array<{ text: string }>) {
+function isVagueFollowUp(message: string) {
+  const normalized = message.toLowerCase().trim();
+
+  return (
+    normalized === "elaborate more" ||
+    normalized === "explain more" ||
+    normalized === "more" ||
+    normalized === "continue" ||
+    normalized === "go on" ||
+    normalized.includes("broader way") ||
+    normalized.includes("explain further") ||
+    normalized.includes("break it down")
+  );
+}
+
+function buildRetrievalMessage(
+  message: string,
+  recentMessages: Array<{ content: string; role: "assistant" | "user" }>,
+) {
+  if (!isVagueFollowUp(message)) {
+    return message;
+  }
+
+  const recentTopic = [...recentMessages]
+    .reverse()
+    .find((item) => item.content.trim().length > 30)?.content;
+
+  if (!recentTopic) {
+    return message;
+  }
+
+  return `${message}\n\nPrevious chat context to continue from:\n${recentTopic.slice(0, 900)}`;
+}
+
+function buildFallbackAnswer(
+  message: string,
+  chunks: Array<{ sectionTitle: string | null; text: string }>,
+) {
   const previewPoints = chunks
     .flatMap((chunk) =>
       chunk.text
@@ -28,6 +65,7 @@ function buildFallbackAnswer(message: string, chunks: Array<{ text: string }>) {
         .filter((sentence) => sentence.length > 45),
     )
     .slice(0, 5);
+  const sectionTitle = chunks.find((chunk) => chunk.sectionTitle)?.sectionTitle;
 
   if (message.toLowerCase().includes("exam")) {
     return [
@@ -39,8 +77,20 @@ function buildFallbackAnswer(message: string, chunks: Array<{ text: string }>) {
     ].join("\n");
   }
 
+  if (isVagueFollowUp(message)) {
+    return [
+      sectionTitle ? `Here is a broader explanation around **${sectionTitle}**:` : "Here is a broader explanation based on the material:",
+      "",
+      "The material is introducing related ideas that should be understood together, not memorized as isolated lines. Focus on what each concept means, why it matters, and how it connects to the surrounding topic.",
+      "",
+      ...previewPoints.map((point) => `- ${point}`),
+      "",
+      "A good way to study this is to turn each point into: definition, purpose, example, and likely exam wording.",
+    ].join("\n");
+  }
+
   return [
-    "I could not generate a full AI response right now, but these are the most relevant points I found in the material:",
+    "Here are the most relevant points I found in the material:",
     "",
     ...previewPoints.map((point) => `- ${point}`),
   ].join("\n");
@@ -126,9 +176,17 @@ export async function POST(request: Request) {
     );
   }
 
+  const recentMessages = [...session.messages]
+    .reverse()
+    .map((message) => ({
+      role: message.role === ChatRole.USER ? ("user" as const) : ("assistant" as const),
+      content: message.content,
+    }));
+  const retrievalMessage = buildRetrievalMessage(payload.data.message, recentMessages);
+
   const retrieval = await retrieveResourceAiContext({
-    maxChunks: 8,
-    message: payload.data.message,
+    maxChunks: 6,
+    message: retrievalMessage,
     uploadedDocumentId: session.toolSession.uploadedDocumentId,
   });
 
@@ -139,12 +197,6 @@ export async function POST(request: Request) {
     );
   }
 
-  const recentMessages = [...session.messages]
-    .reverse()
-    .map((message) => ({
-      role: message.role === ChatRole.USER ? ("user" as const) : ("assistant" as const),
-      content: message.content,
-    }));
   const groq = new Groq({ apiKey: process.env.PDF_CHAT_GROQ_API_KEY });
   const model = process.env.PDF_CHAT_GROQ_MODEL || "openai/gpt-oss-20b";
   const completion = await groq.chat.completions
@@ -158,17 +210,20 @@ export async function POST(request: Request) {
           content:
             [
               "You are Studora's study assistant for a PDF resource.",
-              "Use the provided document outline, summaries, and source chunks as the main evidence.",
-              "You may add general study strategy, exam prioritization, and explanation scaffolding when it helps the student, but clearly keep the academic facts grounded in the source chunks.",
+              "You are allowed to have a normal helpful study conversation, including follow-up explanations, clarification, study planning, examples, and gentle guidance.",
+              "Keep the conversation centered on the loaded PDF or uploaded material.",
+              "Use the provided document outline, summaries, and source chunks as the main evidence for academic claims.",
+              "You may add general background knowledge, analogies, study strategy, exam prioritization, and explanation scaffolding when it helps the student, but clearly separate it from what the PDF specifically says.",
               "Never return the user's question as the whole answer.",
-              "If the chunks do not contain enough academic detail, say what is missing and still help the student decide what to revise from the available material.",
+              "If the chunks do not contain enough academic detail, do not refuse immediately. Explain what the material supports, say what is missing if needed, and help the student continue productively.",
+              "For vague follow-ups like 'elaborate more', continue from the recent conversation and expand the same topic using the material.",
               "When possible, cite the page, chapter, or section used.",
               "Use readable markdown: short headings, bullets, and numbered steps.",
               "Do not use a table for normal summaries, overviews, definitions, explanations, or lists of key points.",
               "Use a markdown table only when the user explicitly asks for a table, comparison, differentiation, or differences.",
               "Do not copy the format of previous assistant answers unless the current user request asks for that format.",
               "For exam-preparation questions, prioritize likely examinable concepts, definitions, contrasts, formulas, and a practical revision order.",
-              "Keep answers clear, direct, and useful for students.",
+              "Keep answers clear, direct, conversational, and useful for students.",
             ].join(" "),
         },
         {

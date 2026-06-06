@@ -58,6 +58,7 @@ const STOP_WORDS = new Set([
   "explain",
   "material",
   "document",
+  "pdf",
 ]);
 
 function getSearchTerms(message: string) {
@@ -85,6 +86,12 @@ function inferIntent(message: string): RetrievalIntent {
     normalized.includes("summarize this") ||
     normalized.includes("whole pdf") ||
     normalized.includes("entire pdf") ||
+    normalized.includes("about this pdf") ||
+    normalized.includes("this pdf about") ||
+    normalized.includes("about this material") ||
+    normalized.includes("broader way") ||
+    normalized.includes("broadly") ||
+    normalized.includes("overall") ||
     normalized.includes("main topics") ||
     normalized.includes("topics are in") ||
     normalized.includes("overview")
