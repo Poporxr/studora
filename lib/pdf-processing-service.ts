@@ -14,6 +14,7 @@ type PdfProcessingSource =
 type PdfProcessingResponse = {
   chunkCount?: number;
   chunk_count?: number;
+  detail?: string | null;
   error?: string | null;
   pageCount?: number;
   page_count?: number;
@@ -175,12 +176,21 @@ async function callPdfService({
     if (!response.ok) {
       throw new Error(
         payload?.error ||
+          payload?.detail ||
           `PDF service returned ${response.status} while processing document.`,
       );
     }
 
     if (!payload) {
       throw new Error("PDF service returned an empty response.");
+    }
+
+    if (payload.status === "FAILED") {
+      throw new Error(
+        payload.error ||
+          payload.detail ||
+          "PDF service failed while processing this document.",
+      );
     }
 
     return payload;
