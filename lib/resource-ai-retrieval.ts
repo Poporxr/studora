@@ -269,7 +269,7 @@ export async function retrieveResourceAiContext({
           summary: true,
           title: true,
         },
-        take: 8,
+        take: 20,
       },
     },
   });
@@ -353,6 +353,12 @@ export async function retrieveResourceAiContext({
 
   const chunks = withNeighbors.sort((first, second) => first.chunkIndex - second.chunkIndex);
   const summaries = document.summaries
+    .sort((first, second) => {
+      if (first.kind === "DOCUMENT" && second.kind !== "DOCUMENT") return -1;
+      if (first.kind !== "DOCUMENT" && second.kind === "DOCUMENT") return 1;
+      return 0;
+    })
+    .slice(0, 10)
     .map((summary) => {
       const title = summary.title ? `${summary.title}: ` : "";
       const points =

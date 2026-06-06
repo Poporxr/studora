@@ -59,8 +59,9 @@ function getBalancedChunks(
 function joinChunksWithinLimit(
   chunks: Array<{ chunkIndex: number; sectionId: string | null; text: string }>,
   maxChars: number,
+  summaryContext = "",
 ) {
-  let content = "";
+  let content = summaryContext.trim();
   let truncated = false;
 
   for (const chunk of getBalancedChunks(chunks)) {
@@ -87,6 +88,36 @@ function joinChunksWithinLimit(
     content: content.trim(),
     truncated,
   };
+}
+
+function formatSummaryContext(
+  summaries: Array<{
+    keyPoints: string[];
+    kind: string;
+    summary: string;
+    title: string | null;
+  }>,
+) {
+  const sorted = [...summaries].sort((first, second) => {
+    if (first.kind === "DOCUMENT" && second.kind !== "DOCUMENT") return -1;
+    if (first.kind !== "DOCUMENT" && second.kind === "DOCUMENT") return 1;
+    return 0;
+  });
+
+  const content = sorted
+    .slice(0, 6)
+    .map((summary) => {
+      const title = summary.title ? `${summary.title}: ` : "";
+      const points =
+        summary.keyPoints.length > 0
+          ? `\nKey points: ${summary.keyPoints.slice(0, 5).join("; ")}`
+          : "";
+
+      return `[${summary.kind}] ${title}${summary.summary}${points}`;
+    })
+    .join("\n\n");
+
+  return content ? `Prepared PDF summaries:\n${content}` : "";
 }
 
 export async function resolveResourceAiContext({
@@ -133,6 +164,18 @@ export async function resolveResourceAiContext({
               id: true,
               processingError: true,
               processingStatus: true,
+              summaries: includeContent
+                ? {
+                    orderBy: { createdAt: "desc" },
+                    select: {
+                      keyPoints: true,
+                      kind: true,
+                      summary: true,
+                      title: true,
+                    },
+                    take: 12,
+                  }
+                : false,
             },
           },
         },
@@ -179,8 +222,12 @@ export async function resolveResourceAiContext({
     throw new Error("No prepared text chunks are available for this resource.");
   }
 
+  const summaryContext = includeContent
+    ? formatSummaryContext(document.summaries)
+    : "";
+
   const { content, truncated } = includeContent
-    ? joinChunksWithinLimit(document.chunks, maxChars)
+    ? joinChunksWithinLimit(document.chunks, maxChars, summaryContext)
     : { content: "", truncated: false };
 
   if (includeContent && content.length === 0) {
