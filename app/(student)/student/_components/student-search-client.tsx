@@ -259,7 +259,7 @@ export function StudentSearchClient({
   }
 
   return (
-    <div className="student-search-theme -mx-4 min-h-[calc(100dvh-5rem)] bg-[var(--student-shell)] pb-6 sm:-mx-5 md:mx-0 md:min-h-0 md:bg-transparent">
+    <div className="student-search-theme -mx-4 min-h-[calc(100dvh-5rem)] bg-[var(--student-app-bg)] pb-6 sm:-mx-5 md:mx-0 md:min-h-0">
       <SearchChrome
         query={query}
         activeTab={activeTab}
@@ -319,14 +319,14 @@ function SearchChrome({
   inputRef: RefObject<HTMLInputElement | null>;
 }) {
   return (
-    <header className="fixed inset-x-0 top-0 z-40 bg-[var(--student-shell)]/95 px-4 backdrop-blur-xl sm:px-6 md:static md:inset-auto md:z-30 md:-mx-6 md:border-b md:border-[var(--student-border)] md:px-6 lg:-mx-8 lg:px-8">
-      <div className="flex h-16 items-center gap-2.5">
+    <header className="fixed inset-x-0 top-0 z-40 border-b border-[var(--student-border)] bg-[var(--student-shell)] px-4 backdrop-blur-xl sm:px-6 md:static md:inset-auto md:z-30 md:-mx-6 md:px-6 lg:-mx-8 lg:px-8">
+      <div className="flex h-[56px] items-center gap-2.5">
         {searchActive ? (
           <button
             type="button"
             onClick={onBack}
             aria-label="Back to search home"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--student-text)] transition hover:bg-[var(--student-surface-alt)]"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
           >
             <ArrowLeft className="h-5 w-5" strokeWidth={2.1} />
           </button>
@@ -345,7 +345,7 @@ function SearchChrome({
 
         {!searchActive ? (
           <StudentAccountMenuTrigger
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition hover:bg-[var(--student-surface-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)] md:hidden"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] transition hover:bg-[var(--student-surface-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)] md:hidden"
             imageClassName="h-9 w-9 rounded-full object-cover"
             fallbackClassName="h-9 w-9 rounded-full"
           />
@@ -471,7 +471,7 @@ function SearchHomeView({
               key={item.label}
               type="button"
               onClick={() => onSelectSearch(item.label)}
-              className="flex min-h-[82px] w-[200px] shrink-0 items-center gap-3 rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface)] px-3.5 py-3 text-left shadow-sm transition hover:border-[var(--student-accent)]/30 hover:bg-[var(--student-surface-alt)]"
+              className="flex min-h-[82px] w-[200px] shrink-0 items-center gap-3 rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface)] px-3.5 py-3 text-left transition hover:border-[var(--student-border-strong)] hover:bg-[var(--student-surface-alt)]"
             >
               <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-orange-50 text-orange-600">
                 <Flame className="h-4.5 w-4.5 fill-orange-500 text-orange-500" />
@@ -482,7 +482,7 @@ function SearchHomeView({
                   {item.label}
                 </span>
                 <span className="mt-1 block text-[12px] font-medium text-[var(--student-text-muted)]">
-                  #{index + 1} Â· {item.count}
+                  #{index + 1} · {item.count}
                 </span>
               </span>
             </button>
@@ -530,7 +530,7 @@ function SearchEmptyActiveView({
           action="Clear all"
           onAction={onClearRecent}
         >
-          <div className="overflow-hidden rounded-[18px] border border-[var(--student-border)] bg-[var(--student-surface)]">
+          <div className="overflow-hidden rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface)]">
             {recentSearches.map((search) => (
               <div
                 key={search}
@@ -563,7 +563,7 @@ function SearchEmptyActiveView({
           </div>
         </SearchSection>
       ) : (
-        <div className="rounded-[20px] border border-[var(--student-border)] bg-[var(--student-surface)] px-5 py-10 text-center shadow-sm">
+        <div className="rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface)] px-5 py-10 text-center">
           <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--student-accent-soft)] text-[var(--student-accent)]">
             <Search className="h-5 w-5" />
           </span>
@@ -624,7 +624,7 @@ function SearchResultsView({
   return (
     <div className="space-y-6">
       {isSearching ? (
-        <div className="rounded-[18px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-5 text-center">
+        <div className="rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-5 text-center">
           <p className="text-[13px] font-semibold text-[var(--student-text-muted)]">
             Searching your department resources...
           </p>
@@ -632,7 +632,7 @@ function SearchResultsView({
       ) : null}
 
       {!isSearching && totalResults === 0 ? (
-        <div className="rounded-[18px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-14 text-center">
+        <div className="rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-14 text-center">
           <p className="text-[16px] font-semibold text-[var(--student-text)]">
             No results found
           </p>
@@ -718,7 +718,7 @@ function SearchForm({
   return (
     <form
       onSubmit={onSubmit}
-      className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-full bg-[var(--student-surface-alt)] px-4 transition-all duration-200 focus-within:ring-2 focus-within:ring-[var(--student-accent-border)] ${
+      className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-[12px] border border-[var(--student-border)] bg-[var(--student-surface)] px-3.5 transition-all duration-200 focus-within:border-[var(--student-border-strong)] focus-within:ring-2 focus-within:ring-[var(--student-accent-border)] ${
         compact ? "h-11" : "h-12"
       }`}
     >
@@ -852,7 +852,7 @@ function CourseMiniCard({ course }: { course: StudentSearchCourse }) {
 
 function SearchResultArticle({ resource }: { resource: StudentSearchResource }) {
   return (
-    <article className="rounded-[17px] border border-[var(--student-border)] bg-[var(--student-surface)] px-3.5 py-3.5 shadow-sm transition hover:border-[var(--student-accent)]/25 hover:bg-[var(--student-surface-alt)]">
+    <article className="rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface)] px-3.5 py-3.5 transition hover:border-[var(--student-border-strong)] hover:bg-[var(--student-surface-alt)]">
       <div className="group flex items-start gap-3">
         <ResourceIcon fileType={resource.fileType} />
 
@@ -892,13 +892,13 @@ function SearchResultArticle({ resource }: { resource: StudentSearchResource }) 
 
             <span className="text-[11px] text-[var(--student-text-soft)]">
               {resource.size}
-              {resource.pages ? ` Â· ${resource.pages}` : ""}
+              {resource.pages ? ` · ${resource.pages}` : ""}
             </span>
           </div>
 
           <div className="mt-2.5 flex items-center justify-between gap-3">
             <div className="min-w-0 truncate text-[11.5px] font-medium text-[var(--student-text-muted)]">
-              {resource.author} Â· {resource.uploadedAt}
+              {resource.author} · {resource.uploadedAt}
             </div>
 
             <div className="flex shrink-0 items-center gap-3 text-[11.5px] font-semibold text-[var(--student-text-muted)]">
@@ -923,7 +923,7 @@ function CourseWideCard({ course }: { course: StudentSearchCourse }) {
   return (
     <Link
       href={course.href}
-      className="flex items-center gap-3 rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface)] px-3.5 py-3 shadow-sm transition hover:border-[var(--student-accent)]/25 hover:bg-[var(--student-surface-alt)]"
+      className="flex items-center gap-3 rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface)] px-3.5 py-3 transition hover:border-[var(--student-border-strong)] hover:bg-[var(--student-surface-alt)]"
     >
       <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-[var(--student-accent)] px-2 text-center text-[12px] font-extrabold leading-3 text-white">
         {course.code}
@@ -939,7 +939,7 @@ function CourseWideCard({ course }: { course: StudentSearchCourse }) {
         </span>
 
         <span className="mt-0.5 block text-[11.5px] font-semibold text-[var(--student-text-muted)]">
-          {formatCount(course.resources, "resource")} Â·{" "}
+          {formatCount(course.resources, "resource")} ·{" "}
           {formatCount(course.active, "active")}
         </span>
       </span>
@@ -951,7 +951,7 @@ function PersonRow({ person }: { person: StudentSearchPerson }) {
   return (
     <Link
       href={person.href}
-      className="block rounded-[18px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4 shadow-sm transition hover:border-[var(--student-accent)]/30 hover:bg-[var(--student-surface-alt)]"
+      className="block rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4 transition hover:border-[var(--student-border-strong)] hover:bg-[var(--student-surface-alt)]"
     >
       <article className="flex items-start gap-3">
         {person.imageUrl ? (

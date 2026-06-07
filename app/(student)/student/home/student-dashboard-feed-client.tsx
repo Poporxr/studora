@@ -539,7 +539,7 @@ const toneConfig: Record<
   },
 };
 
-// ── Feed action button ────────────────────────────────────────────────────────
+// ── Feed action button //
 function FeedAction({
   icon: Icon,
   label,

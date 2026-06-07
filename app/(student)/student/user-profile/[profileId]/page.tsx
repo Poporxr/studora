@@ -720,8 +720,8 @@ function ProfileRightRail({
       <div className="space-y-3">
 
         {/* Activity snapshot */}
-        <section className="rounded-xl border border-slate-200 bg-white px-4 py-4 shadow-sm dark:border-[var(--student-border)] dark:bg-[var(--student-surface)]">
-          <p className="mb-3 text-[13px] font-extrabold text-slate-900 dark:text-white">
+        <section className="rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4">
+          <p className="mb-3 text-[13px] font-extrabold text-[var(--student-text)]">
             Activity snapshot
           </p>
           <div className="grid grid-cols-3 gap-2">
@@ -732,13 +732,13 @@ function ProfileRightRail({
             ].map(({ label, value, icon: Icon }) => (
               <div
                 key={label}
-                className="flex flex-col items-center gap-1 rounded-lg bg-slate-50 px-2 py-3 dark:bg-[var(--student-surface-alt)]"
+                className="flex flex-col items-center gap-1 rounded-[10px] bg-[var(--student-surface-alt)] px-2 py-3"
               >
                 <Icon className="h-4 w-4 text-[var(--student-accent)]" strokeWidth={2} />
-                <span className="text-[15px] font-extrabold tabular-nums text-slate-900 dark:text-white">
+                <span className="text-[15px] font-extrabold tabular-nums text-[var(--student-text)]">
                   {value}
                 </span>
-                <span className="text-[10px] font-medium text-slate-400 dark:text-[var(--student-text-muted)]">
+                <span className="text-[10px] font-medium text-[var(--student-text-muted)]">
                   {label}
                 </span>
               </div>
@@ -747,8 +747,8 @@ function ProfileRightRail({
         </section>
 
         {/* Achievements */}
-        <section className="rounded-xl border border-slate-200 bg-white px-4 py-4 shadow-sm dark:border-[var(--student-border)] dark:bg-[var(--student-surface)]">
-          <p className="mb-3 text-[13px] font-extrabold text-slate-900 dark:text-white">
+        <section className="rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4">
+          <p className="mb-3 text-[13px] font-extrabold text-[var(--student-text)]">
             Achievements
           </p>
           <div className="space-y-2">
@@ -757,7 +757,7 @@ function ProfileRightRail({
                 <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${bg}`}>
                   <Icon className={`h-4 w-4 ${color}`} strokeWidth={2.2} />
                 </span>
-                <span className="text-[12.5px] font-semibold text-slate-700 dark:text-[var(--student-text-muted)]">
+                <span className="text-[12.5px] font-semibold text-[var(--student-text-muted)]">
                   {label}
                 </span>
               </div>
@@ -767,8 +767,8 @@ function ProfileRightRail({
 
         {/* Quick actions — only for own profile */}
         {isOwnProfile ? (
-          <section className="rounded-xl border border-slate-200 bg-white px-4 py-4 shadow-sm dark:border-[var(--student-border)] dark:bg-[var(--student-surface)]">
-            <p className="mb-3 text-[13px] font-extrabold text-slate-900 dark:text-white">
+          <section className="rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4">
+            <p className="mb-3 text-[13px] font-extrabold text-[var(--student-text)]">
               Quick actions
             </p>
             <div className="space-y-1">
@@ -776,16 +776,16 @@ function ProfileRightRail({
                 <Link
                   key={label}
                   href={href}
-                  className="flex items-center gap-3 rounded-lg px-2 py-2.5 transition hover:bg-slate-50 dark:hover:bg-[var(--student-surface-alt)]"
+                  className="flex items-center gap-3 rounded-[10px] px-2 py-2.5 transition hover:bg-[var(--student-surface-alt)]"
                 >
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent-soft)]">
                     <Icon className="h-4 w-4 text-[var(--student-accent)]" strokeWidth={2} />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-[12.5px] font-bold text-slate-900 dark:text-white">
+                    <p className="text-[12.5px] font-bold text-[var(--student-text)]">
                       {label}
                     </p>
-                    <p className="truncate text-[11px] text-slate-400 dark:text-[var(--student-text-muted)]">
+                    <p className="truncate text-[11px] text-[var(--student-text-muted)]">
                       {description}
                     </p>
                   </div>
@@ -796,27 +796,27 @@ function ProfileRightRail({
         ) : null}
 
         {/* People you may know / Similar contributors */}
-        <section className="rounded-xl border border-slate-200 bg-white px-4 py-4 shadow-sm dark:border-[var(--student-border)] dark:bg-[var(--student-surface)]">
+        <section className="rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4">
           <div className="mb-3 flex items-center gap-2">
             <UserPlus className="h-4 w-4 text-[var(--student-accent)]" strokeWidth={2.4} />
-            <p className="text-[13px] font-extrabold text-slate-900 dark:text-white">
+            <p className="text-[13px] font-extrabold text-[var(--student-text)]">
               {isOwnProfile ? "People you may know" : "Similar contributors"}
             </p>
           </div>
           {profile.suggestedPeople.length > 0 ? (
             <div className="space-y-3">
               {profile.suggestedPeople.map((person) => (
-                <Link key={person.id} href={person.href} className="flex items-center gap-2.5 rounded-lg transition hover:bg-slate-50 dark:hover:bg-[var(--student-surface-alt)]">
+                <Link key={person.id} href={person.href} className="flex items-center gap-2.5 rounded-[10px] transition hover:bg-[var(--student-surface-alt)]">
                   <span
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[10px] font-black ring-1 ring-slate-200 dark:ring-[var(--student-border)] ${avatarTones[person.tone]}`}
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[10px] font-black ring-1 ring-[var(--student-border)] ${avatarTones[person.tone]}`}
                   >
                     {person.initials}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[12px] font-bold text-slate-900 dark:text-white">
+                    <p className="truncate text-[12px] font-bold text-[var(--student-text)]">
                       {person.name}
                     </p>
-                    <p className="truncate text-[10.5px] text-slate-400 dark:text-[var(--student-text-muted)]">
+                    <p className="truncate text-[10.5px] text-[var(--student-text-muted)]">
                       {person.program}
                     </p>
                   </div>
@@ -827,7 +827,7 @@ function ProfileRightRail({
               ))}
             </div>
           ) : (
-            <p className="rounded-lg bg-slate-50 px-3 py-3 text-[12px] leading-5 text-slate-500 dark:bg-[var(--student-surface-alt)] dark:text-[var(--student-text-muted)]">
+            <p className="rounded-[10px] bg-[var(--student-surface-alt)] px-3 py-3 text-[12px] leading-5 text-[var(--student-text-muted)]">
               Similar contributors will appear as more student profiles and uploads become available.
             </p>
           )}
@@ -841,14 +841,14 @@ function ProfileRightRail({
 
         {/* Profile completeness — own profile only */}
         {false ? (
-          <section className="rounded-xl border border-slate-200 bg-white px-4 py-4 shadow-sm dark:border-[var(--student-border)] dark:bg-[var(--student-surface)]">
+          <section className="rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4">
             <div className="mb-1 flex items-center justify-between">
-              <p className="text-[13px] font-extrabold text-slate-900 dark:text-white">
+              <p className="text-[13px] font-extrabold text-[var(--student-text)]">
                 Profile strength
               </p>
               <span className="text-[12px] font-bold text-[var(--student-accent)]">72%</span>
             </div>
-            <div className="mb-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-[var(--student-surface-alt)]">
+            <div className="mb-3 h-1.5 w-full overflow-hidden rounded-full bg-[var(--student-surface-alt)]">
               <div
                 className="h-full rounded-full bg-[var(--student-accent)] transition-all duration-700"
                 style={{ width: "72%" }}
@@ -866,7 +866,7 @@ function ProfileRightRail({
                     className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[9px] font-black ${
                       done
                         ? "bg-[var(--student-accent)] text-white"
-                        : "border border-slate-300 dark:border-[var(--student-border)]"
+                        : "border border-[var(--student-border)]"
                     }`}
                   >
                     {done ? <Check className="h-2.5 w-2.5" strokeWidth={3} /> : null}
@@ -874,8 +874,8 @@ function ProfileRightRail({
                   <span
                     className={`text-[11.5px] font-medium ${
                       done
-                        ? "text-slate-400 line-through dark:text-[var(--student-text-muted)]"
-                        : "text-slate-700 dark:text-[var(--student-text-muted)]"
+                        ? "text-[var(--student-text-soft)] line-through"
+                        : "text-[var(--student-text-muted)]"
                     }`}
                   >
                     {label}
@@ -899,25 +899,25 @@ function ResourceFilePreview({
   resource: StudentPublicProfileResource;
 }) {
   return (
-    <div className="mt-3 overflow-hidden rounded-2xl border border-slate-100 bg-slate-50/80 dark:border-[var(--student-border)] dark:bg-[var(--student-surface-alt)]">
+    <div className="mt-3 overflow-hidden rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface-alt)]">
       <div className="flex items-stretch">
-        <div className="flex w-14 shrink-0 flex-col items-center justify-center border-r border-slate-100 bg-white py-4 dark:border-[var(--student-border)] dark:bg-[var(--student-surface)]">
-          <span className="relative flex h-9 w-7 flex-col items-center justify-center rounded-[6px] bg-red-500 text-[8px] font-black leading-none text-white shadow-sm">
+        <div className="flex w-14 shrink-0 flex-col items-center justify-center border-r border-[var(--student-border)] bg-[var(--student-surface)] py-4">
+          <span className="relative flex h-9 w-7 flex-col items-center justify-center rounded-[6px] bg-red-500 text-[8px] font-black leading-none text-white">
             <span className="absolute right-0 top-0 h-2.5 w-2.5 rounded-bl-[4px] rounded-tr-[6px] bg-red-300" />
             {resource.fileType.slice(0, 4)}
           </span>
         </div>
 
         <div className="min-w-0 flex-1 px-4 py-3">
-          <p className="truncate text-[12px] font-bold text-slate-800 dark:text-slate-100">
+          <p className="truncate text-[12px] font-bold text-[var(--student-text)]">
             {resource.previewTitle}
           </p>
-          <p className="mt-1 line-clamp-2 text-[11px] leading-[1.6] text-slate-500 dark:text-slate-400">
+          <p className="mt-1 line-clamp-2 text-[11px] leading-[1.6] text-[var(--student-text-muted)]">
             {resource.previewBody}
           </p>
         </div>
 
-        <div className="flex shrink-0 flex-col items-end justify-center gap-1 border-l border-slate-100 px-4 py-3 text-[11px] font-medium text-slate-400 dark:border-[var(--student-border)] dark:text-[var(--student-text-soft)]">
+        <div className="flex shrink-0 flex-col items-end justify-center gap-1 border-l border-[var(--student-border)] px-4 py-3 text-[11px] font-medium text-[var(--student-text-soft)]">
           <span>{resource.fileSize}</span>
           <span>{resource.pages}</span>
         </div>
@@ -940,7 +940,7 @@ function FeedAction({
   const className = `group inline-flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12px] font-semibold transition-all duration-150 ${
     accent
       ? "text-[var(--student-accent)] hover:bg-[var(--student-accent-soft)] hover:text-[var(--student-accent)]"
-      : "text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:text-[var(--student-text-soft)] dark:hover:bg-[var(--student-surface-alt)] dark:hover:text-[var(--student-text-muted)]"
+      : "text-[var(--student-text-soft)] hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text-muted)]"
   }`;
   const content = (
     <>
@@ -985,7 +985,7 @@ function ProfileUploadCard({
   const uploaderInitials = resource.authorInitials || profile.initials;
 
   return (
-    <article className="group relative border-b border-slate-100 px-4 py-4 transition-colors hover:bg-slate-50/60 dark:border-[var(--student-border)] dark:hover:bg-[var(--student-surface-alt)] sm:px-6">
+    <article className="group relative border-b border-[var(--student-border)] px-4 py-4 transition-colors hover:bg-[var(--student-surface-alt)] sm:px-6">
       <div className="flex gap-3 sm:gap-4">
         {resource.authorImageUrl ? (
           <Image
@@ -1008,7 +1008,7 @@ function ProfileUploadCard({
           <div className="flex min-w-0 items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
-                <span className="truncate text-[13.5px] font-extrabold text-slate-900 sm:text-[14px] dark:text-white">
+                <span className="truncate text-[13.5px] font-extrabold text-[var(--student-text)] sm:text-[14px]">
                   {uploaderName}
                 </span>
                 {profile.isVerified ? (
@@ -1019,11 +1019,11 @@ function ProfileUploadCard({
                     <Check className="h-2.5 w-2.5" strokeWidth={3} />
                   </span>
                 ) : null}
-                <span className="text-[12px] text-slate-400 dark:text-slate-500">
+                <span className="text-[12px] text-[var(--student-text-muted)]">
                   {uploaderHandle}
                 </span>
-                <span className="text-slate-300 dark:text-slate-600">.</span>
-                <span className="text-[12px] text-slate-400 dark:text-slate-500">
+                <span className="text-[var(--student-text-soft)]">·</span>
+                <span className="text-[12px] text-[var(--student-text-muted)]">
                   {resource.uploadedAt}
                 </span>
               </div>
@@ -1043,20 +1043,20 @@ function ProfileUploadCard({
             <Link
               href={resource.previewHref}
               aria-label="Preview resource"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:text-[var(--student-text-soft)] dark:hover:bg-[var(--student-surface-alt)] dark:hover:text-[var(--student-text)]"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] text-[var(--student-text-soft)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
             >
               <MoreHorizontal className="h-4 w-4" />
             </Link>
           </div>
 
           <Link href={resource.href} className="mt-2.5 block">
-            <h2 className="text-[15px] font-extrabold leading-snug tracking-tight text-slate-900 sm:text-[17px] dark:text-white">
+            <h2 className="text-[15px] font-extrabold leading-snug tracking-tight text-[var(--student-text)] sm:text-[17px]">
               {resource.title}
             </h2>
           </Link>
           <ExpandableDescription
             text={resource.description}
-            className="mt-1.5 text-[13px] leading-[1.65] text-slate-500 dark:text-slate-400"
+            className="mt-1.5 text-[13px] leading-[1.65] text-[var(--student-text-muted)]"
           />
           <Link href={resource.href} className="mt-2.5 block">
             <ResourceFilePreview resource={resource} />
@@ -1081,7 +1081,7 @@ function ProfileUploadCard({
               initialLabel={resource.likes}
               resourceId={resource.id}
               viewerUserId={viewerUserId}
-              className="group inline-flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12px] font-semibold text-slate-400 transition-all duration-150 hover:bg-slate-100 hover:text-slate-700 dark:text-[var(--student-text-soft)] dark:hover:bg-[var(--student-surface-alt)] dark:hover:text-[var(--student-text-muted)]"
+              className="group inline-flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12px] font-semibold text-[var(--student-text-soft)] transition-all duration-150 hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text-muted)]"
               iconClassName="h-[15px] w-[15px]"
             />
             <FeedAction icon={BarChart3} label={resource.views} />
@@ -1137,7 +1137,7 @@ function ProfileCommentCard({
   comment: StudentPublicProfileComment;
 }) {
   return (
-    <article className="grid grid-cols-[36px_minmax(0,1fr)] gap-3 border-b border-slate-100 px-4 py-4 transition-colors hover:bg-slate-50/60 dark:border-[var(--student-border)] dark:hover:bg-[var(--student-surface-alt)] sm:px-6">
+    <article className="grid grid-cols-[36px_minmax(0,1fr)] gap-3 border-b border-[var(--student-border)] px-4 py-4 transition-colors hover:bg-[var(--student-surface-alt)] sm:px-6">
       <div className="shrink-0">
         {profile.imageUrl ? (
           <Image
@@ -1252,20 +1252,20 @@ export async function StudentPublicProfileView({
         {/* Topbar */}
         <header
           id="student-public-profile-topbar"
-          className="sticky top-0 z-40 translate-y-0 bg-white/95 backdrop-blur-xl transition-transform duration-300 ease-out dark:bg-[var(--student-shell)] md:border-b md:border-slate-200 md:dark:border-[var(--student-border)]"
+          className="sticky top-0 z-40 translate-y-0 border-b border-[var(--student-border)] bg-[var(--student-shell)] backdrop-blur-xl transition-transform duration-300 ease-out"
         >
-          <div className="mx-auto flex h-16 w-full max-w-[1180px] items-center gap-2 px-3 sm:px-4 xl:max-w-[1280px]">
+          <div className="mx-auto flex h-[56px] w-full max-w-[1180px] items-center gap-2 px-3 sm:px-4 xl:max-w-[1280px]">
             {viewingOwnProfile ? null : (
               <StudentBackButton
                 label="Go back"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-[var(--student-text-muted)] dark:hover:bg-[var(--student-surface-alt)] dark:hover:text-[var(--student-text)]"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
               />
             )}
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[15px] font-extrabold leading-tight text-slate-900 dark:text-white">
+              <p className="truncate text-[15px] font-extrabold leading-tight text-[var(--student-text)]">
                 {profile.name}
               </p>
-              <p className="truncate text-[12px] leading-tight text-slate-500 dark:text-slate-400">
+              <p className="truncate text-[12px] leading-tight text-[var(--student-text-muted)]">
                 {profile.stats.uploads} uploads
               </p>
             </div>
@@ -1273,7 +1273,7 @@ export async function StudentPublicProfileView({
               <Link
                 href="/student/settings"
                 aria-label="Open settings"
-                className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-[var(--student-text-muted)] dark:hover:bg-[var(--student-surface-alt)] dark:hover:text-[var(--student-text)]"
+                className="flex h-9 w-9 items-center justify-center rounded-[10px] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
               >
                 <Settings className="h-5 w-5" strokeWidth={2} />
               </Link>
@@ -1281,7 +1281,7 @@ export async function StudentPublicProfileView({
               <button
                 type="button"
                 aria-label="More options"
-                className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-[var(--student-text-muted)] dark:hover:bg-[var(--student-surface-alt)] dark:hover:text-[var(--student-text)]"
+                className="flex h-9 w-9 items-center justify-center rounded-[10px] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
               >
                 <MoreHorizontal className="h-5 w-5" strokeWidth={2} />
               </button>
@@ -1301,8 +1301,8 @@ export async function StudentPublicProfileView({
 
             {/* Hero / banner */}
             <section className="mx-auto w-full max-w-[760px]">
-              <div className="relative h-[132px] w-full overflow-hidden bg-[linear-gradient(135deg,#e0e7ff_0%,#c7d2fe_42%,#ddd6fe_100%)] dark:bg-[linear-gradient(135deg,var(--student-surface-alt)_0%,var(--student-surface)_58%,var(--student-app-bg)_100%)] sm:h-[164px]">
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_24%,rgba(255,255,255,0.55),transparent_24%),radial-gradient(circle_at_88%_18%,rgba(255,255,255,0.35),transparent_20%)]" />
+              <div className="relative h-[132px] w-full overflow-hidden border-b border-[var(--student-border)] bg-[var(--student-surface)] sm:h-[164px]">
+                <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(29,155,240,0.12),transparent_36%),linear-gradient(180deg,transparent,rgba(15,23,42,0.04))] dark:bg-[linear-gradient(135deg,rgba(29,155,240,0.14),transparent_38%),linear-gradient(180deg,transparent,rgba(255,255,255,0.03))]" />
               </div>
 
               <div className="relative px-4 pb-4 sm:px-6">
@@ -1313,7 +1313,7 @@ export async function StudentPublicProfileView({
                       alt={`${profile.name} profile image`}
                       width={100}
                       height={100}
-                      className="h-[100px] w-[100px] rounded-full bg-[var(--student-accent-soft)] object-cover shadow-sm dark:bg-[var(--student-surface)]"
+                      className="h-[100px] w-[100px] rounded-full border-4 border-[var(--student-app-bg)] bg-[var(--student-accent-soft)] object-cover"
                     />
                   ) : (
                     <DefaultImage
@@ -1321,7 +1321,7 @@ export async function StudentPublicProfileView({
                       variant="avatar"
                       initials={profile.initials}
                       tone="violet"
-                      className="h-[100px] w-[100px] rounded-full bg-[var(--student-accent-soft)] shadow-sm dark:bg-[var(--student-surface)] [&>div>span]:text-[24px] [&>div>span]:font-black"
+                      className="h-[100px] w-[100px] rounded-full border-4 border-[var(--student-app-bg)] bg-[var(--student-accent-soft)] [&>div>span]:text-[24px] [&>div>span]:font-black"
                     />
                   )}
 
@@ -1331,13 +1331,13 @@ export async function StudentPublicProfileView({
                         <Link
                           href="/student/settings"
                           aria-label="Open settings"
-                          className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 transition hover:bg-slate-50 dark:border-[var(--student-border)] dark:bg-[var(--student-surface)] dark:text-[var(--student-text-muted)] dark:hover:bg-[var(--student-surface-alt)]"
+                          className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
                         >
                           <Settings className="h-4 w-4" strokeWidth={2} />
                         </Link>
                         <Link
                           href="/student/settings/edit"
-                          className="inline-flex h-9 items-center rounded-full bg-slate-900 px-5 text-[13px] font-bold text-white transition hover:opacity-90 dark:bg-white dark:text-slate-900"
+                          className="inline-flex h-9 items-center rounded-[10px] bg-slate-950 px-5 text-[13px] font-bold text-white transition hover:opacity-90 dark:bg-white dark:text-slate-950"
                         >
                           Edit profile
                         </Link>
@@ -1347,13 +1347,13 @@ export async function StudentPublicProfileView({
                         <button
                           type="button"
                           aria-label={`Message ${profile.name}`}
-                          className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 transition hover:bg-slate-50 dark:border-[var(--student-border)] dark:bg-[var(--student-surface)] dark:text-[var(--student-text-muted)] dark:hover:bg-[var(--student-surface-alt)]"
+                          className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
                         >
                           <Mail className="h-4 w-4" strokeWidth={2} />
                         </button>
                         <button
                           type="button"
-                          className="h-9 rounded-full bg-slate-900 px-5 text-[13px] font-bold text-white transition hover:opacity-90 dark:bg-white dark:text-slate-900"
+                          className="h-9 rounded-[10px] bg-slate-950 px-5 text-[13px] font-bold text-white transition hover:opacity-90 dark:bg-white dark:text-slate-950"
                         >
                           Follow
                         </button>
@@ -1363,7 +1363,7 @@ export async function StudentPublicProfileView({
                 </div>
 
                 <div className="flex min-w-0 items-center gap-1.5">
-                  <h1 className="truncate text-[20px] font-extrabold leading-tight tracking-tight text-slate-900 dark:text-white">
+                  <h1 className="truncate text-[20px] font-extrabold leading-tight tracking-tight text-[var(--student-text)]">
                     {profile.name}
                   </h1>
                   {profile.isVerified ? (
@@ -1375,44 +1375,44 @@ export async function StudentPublicProfileView({
                     </span>
                   ) : null}
                 </div>
-                <p className="mt-0.5 text-[14px] text-slate-500 dark:text-slate-400">
+                <p className="mt-0.5 text-[14px] text-[var(--student-text-muted)]">
                   {profile.handle}
                 </p>
 
-                <p className="mt-3 text-[14px] leading-snug text-slate-700 dark:text-slate-300">
-                  <span className="font-semibold text-slate-900 dark:text-white">
+                <p className="mt-3 text-[14px] leading-snug text-[var(--student-text-muted)]">
+                  <span className="font-semibold text-[var(--student-text)]">
                     {profile.university}
                   </span>
-                  {" . "}
+                  {" · "}
                   {profile.program}
-                  {" . "}
-                  <span className="text-slate-500 dark:text-slate-400">
+                  {" · "}
+                  <span className="text-[var(--student-text-muted)]">
                     {profile.level}
                   </span>
                 </p>
 
-                <p className="mt-2 text-[14px] leading-relaxed text-slate-600 dark:text-slate-300">
+                <p className="mt-2 text-[14px] leading-relaxed text-[var(--student-text-muted)]">
                   {profile.bio}
                 </p>
 
                 <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[13px]">
                   <span>
-                    <strong className="font-extrabold text-slate-900 dark:text-white">
+                    <strong className="font-extrabold text-[var(--student-text)]">
                       {profile.stats.uploads}
                     </strong>{" "}
-                    <span className="text-slate-500 dark:text-slate-400">uploads</span>
+                    <span className="text-[var(--student-text-muted)]">uploads</span>
                   </span>
                   <span>
-                    <strong className="font-extrabold text-slate-900 dark:text-white">
+                    <strong className="font-extrabold text-[var(--student-text)]">
                       {profile.stats.downloads}
                     </strong>{" "}
-                    <span className="text-slate-500 dark:text-slate-400">downloads</span>
+                    <span className="text-[var(--student-text-muted)]">downloads</span>
                   </span>
                   <span>
-                    <strong className="font-extrabold text-slate-900 dark:text-white">
+                    <strong className="font-extrabold text-[var(--student-text)]">
                       {profile.stats.saved}
                     </strong>{" "}
-                    <span className="text-slate-500 dark:text-slate-400">saved</span>
+                    <span className="text-[var(--student-text-muted)]">saved</span>
                   </span>
                 </div>
 
@@ -1442,7 +1442,7 @@ export async function StudentPublicProfileView({
             {/* Tab nav */}
             <nav
               id="student-public-profile-tabs"
-              className="sticky top-14 z-30 grid grid-cols-3 bg-white/95 backdrop-blur-xl transition-[top] duration-300 ease-out dark:bg-[var(--student-shell)] md:top-0 md:border-b md:border-slate-200 md:dark:border-[var(--student-border)]"
+              className="sticky top-[56px] z-30 grid grid-cols-3 border-b border-[var(--student-border)] bg-[var(--student-shell)] backdrop-blur-xl transition-[top] duration-300 ease-out md:top-0"
             >
               {tabs.map((tab) => {
                 const active = activeTab === tab;
@@ -1454,8 +1454,8 @@ export async function StudentPublicProfileView({
                     aria-current={active ? "page" : undefined}
                     className={`relative py-3.5 text-center text-[14px] font-semibold transition ${
                       active
-                        ? "text-slate-900 dark:text-white"
-                        : "text-slate-500 hover:bg-slate-50 hover:text-slate-700 dark:text-[var(--student-text-muted)] dark:hover:bg-[var(--student-surface-alt)] dark:hover:text-[var(--student-text)]"
+                        ? "text-[var(--student-text)]"
+                        : "text-[var(--student-text-muted)] hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
                     }`}
                   >
                     {tab}
