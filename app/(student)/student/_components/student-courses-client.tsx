@@ -56,17 +56,12 @@ export function StudentCoursesClient({
 
   const semesterFilters = useMemo<SemesterFilter[]>(() => {
     const counts = new Map<number, number>();
-
     for (const course of courses) {
-      if (typeof course.semesterValue !== "number") {
-        continue;
-      }
-
+      if (typeof course.semesterValue !== "number") continue;
       counts.set(course.semesterValue, (counts.get(course.semesterValue) ?? 0) + 1);
     }
-
     return Array.from(counts.entries())
-      .sort(([first], [second]) => first - second)
+      .sort(([a], [b]) => a - b)
       .map(([semester, count]) => ({
         value: String(semester),
         label: `${semester}${semester === 1 ? "st" : semester === 2 ? "nd" : semester === 3 ? "rd" : "th"} Semester`,
@@ -76,7 +71,6 @@ export function StudentCoursesClient({
 
   const filteredCourses = useMemo(() => {
     const query = search.trim().toLowerCase();
-
     return courses.filter((course) => {
       const matchesSearch =
         !query ||
@@ -87,16 +81,14 @@ export function StudentCoursesClient({
       const matchesSemester =
         activeSemester === ALL_SEMESTERS ||
         String(course.semesterValue) === activeSemester;
-
       return matchesSearch && matchesSemester;
     });
   }, [activeSemester, courses, search]);
 
-  const sortedCourses = useMemo(() => {
-    return [...filteredCourses].sort((first, second) =>
-      first.code.localeCompare(second.code),
-    );
-  }, [filteredCourses]);
+  const sortedCourses = useMemo(
+    () => [...filteredCourses].sort((a, b) => a.code.localeCompare(b.code)),
+    [filteredCourses],
+  );
 
   const {
     paginatedItems: paginatedCourses,
@@ -122,43 +114,28 @@ export function StudentCoursesClient({
 
   function selectSemester(semester: string) {
     const params = new URLSearchParams();
-
-    if (selectedLevelCode) {
-      params.set("level", selectedLevelCode);
-    }
-
-    if (semester !== ALL_SEMESTERS) {
-      params.set("semester", semester);
-    }
-
+    if (selectedLevelCode) params.set("level", selectedLevelCode);
+    if (semester !== ALL_SEMESTERS) params.set("semester", semester);
     setShowFilters(false);
     resetPage();
     router.push(params.size > 0 ? `${pathname}?${params.toString()}` : pathname);
   }
 
   useEffect(() => {
-    if (!showFilters) {
-      return;
-    }
+    if (!showFilters) return;
 
     function handlePointerDown(event: PointerEvent) {
-      if (
-        filterMenuRef.current &&
-        !filterMenuRef.current.contains(event.target as Node)
-      ) {
+      if (filterMenuRef.current && !filterMenuRef.current.contains(event.target as Node)) {
         setShowFilters(false);
       }
     }
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setShowFilters(false);
-      }
+      if (event.key === "Escape") setShowFilters(false);
     }
 
     document.addEventListener("pointerdown", handlePointerDown);
     document.addEventListener("keydown", handleKeyDown);
-
     return () => {
       document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
@@ -166,58 +143,57 @@ export function StudentCoursesClient({
   }, [showFilters]);
 
   return (
-    <div className="space-y-6 pb-8 pt-0 md:-mt-1">
+    <div className="space-y-5 pb-8 pt-0 md:-mt-1">
       <section className="space-y-4">
+        {/* Page header */}
         <div className="flex items-center justify-between gap-4">
-          <h1 className="min-w-0 text-[30px] font-semibold leading-none tracking-tight text-[var(--student-text)] sm:text-[34px]">
+          <h1 className="min-w-0 text-[26px] font-semibold tracking-tight text-white sm:text-[30px]">
             Courses
           </h1>
 
-          <div className="flex items-center gap-2.5 md:hidden">
+          <div className="flex items-center gap-2 md:hidden">
             <StudentNotificationsTrigger
-              className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--student-text)] transition hover:bg-[var(--student-surface-alt)]"
-              iconClassName="h-[22px] w-[22px]"
-              dotClassName="absolute right-[7px] top-[7px] h-2 w-2 rounded-full bg-[var(--student-accent-soft)]0"
+              className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl text-white/50 transition hover:bg-white/[0.06] hover:text-white"
+              iconClassName="h-5 w-5"
+              dotClassName="absolute right-[9px] top-[9px] h-1.5 w-1.5 rounded-full bg-violet-400"
               srLabel="Open notifications"
             />
-
             <StudentAccountMenuTrigger
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-[var(--student-surface-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)]"
-              imageClassName="h-9 w-9 rounded-full object-cover"
-              fallbackClassName="h-9 w-9 rounded-full"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl transition hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/20"
+              imageClassName="h-8 w-8 rounded-full object-cover"
+              fallbackClassName="h-8 w-8 rounded-full"
             />
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          <label className="flex min-w-0 flex-1 items-center gap-3 rounded-[18px] border border-[var(--student-border)] bg-white px-4 py-3 shadow-[var(--student-shadow)] transition focus-within:border-[var(--student-accent-border)] focus-within:bg-white dark:bg-[var(--student-surface)] dark:focus-within:bg-[var(--student-surface)]">
-            <Search
-              className="h-5 w-5 shrink-0 text-slate-400 dark:text-[var(--student-text-muted)]"
-              strokeWidth={2}
-            />
+        {/* Search + filter row */}
+        <div className="flex items-center gap-2.5">
+          <label className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.04] px-3.5 py-[11px] transition focus-within:border-white/[0.16] focus-within:bg-white/[0.06]">
+            <Search className="h-[17px] w-[17px] shrink-0 text-white/30" strokeWidth={2} />
             <input
               id="student-course-search"
               type="text"
               value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
+              onChange={(e) => {
+                setSearch(e.target.value);
                 resetPage();
               }}
               placeholder="Search courses..."
-              className="min-w-0 flex-1 bg-transparent text-[15px] text-slate-950 outline-none placeholder:text-slate-400 dark:text-[var(--student-text)] dark:placeholder:text-[var(--student-text-soft)]"
+              className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-white/25"
             />
             {search ? (
               <button
                 type="button"
                 onClick={clearSearch}
-                className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-black/5 text-[var(--student-text-muted)] dark:bg-white/8"
+                className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-white/[0.08] text-white/40 hover:bg-white/[0.14] hover:text-white/70 transition"
                 aria-label="Clear course search"
               >
-                <X className="h-3.5 w-3.5" strokeWidth={2} />
+                <X className="h-3 w-3" strokeWidth={2} />
               </button>
             ) : null}
           </label>
 
+          {/* Filter toggle */}
           <div className="relative shrink-0" ref={filterMenuRef}>
             <button
               type="button"
@@ -225,28 +201,28 @@ export function StudentCoursesClient({
               aria-expanded={showFilters}
               aria-haspopup="menu"
               aria-controls="course-filter-menu"
-              onClick={() => setShowFilters((value) => !value)}
+              onClick={() => setShowFilters((v) => !v)}
               className={[
-                "inline-flex h-12 w-12 items-center justify-center rounded-full border transition",
+                "inline-flex h-[46px] w-[46px] items-center justify-center rounded-xl transition",
                 showFilters
-                  ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] text-[var(--student-accent)]"
-                  : "border-transparent bg-[var(--student-surface)] text-[var(--student-text)] shadow-[var(--student-shadow)] ring-1 ring-black/5 hover:text-[var(--student-accent)] dark:ring-white/8",
+                  ? "bg-white text-[#0d0d0f]"
+                  : "border border-white/[0.08] bg-white/[0.04] text-white/50 hover:border-white/[0.14] hover:bg-white/[0.08] hover:text-white",
               ].join(" ")}
             >
-              <SlidersHorizontal className="h-5 w-5" strokeWidth={2} />
+              <SlidersHorizontal className="h-[17px] w-[17px]" strokeWidth={2} />
             </button>
 
             {showFilters ? (
               <div
                 id="course-filter-menu"
                 role="menu"
-                className="absolute right-0 top-14 z-30 w-[min(18rem,calc(100vw-2rem))] rounded-[18px] bg-[var(--student-surface)] p-3 shadow-[0_20px_50px_rgba(15,23,42,0.18)] ring-1 ring-black/5 dark:ring-white/8"
+                className="absolute right-0 top-[52px] z-30 w-[min(17rem,calc(100vw-2rem))] rounded-2xl border border-white/[0.08] bg-[#141416] p-4 shadow-[0_24px_64px_rgba(0,0,0,0.65)]"
               >
-                <div className="space-y-2">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--student-text-muted)]">
+                <div className="space-y-2.5">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/25">
                     Level
                   </p>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-1.5">
                     {levels.map((level) => (
                       <FilterOption
                         key={level.code}
@@ -258,11 +234,11 @@ export function StudentCoursesClient({
                   </div>
                 </div>
 
-                <div className="mt-4 space-y-2">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--student-text-muted)]">
+                <div className="mt-4 space-y-2.5">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/25">
                     Semester
                   </p>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-1.5">
                     <FilterOption
                       label="All"
                       active={activeSemester === ALL_SEMESTERS}
@@ -284,24 +260,23 @@ export function StudentCoursesClient({
         </div>
       </section>
 
-<section className="space-y-3 lg:grid lg:grid-cols-2 lg:gap-4">
-  {paginatedCourses.length > 0 ? (
-    paginatedCourses.map((course) => (
-      <StudentMobileCourseCard key={course.href} course={course} />
-    ))
-  ) : (
-    <div className="rounded-[22px] bg-[var(--student-surface)] px-4 py-12 text-center shadow-[var(--student-shadow)] ring-1 ring-black/5 dark:ring-white/8">
-      <p className="text-[15px] font-medium text-[var(--student-text)]">
-        No matching courses
-      </p>
-      <p className="mt-1 text-[13px] text-[var(--student-text-muted)]">
-        {courses.length === 0
-          ? `No ${normalizeLevel(selectedLevelLabel)} courses are available yet.`
-          : "Try another keyword or switch to a different filter."}
-      </p>
-    </div>
-  )}
-</section>
+      {/* Course grid */}
+      <section className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-2.5 lg:space-y-0">
+        {paginatedCourses.length > 0 ? (
+          paginatedCourses.map((course) => (
+            <StudentMobileCourseCard key={course.href} course={course} />
+          ))
+        ) : (
+          <div className="rounded-2xl border border-white/[0.06] px-6 py-16 text-center">
+            <p className="text-sm font-medium text-white/60">No matching courses</p>
+            <p className="mt-1.5 text-[13px] text-white/25">
+              {courses.length === 0
+                ? `No ${normalizeLevel(selectedLevelLabel)} courses are available yet.`
+                : "Try another keyword or switch to a different filter."}
+            </p>
+          </div>
+        )}
+      </section>
 
       <StudentCourseResourcesPagination
         currentPage={safePage}
@@ -326,13 +301,13 @@ function FilterOption({
       type="button"
       onClick={onClick}
       className={[
-        "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-medium transition",
+        "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[12px] font-medium transition",
         active
-          ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] text-[var(--student-accent)]"
-          : "border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] hover:bg-[var(--student-surface-alt)]",
+          ? "bg-white text-[#0d0d0f]"
+          : "border border-white/[0.08] bg-white/[0.04] text-white/40 hover:border-white/[0.15] hover:bg-white/[0.08] hover:text-white/75",
       ].join(" ")}
     >
-      {active ? <Check className="h-3 w-3" strokeWidth={2.4} /> : null}
+      {active ? <Check className="h-[11px] w-[11px]" strokeWidth={2.5} /> : null}
       {label}
     </button>
   );
