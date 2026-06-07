@@ -172,7 +172,7 @@ export function StudentSidebar({ user: _user }: { user: StudentSession }) {
     <aside className="hidden h-full w-[80px] shrink-0 flex-col border-r border-slate-200/80 bg-[#f5f5f5] text-slate-950 md:flex lg:w-[248px] dark:border-white/[0.06] dark:bg-[#0d0d0d] dark:text-white">
 
       {/* Logo */}
-      <div className="flex shrink-0 items-center justify-center border-b border-slate-200/80 px-3 py-[14px] dark:border-white/[0.06] lg:justify-start lg:px-4">
+      <div className="flex h-[56px] shrink-0 items-center justify-center border-b border-slate-200/80 px-3 dark:border-white/[0.06] lg:justify-start lg:px-4">
         <Link
           href="/student/home"
           className="flex min-w-0 items-center justify-center gap-2 lg:justify-start"

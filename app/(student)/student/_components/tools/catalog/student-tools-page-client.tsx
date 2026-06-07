@@ -100,28 +100,8 @@ export function StudentToolsPageClient() {
           )}
         </label>
       </section>
-
-      {/* Quick picks */}
-      <section className="space-y-4">
-        <StudentSectionHeader title="Quick Picks" href="/student/tools" />
-
-        <div className="grid grid-cols-4 gap-3">
-          {quickPicks.map((tool) => (
-            <StudentToolsPageQuickPickCard key={tool.label} tool={tool} />
-          ))}
-        </div>
-      </section>
-
       {/* All tools */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-[18px] font-semibold tracking-tight text-white">
-            All Tools
-          </h2>
-          <span className="text-[12px] text-white/30">
-            {filteredTools.length} found
-          </span>
-        </div>
 
         {/* Filter pills */}
         <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">

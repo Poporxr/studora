@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { GraduationCap, School } from "lucide-react";
 
 import { DefaultImage } from "./default-image";
 import { StudentNotificationsTrigger } from "./student-notifications";
@@ -23,19 +22,18 @@ function getInitials(name: string) {
 
 export function StudentTopbar({ user }: StudentTopbarProps) {
   return (
-    <header className="sticky top-0 z-30 hidden h-[64px] shrink-0 items-center justify-end gap-4 border-b border-[var(--student-border)] bg-[var(--student-shell)] px-4 backdrop-blur supports-[backdrop-filter]:bg-[var(--student-shell)] md:flex lg:px-5">
-
+    <header className="sticky top-0 z-30 hidden h-[56px] shrink-0 items-center justify-end gap-3 border-b border-slate-200/80 bg-[#f5f5f5]/90 px-4 backdrop-blur-xl md:flex lg:px-5 dark:border-white/[0.06] dark:bg-[#0d0d0d]/90">
       <div className="flex items-center gap-2">
         <StudentNotificationsTrigger
-          className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:border-[var(--student-accent-border)] hover:bg-[var(--student-accent-soft)] hover:text-[var(--student-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)]"
+          className="relative flex h-10 w-10 items-center justify-center rounded-[10px] border border-slate-200/80 bg-white text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 dark:border-white/[0.06] dark:bg-[#111] dark:text-slate-500 dark:hover:bg-white/[0.06] dark:hover:text-slate-200 dark:focus-visible:ring-white/20"
           iconClassName="h-4 w-4"
-          dotClassName="absolute right-[8px] top-[8px] h-[6px] w-[6px] rounded-full border-[1.5px] border-[var(--student-surface)] bg-[var(--student-accent)]"
+          dotClassName="absolute right-[8px] top-[8px] h-[6px] w-[6px] rounded-full border-[1.5px] border-white bg-[var(--student-accent)] dark:border-[#111]"
         />
 
         <Link
           href="/student/profile"
           aria-label="Open student profile"
-          className="shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--student-shell)]"
+          className="shrink-0 rounded-[10px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 dark:focus-visible:ring-white/20"
         >
           {user.imageUrl ? (
             <Image
@@ -43,7 +41,7 @@ export function StudentTopbar({ user }: StudentTopbarProps) {
               alt="Student profile image"
               width={40}
               height={40}
-              className="h-10 w-10 rounded-full border border-[var(--student-border)] object-cover"
+              className="h-10 w-10 rounded-[10px] border border-slate-200/80 object-cover dark:border-white/[0.06]"
               unoptimized
             />
           ) : (
@@ -52,7 +50,7 @@ export function StudentTopbar({ user }: StudentTopbarProps) {
               variant="avatar"
               initials={getInitials(user.name)}
               tone="violet"
-              className="h-10 w-10 rounded-full border border-[var(--student-border)]"
+              className="h-10 w-10 rounded-[10px] border border-slate-200/80 dark:border-white/[0.06]"
             />
           )}
         </Link>
