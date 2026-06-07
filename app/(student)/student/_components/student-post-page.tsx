@@ -637,8 +637,8 @@ function PostRightRail({ commentCount, post }: { commentCount: string; post: Stu
         <RailSection icon={FileText} title="Resource">
           <p className="line-clamp-2 text-[12px] font-bold leading-5 text-slate-800 dark:text-slate-200">{post.fileName}</p>
           <div className="mt-2.5 flex flex-wrap gap-1.5">
-            {[post.fileSize, post.pages, post.fileType].map((tag) => (
-              <span key={tag} className="rounded-full bg-slate-100 px-2 py-0.5 text-[10.5px] font-semibold text-slate-500 dark:bg-white/[0.06] dark:text-slate-500">
+            {[post.fileSize, post.pages, post.fileType].map((tag, index) => (
+              <span key={`${tag}-${index}`} className="rounded-full bg-slate-100 px-2 py-0.5 text-[10.5px] font-semibold text-slate-500 dark:bg-white/[0.06] dark:text-slate-500">
                 {tag}
               </span>
             ))}
@@ -1030,8 +1030,8 @@ function StudentPostContent({
                 </div>
 
                 <div className="mt-3.5 flex flex-wrap gap-1.5">
-                  {post.tags.map((tag) => (
-                    <span key={tag} className="rounded-full bg-slate-100 px-2.5 py-1 text-[10.5px] font-bold text-slate-600 dark:bg-white/[0.06] dark:text-slate-400">
+                  {post.tags.map((tag, index) => (
+                    <span key={`${tag}-${index}`} className="rounded-full bg-slate-100 px-2.5 py-1 text-[10.5px] font-bold text-slate-600 dark:bg-white/[0.06] dark:text-slate-400">
                       {tag}
                     </span>
                   ))}

@@ -684,7 +684,7 @@ function PdfPreview({ item }: { item: StudentDashboardFeedItem }) {
 // ── Badge pill ────────────────────────────────────────────────────────────────
 function BadgePill({ label }: { label: string; tone: StudentDashboardFeedItem["departmentTone"] }) {
   return (
-    <span className="inline-flex items-center text-[9.5px] font-black uppercase tracking-[0.12em] text-[var(--student-accent)]">
+    <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10.5px] font-bold text-slate-600 dark:bg-white/[0.06] dark:text-slate-400">
       {label}
     </span>
   );
@@ -1158,11 +1158,11 @@ function FeedCard({
                 ) : null}
 
                 {/* Course tags */}
-                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                  {[item.category, item.meta].map((tag) => (
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  {[item.category, item.meta].map((tag, index) => (
                     <span
-                      key={tag}
-                      className="text-[10px] font-black uppercase tracking-[0.1em] text-[var(--student-accent)]"
+                      key={`${tag}-${index}`}
+                      className="rounded-full bg-slate-100 px-2.5 py-1 text-[10.5px] font-bold text-slate-600 dark:bg-white/[0.06] dark:text-slate-400"
                     >
                       {tag}
                     </span>
