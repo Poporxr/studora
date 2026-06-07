@@ -379,7 +379,7 @@ function BookmarkCard({
                     <Check className="h-2.5 w-2.5" strokeWidth={3} />
                   </span>
                 ) : null}
-                <span className="text-[var(--student-text-soft)]">.</span>
+                <span className="text-[var(--student-text-soft)]">·</span>
                 <span className="text-[12px] text-[var(--student-text-muted)]">
                   {item.timeAgo}
                 </span>
@@ -396,10 +396,10 @@ function BookmarkCard({
               </div>
 
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                {[item.category, item.badge].map((tag) => (
+                {[item.category, item.badge].map((tag, index) => (
                   <span
-                    key={tag}
-                    className="text-[10.5px] font-extrabold uppercase tracking-[0.08em] text-[var(--student-accent)]"
+                    key={`${tag}-${index}`}
+                    className="rounded-full bg-slate-100 px-2.5 py-1 text-[10.5px] font-bold text-slate-600 dark:bg-white/[0.06] dark:text-slate-400"
                   >
                     {tag}
                   </span>
@@ -692,20 +692,20 @@ export function StudentBookmarksClient({
             <header className="sticky top-0 z-30 border-b border-[var(--student-border)] bg-[var(--student-shell)] px-4 pb-4 pt-5 backdrop-blur-xl sm:px-5">
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-4">
-                  <h1 className="min-w-0 text-[30px] font-semibold leading-none tracking-tight text-[var(--student-text)] sm:text-[34px]">
+                  <h1 className="min-w-0 text-[30px] font-black leading-none tracking-tight text-[var(--student-text)] sm:text-[34px]">
                     Bookmarks
                   </h1>
 
                   <div className="flex items-center gap-2.5 md:hidden">
                     <StudentNotificationsTrigger
-                      className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--student-text)] transition hover:bg-[var(--student-surface-alt)]"
+                      className="relative inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
                       iconClassName="h-[22px] w-[22px]"
                       dotClassName="absolute right-[7px] top-[7px] h-2 w-2 rounded-full bg-[var(--student-accent)]"
                       srLabel="Open notifications"
                     />
 
                     <StudentAccountMenuTrigger
-                      className="inline-flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-[var(--student-surface-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)]"
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] transition hover:bg-[var(--student-surface-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)]"
                       imageClassName="h-9 w-9 rounded-full object-cover"
                       fallbackClassName="h-9 w-9 rounded-full"
                     />
@@ -799,7 +799,7 @@ export function StudentBookmarksClient({
 
           <aside className="hidden h-full w-[320px] shrink-0 overflow-y-auto border-l border-[var(--student-border)] px-4 py-4 lg:block xl:w-[360px] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <div className="space-y-3">
-              <section className="rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4 shadow-[var(--student-shadow)]">
+              <section className="rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4">
                 <p className="text-[13px] font-extrabold text-[var(--student-text)]">
                   Bookmark rules
                 </p>
@@ -808,12 +808,12 @@ export function StudentBookmarksClient({
                 </p>
                 <Link
                   href="/student/clipped"
-                  className="mt-4 inline-flex h-9 items-center rounded-full bg-[var(--student-text)] px-4 text-[12px] font-bold text-[var(--student-app-bg)] transition hover:opacity-90"
+                className="mt-4 inline-flex h-9 items-center rounded-[10px] bg-slate-950 px-4 text-[12px] font-bold text-white transition hover:opacity-90 dark:bg-white dark:text-slate-950"
                 >
                   Open Clipped
                 </Link>
               </section>
-              <section className="rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4 shadow-[var(--student-shadow)]">
+              <section className="rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4">
                 <div className="flex items-center gap-2">
                   <Eye className="h-4 w-4 text-[var(--student-accent)]" strokeWidth={2.4} />
                   <h2 className="text-[13px] font-extrabold text-[var(--student-text)]">

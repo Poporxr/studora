@@ -23,50 +23,43 @@ function getFileTypeMeta(type: StudentDownloadedResource["type"]) {
       return {
         icon: FileText,
         label: "Notes",
-        tone:
-          "border-emerald-200/80 bg-[linear-gradient(180deg,#f0fdf4_0%,#dcfce7_100%)] text-emerald-700",
+        tone: "border-emerald-500/15 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300",
       };
     case "Student Notes":
       return {
         icon: Layers3,
         label: "Notes",
-        tone:
-          "border-sky-200/80 bg-[linear-gradient(180deg,#eff6ff_0%,#dbeafe_100%)] text-sky-700",
+        tone: "border-sky-500/15 bg-sky-500/10 text-sky-600 dark:text-sky-300",
       };
     case "Past Questions":
       return {
         icon: FileQuestion,
         label: "Past",
-        tone:
-          "border-violet-200/80 bg-[linear-gradient(180deg,#f5f3ff_0%,#ede9fe_100%)] text-violet-700",
+        tone: "border-violet-500/15 bg-violet-500/10 text-violet-600 dark:text-violet-300",
       };
     case "PDFs":
       return {
         icon: FileText,
         label: "PDF",
-        tone:
-          "border-rose-200/80 bg-[linear-gradient(180deg,#fff1f2_0%,#ffe4e6_100%)] text-rose-700",
+        tone: "border-rose-500/15 bg-rose-500/10 text-rose-600 dark:text-rose-300",
       };
     case "Slides":
       return {
         icon: Presentation,
         label: "Slides",
-        tone:
-          "border-cyan-200/80 bg-[linear-gradient(180deg,#ecfeff_0%,#cffafe_100%)] text-cyan-700",
+        tone: "border-cyan-500/15 bg-cyan-500/10 text-cyan-600 dark:text-cyan-300",
       };
     case "Code Template":
       return {
         icon: FileCode2,
         label: "Code",
-        tone:
-          "border-amber-200/80 bg-[linear-gradient(180deg,#fffbeb_0%,#fef3c7_100%)] text-amber-700",
+        tone: "border-amber-500/15 bg-amber-500/10 text-amber-600 dark:text-amber-300",
       };
     case "Cheat Sheet":
       return {
         icon: FileArchive,
         label: "Cheat",
-        tone:
-          "border-orange-200/80 bg-[linear-gradient(180deg,#fff7ed_0%,#ffedd5_100%)] text-orange-700",
+        tone: "border-orange-500/15 bg-orange-500/10 text-orange-600 dark:text-orange-300",
       };
   }
 }
@@ -103,7 +96,7 @@ export function StudentProfileDownloadCard({
     "flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] font-semibold text-[var(--student-text)] transition hover:bg-[var(--student-surface-alt)]";
 
   return (
-    <article className="rounded-[18px] border border-[var(--student-border)] bg-[var(--student-surface)] p-3 shadow-[var(--student-shadow)] transition hover:border-[var(--student-accent-border)]">
+    <article className="rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface)] p-3 transition hover:border-[var(--student-border-strong)] hover:bg-[var(--student-surface-alt)]">
       <div className="flex items-start gap-2.5">
         <div
           className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] border ${meta.tone}`}
@@ -115,7 +108,7 @@ export function StudentProfileDownloadCard({
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex rounded-full bg-[var(--student-accent-soft)] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.08em] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
+                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10.5px] font-bold text-slate-600 dark:bg-white/[0.06] dark:text-slate-400">
                   {resource.type}
                 </span>
                 {resource.verified ? (

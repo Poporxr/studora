@@ -5,7 +5,6 @@ import {
   FileQuestion,
   FileText,
   Newspaper,
-  Paperclip,
   Presentation,
 } from "lucide-react";
 
@@ -17,36 +16,32 @@ function getSavedKindMeta(kind: StudentSavedItem["kind"]) {
       return {
         icon: FileText,
         label: "Clipped Note",
-        tone:
-          "border-emerald-200/80 bg-[linear-gradient(180deg,#f0fdf4_0%,#dcfce7_100%)] text-emerald-700",
+        tone: "border-emerald-500/15 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300",
       };
     case "Past Questions":
       return {
         icon: FileQuestion,
         label: "Clipped Past Qs",
-        tone:
-          "border-violet-200/80 bg-[linear-gradient(180deg,#f5f3ff_0%,#ede9fe_100%)] text-violet-700",
+        tone: "border-violet-500/15 bg-violet-500/10 text-violet-600 dark:text-violet-300",
       };
     case "Slides":
       return {
         icon: Presentation,
         label: "Clipped Slides",
-        tone:
-          "border-cyan-200/80 bg-[linear-gradient(180deg,#ecfeff_0%,#cffafe_100%)] text-cyan-700",
+        tone: "border-cyan-500/15 bg-cyan-500/10 text-cyan-600 dark:text-cyan-300",
       };
     case "Blog Article":
       return {
         icon: Newspaper,
         label: "Clipped Read",
-        tone:
-          "border-amber-200/80 bg-[linear-gradient(180deg,#fffbeb_0%,#fef3c7_100%)] text-amber-700",
+        tone: "border-amber-500/15 bg-amber-500/10 text-amber-600 dark:text-amber-300",
       };
   }
 }
 
 function SavedMetaPill({ label }: { label: string }) {
   return (
-    <span className="inline-flex items-center rounded-[7px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-2 py-0.5 text-[10px] text-[var(--student-text-muted)]">
+    <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10.5px] font-bold text-slate-600 dark:bg-white/[0.06] dark:text-slate-400">
       {label}
     </span>
   );
@@ -63,7 +58,7 @@ export function StudentProfileSavedCard({
   return (
     <Link
       href={item.href}
-      className="group block rounded-[18px] border border-[var(--student-border)] bg-[var(--student-surface)] p-3 shadow-[var(--student-shadow)] transition hover:border-[var(--student-accent-border)]"
+      className="group block rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface)] p-3 transition hover:border-[var(--student-border-strong)] hover:bg-[var(--student-surface-alt)]"
     >
       <div className="flex items-start gap-2.5">
         <div
@@ -76,7 +71,7 @@ export function StudentProfileSavedCard({
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex rounded-full bg-[var(--student-accent-soft)] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.08em] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
+                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10.5px] font-bold text-slate-600 dark:bg-white/[0.06] dark:text-slate-400">
                   {item.kind}
                 </span>
                 {item.verified ? (

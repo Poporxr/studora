@@ -12,10 +12,10 @@ export function StudentToolsPageQuickPickCard({
   return (
     <Link
       href={tool.href}
-      className="flex flex-col items-center gap-2.5 text-center"
+      className="group flex flex-col items-center gap-2.5 text-center"
     >
       <div
-        className={`flex h-[72px] w-[72px] items-center justify-center rounded-[22px] border border-[var(--student-border)] shadow-[var(--student-shadow)] ${tool.color}`}
+        className={`flex h-[68px] w-[68px] items-center justify-center rounded-[14px] border border-[var(--student-border)] transition group-hover:border-[var(--student-border-strong)] ${tool.color}`}
       >
         <Icon className={`h-6 w-6 ${tool.iconColor}`} strokeWidth={2} />
       </div>
