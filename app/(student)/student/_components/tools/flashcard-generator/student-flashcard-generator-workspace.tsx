@@ -458,7 +458,7 @@ export function StudentFlashcardGeneratorWorkspace({
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="mt-5 inline-flex items-center gap-2 rounded-full bg-[var(--student-accent)] px-5 py-2.5 text-[14px] font-semibold text-white shadow-[0_10px_22px_rgba(29,155,240,0.22)] transition hover:bg-[var(--student-accent-strong)]"
+                    className="mt-5 inline-flex items-center gap-2 rounded-full bg-slate-950 px-5 py-2.5 text-[13px] font-black text-white shadow-[0_2px_8px_rgba(15,23,42,0.16)] transition hover:bg-slate-800 active:scale-[0.99] dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
                   >
                     <Upload className="h-4 w-4" strokeWidth={2} />
                     Choose PDF
@@ -494,7 +494,7 @@ export function StudentFlashcardGeneratorWorkspace({
               type="button"
               onClick={() => setShowGenerateModal(true)}
               disabled={!canGenerate}
-              className="inline-flex min-w-0 items-center justify-center gap-2 rounded-[14px] bg-[var(--student-accent)] px-3 py-3 text-[13px] font-semibold text-white shadow-[0_12px_24px_rgba(29,155,240,0.24)] transition hover:bg-[var(--student-accent-strong)] disabled:cursor-not-allowed disabled:opacity-50 sm:px-5 sm:text-[14px]"
+              className="inline-flex min-w-0 items-center justify-center gap-2 rounded-[10px] bg-slate-950 px-3 py-3 text-[13.5px] font-black text-white shadow-[0_2px_8px_rgba(15,23,42,0.16)] transition hover:bg-slate-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100 sm:px-5"
             >
               <Sparkles className="h-4 w-4" strokeWidth={2} />
               {isGenerating
@@ -613,7 +613,7 @@ export function StudentFlashcardGeneratorWorkspace({
                 type="button"
                 onClick={handleGenerate}
                 disabled={!canGenerate || isGenerating}
-                className="inline-flex items-center justify-center gap-2 rounded-[13px] bg-[var(--student-accent)] px-4 py-3 text-[13px] font-semibold text-white transition hover:bg-[var(--student-accent-strong)] disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex items-center justify-center gap-2 rounded-[13px] bg-slate-950 px-4 py-3 text-[13px] font-black text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
               >
                 {isGenerating ? (
                   <Loader2 className="h-4 w-4 animate-spin" />

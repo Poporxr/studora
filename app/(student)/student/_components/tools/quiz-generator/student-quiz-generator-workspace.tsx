@@ -603,11 +603,11 @@ export function StudentQuizGeneratorWorkspace({
     <div className="space-y-4 pb-1 sm:space-y-5">
       <QuizHero usage={usage} maxUsage={QUIZ_MAX_USAGE} />
 
-      <div className="rounded-[24px] border border-[#e2e8f0] bg-white p-5 shadow-[0_10px_24px_rgba(15,23,42,0.05)]">
+      <div className="rounded-[18px] border border-slate-200/80 bg-white p-5 shadow-[0_2px_8px_rgba(15,23,42,0.05)] dark:border-white/[0.06] dark:bg-[#111]">
         <div className="mb-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <StepBadge n={1} />
-            <h2 className="text-[15px] font-semibold tracking-tight text-slate-900">
+            <h2 className="text-[15px] font-black tracking-tight text-slate-900 dark:text-white">
               {resourceMode ? "Selected Resource" : "Add Your Content"}
             </h2>
           </div>
@@ -681,7 +681,7 @@ export function StudentQuizGeneratorWorkspace({
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-2 rounded-[18px] bg-slate-100 p-1.5 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-2 border-b border-slate-200/80 dark:border-white/[0.06] sm:grid-cols-2">
           {[
             { id: "text" as const, label: "Topic/Text", icon: Sparkles },
             { id: "pdf" as const, label: "Upload File", icon: FileUp },
@@ -695,8 +695,8 @@ export function StudentQuizGeneratorWorkspace({
                 onClick={() => setTab(id)}
                 className={`inline-flex items-center justify-center gap-2 rounded-[14px] px-4 py-3 text-[14px] font-semibold transition ${
                   active
-                    ? "bg-[var(--student-accent)] text-white shadow-[0_10px_22px_rgba(29,155,240,0.22)]"
-                    : "bg-transparent text-slate-600 hover:bg-white hover:text-[var(--student-accent)]"
+                    ? "text-slate-950 dark:text-white"
+                    : "bg-transparent text-slate-400 hover:text-slate-700 dark:text-slate-600 dark:hover:text-slate-400"
                 }`}
               >
                 <Icon className="h-4 w-4" strokeWidth={2} />
@@ -716,15 +716,15 @@ export function StudentQuizGeneratorWorkspace({
             ) : null}
 
             {tab === "text" ? (
-          <div className="mt-4 rounded-[20px] border border-[#e2e8f0] bg-slate-50 p-3 sm:p-4">
+          <div className="mt-4 rounded-[16px] border border-slate-200/80 bg-[#f5f5f5] p-3 sm:p-4 dark:border-white/[0.06] dark:bg-white/[0.04]">
             <textarea
               value={notes}
               onChange={(event) => setNotes(event.target.value.slice(0, QUIZ_MAX_CHARS))}
               rows={8}
               placeholder="Enter a topic like photosynthesis, or paste short study notes here..."
-              className="min-h-[190px] w-full resize-none bg-transparent text-[14px] leading-7 text-slate-800 outline-none placeholder:text-slate-400"
+              className="min-h-[190px] w-full resize-none bg-transparent text-[14px] leading-7 text-slate-800 outline-none placeholder:text-slate-400 dark:text-slate-300 dark:placeholder:text-slate-600"
             />
-            <div className="mt-2 flex justify-end text-[12px] text-slate-500">
+            <div className="mt-2 flex justify-end text-[12px] text-slate-500 dark:text-slate-600">
               Min {QUIZ_MIN_TEXT_CHARS} chars - {notes.length.toLocaleString()} /{" "}
               {QUIZ_MAX_CHARS.toLocaleString()} characters
             </div>
@@ -747,19 +747,19 @@ export function StudentQuizGeneratorWorkspace({
             className={`mt-4 rounded-[20px] border border-dashed p-5 text-center transition ${
               isDragging
                 ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)]"
-                : "border-[#cbd5e1] bg-slate-50"
+                : "border-slate-200/80 bg-[#f5f5f5] dark:border-white/[0.06] dark:bg-white/[0.04]"
             }`}
           >
             {pdfFile ? (
-              <div className="flex items-center gap-3 rounded-[16px] border border-[#e2e8f0] bg-white px-3.5 py-3 text-left">
+              <div className="flex items-center gap-3 rounded-[12px] border border-slate-200/80 bg-white px-3.5 py-3 text-left dark:border-white/[0.06] dark:bg-[#111]">
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
                   <CheckSquare className="h-5 w-5" strokeWidth={2} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[14px] font-semibold text-slate-900">
+                  <p className="truncate text-[14px] font-semibold text-slate-900 dark:text-white">
                     {pdfFile.name}
                   </p>
-                  <p className="text-[12px] text-slate-500">
+                  <p className="text-[12px] text-slate-500 dark:text-slate-600">
                     {(pdfFile.size / 1024 / 1024).toFixed(1)} MB -{" "}
                     {pdfPreparation.status === "idle"
                       ? "PDF selected"
@@ -774,7 +774,7 @@ export function StudentQuizGeneratorWorkspace({
                     }}
                     aria-label={`PDF preparation ${Math.round(pdfPreparation.progress)} percent`}
                   >
-                    <span className="grid h-7 w-7 place-items-center rounded-full bg-white text-[10px] font-black text-[var(--student-accent)]">
+                    <span className="grid h-7 w-7 place-items-center rounded-full bg-white text-[10px] font-black text-[var(--student-accent)] dark:bg-[#111]">
                       {Math.round(pdfPreparation.progress)}
                     </span>
                   </div>
@@ -784,7 +784,7 @@ export function StudentQuizGeneratorWorkspace({
                   onClick={() => pdfPreparation.clear()}
                   disabled={pdfPreparation.isProcessing}
                   aria-label="Remove PDF"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#e2e8f0] bg-slate-50 text-slate-500 transition hover:text-rose-500"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200/80 bg-slate-50 text-slate-500 transition hover:text-rose-500 dark:border-white/[0.06] dark:bg-white/[0.04] dark:text-slate-600"
                 >
                   <X className="h-4 w-4" strokeWidth={2.3} />
                 </button>
@@ -794,17 +794,17 @@ export function StudentQuizGeneratorWorkspace({
                 <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-[18px] bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
                   <Upload className="h-6 w-6" strokeWidth={2} />
                 </div>
-                <p className="text-[15px] font-semibold text-slate-900">
+                <p className="text-[15px] font-semibold text-slate-900 dark:text-white">
                   Upload a file to generate quiz questions
                 </p>
-                <p className="mt-2 text-[13px] text-slate-500">
+                <p className="mt-2 text-[13px] text-slate-500 dark:text-slate-600">
                   PDF upload is supported here. Image OCR will come in the next
                   processing batch.
                 </p>
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="mt-5 inline-flex items-center gap-2 rounded-full bg-[var(--student-accent)] px-5 py-2.5 text-[14px] font-semibold text-white shadow-[0_10px_22px_rgba(29,155,240,0.22)] transition hover:bg-[var(--student-accent-strong)]"
+                  className="mt-5 inline-flex items-center gap-2 rounded-full bg-slate-950 px-5 py-2.5 text-[13px] font-black text-white shadow-[0_2px_8px_rgba(15,23,42,0.16)] transition hover:bg-slate-800 active:scale-[0.99] dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
                 >
                   <Upload className="h-4 w-4" strokeWidth={2} />
                   Choose File
@@ -832,10 +832,10 @@ export function StudentQuizGeneratorWorkspace({
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <section className="rounded-[18px] border border-[#e2e8f0] bg-white p-3.5 shadow-[0_8px_20px_rgba(15,23,42,0.04)]">
+        <section className="rounded-[16px] border border-slate-200/80 bg-white p-3.5 shadow-[0_2px_8px_rgba(15,23,42,0.05)] dark:border-white/[0.06] dark:bg-[#111]">
           <div className="mb-2.5 flex items-center gap-2.5">
             <StepBadge n={2} />
-            <h2 className="text-[14px] font-semibold tracking-tight text-slate-900">
+            <h2 className="text-[14px] font-black tracking-tight text-slate-900 dark:text-white">
               Source Focus
             </h2>
           </div>
@@ -855,8 +855,8 @@ export function StudentQuizGeneratorWorkspace({
                   }
                   className={`min-h-10 rounded-[11px] border px-3 py-2 text-left text-[12px] font-semibold leading-4 transition ${
                     active
-                      ? "border-[var(--student-accent)] bg-[var(--student-accent)] text-white shadow-[0_10px_22px_rgba(29,155,240,0.18)]"
-                      : "border-[#e2e8f0] bg-slate-50 text-slate-600 hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
+                      ? "border-slate-950 bg-slate-950 text-white dark:border-white dark:bg-white dark:text-slate-950"
+                      : "border-slate-200/80 bg-[#f5f5f5] text-slate-500 hover:border-slate-300 hover:text-slate-800 dark:border-white/[0.06] dark:bg-white/[0.04] dark:text-slate-500 dark:hover:border-white/[0.12] dark:hover:text-slate-300"
                   }`}
                 >
                   {mode}
@@ -866,10 +866,10 @@ export function StudentQuizGeneratorWorkspace({
           </div>
         </section>
 
-        <section className="rounded-[18px] border border-[#e2e8f0] bg-white p-3.5 shadow-[0_8px_20px_rgba(15,23,42,0.04)]">
+        <section className="rounded-[16px] border border-slate-200/80 bg-white p-3.5 shadow-[0_2px_8px_rgba(15,23,42,0.05)] dark:border-white/[0.06] dark:bg-[#111]">
           <div className="mb-2.5 flex items-center gap-2.5">
             <StepBadge n={3} />
-            <h2 className="text-[14px] font-semibold tracking-tight text-slate-900">
+            <h2 className="text-[14px] font-black tracking-tight text-slate-900 dark:text-white">
               Difficulty
             </h2>
           </div>
@@ -889,8 +889,8 @@ export function StudentQuizGeneratorWorkspace({
                   }
                   className={`h-10 rounded-[11px] border px-3 text-[12px] font-semibold transition ${
                     active
-                      ? "border-[var(--student-accent)] bg-[var(--student-accent)] text-white shadow-[0_10px_22px_rgba(29,155,240,0.18)]"
-                      : "border-[#e2e8f0] bg-slate-50 text-slate-600 hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
+                      ? "border-slate-950 bg-slate-950 text-white dark:border-white dark:bg-white dark:text-slate-950"
+                      : "border-slate-200/80 bg-[#f5f5f5] text-slate-500 hover:border-slate-300 hover:text-slate-800 dark:border-white/[0.06] dark:bg-white/[0.04] dark:text-slate-500 dark:hover:border-white/[0.12] dark:hover:text-slate-300"
                   }`}
                 >
                   {mode}
@@ -930,7 +930,7 @@ export function StudentQuizGeneratorWorkspace({
           if (!canGenerate) return;
           setShowSettingsSheet(true);
         }}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-[14px] bg-[var(--student-accent)] px-5 py-3.5 text-[15px] font-semibold text-white shadow-[0_12px_24px_rgba(29,155,240,0.24)] transition hover:bg-[var(--student-accent-strong)] disabled:cursor-not-allowed disabled:opacity-50"
+        className="inline-flex w-full items-center justify-center gap-2 rounded-[10px] bg-slate-950 px-5 py-3 text-[13.5px] font-black text-white shadow-[0_2px_8px_rgba(15,23,42,0.16)] transition hover:bg-slate-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
       >
         <Sparkles className="h-4.5 w-4.5" strokeWidth={2} />
         {isGenerating

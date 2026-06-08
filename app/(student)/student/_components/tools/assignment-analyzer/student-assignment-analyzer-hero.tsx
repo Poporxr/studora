@@ -6,15 +6,13 @@ export function AssignmentAnalyzerHero({ usage }: { usage: number }) {
   const usagePercent = Math.min((usage / MAX_USAGE) * 100, 100);
 
   return (
-    <section className="relative overflow-hidden rounded-[24px] border border-[var(--student-border)] bg-[var(--student-surface)] p-4 shadow-[var(--student-shadow)] sm:rounded-[28px] sm:p-5 lg:p-6">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(124,58,237,0.14),transparent_30%),radial-gradient(circle_at_bottom_left,rgba(14,165,233,0.1),transparent_28%)]" />
-
-      <div className="relative flex flex-col gap-4">
+    <section className="overflow-hidden rounded-[18px] border border-slate-200/80 bg-white shadow-[0_2px_8px_rgba(15,23,42,0.05)] dark:border-white/[0.06] dark:bg-[#111]">
+      <div className="flex flex-col gap-4 p-4 sm:p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 items-start gap-3 sm:gap-4">
-            <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-[18px] border border-violet-200/70 bg-[linear-gradient(180deg,#f5f3ff_0%,#c4b5fd_100%)] shadow-[0_12px_26px_rgba(124,58,237,0.14)] sm:h-16 sm:w-16 sm:rounded-[20px] lg:h-[72px] lg:w-[72px]">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-slate-100 dark:bg-white/[0.06] sm:h-14 sm:w-14 sm:rounded-[16px]">
               <ClipboardPen
-                className="h-6 w-6 text-violet-600 sm:h-7 sm:w-7 lg:h-8 lg:w-8"
+                className="h-5 w-5 text-slate-600 dark:text-slate-400 sm:h-6 sm:w-6"
                 strokeWidth={2}
               />
             </div>
@@ -22,11 +20,11 @@ export function AssignmentAnalyzerHero({ usage }: { usage: number }) {
             <div className="min-w-0">
               <ProBadge />
 
-              <h1 className="mt-2 text-[19px] font-semibold leading-tight tracking-[-0.02em] text-[var(--student-text)] sm:text-[22px] lg:text-[24px]">
+              <h1 className="mt-1.5 text-[17px] font-black leading-tight tracking-tight text-slate-950 dark:text-white sm:text-[20px]">
                 Assignment Analyzer
               </h1>
 
-              <p className="mt-1.5 max-w-[34rem] text-[13px] leading-5 text-[var(--student-text-muted)] sm:text-[14px] sm:leading-6 lg:text-[15px]">
+              <p className="mt-1 max-w-[34rem] text-[12.5px] leading-5 text-slate-400 dark:text-slate-600 sm:text-[13px] sm:leading-[1.6]">
                 Understand what an assignment is asking for, how to approach it,
                 and the structure to follow before you start writing.
               </p>
@@ -34,9 +32,9 @@ export function AssignmentAnalyzerHero({ usage }: { usage: number }) {
           </div>
 
           <div className="w-full sm:w-auto">
-            <div className="inline-flex w-full items-center justify-between rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3.5 py-2.5 text-[13px] font-semibold text-[var(--student-text)] sm:w-auto sm:justify-start sm:rounded-full sm:px-4">
-              <span className="text-[var(--student-text-muted)]">Usage</span>
-              <span className="ml-2 text-[var(--student-text)]">
+            <div className="inline-flex w-full items-center justify-between rounded-full border border-slate-200/80 bg-slate-50 px-3 py-1.5 text-[12px] font-semibold dark:border-white/[0.06] dark:bg-white/[0.04] sm:w-auto sm:justify-start">
+              <span className="text-slate-500 dark:text-slate-600">Usage</span>
+              <span className="ml-2 text-slate-900 dark:text-white">
                 <span className="text-[var(--student-accent)]">{usage}</span> / {MAX_USAGE}
               </span>
             </div>
@@ -44,14 +42,14 @@ export function AssignmentAnalyzerHero({ usage }: { usage: number }) {
         </div>
 
         <div className="relative">
-          <div className="mb-2 flex items-center justify-between text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--student-text-muted)]">
+          <div className="mb-1.5 flex items-center justify-between text-[10.5px] font-bold uppercase tracking-[0.1em] text-slate-400 dark:text-slate-600">
             <span>Usage Progress</span>
             <span>{Math.round(usagePercent)}%</span>
           </div>
 
-          <div className="h-2.5 overflow-hidden rounded-full bg-[var(--student-surface-alt)] ring-1 ring-[var(--student-border)]">
+          <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-white/[0.06]">
             <div
-              className="h-full rounded-full bg-[linear-gradient(90deg,#7c3aed_0%,#1d9bf0_55%,#0ea5e9_100%)] transition-all duration-300"
+              className="h-full rounded-full bg-slate-950 transition-all duration-300 dark:bg-white"
               style={{ width: `${usagePercent}%` }}
             />
           </div>

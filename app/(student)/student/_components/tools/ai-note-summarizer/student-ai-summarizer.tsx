@@ -641,7 +641,7 @@ export function StudentAiSummarizer({
               isSummarizing ||
               usage >= AI_SUMMARIZER_MAX_USAGE
             }
-            className="mt-3.5 flex w-full items-center justify-center gap-2 rounded-[14px] bg-[var(--student-accent)] py-3 text-[14px] font-semibold text-white transition hover:bg-[var(--student-accent-strong)] disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-3.5 flex w-full items-center justify-center gap-2 rounded-[10px] bg-slate-950 py-3 text-[13.5px] font-black text-white shadow-[0_2px_8px_rgba(15,23,42,0.16)] transition hover:bg-slate-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
           >
             <Sparkles className="h-4 w-4" strokeWidth={2} />
             {isSummarizing ? "Summarizing..." : "Summarize resource"}
@@ -718,7 +718,7 @@ export function StudentAiSummarizer({
                   isSummarizing ||
                   usage >= AI_SUMMARIZER_MAX_USAGE
                 }
-                className="flex flex-1 items-center justify-center gap-2 rounded-[14px] bg-[var(--student-accent)] py-3 text-[14px] font-semibold text-white transition hover:bg-[var(--student-accent-strong)] disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex flex-1 items-center justify-center gap-2 rounded-[10px] bg-slate-950 py-3 text-[13.5px] font-black text-white shadow-[0_2px_8px_rgba(15,23,42,0.16)] transition hover:bg-slate-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
               >
                 <Sparkles className="h-4 w-4" strokeWidth={2} />
                 {isSummarizing ? "Summarizing..." : "Summarize notes"}
@@ -837,7 +837,7 @@ export function StudentAiSummarizer({
                 isSummarizing ||
                 usage >= AI_SUMMARIZER_MAX_USAGE
               }
-              className="flex w-full items-center justify-center gap-2 rounded-[14px] bg-[var(--student-accent)] py-3 text-[14px] font-semibold text-white transition hover:bg-[var(--student-accent-strong)] disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-2 rounded-[10px] bg-slate-950 py-3 text-[13.5px] font-black text-white shadow-[0_2px_8px_rgba(15,23,42,0.16)] transition hover:bg-slate-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
             >
               <Sparkles className="h-4 w-4" strokeWidth={2} />
               {pdfPreparation.isProcessing
