@@ -26,6 +26,7 @@ import {
 import { StudentAiSummarizerHero } from "./student-ai-summarizer-hero";
 import { StudentAiSummarizerTips } from "./student-ai-summarizer-tips";
 import { StudentAiSummarizerTopbar } from "./student-ai-summarizer-topbar";
+import { extractTemporaryPdfText } from "../shared/temporary-pdf-extraction";
 
 type SummarizeResponse = {
   mode: "text";
@@ -496,9 +497,43 @@ export function StudentAiSummarizer({
 
   const handleSummarizePdf = async () => {
     if (!pdfFile || usage >= AI_SUMMARIZER_MAX_USAGE) return;
-    setSummaryError(
-      "Direct PDF upload is not available here yet. Use Open with AI from a prepared resource, or paste the content as text.",
-    );
+    setIsSummarizing(true);
+    setSummaryError(null);
+
+    try {
+      const extracted = await extractTemporaryPdfText({
+        file: pdfFile,
+        source: "ai-note-summarizer-upload",
+      });
+      const response = await fetch("/api/student/tools/ai-note-summarizer/summarize", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          documentMode: true,
+          input: extracted.text.slice(0, AI_SUMMARIZER_MAX_CHARS),
+        }),
+      });
+      const payload = (await response.json().catch(() => null)) as
+        | (SummaryResult & { error?: string })
+        | null;
+
+      if (!response.ok || !payload) {
+        throw new Error(payload?.error || "Could not summarize this PDF.");
+      }
+
+      setSummaryResult(payload);
+      setUsage((current) => current + 1);
+    } catch (error) {
+      setSummaryError(
+        error instanceof Error
+          ? error.message
+          : "Could not summarize this PDF. Try again.",
+      );
+    } finally {
+      setIsSummarizing(false);
+    }
   };
 
   const handleCopy = (text: string | null) => {

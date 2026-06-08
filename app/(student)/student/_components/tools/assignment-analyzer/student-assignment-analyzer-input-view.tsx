@@ -19,6 +19,7 @@ import { MAX_CHARS, MAX_USAGE, MIN_TEXT_CHARS } from "./student-assignment-analy
 import { AssignmentAnalyzerHero } from "./student-assignment-analyzer-hero";
 import { StepBadge } from "./student-assignment-analyzer-shared-ui";
 import type { AssignmentAnalysis, DetailLevel, InputTab, PointOfView, Tone } from "./student-assignment-analyzer-types";
+import { extractTemporaryPdfText } from "../shared/temporary-pdf-extraction";
 
 export function AssignmentInputView({
   usage,
@@ -78,8 +79,23 @@ export function AssignmentInputView({
     setAnalysisError(null);
 
     try {
-      if (inputTab !== "text") {
-        throw new Error("File-based assignment analysis needs extraction and will be wired next.");
+      let nextAssignmentText = assignmentText.trim();
+
+      if (inputTab === "upload") {
+        if (!uploadedFile) {
+          throw new Error("Upload a file before analyzing.");
+        }
+
+        if (!uploadedFile.type.includes("pdf") && !uploadedFile.name.toLowerCase().endsWith(".pdf")) {
+          throw new Error("Image OCR will be wired in the next batch. Upload a PDF or paste the text for now.");
+        }
+
+        nextAssignmentText = (
+          await extractTemporaryPdfText({
+            file: uploadedFile,
+            source: "assignment-analyzer-upload",
+          })
+        ).text.slice(0, MAX_CHARS);
       }
 
       const response = await fetch("/api/student/tools/assignment-analyzer/analyze", {
@@ -88,7 +104,7 @@ export function AssignmentInputView({
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          assignmentText: assignmentText.trim(),
+          assignmentText: nextAssignmentText,
           courseCode,
           wordCount,
           tone,

@@ -16,6 +16,7 @@ import { FlashcardHero } from "./student-flashcard-generator-hero";
 import { FlashcardResultView } from "./student-flashcard-generator-result-view";
 import { StepBadge } from "./student-flashcard-generator-shared-ui";
 import { MAX_CHARS, MAX_USAGE, MIN_TEXT_CHARS } from "./student-flashcard-generator-constants";
+import { extractTemporaryPdfText } from "../shared/temporary-pdf-extraction";
 import type {
   CardStyle,
   ContentTab,
@@ -147,21 +148,22 @@ export function StudentFlashcardGeneratorWorkspace({
     if (usage >= MAX_USAGE) return;
     if (resourceMode && !resourceContext) return;
     if (!resourceMode && tab === "text" && notes.trim().length < MIN_TEXT_CHARS) return;
-    if (!resourceMode && tab === "pdf") return;
+    if (!resourceMode && tab === "pdf" && !pdfFile) return;
 
     setIsGenerating(true);
     setGenerationError(null);
     setShowGenerateModal(false);
 
-    if (!resourceMode && tab === "pdf") {
-      setGenerationError(
-        "Direct PDF flashcard generation is not available yet. Use Open with AI from a prepared resource for now.",
-      );
-      setIsGenerating(false);
-      return;
-    }
-
     try {
+      const extractedText =
+        !resourceMode && tab === "pdf" && pdfFile
+          ? (
+              await extractTemporaryPdfText({
+                file: pdfFile,
+                source: "flashcard-generator-upload",
+              })
+            ).text.slice(0, MAX_CHARS)
+          : null;
       const response = await fetch("/api/student/tools/flashcard-generator/generate", {
         method: "POST",
         headers: {
@@ -178,7 +180,7 @@ export function StudentFlashcardGeneratorWorkspace({
             : {
                 cardCount,
                 difficulty,
-                input: notes.trim(),
+                input: extractedText ?? notes.trim(),
                 style,
               },
         ),
@@ -234,7 +236,7 @@ export function StudentFlashcardGeneratorWorkspace({
       ? Boolean(resourceContext) && !resourceLoading
       : tab === "text"
         ? notes.trim().length >= MIN_TEXT_CHARS
-        : false);
+        : Boolean(pdfFile));
 
   if (deck) {
     return (
@@ -437,9 +439,9 @@ export function StudentFlashcardGeneratorWorkspace({
                   <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-[18px] bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
                     <Upload className="h-6 w-6" strokeWidth={2} />
                   </div>
-                  <p className="text-[15px] font-semibold text-[var(--student-text)]">Direct PDF upload is not available yet</p>
+                  <p className="text-[15px] font-semibold text-[var(--student-text)]">Upload a PDF for flashcards</p>
                   <p className="mt-2 text-[13px] text-[var(--student-text-muted)]">
-                    Use Open with AI from a prepared resource, or paste the content as text.
+                    We will extract the readable text and generate cards from it.
                   </p>
                   <button
                     type="button"
@@ -484,9 +486,7 @@ export function StudentFlashcardGeneratorWorkspace({
               <Sparkles className="h-4 w-4" strokeWidth={2} />
               {isGenerating
                 ? "Generating..."
-                : tab === "pdf" && !resourceMode
-                  ? "Use Text or Prepared Resource"
-                  : "Generate Flashcards"}
+                : "Generate Flashcards"}
             </button>
           </div>
           {generationError ? (

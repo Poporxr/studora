@@ -28,6 +28,7 @@ import {
   QuizSettingsSheet,
   QuizSubmitConfirmationSheet,
 } from "./student-quiz-generator-views";
+import { extractTemporaryPdfText } from "../shared/temporary-pdf-extraction";
 import type {
   ContentTab,
   QuizDifficulty,
@@ -150,7 +151,9 @@ export function StudentQuizGeneratorWorkspace({
     usage < QUIZ_MAX_USAGE &&
     (resourceMode
       ? Boolean(resourceContext) && !resourceLoading
-      : tab === "text" && notes.trim().length >= QUIZ_MIN_TEXT_CHARS);
+      : tab === "text"
+        ? notes.trim().length >= QUIZ_MIN_TEXT_CHARS
+        : Boolean(pdfFile) && pdfFile.type === "application/pdf");
   useStudentMobileNavVisibility(
     showSettingsSheet ||
       showSubmitConfirmation ||
@@ -342,6 +345,15 @@ export function StudentQuizGeneratorWorkspace({
     setGenerationError(null);
 
     try {
+      const extractedText =
+        !resourceMode && tab === "pdf" && pdfFile
+          ? (
+              await extractTemporaryPdfText({
+                file: pdfFile,
+                source: "quiz-generator-upload",
+              })
+            ).text.slice(0, QUIZ_MAX_CHARS)
+          : null;
       const response = await fetch("/api/student/tools/quiz-generator/generate", {
         method: "POST",
         headers: {
@@ -350,7 +362,7 @@ export function StudentQuizGeneratorWorkspace({
         body: JSON.stringify({
           ...(resourceMode && initialResourceId
             ? { resourceId: initialResourceId }
-            : { input: notes.trim() }),
+            : { input: extractedText ?? notes.trim() }),
           settings,
         }),
       });
@@ -737,8 +749,8 @@ export function StudentQuizGeneratorWorkspace({
                   Upload a file to generate quiz questions
                 </p>
                 <p className="mt-2 text-[13px] text-slate-500">
-                  Direct file upload is not available in this tool yet. Use
-                  Open with AI from a prepared resource, or paste a topic/text.
+                  PDF upload is supported here. Image OCR will come in the next
+                  processing batch.
                 </p>
                 <button
                   type="button"
@@ -873,7 +885,7 @@ export function StudentQuizGeneratorWorkspace({
         {isGenerating
           ? "Generating..."
           : !resourceMode && tab === "pdf"
-            ? "Use Text or Prepared Resource"
+            ? "Generate Quiz From PDF"
           : resourceMode
             ? "Generate Quiz From Resource"
             : "Generate Quiz"}

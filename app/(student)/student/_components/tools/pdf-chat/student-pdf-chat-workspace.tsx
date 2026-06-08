@@ -13,6 +13,7 @@ import { StudentPdfChatSessionLoading } from "./student-pdf-chat-session-loading
 import { StartChatSection } from "./student-pdf-chat-start-section";
 import { PdfUploadSection } from "./student-pdf-chat-upload-section";
 import type { ChatMessage } from "./student-pdf-chat-types";
+import { extractTemporaryPdfText } from "../shared/temporary-pdf-extraction";
 
 export function StudentPdfChatWorkspace({
   backHref,
@@ -42,6 +43,9 @@ export function StudentPdfChatWorkspace({
   const [resourceFileName, setResourceFileName] = useState<string | null>(null);
   const [resourceLoading, setResourceLoading] = useState(Boolean(initialResourceId || initialSessionId));
   const [resourceError, setResourceError] = useState<string | null>(null);
+  const [temporaryPdfText, setTemporaryPdfText] = useState<string | null>(null);
+  const [temporaryPdfError, setTemporaryPdfError] = useState<string | null>(null);
+  const [isPreparingTemporaryPdf, setIsPreparingTemporaryPdf] = useState(false);
   const revealTimerRef = useRef<number | null>(null);
 
   const resourceMode = entryMode === "resource";
@@ -145,6 +149,8 @@ export function StudentPdfChatWorkspace({
   const handleFile = (file: File) => {
     if (file.type === "application/pdf") {
       setPdfFile(file);
+      setTemporaryPdfText(null);
+      setTemporaryPdfError(null);
     }
   };
 
@@ -158,10 +164,33 @@ export function StudentPdfChatWorkspace({
 
     try {
       if (!sessionId) {
-        await new Promise((resolve) => window.setTimeout(resolve, 700));
-        revealAnswer(
-          `Direct PDF upload chat is not wired yet. Open a prepared resource with PDF Chat to ask questions from its saved chunks.`,
-        );
+        if (!temporaryPdfText) {
+          throw new Error("Prepare a PDF before asking questions.");
+        }
+
+        const response = await fetch("/api/student/tools/pdf-chat/temporary-messages", {
+          body: JSON.stringify({
+            context: temporaryPdfText.slice(0, 16000),
+            fileName: pdfFile?.name,
+            message: nextQuestion,
+            recentMessages: messages.slice(-6),
+          }),
+          cache: "no-store",
+          headers: { "Content-Type": "application/json" },
+          method: "POST",
+        });
+        const data = (await response.json().catch(() => null)) as
+          | {
+              assistantMessage?: ChatMessage;
+              error?: string;
+            }
+          | null;
+
+        if (!response.ok || !data?.assistantMessage) {
+          throw new Error(data?.error ?? "PDF Chat could not answer right now.");
+        }
+
+        revealAnswer(data.assistantMessage.text);
         return;
       }
 
@@ -209,6 +238,33 @@ export function StudentPdfChatWorkspace({
     }
 
     setChatStarted(false);
+  };
+
+  const startTemporaryChat = async () => {
+    if (!pdfFile || isPreparingTemporaryPdf) return;
+
+    setIsPreparingTemporaryPdf(true);
+    setTemporaryPdfError(null);
+
+    try {
+      const extracted = await extractTemporaryPdfText({
+        file: pdfFile,
+        source: "pdf-chat-upload",
+      });
+
+      setTemporaryPdfText(extracted.text);
+      setResourceTitle(pdfFile.name.replace(/\.[^.]+$/, ""));
+      setResourceFileName(pdfFile.name);
+      setChatStarted(true);
+    } catch (error) {
+      setTemporaryPdfError(
+        error instanceof Error
+          ? error.message
+          : "Could not prepare this PDF for chat.",
+      );
+    } finally {
+      setIsPreparingTemporaryPdf(false);
+    }
   };
 
   const revealAnswer = (answer: string, id?: string) => {
@@ -353,13 +409,23 @@ export function StudentPdfChatWorkspace({
         isDragging={isDragging}
         onDragChange={setIsDragging}
         onFileSelect={handleFile}
-        onFileClear={() => setPdfFile(null)}
+        onFileClear={() => {
+          setPdfFile(null);
+          setTemporaryPdfText(null);
+          setTemporaryPdfError(null);
+        }}
       />
+      {temporaryPdfError ? (
+        <p className="rounded-[14px] border border-rose-200 bg-rose-50 px-4 py-3 text-center text-[13px] font-medium text-rose-700 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300">
+          {temporaryPdfError}
+        </p>
+      ) : null}
       <StartChatSection
-        canStart={canStart}
+        canStart={canStart && !isPreparingTemporaryPdf}
+        label={isPreparingTemporaryPdf ? "Preparing PDF..." : "Start Chat"}
         onStart={() => {
           if (!canStart) return;
-          setChatStarted(true);
+          void startTemporaryChat();
         }}
       />
     </>
