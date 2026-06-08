@@ -1,23 +1,50 @@
 "use client";
 
 import { useRef } from "react";
-import { CheckCircle2, FileText, Upload, X } from "lucide-react";
+import { CheckCircle2, FileText, Loader2, Upload, X } from "lucide-react";
 import { StepBadge } from "./student-pdf-chat-shared-ui";
+
+type PdfProcessingStatus =
+  | "idle"
+  | "uploading"
+  | "processing"
+  | "preparing"
+  | "ready"
+  | "failed";
+
+function getStatusLabel(status: PdfProcessingStatus) {
+  if (status === "uploading") return "Uploading PDF...";
+  if (status === "processing") return "Processing PDF...";
+  if (status === "preparing") return "Preparing chat environment...";
+  if (status === "ready") return "Ready to chat";
+  if (status === "failed") return "Processing failed";
+
+  return "";
+}
 
 export function PdfUploadSection({
   pdfFile,
   isDragging,
+  processingProgress = 0,
+  processingStatus = "idle",
   onDragChange,
   onFileSelect,
   onFileClear,
 }: {
   pdfFile: File | null;
   isDragging: boolean;
+  processingProgress?: number;
+  processingStatus?: PdfProcessingStatus;
   onDragChange: (value: boolean) => void;
   onFileSelect: (file: File) => void;
   onFileClear: () => void;
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const isProcessing =
+    processingStatus === "uploading" ||
+    processingStatus === "processing" ||
+    processingStatus === "preparing";
+  const progress = Math.min(Math.max(processingProgress, 0), 100);
 
   return (
     <div className="rounded-[24px] border border-[#e2e8f0] bg-white p-5 shadow-[0_10px_24px_rgba(15,23,42,0.05)]">
@@ -57,7 +84,7 @@ export function PdfUploadSection({
           <p className="mb-1 text-[15px] font-semibold text-slate-900">
             Drag and drop your PDF here
           </p>
-          <p className="mb-5 text-[13px] text-slate-400">PDF only, max 50MB</p>
+          <p className="mb-5 text-[13px] text-slate-400">PDF only, max 20MB</p>
           <button
             type="button"
             onClick={(event) => {
@@ -80,13 +107,34 @@ export function PdfUploadSection({
               {pdfFile.name}
             </p>
             <p className="text-[12px] text-slate-400">
-              {(pdfFile.size / 1024 / 1024).toFixed(1)} MB
+              {isProcessing || processingStatus === "ready"
+                ? getStatusLabel(processingStatus)
+                : `${(pdfFile.size / 1024 / 1024).toFixed(1)} MB`}
             </p>
           </div>
-          <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-500" strokeWidth={2} />
+          {isProcessing ? (
+            <div
+              className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+              style={{
+                background: `conic-gradient(var(--student-accent) ${progress * 3.6}deg, rgba(148,163,184,0.22) 0deg)`,
+              }}
+              aria-label={`${Math.round(progress)} percent processed`}
+            >
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-[10px] font-black text-[var(--student-accent)] dark:bg-[#0d0d0d]">
+                {Math.round(progress)}
+              </span>
+            </div>
+          ) : processingStatus === "ready" ? (
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-500" strokeWidth={2} />
+          ) : processingStatus === "failed" ? (
+            <X className="h-5 w-5 shrink-0 text-rose-500" strokeWidth={2.3} />
+          ) : (
+            <Loader2 className="h-5 w-5 shrink-0 text-slate-300" strokeWidth={2} />
+          )}
           <button
             type="button"
             onClick={onFileClear}
+            disabled={isProcessing}
             className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-slate-400 transition-colors hover:text-slate-600"
           >
             <X className="h-3.5 w-3.5" strokeWidth={2.5} />
@@ -101,6 +149,7 @@ export function PdfUploadSection({
         className="hidden"
         onChange={(event) => {
           if (event.target.files?.[0]) onFileSelect(event.target.files[0]);
+          event.currentTarget.value = "";
         }}
       />
     </div>
