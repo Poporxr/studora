@@ -153,7 +153,7 @@ export function StudentQuizGeneratorWorkspace({
       ? Boolean(resourceContext) && !resourceLoading
       : tab === "text"
         ? notes.trim().length >= QUIZ_MIN_TEXT_CHARS
-        : Boolean(pdfFile) && pdfFile.type === "application/pdf");
+        : pdfFile?.type === "application/pdf");
   useStudentMobileNavVisibility(
     showSettingsSheet ||
       showSubmitConfirmation ||
