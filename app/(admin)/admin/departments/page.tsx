@@ -16,7 +16,7 @@ import Link from "next/link";
 
 import type { Prisma } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
-import { AdminRowActions } from "../_components/AdminRowActions";
+import { DepartmentRowActions } from "../_components/AcademicRecordRowActions";
 import { AddDepartmentModal } from "../_components/departments/AddDepartmentModal";
 
 export const revalidate = 120;
@@ -28,10 +28,6 @@ const dateFormatter = new Intl.DateTimeFormat("en-US", {
   day: "numeric",
   year: "numeric",
 });
-
-function departmentHref(id: string) {
-  return `/admin/departments/${id}`;
-}
 
 function formatNumber(value: number) {
   return new Intl.NumberFormat("en-US").format(value);
@@ -375,16 +371,20 @@ async function getAdminDepartmentsPageData({
     departments: departments.map((department, index) => ({
       id: department.id,
       code: department.code,
+      description: department.description,
       name: department.name,
       faculty: department.faculty.name,
+      facultyId: department.facultyId,
       head: "Not assigned",
       courses: formatNumber(department._count.courses),
       students: formatNumber(department._count.studentProfiles),
       resources: formatNumber(resourceCountsByDepartment.get(department.id) ?? 0),
       updated: dateFormatter.format(department.updatedAt),
+      isActive: department.isActive,
       status: department.isActive ? "Active" : "Inactive",
       statusTone: getStatusTone(department.isActive),
       avatarTone: getAvatarTone(index),
+      universityId: department.universityId,
     })),
   };
 }
@@ -596,17 +596,9 @@ export default async function AdminDepartmentsPage({
                     </td>
 
                     <td className="px-4 py-3.5">
-                      <AdminRowActions
-                        ariaLabel={`Open actions for ${department.name}`}
-                        actions={[
-                          {
-                            label: "View department",
-                            href: departmentHref(department.id),
-                          },
-                          { label: "Edit department" },
-                          { label: "Manage courses" },
-                          { label: "Archive department", tone: "danger" },
-                        ]}
+                      <DepartmentRowActions
+                        department={department}
+                        faculties={facultyOptions}
                       />
                     </td>
                   </tr>

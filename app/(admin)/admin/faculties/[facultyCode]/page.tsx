@@ -8,13 +8,9 @@ import {
   CalendarDays,
   CheckCircle2,
   Clock3,
-  Eye,
   FileText,
   GraduationCap,
   Info,
-  MoreVertical,
-  PenLine,
-  Plus,
   ShieldCheck,
   Upload,
 } from "lucide-react";
@@ -22,6 +18,11 @@ import {
 import { ResourceStatus, SubmissionStatus } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import { AdminBackButton } from "../../_components/AdminBackButton";
+import { DepartmentRowActions } from "../../_components/AcademicRecordRowActions";
+import {
+  FacultyDetailActionPanel,
+  FacultyDetailToolbar,
+} from "../../_components/faculties/FacultyDetailCrudActions";
 
 export const revalidate = 120;
 
@@ -32,9 +33,12 @@ type FacultyStatus = "Active" | "Inactive";
 type FacultyDetail = {
   id: string;
   code: string;
+  descriptionValue: string | null;
   name: string;
   dean: string;
+  isActive: boolean;
   status: FacultyStatus;
+  universityId: string;
   departments: string;
   activeDepartments: string;
   courses: string;
@@ -51,12 +55,16 @@ type FacultyDetail = {
 type RecentDepartment = {
   id: string;
   code: string;
+  description: string | null;
+  facultyId: string;
   name: string;
   head: string;
   courses: string;
+  isActive: boolean;
   resources: string;
   status: FacultyStatus;
   updated: string;
+  universityId: string;
 };
 
 const dateFormatter = new Intl.DateTimeFormat("en-US", {
@@ -64,29 +72,6 @@ const dateFormatter = new Intl.DateTimeFormat("en-US", {
   day: "numeric",
   year: "numeric",
 });
-
-const facultyActions = [
-  {
-    label: "Edit faculty details",
-    icon: PenLine,
-    iconBg: "bg-violet-500/10 border-violet-500/20 text-violet-300",
-  },
-  {
-    label: "Add department",
-    icon: Plus,
-    iconBg: "bg-blue-500/10 border-blue-500/20 text-blue-300",
-  },
-  {
-    label: "Review faculty records",
-    icon: Clock3,
-    iconBg: "bg-amber-500/10 border-amber-500/20 text-amber-300",
-  },
-  {
-    label: "Open student view",
-    icon: Eye,
-    iconBg: "bg-emerald-500/10 border-emerald-500/20 text-emerald-300",
-  },
-] as const;
 
 function normalizeFacultyCode(value: string) {
   return value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
@@ -227,6 +212,7 @@ async function getFacultyDetailPageData(facultyCode: string) {
     pendingReviews,
     currentPendingReviews,
     previousPendingReviews,
+    facultyOptions,
   ] = await Promise.all([
     prisma.department.count({
       where: { facultyId: faculty.id, deletedAt: null },
@@ -340,6 +326,15 @@ async function getFacultyDetailPageData(facultyCode: string) {
         },
       },
     }),
+    prisma.faculty.findMany({
+      where: {
+        deletedAt: null,
+        isActive: true,
+        universityId: faculty.universityId,
+      },
+      select: { id: true, name: true, universityId: true },
+      orderBy: { name: "asc" },
+    }),
   ]);
 
   const courseIdToDepartmentId = new Map<string, string>();
@@ -389,9 +384,12 @@ async function getFacultyDetailPageData(facultyCode: string) {
   const facultyDetail: FacultyDetail = {
     id: faculty.id,
     code: faculty.code,
+    descriptionValue: faculty.description,
     name: faculty.name,
     dean: "Not assigned",
+    isActive: faculty.isActive,
     status: faculty.isActive ? "Active" : "Inactive",
+    universityId: faculty.universityId,
     departments: formatNumber(totalDepartments),
     activeDepartments: formatNumber(activeDepartments),
     courses: formatNumber(totalCourses),
@@ -411,17 +409,26 @@ async function getFacultyDetailPageData(facultyCode: string) {
     (department) => ({
       id: department.id,
       code: department.code,
+      description: department.description,
+      facultyId: department.facultyId,
       name: department.name,
       head: "Not assigned",
       courses: formatNumber(department._count.courses),
+      isActive: department.isActive,
       resources: formatNumber(resourceCountsByDepartment.get(department.id) ?? 0),
       status: department.isActive ? "Active" : "Inactive",
       updated: dateFormatter.format(department.updatedAt),
+      universityId: department.universityId,
     }),
   );
 
   return {
     faculty: facultyDetail,
+    facultyOptions: facultyOptions.map((option) => ({
+      id: option.id,
+      label: option.name,
+      universityId: option.universityId,
+    })),
     recentDepartments,
     kpis: [
       {
@@ -480,7 +487,14 @@ export default async function AdminFacultyDetailPage({
     notFound();
   }
 
-  const { faculty, recentDepartments, kpis } = pageData;
+  const { faculty, facultyOptions, recentDepartments, kpis } = pageData;
+  const facultyCrudRecord = {
+    code: faculty.code,
+    description: faculty.descriptionValue,
+    id: faculty.id,
+    isActive: faculty.isActive,
+    name: faculty.name,
+  };
 
   return (
     <div className="mx-auto w-full max-w-[1280px] space-y-4">
@@ -491,22 +505,7 @@ export default async function AdminFacultyDetailPage({
           Back to faculties
         </AdminBackButton>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Link
-            href={`/admin/departments?faculty=${faculty.code}`}
-            className="inline-flex h-10 items-center gap-2 rounded-[11px] border border-[#25314d] bg-[#0b1120] px-4 text-[13px] font-medium text-slate-100 transition hover:border-indigo-500/25 hover:bg-[#10172a]"
-          >
-            <Eye size={14} />
-            View Departments
-          </Link>
-          <button className="inline-flex h-10 items-center gap-2 rounded-[11px] border border-indigo-500/20 bg-gradient-to-br from-indigo-500 to-indigo-700 px-4 text-[13px] font-medium text-white shadow-[0_12px_24px_rgba(79,70,229,0.16)] transition hover:from-indigo-400 hover:to-indigo-600">
-            <Plus size={14} />
-            Add Department
-          </button>
-          <button className="inline-flex h-10 w-10 items-center justify-center rounded-[11px] border border-[#25314d] bg-[#0b1120] text-slate-300 transition hover:border-indigo-500/25 hover:bg-[#10172a]">
-            <MoreVertical size={15} />
-          </button>
-        </div>
+        <FacultyDetailToolbar faculty={facultyCrudRecord} />
       </div>
 
       <section className="rounded-[22px] border border-[#1c2740] bg-[radial-gradient(circle_at_top_left,rgba(124,58,237,0.18),transparent_26%),linear-gradient(180deg,#10172b_0%,#0d1326_100%)] p-4 shadow-[0_18px_44px_rgba(0,0,0,0.2)] sm:p-5">
@@ -618,27 +617,7 @@ export default async function AdminFacultyDetailPage({
               Faculty Actions
             </h2>
           </div>
-          <div className="grid flex-1 grid-cols-2 gap-2.5 p-3">
-            {facultyActions.map((action) => {
-              const Icon = action.icon;
-
-              return (
-                <button
-                  key={action.label}
-                  className="flex min-h-[112px] w-full flex-col items-center justify-center gap-2 rounded-[12px] border border-[#1f2942] bg-[#111935] px-3 py-4 text-center transition hover:border-[#384979] hover:bg-[#131d3d]"
-                >
-                  <span
-                    className={`flex h-9 w-9 items-center justify-center rounded-[10px] border ${action.iconBg}`}
-                  >
-                    <Icon size={15} strokeWidth={2} />
-                  </span>
-                  <span className="max-w-[10rem] text-[11px] font-medium leading-[1.35] text-slate-400">
-                    {action.label}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          <FacultyDetailActionPanel faculty={facultyCrudRecord} />
         </section>
       </div>
 
@@ -653,7 +632,7 @@ export default async function AdminFacultyDetailPage({
             </p>
           </div>
           <Link
-            href={`/admin/departments?faculty=${faculty.code}`}
+            href={`/admin/departments?faculty=${faculty.id}`}
             className="inline-flex items-center gap-1 text-[12px] font-medium text-violet-300 transition hover:text-violet-200"
           >
             View all departments
@@ -726,9 +705,10 @@ export default async function AdminFacultyDetailPage({
                         {department.updated}
                       </td>
                       <td className="px-3.5 py-3 text-right">
-                        <button className="text-[#526987] transition hover:text-slate-300">
-                          <MoreVertical size={14} />
-                        </button>
+                        <DepartmentRowActions
+                          department={department}
+                          faculties={facultyOptions}
+                        />
                       </td>
                     </tr>
                   ))

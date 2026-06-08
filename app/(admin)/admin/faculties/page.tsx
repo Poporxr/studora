@@ -16,12 +16,23 @@ import Link from "next/link";
 
 import type { Prisma } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
-import { AdminRowActions } from "../_components/AdminRowActions";
+import { FacultyRowActions } from "../_components/AcademicRecordRowActions";
 import { AddFacultyModal } from "../_components/faculties/AddFacultyModal";
 
 export const revalidate = 120;
 
 const adminTablePageSize = 12;
+
+type FacultyFilterKey = "order" | "status" | "university";
+type FacultyFilters = Record<FacultyFilterKey, string | null> & {
+  page: number;
+  query: string | null;
+};
+type FacultyFilterOption = {
+  key: string;
+  label: string;
+  value: string | null;
+};
 
 const dateFormatter = new Intl.DateTimeFormat("en-US", {
   month: "short",
@@ -29,15 +40,52 @@ const dateFormatter = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
 });
 
-function facultyHref(id: string) {
-  return `/admin/faculties/${id}`;
+function facultyFilterHref(
+  filters: FacultyFilters,
+  key: FacultyFilterKey,
+  value: string | null,
+) {
+  const params = new URLSearchParams();
+  const nextFilters = { ...filters, [key]: value };
+
+  if (nextFilters.university) {
+    params.set("university", nextFilters.university);
+  }
+
+  if (nextFilters.status) {
+    params.set("status", nextFilters.status);
+  }
+
+  if (nextFilters.order) {
+    params.set("order", nextFilters.order);
+  }
+
+  if (nextFilters.query) {
+    params.set("q", nextFilters.query);
+  }
+
+  const query = params.toString();
+
+  return query ? `/admin/faculties?${query}` : "/admin/faculties";
 }
 
-function facultyPageHref(searchQuery: string | null, page: number) {
+function facultyPageHref(filters: FacultyFilters, page: number) {
   const params = new URLSearchParams();
 
-  if (searchQuery) {
-    params.set("q", searchQuery);
+  if (filters.university) {
+    params.set("university", filters.university);
+  }
+
+  if (filters.status) {
+    params.set("status", filters.status);
+  }
+
+  if (filters.order) {
+    params.set("order", filters.order);
+  }
+
+  if (filters.query) {
+    params.set("q", filters.query);
   }
 
   if (page > 1) {
@@ -84,6 +132,24 @@ function getPaginationItems(currentPage: number, totalPages: number) {
   return items;
 }
 
+function normalizeStatus(value: string | null | undefined) {
+  const normalized = value?.toLowerCase();
+
+  return normalized === "active" || normalized === "inactive"
+    ? normalized
+    : null;
+}
+
+function normalizeOrder(value: string | null | undefined) {
+  const normalized = value?.toLowerCase();
+
+  if (normalized === "recent" || normalized === "name" || normalized === "oldest") {
+    return normalized;
+  }
+
+  return null;
+}
+
 function formatNumber(value: number) {
   return new Intl.NumberFormat("en-US").format(value);
 }
@@ -125,31 +191,77 @@ function getAvatarTone(index: number) {
   return tones[index % tones.length];
 }
 
-function SelectFilter({ label }: { label: string }) {
+function SelectFilter({
+  label,
+  filterKey,
+  filters,
+  options,
+}: {
+  label: string;
+  filterKey: FacultyFilterKey;
+  filters: FacultyFilters;
+  options: FacultyFilterOption[];
+}) {
   return (
-    <button className="inline-flex h-9 items-center justify-between gap-3 rounded-[10px] border border-[#25314d] bg-[#0b1120] px-3 text-[12px] font-medium text-slate-200 transition hover:border-indigo-500/25">
-      {label}
-      <ChevronDown size={13} className="text-slate-500" />
-    </button>
+    <details name="faculty-filters" className="group relative">
+      <summary className="inline-flex h-9 cursor-pointer list-none items-center justify-between gap-3 rounded-[10px] border border-[#25314d] bg-[#0b1120] px-3 text-[12px] font-medium text-slate-200 transition hover:border-indigo-500/25 [&::-webkit-details-marker]:hidden">
+        <span className="max-w-[150px] truncate">{label}</span>
+        <ChevronDown
+          size={13}
+          className="shrink-0 text-slate-500 transition group-open:rotate-180"
+        />
+      </summary>
+
+      <div className="absolute right-0 top-10 z-50 w-56 overflow-hidden rounded-[12px] border border-[#25314d] bg-[#0b1120] py-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.35)]">
+        {options.map((option) => {
+          const isSelected = filters[filterKey] === option.value;
+
+          return (
+            <Link
+              key={option.key}
+              href={facultyFilterHref(filters, filterKey, option.value)}
+              className={`block px-3 py-2 text-[12px] transition ${
+                isSelected
+                  ? "bg-indigo-500/12 text-indigo-200"
+                  : "text-slate-300 hover:bg-white/[0.04] hover:text-slate-100"
+              }`}
+            >
+              {option.label}
+            </Link>
+          );
+        })}
+      </div>
+    </details>
   );
 }
 
 async function getAdminFacultiesPageData({
+  order,
   page,
   searchQuery,
+  status,
+  universityId,
 }: {
+  order: string | null;
   page: number;
   searchQuery: string | null;
+  status: string | null;
+  universityId: string | null;
 }) {
   const today = startOfDay(new Date());
   const tomorrow = addDays(today, 1);
   const thirtyDaysAgo = addDays(today, -29);
   const previousThirtyDaysAgo = addDays(today, -59);
   const normalizedQuery = searchQuery?.trim() || null;
+  const selectedUniversityId = universityId?.trim() || null;
+  const normalizedStatus = normalizeStatus(status);
+  const normalizedOrder = normalizeOrder(order);
   const currentPage = Math.max(1, page);
   const skip = (currentPage - 1) * adminTablePageSize;
   const facultyWhere: Prisma.FacultyWhereInput = {
     deletedAt: null,
+    ...(selectedUniversityId ? { universityId: selectedUniversityId } : {}),
+    ...(normalizedStatus ? { isActive: normalizedStatus === "active" } : {}),
     ...(normalizedQuery
       ? {
           OR: [
@@ -159,6 +271,14 @@ async function getAdminFacultiesPageData({
         }
       : {}),
   };
+  const facultyOrderBy: Prisma.FacultyOrderByWithRelationInput[] =
+    normalizedOrder === "recent"
+      ? [{ updatedAt: "desc" }, { name: "asc" }]
+      : normalizedOrder === "oldest"
+        ? [{ createdAt: "asc" }, { name: "asc" }]
+        : normalizedOrder === "name"
+          ? [{ name: "asc" }]
+          : [{ isActive: "desc" }, { name: "asc" }];
 
   const [
     faculties,
@@ -180,7 +300,7 @@ async function getAdminFacultiesPageData({
   ] = await Promise.all([
     prisma.faculty.findMany({
       where: facultyWhere,
-      orderBy: [{ isActive: "desc" }, { name: "asc" }],
+      orderBy: facultyOrderBy,
       skip,
       take: adminTablePageSize,
       include: {
@@ -285,6 +405,36 @@ async function getAdminFacultiesPageData({
         : institution.name,
     })),
     searchQuery: normalizedQuery,
+    filters: {
+      order: normalizedOrder,
+      page: currentPage,
+      query: normalizedQuery,
+      status: normalizedStatus,
+      university: selectedUniversityId,
+    },
+    filterOptions: {
+      orders: [
+        { key: "default-order", label: "Default Order", value: null },
+        { key: "recent", label: "Recently Updated", value: "recent" },
+        { key: "name", label: "Name A-Z", value: "name" },
+        { key: "oldest", label: "Oldest Created", value: "oldest" },
+      ],
+      statuses: [
+        { key: "all-status", label: "All Status", value: null },
+        { key: "active", label: "Active", value: "active" },
+        { key: "inactive", label: "Inactive", value: "inactive" },
+      ],
+      universities: [
+        { key: "all-universities", label: "All Universities", value: null },
+        ...institutionOptions.map((institution) => ({
+          key: institution.id,
+          label: institution.shortName
+            ? `${institution.name} (${institution.shortName})`
+            : institution.name,
+          value: institution.id,
+        })),
+      ],
+    },
     pagination: {
       currentPage,
       hasNextPage: currentPage * adminTablePageSize < filteredFaculties,
@@ -341,6 +491,8 @@ async function getAdminFacultiesPageData({
     faculties: faculties.map((faculty, index) => ({
       id: faculty.id,
       code: faculty.code,
+      description: faculty.description,
+      isActive: faculty.isActive,
       name: faculty.name,
       dean: "Not assigned",
       departments: formatNumber(faculty._count.departments),
@@ -350,6 +502,7 @@ async function getAdminFacultiesPageData({
       status: faculty.isActive ? "Active" : "Inactive",
       statusTone: getStatusTone(faculty.isActive),
       avatarTone: getAvatarTone(index),
+      universityId: faculty.universityId,
     })),
   };
 }
@@ -357,14 +510,40 @@ async function getAdminFacultiesPageData({
 export default async function AdminFacultiesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string | string[]; q?: string | string[] }>;
+  searchParams: Promise<{
+    order?: string | string[];
+    page?: string | string[];
+    q?: string | string[];
+    status?: string | string[];
+    university?: string | string[];
+  }>;
 }) {
   const query = await searchParams;
-  const { stats, faculties, institutionOptions, pagination, searchQuery } =
+  const {
+    stats,
+    faculties,
+    filterOptions,
+    filters,
+    institutionOptions,
+    pagination,
+    searchQuery,
+  } =
     await getAdminFacultiesPageData({
+      order: getSearchParamValue(query.order),
       page: getSearchParamNumber(query.page),
       searchQuery: getSearchParamValue(query.q),
+      status: getSearchParamValue(query.status),
+      universityId: getSearchParamValue(query.university),
     });
+  const selectedUniversityLabel =
+    filterOptions.universities.find((option) => option.value === filters.university)
+      ?.label ?? "All Universities";
+  const selectedStatusLabel =
+    filterOptions.statuses.find((option) => option.value === filters.status)
+      ?.label ?? "All Status";
+  const selectedOrderLabel =
+    filterOptions.orders.find((option) => option.value === filters.order)?.label ??
+    "Default Order";
   const paginationItems = getPaginationItems(
     pagination.currentPage,
     pagination.totalPages,
@@ -442,6 +621,15 @@ export default async function AdminFacultiesPage({
               action="/admin/faculties"
               className="flex h-9 min-w-0 items-center gap-2 rounded-[10px] border border-[#25314d] bg-[#0b1120] px-3 sm:w-[320px] lg:w-[420px]"
             >
+              {filters.university ? (
+                <input type="hidden" name="university" value={filters.university} />
+              ) : null}
+              {filters.status ? (
+                <input type="hidden" name="status" value={filters.status} />
+              ) : null}
+              {filters.order ? (
+                <input type="hidden" name="order" value={filters.order} />
+              ) : null}
               <Search size={15} className="shrink-0 text-slate-500" />
               <input
                 name="q"
@@ -452,9 +640,24 @@ export default async function AdminFacultiesPage({
             </form>
 
             <div className="flex flex-wrap gap-2">
-              <SelectFilter label="All Status" />
-              <SelectFilter label="All Deans" />
-              <SelectFilter label="Recently Updated" />
+              <SelectFilter
+                label={selectedUniversityLabel}
+                filterKey="university"
+                filters={filters}
+                options={filterOptions.universities}
+              />
+              <SelectFilter
+                label={selectedStatusLabel}
+                filterKey="status"
+                filters={filters}
+                options={filterOptions.statuses}
+              />
+              <SelectFilter
+                label={selectedOrderLabel}
+                filterKey="order"
+                filters={filters}
+                options={filterOptions.orders}
+              />
             </div>
           </div>
         </div>
@@ -539,15 +742,9 @@ export default async function AdminFacultiesPage({
                     </td>
 
                     <td className="px-4 py-3.5">
-                      <AdminRowActions
-                        ariaLabel={`Open actions for ${faculty.name}`}
-                        menuWidth="w-48"
-                        actions={[
-                          { label: "View faculty", href: facultyHref(faculty.id) },
-                          { label: "Edit faculty" },
-                          { label: "Manage departments" },
-                          { label: "Archive faculty", tone: "danger" },
-                        ]}
+                      <FacultyRowActions
+                        faculty={faculty}
+                        institutions={institutionOptions}
                       />
                     </td>
                   </tr>
@@ -569,8 +766,8 @@ export default async function AdminFacultiesPage({
           <Link
             href={
               pagination.hasPreviousPage
-                ? facultyPageHref(searchQuery, pagination.currentPage - 1)
-                : facultyPageHref(searchQuery, pagination.currentPage)
+                ? facultyPageHref(filters, pagination.currentPage - 1)
+                : facultyPageHref(filters, pagination.currentPage)
             }
             aria-disabled={!pagination.hasPreviousPage}
             className={`inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#25314d] bg-[#0b1120] transition ${
@@ -592,7 +789,7 @@ export default async function AdminFacultiesPage({
             ) : (
               <Link
                 key={item}
-                href={facultyPageHref(searchQuery, item)}
+                href={facultyPageHref(filters, item)}
                 aria-current={
                   item === pagination.currentPage ? "page" : undefined
                 }
@@ -609,8 +806,8 @@ export default async function AdminFacultiesPage({
           <Link
             href={
               pagination.hasNextPage
-                ? facultyPageHref(searchQuery, pagination.currentPage + 1)
-                : facultyPageHref(searchQuery, pagination.currentPage)
+                ? facultyPageHref(filters, pagination.currentPage + 1)
+                : facultyPageHref(filters, pagination.currentPage)
             }
             aria-disabled={!pagination.hasNextPage}
             className={`inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#25314d] bg-[#0b1120] transition ${
