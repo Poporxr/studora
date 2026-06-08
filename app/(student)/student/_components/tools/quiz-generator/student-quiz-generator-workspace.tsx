@@ -245,6 +245,11 @@ export function StudentQuizGeneratorWorkspace({
         : stored.expiresAt;
       const expired = nextExpiresAt !== null && nextExpiresAt <= Date.now();
 
+      if (expired) {
+        window.localStorage.removeItem(quizAttemptStorageKey);
+        return;
+      }
+
       restoreTimer = window.setTimeout(() => {
         setGeneratedSessionId(stored.sessionId);
         setGeneratedQuestions(stored.questions);
@@ -254,7 +259,7 @@ export function StudentQuizGeneratorWorkspace({
         setExpiresAt(nextExpiresAt);
         setTimeLimit(stored.timeLimit);
 
-        if (!expired && !paused) {
+        if (!paused) {
           setQuizStarted(true);
           setQuizSubmitted(false);
         }
@@ -410,7 +415,12 @@ export function StudentQuizGeneratorWorkspace({
   const leaveQuiz = () => {
     const remainingMs = timeLeftMs;
 
-    if (generatedSessionId && generatedQuestions.length > 0 && startedAt) {
+    if (quizSubmitted) {
+      clearCompletedQuiz();
+      return;
+    }
+
+    if (quizStarted && generatedSessionId && generatedQuestions.length > 0 && startedAt) {
       const pausedAttempt: StoredQuizAttempt = {
         sessionId: generatedSessionId,
         questions: generatedQuestions,
@@ -428,6 +438,20 @@ export function StudentQuizGeneratorWorkspace({
       );
     }
 
+    setQuizStarted(false);
+    setQuizSubmitted(false);
+    setShowExitConfirmation(false);
+    setShowSubmitConfirmation(false);
+  };
+
+  const clearCompletedQuiz = () => {
+    window.localStorage.removeItem(quizAttemptStorageKey);
+    setGeneratedSessionId(null);
+    setGeneratedQuestions([]);
+    setSelectedAnswers({});
+    setCurrentQuestionIndex(0);
+    setStartedAt(null);
+    setExpiresAt(null);
     setQuizStarted(false);
     setQuizSubmitted(false);
     setShowExitConfirmation(false);
@@ -495,6 +519,9 @@ export function StudentQuizGeneratorWorkspace({
       }
 
       window.localStorage.removeItem(quizAttemptStorageKey);
+      setGeneratedSessionId(null);
+      setStartedAt(null);
+      setExpiresAt(null);
       setShowSubmitConfirmation(false);
       setQuizStarted(false);
       setQuizSubmitted(true);
@@ -515,7 +542,7 @@ export function StudentQuizGeneratorWorkspace({
         questions={generatedQuestions}
         selectedAnswers={selectedAnswers}
         timeLimit={timeLimit}
-        onBack={leaveQuiz}
+        onBack={clearCompletedQuiz}
         onReviewAll={() => setCurrentQuestionIndex(0)}
       />
     );
