@@ -31,6 +31,7 @@ import { Spinner } from "@/components/ui/spinner";
 import type { StudentSession } from "../../student-shell-client";
 import { DefaultImage } from "./default-image";
 import { useStudentNotifications } from "./student-notifications";
+import { ThemeIconToggle } from "./theme-toggle";
 
 type StudentAccountDrawerContextValue = {
   open: () => void;
@@ -341,6 +342,13 @@ function AccountDrawerContent({
 
         {/* Sign out */}
         <div className="shrink-0 border-t border-slate-200/80 px-3 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] pt-2.5 dark:border-white/[0.06]">
+          <div className="mb-2.5 flex items-center justify-between gap-3 rounded-[12px] bg-white px-3 py-2.5 shadow-[0_1px_4px_rgba(15,23,42,0.06)] dark:bg-white/[0.04] dark:shadow-none">
+            <span className="text-[12.5px] font-bold text-slate-500 dark:text-slate-400">
+              Appearance
+            </span>
+            <ThemeIconToggle className="shrink-0 border-0 bg-slate-100 shadow-none dark:bg-white/[0.05]" />
+          </div>
+
           <button
             type="button"
             onClick={handleSignOut}

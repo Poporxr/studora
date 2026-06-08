@@ -9,16 +9,46 @@ export function ThemeProvider({
   children: ReactNode;
 }) {
   useEffect(() => {
-    const storedTheme = window.localStorage.getItem("studora-theme");
-    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const resolvedTheme =
-      storedTheme === "dark" || storedTheme === "light"
-        ? storedTheme
-        : prefersDark
-          ? "dark"
-          : "light";
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
-    document.documentElement.classList.toggle("dark", resolvedTheme === "dark");
+    const applyResolvedTheme = () => {
+      const storedTheme = window.localStorage.getItem("studora-theme");
+      const resolvedTheme =
+        storedTheme === "dark" || storedTheme === "light"
+          ? storedTheme
+          : mediaQuery.matches
+            ? "dark"
+            : "light";
+
+      document.documentElement.classList.toggle(
+        "dark",
+        resolvedTheme === "dark",
+      );
+    };
+
+    applyResolvedTheme();
+
+    const handleSystemThemeChange = () => {
+      const storedTheme = window.localStorage.getItem("studora-theme");
+
+      if (storedTheme !== "dark" && storedTheme !== "light") {
+        applyResolvedTheme();
+      }
+    };
+
+    const handleStoredThemeChange = () => {
+      applyResolvedTheme();
+    };
+
+    mediaQuery.addEventListener("change", handleSystemThemeChange);
+    window.addEventListener("storage", handleStoredThemeChange);
+    window.addEventListener("studora-theme-change", handleStoredThemeChange);
+
+    return () => {
+      mediaQuery.removeEventListener("change", handleSystemThemeChange);
+      window.removeEventListener("storage", handleStoredThemeChange);
+      window.removeEventListener("studora-theme-change", handleStoredThemeChange);
+    };
   }, []);
 
   return <>{children}</>;
