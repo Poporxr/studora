@@ -147,19 +147,19 @@ export function StudentCoursesClient({
       <section className="space-y-4">
         {/* Page header */}
         <div className="flex items-center justify-between gap-4">
-          <h1 className="min-w-0 text-[26px] font-semibold tracking-tight text-white sm:text-[30px]">
+          <h1 className="min-w-0 text-[26px] font-semibold tracking-tight text-slate-950 dark:text-white sm:text-[30px]">
             Courses
           </h1>
 
           <div className="flex items-center gap-2 md:hidden">
             <StudentNotificationsTrigger
-              className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl text-white/50 transition hover:bg-white/[0.06] hover:text-white"
+              className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-200/70 hover:text-slate-800 dark:text-white/50 dark:hover:bg-white/[0.06] dark:hover:text-white"
               iconClassName="h-5 w-5"
               dotClassName="absolute right-[9px] top-[9px] h-1.5 w-1.5 rounded-full bg-violet-400"
               srLabel="Open notifications"
             />
             <StudentAccountMenuTrigger
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl transition hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/20"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl transition hover:bg-slate-200/70 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-slate-300 dark:hover:bg-white/[0.06] dark:focus-visible:ring-white/20"
               imageClassName="h-8 w-8 rounded-full object-cover"
               fallbackClassName="h-8 w-8 rounded-full"
             />
@@ -168,8 +168,8 @@ export function StudentCoursesClient({
 
         {/* Search + filter row */}
         <div className="flex items-center gap-2.5">
-          <label className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.04] px-3.5 py-[11px] transition focus-within:border-white/[0.16] focus-within:bg-white/[0.06]">
-            <Search className="h-[17px] w-[17px] shrink-0 text-white/30" strokeWidth={2} />
+          <label className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-slate-200/80 bg-white px-3.5 py-[11px] shadow-sm transition focus-within:border-slate-300 focus-within:bg-white dark:border-white/[0.08] dark:bg-white/[0.04] dark:shadow-none dark:focus-within:border-white/[0.16] dark:focus-within:bg-white/[0.06]">
+            <Search className="h-[17px] w-[17px] shrink-0 text-slate-400 dark:text-white/30" strokeWidth={2} />
             <input
               id="student-course-search"
               type="text"
@@ -179,13 +179,13 @@ export function StudentCoursesClient({
                 resetPage();
               }}
               placeholder="Search courses..."
-              className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-white/25"
+              className="min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400 dark:text-white dark:placeholder:text-white/25"
             />
             {search ? (
               <button
                 type="button"
                 onClick={clearSearch}
-                className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-white/[0.08] text-white/40 hover:bg-white/[0.14] hover:text-white/70 transition"
+                className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-slate-100 text-slate-400 transition hover:bg-slate-200 hover:text-slate-700 dark:bg-white/[0.08] dark:text-white/40 dark:hover:bg-white/[0.14] dark:hover:text-white/70"
                 aria-label="Clear course search"
               >
                 <X className="h-3 w-3" strokeWidth={2} />
@@ -205,8 +205,8 @@ export function StudentCoursesClient({
               className={[
                 "inline-flex h-[46px] w-[46px] items-center justify-center rounded-xl transition",
                 showFilters
-                  ? "bg-white text-[#0d0d0f]"
-                  : "border border-white/[0.08] bg-white/[0.04] text-white/50 hover:border-white/[0.14] hover:bg-white/[0.08] hover:text-white",
+                  ? "bg-slate-950 text-white dark:bg-white dark:text-[#0d0d0f]"
+                  : "border border-slate-200/80 bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-800 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-white/50 dark:hover:border-white/[0.14] dark:hover:bg-white/[0.08] dark:hover:text-white",
               ].join(" ")}
             >
               <SlidersHorizontal className="h-[17px] w-[17px]" strokeWidth={2} />
@@ -216,10 +216,10 @@ export function StudentCoursesClient({
               <div
                 id="course-filter-menu"
                 role="menu"
-                className="absolute right-0 top-[52px] z-30 w-[min(17rem,calc(100vw-2rem))] rounded-2xl border border-white/[0.08] bg-[#141416] p-4 shadow-[0_24px_64px_rgba(0,0,0,0.65)]"
+                className="absolute right-0 top-[52px] z-30 w-[min(17rem,calc(100vw-2rem))] rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_24px_64px_rgba(15,23,42,0.14)] dark:border-white/[0.08] dark:bg-[#141416] dark:shadow-[0_24px_64px_rgba(0,0,0,0.65)]"
               >
                 <div className="space-y-2.5">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/25">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400 dark:text-white/25">
                     Level
                   </p>
                   <div className="flex flex-wrap gap-1.5">
@@ -235,7 +235,7 @@ export function StudentCoursesClient({
                 </div>
 
                 <div className="mt-4 space-y-2.5">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/25">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400 dark:text-white/25">
                     Semester
                   </p>
                   <div className="flex flex-wrap gap-1.5">
@@ -267,9 +267,9 @@ export function StudentCoursesClient({
             <StudentMobileCourseCard key={course.href} course={course} />
           ))
         ) : (
-          <div className="rounded-2xl border border-white/[0.06] px-6 py-16 text-center">
-            <p className="text-sm font-medium text-white/60">No matching courses</p>
-            <p className="mt-1.5 text-[13px] text-white/25">
+          <div className="rounded-2xl border border-slate-200/80 bg-white px-6 py-16 text-center shadow-sm dark:border-white/[0.06] dark:bg-transparent dark:shadow-none">
+            <p className="text-sm font-medium text-slate-600 dark:text-white/60">No matching courses</p>
+            <p className="mt-1.5 text-[13px] text-slate-400 dark:text-white/25">
               {courses.length === 0
                 ? `No ${normalizeLevel(selectedLevelLabel)} courses are available yet.`
                 : "Try another keyword or switch to a different filter."}
@@ -303,8 +303,8 @@ function FilterOption({
       className={[
         "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[12px] font-medium transition",
         active
-          ? "bg-white text-[#0d0d0f]"
-          : "border border-white/[0.08] bg-white/[0.04] text-white/40 hover:border-white/[0.15] hover:bg-white/[0.08] hover:text-white/75",
+          ? "bg-slate-950 text-white dark:bg-white dark:text-[#0d0d0f]"
+          : "border border-slate-200/80 bg-slate-50 text-slate-500 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-800 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-white/40 dark:hover:border-white/[0.15] dark:hover:bg-white/[0.08] dark:hover:text-white/75",
       ].join(" ")}
     >
       {active ? <Check className="h-[11px] w-[11px]" strokeWidth={2.5} /> : null}

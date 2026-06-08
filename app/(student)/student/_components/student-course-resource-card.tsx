@@ -88,7 +88,7 @@ export function StudentCourseResourceCard({
   const style = LABEL_STYLES[resource.label] ?? DEFAULT_STYLE;
 
   return (
-    <article className="group relative rounded-xl border border-white/[0.07] bg-[#141416] transition-all duration-200 hover:border-white/[0.13] hover:bg-[#1c1c20]">
+    <article className="group relative rounded-xl border border-slate-200/80 bg-white shadow-sm transition-all duration-200 hover:border-slate-300 hover:bg-slate-50 dark:border-white/[0.07] dark:bg-[#141416] dark:shadow-none dark:hover:border-white/[0.13] dark:hover:bg-[#1c1c20]">
       <div className="flex items-start gap-3 px-3.5 py-3">
         {/* File icon */}
         <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-red-500/20 bg-red-500/[0.1]">
@@ -97,7 +97,7 @@ export function StudentCourseResourceCard({
 
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-1.5">
-            <h3 className="line-clamp-1 text-[13px] font-semibold leading-snug tracking-tight text-white">
+            <h3 className="line-clamp-1 text-[13px] font-semibold leading-snug tracking-tight text-slate-950 dark:text-white">
               {resource.title}
             </h3>
 
@@ -107,13 +107,13 @@ export function StudentCourseResourceCard({
               fileUrl={resource.fileUrl}
               downloadUrl={resource.downloadUrl}
               isBookmarked={resource.isBookmarked}
-              buttonClassName="inline-flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-lg text-white/30 transition hover:bg-white/[0.08] hover:text-white/70"
+              buttonClassName="inline-flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:text-white/30 dark:hover:bg-white/[0.08] dark:hover:text-white/70"
             />
           </div>
 
           <ExpandableDescription
             text={resource.description ?? "Helpful course material for revision and exam prep."}
-            className="mt-0.5 text-[11.5px] leading-[1.45] text-white/45"
+            className="mt-0.5 text-[11.5px] leading-[1.45] text-slate-500 dark:text-white/45"
           />
 
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -129,7 +129,7 @@ export function StudentCourseResourceCard({
             {["pdf", resource.size].map((value) => (
               <span
                 key={value}
-                className="rounded-md border border-white/[0.07] bg-white/[0.04] px-2 py-0.5 text-[11px] text-white/30"
+                className="rounded-md border border-slate-200/80 bg-slate-50 px-2 py-0.5 text-[11px] text-slate-400 dark:border-white/[0.07] dark:bg-white/[0.04] dark:text-white/30"
               >
                 {value}
               </span>
@@ -144,16 +144,16 @@ export function StudentCourseResourceCard({
               >
                 {getInitials(resource.author)}
               </span>
-              <span className="min-w-0 truncate text-[11px] font-medium text-white/45">
+              <span className="min-w-0 truncate text-[11px] font-medium text-slate-500 dark:text-white/45">
                 {resource.author}
               </span>
-              <span className="text-[10px] text-white/15">/</span>
-              <span className="shrink-0 text-[11px] text-white/30">
+              <span className="text-[10px] text-slate-300 dark:text-white/15">/</span>
+              <span className="shrink-0 text-[11px] text-slate-400 dark:text-white/30">
                 {resource.addedAt}
               </span>
             </div>
 
-            <span className="flex shrink-0 items-center gap-1 text-[11px] text-white/30">
+            <span className="flex shrink-0 items-center gap-1 text-[11px] text-slate-400 dark:text-white/30">
               <Eye className="h-3 w-3" strokeWidth={2} />
               {formatMetric(resource.viewCount)}
             </span>

@@ -57,7 +57,7 @@ export function StudentMobileCourseCard({
   return (
     <Link
       href={course.href}
-      className="group block rounded-2xl border border-white/[0.07] bg-[#141416] p-4 transition hover:border-white/[0.13] hover:bg-[#1c1c20] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/20"
+      className="group block rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-slate-300 dark:border-white/[0.07] dark:bg-[#141416] dark:shadow-none dark:hover:border-white/[0.13] dark:hover:bg-[#1c1c20] dark:focus-visible:ring-white/20"
     >
       <div className="flex items-start gap-3.5">
         {/* Course badge */}
@@ -73,34 +73,34 @@ export function StudentMobileCourseCard({
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               {/* Course code */}
-              <h3 className="truncate text-[13.5px] font-semibold text-white">
+              <h3 className="truncate text-[13.5px] font-semibold text-slate-950 dark:text-white">
                 {course.code}
               </h3>
 
               {/* Course title */}
-              <p className="mt-0.5 line-clamp-2 text-[13px] leading-[1.5] text-white/55">
+              <p className="mt-0.5 line-clamp-2 text-[13px] leading-[1.5] text-slate-600 dark:text-white/55">
                 {course.title}
               </p>
 
               {/* Metadata */}
-              <p className="mt-1.5 text-[11px] text-white/30">
+              <p className="mt-1.5 text-[11px] text-slate-400 dark:text-white/30">
                 {course.semester ?? "Current Semester"}
                 {" · "}
                 {course.department ?? course.level}
               </p>
             </div>
 
-            <ChevronRight className="mt-0.5 h-[15px] w-[15px] shrink-0 text-white/20 transition group-hover:translate-x-0.5 group-hover:text-white/50" />
+            <ChevronRight className="mt-0.5 h-[15px] w-[15px] shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-slate-500 dark:text-white/20 dark:group-hover:text-white/50" />
           </div>
 
           {/* Stats row */}
-          <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-white/40">
-            <span className="inline-flex items-center gap-1 rounded-md border border-white/[0.07] bg-white/[0.04] px-2 py-[3px]">
+          <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-white/40">
+            <span className="inline-flex items-center gap-1 rounded-md border border-slate-200/80 bg-slate-50 px-2 py-[3px] dark:border-white/[0.07] dark:bg-white/[0.04]">
               <FolderOpen className="h-[11px] w-[11px]" strokeWidth={2} />
               {formatCompactCount(course.resources)} resources
             </span>
 
-            <span className="inline-flex items-center gap-1 rounded-md border border-white/[0.07] bg-white/[0.04] px-2 py-[3px]">
+            <span className="inline-flex items-center gap-1 rounded-md border border-slate-200/80 bg-slate-50 px-2 py-[3px] dark:border-white/[0.07] dark:bg-white/[0.04]">
               <UsersRound className="h-[11px] w-[11px]" strokeWidth={2} />
               {formatCompactCount(course.activeStudents)} active
             </span>

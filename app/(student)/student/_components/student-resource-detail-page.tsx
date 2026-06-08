@@ -33,7 +33,7 @@ const PdfPreviewCard = dynamic(
     ),
   {
     loading: () => (
-      <section className="flex min-h-[360px] items-center justify-center rounded-2xl border border-white/[0.07] bg-[#141416] p-3.5 text-[13px] text-white/30">
+      <section className="flex min-h-[360px] items-center justify-center rounded-2xl border border-slate-200/80 bg-white p-3.5 text-[13px] text-slate-400 dark:border-white/[0.07] dark:bg-[#141416] dark:text-white/30">
         Loading preview...
       </section>
     ),
@@ -55,7 +55,7 @@ function IconButton({
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-white/40 transition hover:bg-white/[0.08] hover:text-white/70"
+      className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/80 bg-white text-slate-500 shadow-sm transition hover:bg-slate-50 hover:text-slate-800 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-white/40 dark:shadow-none dark:hover:bg-white/[0.08] dark:hover:text-white/70"
     >
       {children}
     </button>
@@ -71,14 +71,14 @@ function ResourceFileIcon({
 }) {
   return (
     <div
-      className={`flex shrink-0 flex-col overflow-hidden rounded-[14px] border border-white/[0.1] bg-white/[0.06] ${
+      className={`flex shrink-0 flex-col overflow-hidden rounded-[14px] border border-slate-200/80 bg-slate-50 dark:border-white/[0.1] dark:bg-white/[0.06] ${
         compact ? "h-[58px] w-[48px]" : "h-[84px] w-[68px]"
       }`}
     >
       <div className="flex flex-1 flex-col items-center justify-center gap-1.5 px-2">
-        <div className="h-[3px] w-8 rounded-full bg-white/20" />
-        <div className="h-[3px] w-7 rounded-full bg-white/12" />
-        <div className="h-[3px] w-6 rounded-full bg-white/12" />
+        <div className="h-[3px] w-8 rounded-full bg-slate-300 dark:bg-white/20" />
+        <div className="h-[3px] w-7 rounded-full bg-slate-200 dark:bg-white/12" />
+        <div className="h-[3px] w-6 rounded-full bg-slate-200 dark:bg-white/12" />
       </div>
       <div className="truncate bg-[var(--student-accent)] px-1 py-1 text-center text-[9px] font-bold tracking-[0.08em] text-white">
         {fileType}
@@ -99,7 +99,7 @@ function PrimaryAction({
   const className =
     variant === "primary"
       ? "inline-flex h-11 min-w-0 items-center justify-center gap-2 rounded-xl bg-[var(--student-accent)] px-4 text-[13px] font-semibold text-white transition hover:bg-[var(--student-accent-strong)]"
-      : "inline-flex h-11 min-w-0 items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 text-[13px] font-semibold text-white/70 transition hover:bg-white/[0.08] hover:text-white";
+      : "inline-flex h-11 min-w-0 items-center justify-center gap-2 rounded-xl border border-slate-200/80 bg-white px-4 text-[13px] font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 hover:text-slate-950 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-white/70 dark:shadow-none dark:hover:bg-white/[0.08] dark:hover:text-white";
 
   if (href) {
     return (
@@ -132,19 +132,19 @@ function ResourceProfileSummary({ resource }: { resource: StudentResourceDetail 
           alt={`${resource.author} profile image`}
           width={44}
           height={44}
-          className="h-11 w-11 shrink-0 rounded-full object-cover ring-2 ring-[#141416]"
+          className="h-11 w-11 shrink-0 rounded-full object-cover ring-2 ring-white dark:ring-[#141416]"
           unoptimized
         />
       ) : (
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-[13px] font-bold text-white ring-2 ring-[#141416]">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-[13px] font-bold text-white ring-2 ring-white dark:ring-[#141416]">
           {initials || "SL"}
         </div>
       )}
       <div className="min-w-0">
-        <p className="truncate text-[14px] font-semibold text-white sm:text-[13px]">
+        <p className="truncate text-[14px] font-semibold text-slate-950 dark:text-white sm:text-[13px]">
           {resource.author}
         </p>
-        <p className="mt-0.5 truncate text-[11px] text-white/40">
+        <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-white/40">
           <span className="sm:hidden">Uploaded on {resource.uploadedDate}</span>
           <span className="hidden sm:inline">Uploaded {resource.uploadedAt}</span>
         </p>
@@ -153,7 +153,7 @@ function ResourceProfileSummary({ resource }: { resource: StudentResourceDetail 
   );
 
   return (
-    <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-white/[0.07] bg-[#141416] p-3 sm:border-0 sm:bg-transparent sm:p-0">
+    <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-white p-3 shadow-sm dark:border-white/[0.07] dark:bg-[#141416] dark:shadow-none sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none">
       {resource.authorProfileHref ? (
         <Link
           href={resource.authorProfileHref}
@@ -166,14 +166,14 @@ function ResourceProfileSummary({ resource }: { resource: StudentResourceDetail 
       )}
 
       <div className="flex shrink-0 items-center gap-1.5">
-        <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.07] bg-white/[0.04] px-3 py-1.5 text-[12px] font-medium text-white/50 sm:rounded-md sm:px-2 sm:py-1 sm:text-[11px]">
+        <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200/80 bg-slate-50 px-3 py-1.5 text-[12px] font-medium text-slate-600 dark:border-white/[0.07] dark:bg-white/[0.04] dark:text-white/50 sm:rounded-md sm:px-2 sm:py-1 sm:text-[11px]">
           <Download className="h-3.5 w-3.5 text-[var(--student-accent)] sm:hidden" strokeWidth={2.2} />
           {resource.downloads}
         </span>
-        <span className="hidden rounded-md border border-white/[0.07] bg-white/[0.04] px-2 py-1 text-[11px] text-white/40 sm:inline-flex">
+        <span className="hidden rounded-md border border-slate-200/80 bg-slate-50 px-2 py-1 text-[11px] text-slate-500 dark:border-white/[0.07] dark:bg-white/[0.04] dark:text-white/40 sm:inline-flex">
           {resource.views}
         </span>
-        <span className="hidden rounded-md border border-white/[0.07] bg-white/[0.04] px-2 py-1 text-[11px] text-white/40 sm:inline-flex">
+        <span className="hidden rounded-md border border-slate-200/80 bg-slate-50 px-2 py-1 text-[11px] text-slate-500 dark:border-white/[0.07] dark:bg-white/[0.04] dark:text-white/40 sm:inline-flex">
           {resource.fileSize}
         </span>
       </div>
@@ -191,12 +191,12 @@ function DetailRow({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex items-center gap-3 border-b border-white/[0.05] py-3 first:pt-0 last:border-0 last:pb-0">
+    <div className="flex items-center gap-3 border-b border-slate-200/80 py-3 first:pt-0 last:border-0 last:pb-0 dark:border-white/[0.05]">
       <Icon className="h-4 w-4 shrink-0 text-[var(--student-accent)]" strokeWidth={2.2} />
-      <span className="min-w-0 flex-1 text-[12px] text-white/35">{label}</span>
-      <div className="flex min-w-0 items-center gap-1.5 text-right text-[12px] font-medium text-white/70">
+      <span className="min-w-0 flex-1 text-[12px] text-slate-500 dark:text-white/35">{label}</span>
+      <div className="flex min-w-0 items-center gap-1.5 text-right text-[12px] font-medium text-slate-700 dark:text-white/70">
         {children}
-        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-white/20" />
+        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-300 dark:text-white/20" />
       </div>
     </div>
   );
@@ -204,7 +204,7 @@ function DetailRow({
 
 function DetailsCard({ resource }: { resource: StudentResourceDetail }) {
   return (
-    <section className="rounded-xl border border-white/[0.07] bg-[#141416] px-4 py-3">
+    <section className="rounded-xl border border-slate-200/80 bg-white px-4 py-3 shadow-sm dark:border-white/[0.07] dark:bg-[#141416] dark:shadow-none">
       <DetailRow icon={Folder} label="Course">
         {resource.courseHref ? (
           <Link
@@ -237,7 +237,7 @@ function DetailsCard({ resource }: { resource: StudentResourceDetail }) {
           {(resource.tags.length > 0 ? resource.tags : [resource.category]).map((tag) => (
             <span
               key={tag}
-              className="rounded-md border border-white/[0.07] bg-white/[0.04] px-2.5 py-1 text-[10px] text-white/35"
+              className="rounded-md border border-slate-200/80 bg-slate-50 px-2.5 py-1 text-[10px] text-slate-500 dark:border-white/[0.07] dark:bg-white/[0.04] dark:text-white/35"
             >
               {tag}
             </span>
@@ -250,7 +250,7 @@ function DetailsCard({ resource }: { resource: StudentResourceDetail }) {
 
 function RelatedResourceCard({ resource }: { resource: StudentResourceDetailRelated }) {
   return (
-    <article className="rounded-xl border border-white/[0.07] bg-[#141416] p-3 transition hover:border-white/[0.12] hover:bg-[#1c1c20]">
+    <article className="rounded-xl border border-slate-200/80 bg-white p-3 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 dark:border-white/[0.07] dark:bg-[#141416] dark:shadow-none dark:hover:border-white/[0.12] dark:hover:bg-[#1c1c20]">
       <div className="flex items-start gap-3">
         <Link href={`/student/resource/${resource.id}`} className="shrink-0">
           <ResourceFileIcon fileType={resource.fileType} compact />
@@ -261,7 +261,7 @@ function RelatedResourceCard({ resource }: { resource: StudentResourceDetailRela
               <span className="inline-flex rounded-md bg-[var(--student-accent-soft)] px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.06em] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
                 {resource.category}
               </span>
-              <h3 className="mt-2 line-clamp-2 text-[13px] font-semibold leading-5 text-white">
+              <h3 className="mt-2 line-clamp-2 text-[13px] font-semibold leading-5 text-slate-950 dark:text-white">
                 {resource.title}
               </h3>
             </Link>
@@ -270,21 +270,21 @@ function RelatedResourceCard({ resource }: { resource: StudentResourceDetailRela
               title={resource.title}
               fileUrl={resource.fileUrl}
               downloadUrl={resource.downloadUrl}
-              buttonClassName="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/[0.07] bg-white/[0.04] text-white/30 transition hover:bg-white/[0.08] hover:text-white/60"
+              buttonClassName="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-slate-200/80 bg-slate-50 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:border-white/[0.07] dark:bg-white/[0.04] dark:text-white/30 dark:hover:bg-white/[0.08] dark:hover:text-white/60"
             />
           </div>
-          <div className="mt-2.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-medium text-white/35">
+          <div className="mt-2.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-medium text-slate-500 dark:text-white/35">
             <span className="truncate">{resource.author}</span>
-            <span className="h-1 w-1 rounded-full bg-white/15" />
+            <span className="h-1 w-1 rounded-full bg-slate-300 dark:bg-white/15" />
             <span>{resource.size}</span>
-            <span className="h-1 w-1 rounded-full bg-white/15" />
+            <span className="h-1 w-1 rounded-full bg-slate-300 dark:bg-white/15" />
             <span>{resource.fileType}</span>
           </div>
         </div>
       </div>
       <Link
         href={`/student/resource/${resource.id}`}
-        className="mt-3 flex h-9 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-[12px] font-medium text-white/45 transition hover:bg-white/[0.07] hover:text-white/75"
+        className="mt-3 flex h-9 items-center justify-center rounded-xl border border-slate-200/80 bg-slate-50 text-[12px] font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-950 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-white/45 dark:hover:bg-white/[0.07] dark:hover:text-white/75"
       >
         Open resource
       </Link>
@@ -331,7 +331,7 @@ export function StudentResourceDetailPage({ resource }: { resource: StudentResou
         <div className="flex items-center justify-between gap-3">
           <StudentBackButton
             label="Go back"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-white/40 transition hover:bg-white/[0.08] hover:text-white/70"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/80 bg-white text-slate-500 shadow-sm transition hover:bg-slate-50 hover:text-slate-800 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-white/40 dark:shadow-none dark:hover:bg-white/[0.08] dark:hover:text-white/70"
           />
           <div className="flex items-center gap-2">
             <IconButton label="Share resource" onClick={handleShare}>
@@ -343,17 +343,17 @@ export function StudentResourceDetailPage({ resource }: { resource: StudentResou
               fileUrl={resource.fileUrl}
               downloadUrl={resource.downloadUrl}
               isBookmarked={resource.isBookmarked}
-              buttonClassName="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-white/40 transition hover:bg-white/[0.08] hover:text-white/70"
+              buttonClassName="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/80 bg-white text-slate-500 shadow-sm transition hover:bg-slate-50 hover:text-slate-800 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-white/40 dark:shadow-none dark:hover:bg-white/[0.08] dark:hover:text-white/70"
             />
           </div>
         </div>
 
         {/* Resource header */}
-        <section className="sm:rounded-2xl sm:border sm:border-white/[0.07] sm:bg-[#141416] sm:p-5">
+        <section className="sm:rounded-2xl sm:border sm:border-slate-200/80 sm:bg-white sm:p-5 sm:shadow-sm sm:dark:border-white/[0.07] sm:dark:bg-[#141416] sm:dark:shadow-none">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-4 sm:grid-cols-[1fr_auto] sm:items-start">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex rounded-md bg-[var(--student-accent-soft)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.06em] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)] sm:rounded-[6px] sm:border sm:border-white/[0.08] sm:bg-white/[0.04] sm:font-medium sm:tracking-[0.05em] sm:text-white/40 sm:ring-0">
+                <span className="inline-flex rounded-md bg-[var(--student-accent-soft)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.06em] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)] sm:rounded-[6px] sm:border sm:border-slate-200/80 sm:bg-slate-50 sm:font-medium sm:tracking-[0.05em] sm:text-slate-500 sm:ring-0 sm:dark:border-white/[0.08] sm:dark:bg-white/[0.04] sm:dark:text-white/40">
                   {resource.category}
                 </span>
                 {resource.verified ? (
@@ -364,33 +364,33 @@ export function StudentResourceDetailPage({ resource }: { resource: StudentResou
                 ) : null}
               </div>
 
-              <h1 className="mt-3 max-w-3xl break-words text-[24px] font-semibold leading-[1.12] tracking-tight text-white [overflow-wrap:anywhere] sm:text-[32px] sm:font-medium sm:[overflow-wrap:normal]">
+              <h1 className="mt-3 max-w-3xl break-words text-[24px] font-semibold leading-[1.12] tracking-tight text-slate-950 [overflow-wrap:anywhere] dark:text-white sm:text-[32px] sm:font-medium sm:[overflow-wrap:normal]">
                 {resource.title}
               </h1>
               <ExpandableDescription
                 text={resource.description}
                 threshold={150}
                 collapsedLines={2}
-                className="mt-3 max-w-2xl text-[15px] leading-6 text-white/50 sm:text-[14px]"
+                className="mt-3 max-w-2xl text-[15px] leading-6 text-slate-600 dark:text-white/50 sm:text-[14px]"
               />
             </div>
 
             {/* File icon — mobile */}
             <div className="mt-8 flex flex-col items-center gap-2 sm:hidden">
               <ResourceFileIcon fileType={resource.fileType} />
-              <p className="text-center text-[11px] font-medium text-white/35">
+              <p className="text-center text-[11px] font-medium text-slate-500 dark:text-white/35">
                 {resource.fileType} | {resource.fileSize}
               </p>
             </div>
 
             {/* File icon card — desktop */}
-            <div className="hidden items-center gap-3 rounded-xl border border-white/[0.07] bg-[#1c1c20] p-3 sm:flex">
+            <div className="hidden items-center gap-3 rounded-xl border border-slate-200/80 bg-slate-50 p-3 dark:border-white/[0.07] dark:bg-[#1c1c20] sm:flex">
               <ResourceFileIcon fileType={resource.fileType} />
               <div>
-                <p className="text-[13px] font-semibold text-white/80">
+                <p className="text-[13px] font-semibold text-slate-800 dark:text-white/80">
                   {resource.fileType}
                 </p>
-                <p className="mt-1 text-[12px] text-white/35">
+                <p className="mt-1 text-[12px] text-slate-500 dark:text-white/35">
                   {resource.fileSize}
                 </p>
               </div>
@@ -424,14 +424,14 @@ export function StudentResourceDetailPage({ resource }: { resource: StudentResou
       <section className="grid gap-4 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:items-start">
         <div className="space-y-3">
           <div className="px-1">
-            <h2 className="text-[15px] font-semibold text-white">Details</h2>
+            <h2 className="text-[15px] font-semibold text-slate-950 dark:text-white">Details</h2>
           </div>
           <DetailsCard resource={resource} />
         </div>
 
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-3 px-1">
-            <h2 className="text-[15px] font-semibold text-white">Related Resources</h2>
+            <h2 className="text-[15px] font-semibold text-slate-950 dark:text-white">Related Resources</h2>
             {resource.courseHref ? (
               <Link
                 href={`${resource.courseHref}/resources`}
@@ -448,9 +448,9 @@ export function StudentResourceDetailPage({ resource }: { resource: StudentResou
                 <RelatedResourceCard key={relatedResource.id} resource={relatedResource} />
               ))
             ) : (
-              <div className="rounded-xl border border-white/[0.07] bg-[#141416] px-4 py-8 text-center sm:col-span-2 md:col-span-1 xl:col-span-2">
-                <File className="mx-auto h-5 w-5 text-white/20" strokeWidth={2} />
-                <p className="mt-2 text-[12px] leading-6 text-white/30">
+              <div className="rounded-xl border border-slate-200/80 bg-white px-4 py-8 text-center shadow-sm dark:border-white/[0.07] dark:bg-[#141416] dark:shadow-none sm:col-span-2 md:col-span-1 xl:col-span-2">
+                <File className="mx-auto h-5 w-5 text-slate-300 dark:text-white/20" strokeWidth={2} />
+                <p className="mt-2 text-[12px] leading-6 text-slate-400 dark:text-white/30">
                   Related materials will appear here when more course resources are available.
                 </p>
               </div>
