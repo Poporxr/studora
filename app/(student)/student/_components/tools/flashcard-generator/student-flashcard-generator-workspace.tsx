@@ -16,7 +16,10 @@ import { FlashcardHero } from "./student-flashcard-generator-hero";
 import { FlashcardResultView } from "./student-flashcard-generator-result-view";
 import { StepBadge } from "./student-flashcard-generator-shared-ui";
 import { MAX_CHARS, MAX_USAGE, MIN_TEXT_CHARS } from "./student-flashcard-generator-constants";
-import { extractTemporaryPdfText } from "../shared/temporary-pdf-extraction";
+import {
+  getTemporaryPdfStatusLabel,
+  useTemporaryPdfPreparation,
+} from "../shared/temporary-pdf-extraction";
 import type {
   CardStyle,
   ContentTab,
@@ -70,7 +73,6 @@ export function StudentFlashcardGeneratorWorkspace({
   const [showGenerateModal, setShowGenerateModal] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [generationError, setGenerationError] = useState<string | null>(null);
-  const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [resourceContext, setResourceContext] =
     useState<ResourceFlashcardContext | null>(null);
@@ -78,6 +80,8 @@ export function StudentFlashcardGeneratorWorkspace({
   const [resourceLoading, setResourceLoading] = useState(Boolean(initialResourceId));
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resourceMode = Boolean(initialResourceId);
+  const pdfPreparation = useTemporaryPdfPreparation("flashcard-generator-upload");
+  const pdfFile = pdfPreparation.file;
 
   const helperText = useMemo(() => {
     if (difficulty === "Easy") return "Focus on direct facts and basic recall.";
@@ -148,7 +152,7 @@ export function StudentFlashcardGeneratorWorkspace({
     if (usage >= MAX_USAGE) return;
     if (resourceMode && !resourceContext) return;
     if (!resourceMode && tab === "text" && notes.trim().length < MIN_TEXT_CHARS) return;
-    if (!resourceMode && tab === "pdf" && !pdfFile) return;
+    if (!resourceMode && tab === "pdf" && !pdfPreparation.text) return;
 
     setIsGenerating(true);
     setGenerationError(null);
@@ -156,13 +160,8 @@ export function StudentFlashcardGeneratorWorkspace({
 
     try {
       const extractedText =
-        !resourceMode && tab === "pdf" && pdfFile
-          ? (
-              await extractTemporaryPdfText({
-                file: pdfFile,
-                source: "flashcard-generator-upload",
-              })
-            ).text.slice(0, MAX_CHARS)
+        !resourceMode && tab === "pdf"
+          ? pdfPreparation.text.slice(0, MAX_CHARS)
           : null;
       const response = await fetch("/api/student/tools/flashcard-generator/generate", {
         method: "POST",
@@ -217,7 +216,7 @@ export function StudentFlashcardGeneratorWorkspace({
 
   const handleClear = () => {
     setNotes("");
-    setPdfFile(null);
+    pdfPreparation.clear();
     setDeck(null);
     setActiveIndex(0);
     setShowBack(false);
@@ -225,9 +224,7 @@ export function StudentFlashcardGeneratorWorkspace({
   };
 
   const handlePdf = (file: File) => {
-    if (file.type === "application/pdf") {
-      setPdfFile(file);
-    }
+    void pdfPreparation.prepare(file);
   };
   const canGenerate =
     !isGenerating &&
@@ -236,7 +233,7 @@ export function StudentFlashcardGeneratorWorkspace({
       ? Boolean(resourceContext) && !resourceLoading
       : tab === "text"
         ? notes.trim().length >= MIN_TEXT_CHARS
-        : Boolean(pdfFile));
+        : Boolean(pdfPreparation.text) && !pdfPreparation.isProcessing);
 
   if (deck) {
     return (
@@ -422,12 +419,27 @@ export function StudentFlashcardGeneratorWorkspace({
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[14px] font-semibold text-[var(--student-text)]">{pdfFile.name}</p>
                     <p className="text-[12px] text-[var(--student-text-muted)]">
-                      {(pdfFile.size / 1024 / 1024).toFixed(1)} MB
+                      {pdfPreparation.status === "idle"
+                        ? `${(pdfFile.size / 1024 / 1024).toFixed(1)} MB`
+                        : getTemporaryPdfStatusLabel(pdfPreparation.status)}
                     </p>
                   </div>
+                  {pdfPreparation.isProcessing ? (
+                    <div
+                      className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+                      style={{
+                        background: `conic-gradient(var(--student-accent) ${pdfPreparation.progress * 3.6}deg, rgba(148,163,184,0.22) 0deg)`,
+                      }}
+                    >
+                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--student-surface)] text-[10px] font-black text-[var(--student-accent)]">
+                        {Math.round(pdfPreparation.progress)}
+                      </span>
+                    </div>
+                  ) : null}
                   <button
                     type="button"
-                    onClick={() => setPdfFile(null)}
+                    onClick={pdfPreparation.clear}
+                    disabled={pdfPreparation.isProcessing}
                     aria-label="Remove PDF"
                     className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface-alt)] text-[var(--student-text-muted)] transition hover:text-rose-500"
                   >
@@ -463,6 +475,7 @@ export function StudentFlashcardGeneratorWorkspace({
                   if (event.target.files?.[0]) {
                     handlePdf(event.target.files[0]);
                   }
+                  event.currentTarget.value = "";
                 }}
               />
             </div>
@@ -492,6 +505,11 @@ export function StudentFlashcardGeneratorWorkspace({
           {generationError ? (
             <p className="rounded-[13px] border border-rose-200 bg-rose-50 px-3 py-2 text-[13px] font-medium text-rose-700 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300">
               {generationError}
+            </p>
+          ) : null}
+          {pdfPreparation.error && tab === "pdf" ? (
+            <p className="rounded-[13px] border border-rose-200 bg-rose-50 px-3 py-2 text-[13px] font-medium text-rose-700 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300">
+              {pdfPreparation.error}
             </p>
           ) : null}
         </div>

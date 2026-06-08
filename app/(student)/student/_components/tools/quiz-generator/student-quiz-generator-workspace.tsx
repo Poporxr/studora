@@ -28,7 +28,10 @@ import {
   QuizSettingsSheet,
   QuizSubmitConfirmationSheet,
 } from "./student-quiz-generator-views";
-import { extractTemporaryPdfText } from "../shared/temporary-pdf-extraction";
+import {
+  getTemporaryPdfStatusLabel,
+  useTemporaryPdfPreparation,
+} from "../shared/temporary-pdf-extraction";
 import type {
   ContentTab,
   QuizDifficulty,
@@ -115,7 +118,8 @@ export function StudentQuizGeneratorWorkspace({
   const [notes, setNotes] = useState("");
   const [usage, setUsage] = useState(3);
   const [showTips, setShowTips] = useState(false);
-  const [pdfFile, setPdfFile] = useState<File | null>(null);
+  const pdfPreparation = useTemporaryPdfPreparation("quiz-generator-upload");
+  const pdfFile = pdfPreparation.file;
   const [isDragging, setIsDragging] = useState(false);
   const [showExitConfirmation, setShowExitConfirmation] = useState(false);
   const [showSettingsSheet, setShowSettingsSheet] = useState(false);
@@ -153,7 +157,7 @@ export function StudentQuizGeneratorWorkspace({
       ? Boolean(resourceContext) && !resourceLoading
       : tab === "text"
         ? notes.trim().length >= QUIZ_MIN_TEXT_CHARS
-        : pdfFile?.type === "application/pdf");
+        : Boolean(pdfPreparation.text) && !pdfPreparation.isProcessing);
   useStudentMobileNavVisibility(
     showSettingsSheet ||
       showSubmitConfirmation ||
@@ -333,9 +337,15 @@ export function StudentQuizGeneratorWorkspace({
   }, [quizStarted, expiresAt, timeLeftMs]);
 
   const handleFile = (file: File) => {
-    if (file.type === "application/pdf" || file.type.startsWith("image/")) {
-      setPdfFile(file);
+    if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+      setGenerationError(null);
+      void pdfPreparation.prepare(file);
+      return;
     }
+
+    setGenerationError(
+      "Image OCR will be wired in the next batch. Upload a PDF or paste a topic/text for now.",
+    );
   };
 
   const startQuiz = async () => {
@@ -346,13 +356,8 @@ export function StudentQuizGeneratorWorkspace({
 
     try {
       const extractedText =
-        !resourceMode && tab === "pdf" && pdfFile
-          ? (
-              await extractTemporaryPdfText({
-                file: pdfFile,
-                source: "quiz-generator-upload",
-              })
-            ).text.slice(0, QUIZ_MAX_CHARS)
+        !resourceMode && tab === "pdf"
+          ? pdfPreparation.text?.slice(0, QUIZ_MAX_CHARS) ?? null
           : null;
       const response = await fetch("/api/student/tools/quiz-generator/generate", {
         method: "POST",
@@ -728,12 +733,29 @@ export function StudentQuizGeneratorWorkspace({
                     {pdfFile.name}
                   </p>
                   <p className="text-[12px] text-slate-500">
-                    {(pdfFile.size / 1024 / 1024).toFixed(1)} MB
+                    {(pdfFile.size / 1024 / 1024).toFixed(1)} MB -{" "}
+                    {pdfPreparation.status === "idle"
+                      ? "PDF selected"
+                      : getTemporaryPdfStatusLabel(pdfPreparation.status)}
                   </p>
                 </div>
+                {pdfPreparation.isProcessing ? (
+                  <div
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-full"
+                    style={{
+                      background: `conic-gradient(var(--student-accent) ${pdfPreparation.progress * 3.6}deg, rgba(148,163,184,0.22) 0deg)`,
+                    }}
+                    aria-label={`PDF preparation ${Math.round(pdfPreparation.progress)} percent`}
+                  >
+                    <span className="grid h-7 w-7 place-items-center rounded-full bg-white text-[10px] font-black text-[var(--student-accent)]">
+                      {Math.round(pdfPreparation.progress)}
+                    </span>
+                  </div>
+                ) : null}
                 <button
                   type="button"
-                  onClick={() => setPdfFile(null)}
+                  onClick={() => pdfPreparation.clear()}
+                  disabled={pdfPreparation.isProcessing}
                   aria-label="Remove PDF"
                   className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#e2e8f0] bg-slate-50 text-slate-500 transition hover:text-rose-500"
                 >
@@ -766,12 +788,14 @@ export function StudentQuizGeneratorWorkspace({
             <input
               ref={fileInputRef}
               type="file"
-              accept=".pdf,image/png,image/jpeg"
+              accept=".pdf"
               className="hidden"
               onChange={(event) => {
-                if (event.target.files?.[0]) {
-                  handleFile(event.target.files[0]);
+                const file = event.currentTarget.files?.[0];
+                if (file) {
+                  handleFile(file);
                 }
+                event.currentTarget.value = "";
               }}
             />
           </div>
@@ -884,6 +908,8 @@ export function StudentQuizGeneratorWorkspace({
         <Sparkles className="h-4.5 w-4.5" strokeWidth={2} />
         {isGenerating
           ? "Generating..."
+          : !resourceMode && tab === "pdf" && pdfPreparation.isProcessing
+            ? "Preparing PDF..."
           : !resourceMode && tab === "pdf"
             ? "Generate Quiz From PDF"
           : resourceMode
@@ -891,9 +917,9 @@ export function StudentQuizGeneratorWorkspace({
             : "Generate Quiz"}
       </button>
 
-      {generationError ? (
+      {(generationError || (tab === "pdf" ? pdfPreparation.error : null)) ? (
         <p className="rounded-[14px] border border-rose-200 bg-rose-50 px-4 py-3 text-center text-[13px] font-medium text-rose-700">
-          {generationError}
+          {generationError || pdfPreparation.error}
         </p>
       ) : null}
 

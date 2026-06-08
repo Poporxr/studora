@@ -19,7 +19,10 @@ import { MAX_CHARS, MAX_USAGE, MIN_TEXT_CHARS } from "./student-assignment-analy
 import { AssignmentAnalyzerHero } from "./student-assignment-analyzer-hero";
 import { StepBadge } from "./student-assignment-analyzer-shared-ui";
 import type { AssignmentAnalysis, DetailLevel, InputTab, PointOfView, Tone } from "./student-assignment-analyzer-types";
-import { extractTemporaryPdfText } from "../shared/temporary-pdf-extraction";
+import {
+  getTemporaryPdfStatusLabel,
+  useTemporaryPdfPreparation,
+} from "../shared/temporary-pdf-extraction";
 
 export function AssignmentInputView({
   usage,
@@ -30,7 +33,8 @@ export function AssignmentInputView({
 }) {
   const [inputTab, setInputTab] = useState<InputTab>("text");
   const [assignmentText, setAssignmentText] = useState("");
-  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const pdfPreparation = useTemporaryPdfPreparation("assignment-analyzer-upload");
+  const uploadedFile = pdfPreparation.file;
   const [courseCode, setCourseCode] = useState("");
   const [wordCount, setWordCount] = useState("1500");
   const [tone, setTone] = useState<Tone>("Academic");
@@ -51,17 +55,24 @@ export function AssignmentInputView({
     isAnalyzing ||
     usage >= MAX_USAGE ||
     (inputTab === "text" && assignmentText.trim().length < MIN_TEXT_CHARS) ||
-    (inputTab === "upload" && !uploadedFile);
+    (inputTab === "upload" &&
+      (!pdfPreparation.text || pdfPreparation.isProcessing));
 
   const handleFile = (file: File) => {
-    if (file.type === "application/pdf" || file.type.startsWith("image/")) {
-      setUploadedFile(file);
+    if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+      setAnalysisError(null);
+      void pdfPreparation.prepare(file);
+      return;
     }
+
+    setAnalysisError(
+      "Image OCR will be wired in the next batch. Upload a PDF or paste the text for now.",
+    );
   };
 
   const resetWorkspace = () => {
     setAssignmentText("");
-    setUploadedFile(null);
+    pdfPreparation.clear();
     setCourseCode("");
     setWordCount("1500");
     setTone("Academic");
@@ -82,20 +93,11 @@ export function AssignmentInputView({
       let nextAssignmentText = assignmentText.trim();
 
       if (inputTab === "upload") {
-        if (!uploadedFile) {
-          throw new Error("Upload a file before analyzing.");
+        if (!pdfPreparation.text) {
+          throw new Error("Wait for the PDF to finish processing before analyzing.");
         }
 
-        if (!uploadedFile.type.includes("pdf") && !uploadedFile.name.toLowerCase().endsWith(".pdf")) {
-          throw new Error("Image OCR will be wired in the next batch. Upload a PDF or paste the text for now.");
-        }
-
-        nextAssignmentText = (
-          await extractTemporaryPdfText({
-            file: uploadedFile,
-            source: "assignment-analyzer-upload",
-          })
-        ).text.slice(0, MAX_CHARS);
+        nextAssignmentText = pdfPreparation.text.slice(0, MAX_CHARS);
       }
 
       const response = await fetch("/api/student/tools/assignment-analyzer/analyze", {
@@ -292,15 +294,32 @@ export function AssignmentInputView({
                         {uploadedFile.name}
                       </p>
                       <p className="text-[12px] text-[var(--student-text-muted)]">
-                        {(uploadedFile.size / 1024 / 1024).toFixed(1)} MB ready
+                        {(uploadedFile.size / 1024 / 1024).toFixed(1)} MB -{" "}
+                        {pdfPreparation.status === "idle"
+                          ? "PDF selected"
+                          : getTemporaryPdfStatusLabel(pdfPreparation.status)}
                       </p>
                     </div>
+                    {pdfPreparation.isProcessing ? (
+                      <div
+                        className="grid h-9 w-9 shrink-0 place-items-center rounded-full"
+                        style={{
+                          background: `conic-gradient(var(--student-accent) ${pdfPreparation.progress * 3.6}deg, rgba(148,163,184,0.22) 0deg)`,
+                        }}
+                        aria-label={`PDF preparation ${Math.round(pdfPreparation.progress)} percent`}
+                      >
+                        <span className="grid h-7 w-7 place-items-center rounded-full bg-[var(--student-surface)] text-[10px] font-black text-[var(--student-accent)]">
+                          {Math.round(pdfPreparation.progress)}
+                        </span>
+                      </div>
+                    ) : null}
                     <button
                       type="button"
                       onClick={(event) => {
                         event.stopPropagation();
-                        setUploadedFile(null);
+                        pdfPreparation.clear();
                       }}
+                      disabled={pdfPreparation.isProcessing}
                       aria-label="Remove file"
                       className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface-alt)] text-[var(--student-text-muted)] transition hover:text-rose-500"
                     >
@@ -316,7 +335,7 @@ export function AssignmentInputView({
                       Upload an assignment brief
                     </p>
                     <p className="mt-2 text-[13px] text-[var(--student-text-muted)]">
-                      PDF, PNG, and JPG files are supported.
+                      PDF upload is supported here. Image OCR comes next.
                     </p>
                   </>
                 )}
@@ -324,12 +343,14 @@ export function AssignmentInputView({
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept=".pdf,image/png,image/jpeg"
+                  accept=".pdf"
                   className="hidden"
                   onChange={(event) => {
-                    if (event.target.files?.[0]) {
-                      handleFile(event.target.files[0]);
+                    const file = event.currentTarget.files?.[0];
+                    if (file) {
+                      handleFile(file);
                     }
+                    event.currentTarget.value = "";
                   }}
                 />
               </div>
@@ -477,12 +498,16 @@ export function AssignmentInputView({
           className="inline-flex w-full items-center justify-center gap-2 rounded-[16px] bg-[var(--student-accent)] px-5 py-3.5 text-[15px] font-bold text-white shadow-[0_12px_24px_rgba(29,155,240,0.24)] transition hover:bg-[var(--student-accent-strong)] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Sparkles className="h-4.5 w-4.5" strokeWidth={2} />
-          {isAnalyzing ? "Analyzing Assignment..." : "Analyze Assignment"}
+          {inputTab === "upload" && pdfPreparation.isProcessing
+            ? "Preparing PDF..."
+            : isAnalyzing
+              ? "Analyzing Assignment..."
+              : "Analyze Assignment"}
         </button>
 
-        {analysisError ? (
+        {(analysisError || (inputTab === "upload" ? pdfPreparation.error : null)) ? (
           <p className="rounded-[14px] border border-rose-200 bg-rose-50 px-4 py-3 text-center text-[13px] font-medium text-rose-700 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300">
-            {analysisError}
+            {analysisError || pdfPreparation.error}
           </p>
         ) : null}
 

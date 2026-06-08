@@ -1,7 +1,19 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
 type TemporaryPdfChunk = {
   content?: unknown;
   text?: unknown;
 };
+
+export type TemporaryPdfStatus =
+  | "idle"
+  | "uploading"
+  | "processing"
+  | "preparing"
+  | "ready"
+  | "failed";
 
 type TemporaryPdfExtractionResponse = {
   chunk_count?: number;
@@ -58,5 +70,124 @@ export async function extractTemporaryPdfText({
     status: payload.status ?? "READY",
     text,
     warnings: payload.warnings ?? [],
+  };
+}
+
+export function getTemporaryPdfStatusLabel(status: TemporaryPdfStatus) {
+  if (status === "uploading") return "Uploading PDF...";
+  if (status === "processing") return "Processing PDF...";
+  if (status === "preparing") return "Preparing content...";
+  if (status === "ready") return "PDF ready";
+  if (status === "failed") return "Processing failed";
+
+  return "";
+}
+
+export function useTemporaryPdfPreparation(source: string) {
+  const [file, setFile] = useState<File | null>(null);
+  const [text, setText] = useState("");
+  const [status, setStatus] = useState<TemporaryPdfStatus>("idle");
+  const [progress, setProgress] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const timerRef = useRef<number | null>(null);
+  const requestRef = useRef(0);
+
+  const stopProgress = () => {
+    if (timerRef.current) {
+      window.clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => stopProgress();
+  }, []);
+
+  const clear = () => {
+    requestRef.current += 1;
+    stopProgress();
+    setFile(null);
+    setText("");
+    setStatus("idle");
+    setProgress(0);
+    setError(null);
+  };
+
+  const prepare = async (nextFile: File) => {
+    if (
+      nextFile.type !== "application/pdf" &&
+      !nextFile.name.toLowerCase().endsWith(".pdf")
+    ) {
+      clear();
+      setStatus("failed");
+      setError("Only PDF files are supported right now.");
+      return;
+    }
+
+    const requestId = requestRef.current + 1;
+
+    requestRef.current = requestId;
+    stopProgress();
+    setFile(nextFile);
+    setText("");
+    setStatus("uploading");
+    setProgress(8);
+    setError(null);
+
+    timerRef.current = window.setInterval(() => {
+      setProgress((current) => {
+        const next = Math.min(current + (current < 45 ? 7 : current < 78 ? 4 : 2), 88);
+
+        if (next >= 76) {
+          setStatus("preparing");
+        } else if (next >= 34) {
+          setStatus("processing");
+        }
+
+        return next;
+      });
+    }, 650);
+
+    try {
+      const extracted = await extractTemporaryPdfText({
+        file: nextFile,
+        source,
+      });
+
+      if (requestRef.current !== requestId) return;
+
+      setText(extracted.text);
+      setStatus("ready");
+      setProgress(100);
+    } catch (caughtError) {
+      if (requestRef.current !== requestId) return;
+
+      setText("");
+      setStatus("failed");
+      setProgress(0);
+      setError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "Could not process this PDF.",
+      );
+    } finally {
+      if (requestRef.current === requestId) {
+        stopProgress();
+      }
+    }
+  };
+
+  return {
+    clear,
+    error,
+    file,
+    isProcessing:
+      status === "uploading" ||
+      status === "processing" ||
+      status === "preparing",
+    prepare,
+    progress,
+    status,
+    text,
   };
 }
