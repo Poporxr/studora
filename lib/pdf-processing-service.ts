@@ -14,13 +14,22 @@ type PdfProcessingSource =
 type PdfProcessingResponse = {
   chunkCount?: number;
   chunk_count?: number;
+  chunks?: unknown[];
   detail?: string | null;
   error?: string | null;
   pageCount?: number;
   page_count?: number;
-  status?: "READY" | "FAILED";
+  sections?: unknown[];
+  status?:
+    | "READY"
+    | "READY_WITH_WARNINGS"
+    | "OCR_REQUIRED"
+    | "LOW_CONFIDENCE_EXTRACTION"
+    | "FAILED";
+  summaries?: unknown[];
   uploadedDocumentId?: string;
   uploaded_document_id?: string;
+  warnings?: string[];
 };
 
 function getPdfServiceUrl() {
@@ -47,6 +56,15 @@ function isPdfDocument(document: { fileName: string; mimeType: string | null }) 
   const mimeType = document.mimeType?.toLowerCase() ?? "";
 
   return fileName.endsWith(".pdf") || mimeType.includes("pdf");
+}
+
+function getPdfTemporaryExtractionTimeoutMs() {
+  const raw =
+    process.env.PDF_TEMPORARY_EXTRACTION_TIMEOUT_MS ??
+    process.env.PDF_SERVICE_TIMEOUT_MS;
+  const parsed = raw ? Number.parseInt(raw, 10) : 60_000;
+
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 60_000;
 }
 
 function normalizeSecret(value: string) {
@@ -153,7 +171,7 @@ async function callPdfService({
   const timeout = setTimeout(() => controller.abort(), getPdfServiceTimeoutMs());
 
   try {
-    const response = await fetch(`${getPdfServiceUrl()}/process`, {
+    const response = await fetch(`${getPdfServiceUrl()}/process-resource`, {
       body: JSON.stringify({
         fileUrl,
         persist: true,
@@ -197,6 +215,88 @@ async function callPdfService({
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") {
       throw new Error("PDF service timed out while processing this document.");
+    }
+
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function getPdfServiceSecret() {
+  const rawSecret = process.env.INTERNAL_JOB_SECRET;
+
+  if (!rawSecret) {
+    throw new Error("INTERNAL_JOB_SECRET is required for PDF processing.");
+  }
+
+  return normalizeSecret(rawSecret);
+}
+
+async function readPdfServiceResponse(response: Response) {
+  const payload = (await response.json().catch(() => null)) as
+    | PdfProcessingResponse
+    | null;
+
+  if (!response.ok) {
+    throw new Error(
+      payload?.error ||
+        payload?.detail ||
+        `PDF service returned ${response.status}.`,
+    );
+  }
+
+  if (!payload) {
+    throw new Error("PDF service returned an empty response.");
+  }
+
+  if (payload.status === "FAILED") {
+    throw new Error(
+      payload.error ||
+        payload.detail ||
+        "PDF service failed while extracting this document.",
+    );
+  }
+
+  return payload;
+}
+
+export async function extractTemporaryPdfWithPdfService({
+  file,
+  source,
+  uploadedDocumentId,
+}: {
+  file: File;
+  source: string;
+  uploadedDocumentId: string;
+}) {
+  const secret = getPdfServiceSecret();
+  const controller = new AbortController();
+  const timeout = setTimeout(
+    () => controller.abort(),
+    getPdfTemporaryExtractionTimeoutMs(),
+  );
+  const formData = new FormData();
+
+  formData.append("file", file);
+  formData.append("source", source);
+  formData.append("uploadedDocumentId", uploadedDocumentId);
+
+  try {
+    const response = await fetch(`${getPdfServiceUrl()}/extract-temporary/upload`, {
+      body: formData,
+      headers: {
+        Authorization: `Bearer ${secret}`,
+        "X-Internal-Job-Secret": secret,
+      },
+      method: "POST",
+      signal: controller.signal,
+    });
+
+    return await readPdfServiceResponse(response);
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") {
+      throw new Error("PDF service timed out while extracting this document.");
     }
 
     throw error;
