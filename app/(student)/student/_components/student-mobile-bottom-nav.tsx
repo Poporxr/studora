@@ -19,14 +19,9 @@ export function StudentMobileBottomNav() {
       const customEvent = event as CustomEvent<{ hidden: boolean }>;
       setHiddenByTool(Boolean(customEvent.detail?.hidden));
     };
-
     window.addEventListener("student-mobile-nav-visibility", handleVisibility);
-
     return () => {
-      window.removeEventListener(
-        "student-mobile-nav-visibility",
-        handleVisibility,
-      );
+      window.removeEventListener("student-mobile-nav-visibility", handleVisibility);
     };
   }, []);
 
@@ -41,77 +36,75 @@ export function StudentMobileBottomNav() {
     >
       <nav
         aria-label="Student mobile navigation"
-        className="pointer-events-auto flex w-full items-end justify-between border-t border-[var(--student-border)] bg-[var(--student-shell-strong)] px-2 pb-[calc(env(safe-area-inset-bottom,0px)+1rem)] pt-1 shadow-[0_-10px_30px_rgba(15,23,42,0.05)] backdrop-blur-xl dark:shadow-[0_-10px_30px_rgba(0,0,0,0.22)]"
+        className="pointer-events-auto flex w-full items-end justify-between border-t border-slate-200/80 bg-[#f5f5f5]/90 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] pt-1.5 shadow-[0_-1px_0_rgba(15,23,42,0.06)] backdrop-blur-xl dark:border-white/[0.06] dark:bg-[#0d0d0d]/90"
       >
         {studentNavItems
           .filter(
             (item) =>
-              !["/student/bookmarks", "/student/clipped"].includes(
-                item.href,
-              ),
+              !["/student/bookmarks", "/student/clipped"].includes(item.href),
           )
           .map((item) => {
-          const isResourcesItem =
-            item.href === "/student/resources" ||
-            item.href === "/student/courses" ||
-            item.label.toLowerCase() === "resources";
+            const isResourcesItem =
+              item.href === "/student/resources" ||
+              item.href === "/student/courses" ||
+              item.label.toLowerCase() === "resources";
 
-          const href = isResourcesItem ? "/student/courses" : item.href;
+            const href = isResourcesItem ? "/student/courses" : item.href;
 
-          const active =
-            isStudentNavItemActive(pathname, item) ||
-            (isResourcesItem &&
-              (pathname.startsWith("/student/courses") ||
-                pathname.startsWith("/student/resources")));
+            const active =
+              isStudentNavItemActive(pathname, item) ||
+              (isResourcesItem &&
+                (pathname.startsWith("/student/courses") ||
+                  pathname.startsWith("/student/resources")));
 
-          const Icon = isResourcesItem ? Layers3 : item.icon;
+            const Icon = isResourcesItem ? Layers3 : item.icon;
 
-          const mobileLabel =
-            item.href === "/student/home"
-              ? "Home"
-              : isResourcesItem
-                ? "Courses"
-                : item.label;
+            const mobileLabel =
+              item.href === "/student/home"
+                ? "Home"
+                : isResourcesItem
+                  ? "Courses"
+                  : item.label;
 
-          return (
-            <Link
-              key={item.href}
-              href={href}
-              aria-current={active ? "page" : undefined}
-              className="group flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-0.5 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)]"
-            >
-              <span
-                className={`relative flex h-10 w-10 items-center justify-center rounded-[13px] transition-all duration-200 ${
-                  active
-                    ? "scale-110 text-[var(--student-accent)]"
-                    : "text-[var(--student-text-muted)] group-hover:bg-[var(--student-surface-alt)] group-hover:text-[var(--student-text)]"
-                }`}
+            return (
+              <Link
+                key={item.href}
+                href={href}
+                aria-current={active ? "page" : undefined}
+                className="group flex min-w-0 flex-1 flex-col items-center gap-1 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 dark:focus-visible:ring-white/20"
               >
-                <Icon
-                  className={`transition-all duration-200 ${
+                <span
+                  className={`relative flex h-9 w-9 items-center justify-center transition-all duration-200 ${
                     active
-                      ? "h-[22px] w-[22px] fill-current"
-                      : "h-[18px] w-[18px] fill-none"
+                      ? "text-slate-950 dark:text-white"
+                      : "text-slate-400 group-hover:text-slate-700 dark:text-slate-500 dark:group-hover:text-slate-300"
                   }`}
-                  strokeWidth={active ? 3.1 : 2.7}
-                />
+                >
+                  <Icon
+                    className={`transition-all duration-200 ${
+                      active
+                        ? "h-[23px] w-[23px] fill-current"
+                        : "h-[18px] w-[18px] fill-none"
+                    }`}
+                    strokeWidth={active ? 3 : 2.2}
+                  />
 
-                {item.showIndicator && !active ? (
-                  <span className="absolute right-[7px] top-[7px] h-1.5 w-1.5 rounded-full bg-red-500" />
-                ) : null}
-              </span>
+                  {item.showIndicator && !active ? (
+                    <span className="absolute right-[6px] top-[6px] h-1.5 w-1.5 rounded-full bg-red-400" />
+                  ) : null}
+                </span>
 
-              <span
-                className={`max-w-full truncate leading-none transition ${
-                  active
-                    ? "text-[11.5px] font-extrabold text-[var(--student-accent)]"
-                    : "text-[10px] font-medium text-[var(--student-text-muted)] group-hover:text-[var(--student-text)]"
-                }`}
-              >
-                {mobileLabel}
-              </span>
-            </Link>
-          );
+                <span
+                  className={`max-w-full truncate leading-none transition-all duration-200 ${
+                    active
+                      ? "text-[11px] font-black text-slate-950 dark:text-white"
+                      : "text-[10px] font-medium text-slate-400 group-hover:text-slate-700 dark:text-slate-500 dark:group-hover:text-slate-300"
+                  }`}
+                >
+                  {mobileLabel}
+                </span>
+              </Link>
+            );
           })}
       </nav>
     </div>

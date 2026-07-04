@@ -10,45 +10,45 @@ const LABEL_STYLES: Record<
 > = {
   "Lecture Note": {
     bar: "bg-violet-400",
-    chip: "bg-violet-50 dark:bg-violet-900/30",
-    text: "text-violet-700 dark:text-violet-300",
+    chip: "border border-violet-500/20 bg-violet-500/[0.1]",
+    text: "text-violet-400",
   },
   "Lecture Notes": {
     bar: "bg-violet-400",
-    chip: "bg-violet-50 dark:bg-violet-900/30",
-    text: "text-violet-700 dark:text-violet-300",
+    chip: "border border-violet-500/20 bg-violet-500/[0.1]",
+    text: "text-violet-400",
   },
   "Past Question": {
     bar: "bg-emerald-400",
-    chip: "bg-emerald-50 dark:bg-emerald-900/30",
-    text: "text-emerald-700 dark:text-emerald-300",
+    chip: "border border-emerald-500/20 bg-emerald-500/[0.1]",
+    text: "text-emerald-400",
   },
   "Past Questions": {
     bar: "bg-emerald-400",
-    chip: "bg-emerald-50 dark:bg-emerald-900/30",
-    text: "text-emerald-700 dark:text-emerald-300",
+    chip: "border border-emerald-500/20 bg-emerald-500/[0.1]",
+    text: "text-emerald-400",
   },
   "Study Material": {
     bar: "bg-amber-400",
-    chip: "bg-amber-50 dark:bg-amber-900/30",
-    text: "text-amber-700 dark:text-amber-300",
+    chip: "border border-amber-500/20 bg-amber-500/[0.1]",
+    text: "text-amber-400",
   },
   "Student Note": {
     bar: "bg-sky-400",
-    chip: "bg-sky-50 dark:bg-sky-900/30",
-    text: "text-sky-700 dark:text-sky-300",
+    chip: "border border-sky-500/20 bg-sky-500/[0.1]",
+    text: "text-sky-400",
   },
   "Student Notes": {
     bar: "bg-sky-400",
-    chip: "bg-sky-50 dark:bg-sky-900/30",
-    text: "text-sky-700 dark:text-sky-300",
+    chip: "border border-sky-500/20 bg-sky-500/[0.1]",
+    text: "text-sky-400",
   },
 };
 
 const DEFAULT_STYLE = {
   bar: "bg-rose-400",
-  chip: "bg-rose-50 dark:bg-rose-900/30",
-  text: "text-rose-700 dark:text-rose-300",
+  chip: "border border-rose-500/20 bg-rose-500/[0.1]",
+  text: "text-rose-400",
 };
 
 const GRADIENTS = [
@@ -76,10 +76,7 @@ function getInitials(name: string) {
 
 function formatMetric(value: number | undefined) {
   if (typeof value !== "number") return "0";
-  if (value >= 1_000) {
-    return `${(value / 1_000).toFixed(1).replace(".0", "")}k`;
-  }
-
+  if (value >= 1_000) return `${(value / 1_000).toFixed(1).replace(".0", "")}k`;
   return value.toLocaleString();
 }
 
@@ -91,18 +88,16 @@ export function StudentCourseResourceCard({
   const style = LABEL_STYLES[resource.label] ?? DEFAULT_STYLE;
 
   return (
-    <article className="group relative rounded-xl border border-neutral-100 bg-white transition-all duration-200 hover:z-10 hover:border-neutral-200 hover:shadow-sm dark:border-white/8 dark:bg-[#1A1A19] dark:hover:border-white/12">
+    <article className="group relative rounded-xl border border-slate-200/80 bg-white shadow-sm transition-all duration-200 hover:border-slate-300 hover:bg-slate-50 dark:border-white/[0.07] dark:bg-[#141416] dark:shadow-none dark:hover:border-white/[0.13] dark:hover:bg-[#1c1c20]">
       <div className="flex items-start gap-3 px-3.5 py-3">
-        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-red-100 bg-red-50 dark:border-red-900/30 dark:bg-red-900/15">
-          <FileText
-            className="h-4 w-4 text-red-500 dark:text-red-400"
-            strokeWidth={2.2}
-          />
+        {/* File icon */}
+        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-red-500/20 bg-red-500/[0.1]">
+          <FileText className="h-4 w-4 text-red-400" strokeWidth={2.2} />
         </div>
 
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-1.5">
-            <h3 className="line-clamp-1 text-[13px] font-bold leading-snug tracking-tight text-neutral-900 dark:text-neutral-50">
+            <h3 className="line-clamp-1 text-[13px] font-semibold leading-snug tracking-tight text-slate-950 dark:text-white">
               {resource.title}
             </h3>
 
@@ -112,58 +107,53 @@ export function StudentCourseResourceCard({
               fileUrl={resource.fileUrl}
               downloadUrl={resource.downloadUrl}
               isBookmarked={resource.isBookmarked}
-              buttonClassName="inline-flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-neutral-100 hover:text-neutral-700 dark:hover:bg-white/10 dark:hover:text-neutral-200"
+              buttonClassName="inline-flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:text-white/30 dark:hover:bg-white/[0.08] dark:hover:text-white/70"
             />
           </div>
 
           <ExpandableDescription
-            text={
-              resource.description ??
-              "Helpful course material for revision and exam prep."
-            }
-            className="mt-0.5 text-[11.5px] leading-[1.45] text-neutral-500 dark:text-neutral-400"
+            text={resource.description ?? "Helpful course material for revision and exam prep."}
+            className="mt-0.5 text-[11.5px] leading-[1.45] text-slate-500 dark:text-white/45"
           />
 
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            {/* Category label */}
             <span
-              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-[0.1em] ${style.chip} ${style.text}`}
+              className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] ${style.chip} ${style.text}`}
             >
-              <span
-                className={`h-1 w-1 shrink-0 rounded-full ${style.bar}`}
-                aria-hidden
-              />
+              <span className={`h-1 w-1 shrink-0 rounded-full ${style.bar}`} aria-hidden />
               {resource.label}
             </span>
 
+            {/* Type + size tags */}
             {["pdf", resource.size].map((value) => (
               <span
                 key={value}
-                className="rounded-full border border-neutral-100 bg-neutral-50 px-2 py-0.5 text-[11px] text-neutral-400 dark:border-white/8 dark:bg-white/4 dark:text-neutral-500"
+                className="rounded-md border border-slate-200/80 bg-slate-50 px-2 py-0.5 text-[11px] text-slate-400 dark:border-white/[0.07] dark:bg-white/[0.04] dark:text-white/30"
               >
                 {value}
               </span>
             ))}
           </div>
 
+          {/* Author + date + views */}
           <div className="mt-2 flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-1.5">
               <span
-                className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${avatarGradient(resource.author)} text-[8px] font-bold text-white`}
+                className={`flex h-[20px] w-[20px] shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${avatarGradient(resource.author)} text-[7.5px] font-bold text-white`}
               >
                 {getInitials(resource.author)}
               </span>
-              <span className="min-w-0 truncate text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
+              <span className="min-w-0 truncate text-[11px] font-medium text-slate-500 dark:text-white/45">
                 {resource.author}
               </span>
-              <span className="text-[10px] text-neutral-200 dark:text-neutral-700">
-                /
-              </span>
-              <span className="shrink-0 text-[11px] text-neutral-400 dark:text-neutral-500">
+              <span className="text-[10px] text-slate-300 dark:text-white/15">/</span>
+              <span className="shrink-0 text-[11px] text-slate-400 dark:text-white/30">
                 {resource.addedAt}
               </span>
             </div>
 
-            <span className="flex shrink-0 items-center gap-1 text-[11px] text-neutral-400 dark:text-neutral-500">
+            <span className="flex shrink-0 items-center gap-1 text-[11px] text-slate-400 dark:text-white/30">
               <Eye className="h-3 w-3" strokeWidth={2} />
               {formatMetric(resource.viewCount)}
             </span>

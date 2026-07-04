@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git status *)",
+      "Bash(echo \"exit: $?\")",
+      "Bash(mkdir -p /tmp/conflict-check)",
+      "Bash(git show *)",
+      "Read(//tmp/**)",
+      "Bash(cd /tmp/conflict-check *)",
+      "Bash(cp \"/c/Users/Nelson/Desktop/Projects/studora/app/\\(student\\)/student/user-profile/[profileId]/page.tsx\" ./page-working.tsx)",
+      "Bash(cp \"c:/Users/Nelson/Desktop/Projects/studora/app/\\(student\\)/student/user-profile/[profileId]/page.tsx\" ./page-working.tsx)",
+      "Bash(git show 701a195:\"app/\\(student\\)/student/user-profile/[profileId]/page.tsx\" > /tmp/conflict-check/page-701a195.tsx *)",
+      "Bash(cp /tmp/conflict-check/page-theirs.tsx \"app/\\(student\\)/student/user-profile/[profileId]/page.tsx\" *)",
+      "Bash(npx tsc *)",
+      "Bash(git add *)"
+    ],
+    "additionalDirectories": [
+      "\\tmp\\conflict-check",
+      "C:\\Users\\Nelson\\Desktop\\Projects\\studora\\app\\(student)\\student\\user-profile\\[profileId]"
+    ]
+  }
+}

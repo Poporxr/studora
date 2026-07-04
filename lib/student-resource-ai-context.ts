@@ -33,11 +33,38 @@ export type ResolvedResourceAiContext = {
   truncated: boolean;
 };
 
-function joinChunksWithinLimit(chunks: Array<{ text: string }>, maxChars: number) {
-  let content = "";
-  let truncated = false;
+function getBalancedChunks(
+  chunks: Array<{ chunkIndex: number; sectionId: string | null; text: string }>,
+) {
+  const selected: typeof chunks = [];
+  const seenSections = new Set<string>();
 
   for (const chunk of chunks) {
+    const key = chunk.sectionId ?? `chunk-${chunk.chunkIndex}`;
+    if (seenSections.has(key)) continue;
+
+    selected.push(chunk);
+    seenSections.add(key);
+  }
+
+  for (const chunk of chunks) {
+    if (!selected.includes(chunk)) {
+      selected.push(chunk);
+    }
+  }
+
+  return selected.sort((first, second) => first.chunkIndex - second.chunkIndex);
+}
+
+function joinChunksWithinLimit(
+  chunks: Array<{ chunkIndex: number; sectionId: string | null; text: string }>,
+  maxChars: number,
+  summaryContext = "",
+) {
+  let content = summaryContext.trim();
+  let truncated = false;
+
+  for (const chunk of getBalancedChunks(chunks)) {
     const next = content ? `${content}\n\n${chunk.text}` : chunk.text;
 
     if (next.length <= maxChars) {
@@ -61,6 +88,36 @@ function joinChunksWithinLimit(chunks: Array<{ text: string }>, maxChars: number
     content: content.trim(),
     truncated,
   };
+}
+
+function formatSummaryContext(
+  summaries: Array<{
+    keyPoints: string[];
+    kind: string;
+    summary: string;
+    title: string | null;
+  }>,
+) {
+  const sorted = [...summaries].sort((first, second) => {
+    if (first.kind === "DOCUMENT" && second.kind !== "DOCUMENT") return -1;
+    if (first.kind !== "DOCUMENT" && second.kind === "DOCUMENT") return 1;
+    return 0;
+  });
+
+  const content = sorted
+    .slice(0, 6)
+    .map((summary) => {
+      const title = summary.title ? `${summary.title}: ` : "";
+      const points =
+        summary.keyPoints.length > 0
+          ? `\nKey points: ${summary.keyPoints.slice(0, 5).join("; ")}`
+          : "";
+
+      return `[${summary.kind}] ${title}${summary.summary}${points}`;
+    })
+    .join("\n\n");
+
+  return content ? `Prepared PDF summaries:\n${content}` : "";
 }
 
 export async function resolveResourceAiContext({
@@ -97,12 +154,28 @@ export async function resolveResourceAiContext({
               chunks: includeContent
                 ? {
                     orderBy: { chunkIndex: "asc" },
-                    select: { text: true },
+                    select: {
+                      chunkIndex: true,
+                      sectionId: true,
+                      text: true,
+                    },
                   }
                 : false,
               id: true,
               processingError: true,
               processingStatus: true,
+              summaries: includeContent
+                ? {
+                    orderBy: { createdAt: "desc" },
+                    select: {
+                      keyPoints: true,
+                      kind: true,
+                      summary: true,
+                      title: true,
+                    },
+                    take: 12,
+                  }
+                : false,
             },
           },
         },
@@ -149,8 +222,12 @@ export async function resolveResourceAiContext({
     throw new Error("No prepared text chunks are available for this resource.");
   }
 
+  const summaryContext = includeContent
+    ? formatSummaryContext(document.summaries)
+    : "";
+
   const { content, truncated } = includeContent
-    ? joinChunksWithinLimit(document.chunks, maxChars)
+    ? joinChunksWithinLimit(document.chunks, maxChars, summaryContext)
     : { content: "", truncated: false };
 
   if (includeContent && content.length === 0) {

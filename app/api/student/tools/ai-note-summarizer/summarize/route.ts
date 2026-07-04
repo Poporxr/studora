@@ -21,6 +21,7 @@ const MAX_INPUT_CHARS = 10000;
 
 const requestSchema = z
   .object({
+    documentMode: z.boolean().optional(),
     input: z.string().trim().max(MAX_INPUT_CHARS).optional(),
     resourceId: z.string().trim().min(1).optional(),
   })
@@ -303,7 +304,7 @@ async function handlePost(request: Request) {
     apiKey: process.env.AI_NOTE_SUMMARIZER_GROQ_API_KEY,
   });
   const model = process.env.AI_NOTE_SUMMARIZER_GROQ_MODEL || "openai/gpt-oss-20b";
-  const documentMode = Boolean(resourceContext);
+  const documentMode = Boolean(resourceContext) || Boolean(payload.data.documentMode);
   const schema = documentMode ? buildDocumentGroqSchema() : buildTextGroqSchema();
   const completion = await groq.chat.completions
     .create({
@@ -414,7 +415,7 @@ async function handlePost(request: Request) {
       uploadedDocumentId: resourceContext?.document.id,
       input: {
         input,
-        mode: resourceContext ? "resource" : "text",
+        mode: resourceContext ? "resource" : documentMode ? "temporary-pdf" : "text",
         resource: resourceContext
           ? {
               fileName: resourceContext.resource.fileName,

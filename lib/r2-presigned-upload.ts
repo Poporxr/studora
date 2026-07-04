@@ -141,3 +141,69 @@ export function createPresignedR2PutUrl({
 
   return `${endpointUrl.origin}${canonicalUri}?${params.toString()}`;
 }
+
+export function createPresignedR2GetUrl({
+  bucketName,
+  expiresInSeconds = 900,
+  fileKey,
+}: {
+  bucketName: string;
+  expiresInSeconds?: number;
+  fileKey: string;
+}) {
+  const accessKeyId = process.env.R2_ACCESS_KEY_ID;
+  const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
+  const endpoint = process.env.S3_API_ENDPOINT_URL;
+
+  if (!accessKeyId || !secretAccessKey || !endpoint) {
+    throw new Error("R2 download credentials are not configured.");
+  }
+
+  const now = new Date();
+  const amzDate = toAmzDate(now);
+  const date = amzDate.slice(0, 8);
+  const region = process.env.R2_REGION ?? "auto";
+  const credentialScope = `${date}/${region}/s3/aws4_request`;
+  const endpointUrl = new URL(endpoint);
+  const encodedKey = fileKey.split("/").map(encodePathSegment).join("/");
+  const canonicalUri = `/${encodePathSegment(bucketName)}/${encodedKey}`;
+  const signedHeaders = "host";
+  const credential = `${accessKeyId}/${credentialScope}`;
+  const params = new URLSearchParams({
+    "X-Amz-Algorithm": "AWS4-HMAC-SHA256",
+    "X-Amz-Credential": credential,
+    "X-Amz-Date": amzDate,
+    "X-Amz-Expires": String(expiresInSeconds),
+    "X-Amz-SignedHeaders": signedHeaders,
+  });
+  const canonicalQuery = Array.from(params.entries())
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(
+      ([key, value]) =>
+        `${encodeURIComponent(key)}=${encodeURIComponent(value)}`,
+    )
+    .join("&");
+  const canonicalHeaders = `host:${endpointUrl.host}\n`;
+  const canonicalRequest = [
+    "GET",
+    canonicalUri,
+    canonicalQuery,
+    canonicalHeaders,
+    signedHeaders,
+    "UNSIGNED-PAYLOAD",
+  ].join("\n");
+  const stringToSign = [
+    "AWS4-HMAC-SHA256",
+    amzDate,
+    credentialScope,
+    sha256Hex(canonicalRequest),
+  ].join("\n");
+  const signature = hmacHex(
+    getSigningKey({ date, region, secretAccessKey }),
+    stringToSign,
+  );
+
+  params.set("X-Amz-Signature", signature);
+
+  return `${endpointUrl.origin}${canonicalUri}?${params.toString()}`;
+}

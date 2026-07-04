@@ -64,7 +64,7 @@ export function StudentShellClient({
 
           <div className="relative flex h-full w-full">
             <div className="relative flex h-full w-full flex-1 overflow-hidden border-0 bg-[var(--student-shell)] backdrop-blur-2xl transition-colors duration-300 md:border md:border-[var(--student-border)]">
-              <div className="pointer-events-none absolute inset-x-0 top-0 hidden h-px bg-gradient-to-r from-transparent via-[var(--student-border-strong)] to-transparent md:block" />
+              <div className="pointer-events-none absolute inset-x-0 top-0 hidden h-px bg-slate-200/80 dark:bg-white/[0.06] md:block" />
 
               <StudentSidebar user={user} />
 

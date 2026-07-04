@@ -9,6 +9,7 @@ import {
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
+import { retrieveResourceAiContext } from "@/lib/resource-ai-retrieval";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -18,71 +19,44 @@ const requestSchema = z.object({
   sessionId: z.string().uuid(),
 });
 
-type RankedChunk = {
-  chunkIndex: number;
-  pageEnd: number | null;
-  pageStart: number | null;
-  score: number;
-  text: string;
-};
+function isVagueFollowUp(message: string) {
+  const normalized = message.toLowerCase().trim();
 
-function getSearchTerms(message: string) {
-  const stopWords = new Set([
-    "about",
-    "after",
-    "again",
-    "also",
-    "from",
-    "that",
-    "this",
-    "what",
-    "when",
-    "where",
-    "which",
-    "with",
-  ]);
-
-  return message
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, " ")
-    .split(/\s+/)
-    .map((term) => term.trim())
-    .filter((term) => term.length > 2 && !stopWords.has(term))
-    .slice(0, 16);
+  return (
+    normalized === "elaborate more" ||
+    normalized === "explain more" ||
+    normalized === "more" ||
+    normalized === "continue" ||
+    normalized === "go on" ||
+    normalized.includes("broader way") ||
+    normalized.includes("explain further") ||
+    normalized.includes("break it down")
+  );
 }
 
-function scoreChunk(text: string, terms: string[]) {
-  const normalized = text.toLowerCase();
-  let score = 0;
-
-  for (const term of terms) {
-    let index = normalized.indexOf(term);
-
-    while (index !== -1) {
-      score += term.length > 5 ? 3 : 1;
-      index = normalized.indexOf(term, index + term.length);
-    }
+function buildRetrievalMessage(
+  message: string,
+  recentMessages: Array<{ content: string; role: "assistant" | "user" }>,
+) {
+  if (!isVagueFollowUp(message)) {
+    return message;
   }
 
-  return score;
+  const recentTopic = [...recentMessages]
+    .reverse()
+    .find((item) => item.content.trim().length > 30)?.content;
+
+  if (!recentTopic) {
+    return message;
+  }
+
+  return `${message}\n\nPrevious chat context to continue from:\n${recentTopic.slice(0, 900)}`;
 }
 
-function formatChunksForPrompt(chunks: RankedChunk[]) {
-  return chunks
-    .map((chunk, index) => {
-      const page =
-        chunk.pageStart && chunk.pageEnd
-          ? `pages ${chunk.pageStart}-${chunk.pageEnd}`
-          : chunk.pageStart
-            ? `page ${chunk.pageStart}`
-            : `chunk ${chunk.chunkIndex + 1}`;
-
-      return `[Source ${index + 1}, ${page}]\n${chunk.text}`;
-    })
-    .join("\n\n---\n\n");
-}
-
-function buildFallbackAnswer(message: string, chunks: RankedChunk[]) {
+function buildFallbackAnswer(
+  message: string,
+  chunks: Array<{ sectionTitle: string | null; text: string }>,
+) {
   const previewPoints = chunks
     .flatMap((chunk) =>
       chunk.text
@@ -91,6 +65,7 @@ function buildFallbackAnswer(message: string, chunks: RankedChunk[]) {
         .filter((sentence) => sentence.length > 45),
     )
     .slice(0, 5);
+  const sectionTitle = chunks.find((chunk) => chunk.sectionTitle)?.sectionTitle;
 
   if (message.toLowerCase().includes("exam")) {
     return [
@@ -102,8 +77,20 @@ function buildFallbackAnswer(message: string, chunks: RankedChunk[]) {
     ].join("\n");
   }
 
+  if (isVagueFollowUp(message)) {
+    return [
+      sectionTitle ? `Here is a broader explanation around **${sectionTitle}**:` : "Here is a broader explanation based on the material:",
+      "",
+      "The material is introducing related ideas that should be understood together, not memorized as isolated lines. Focus on what each concept means, why it matters, and how it connects to the surrounding topic.",
+      "",
+      ...previewPoints.map((point) => `- ${point}`),
+      "",
+      "A good way to study this is to turn each point into: definition, purpose, example, and likely exam wording.",
+    ].join("\n");
+  }
+
   return [
-    "I could not generate a full AI response right now, but these are the most relevant points I found in the material:",
+    "Here are the most relevant points I found in the material:",
     "",
     ...previewPoints.map((point) => `- ${point}`),
   ].join("\n");
@@ -126,37 +113,6 @@ function wantsComparisonTable(message: string) {
     normalized.includes("difference between") ||
     normalized.includes("differences between")
   );
-}
-
-async function getRelevantChunks(uploadedDocumentId: string, message: string) {
-  const chunks = await prisma.uploadedDocumentChunk.findMany({
-    where: { uploadedDocumentId },
-    orderBy: { chunkIndex: "asc" },
-    select: {
-      chunkIndex: true,
-      pageEnd: true,
-      pageStart: true,
-      text: true,
-    },
-    take: 80,
-  });
-
-  const terms = getSearchTerms(message);
-  const ranked = chunks
-    .map((chunk) => ({
-      ...chunk,
-      score: terms.length > 0 ? scoreChunk(chunk.text, terms) : 0,
-    }))
-    .sort((first, second) => {
-      if (second.score !== first.score) return second.score - first.score;
-      return first.chunkIndex - second.chunkIndex;
-    });
-
-  const selected = ranked.some((chunk) => chunk.score > 0)
-    ? ranked.filter((chunk) => chunk.score > 0).slice(0, 8)
-    : ranked.slice(0, 6);
-
-  return selected.sort((first, second) => first.chunkIndex - second.chunkIndex);
 }
 
 export async function POST(request: Request) {
@@ -220,25 +176,27 @@ export async function POST(request: Request) {
     );
   }
 
-  const relevantChunks = await getRelevantChunks(
-    session.toolSession.uploadedDocumentId,
-    payload.data.message,
-  );
-
-  if (relevantChunks.length === 0) {
-    return NextResponse.json(
-      { error: "No prepared text chunks are available for this PDF." },
-      { status: 400 },
-    );
-  }
-
-  const sourceContext = formatChunksForPrompt(relevantChunks);
   const recentMessages = [...session.messages]
     .reverse()
     .map((message) => ({
       role: message.role === ChatRole.USER ? ("user" as const) : ("assistant" as const),
       content: message.content,
     }));
+  const retrievalMessage = buildRetrievalMessage(payload.data.message, recentMessages);
+
+  const retrieval = await retrieveResourceAiContext({
+    maxChunks: 6,
+    message: retrievalMessage,
+    uploadedDocumentId: session.toolSession.uploadedDocumentId,
+  });
+
+  if (retrieval.chunks.length === 0) {
+    return NextResponse.json(
+      { error: "No prepared text chunks are available for this PDF." },
+      { status: 400 },
+    );
+  }
+
   const groq = new Groq({ apiKey: process.env.PDF_CHAT_GROQ_API_KEY });
   const model = process.env.PDF_CHAT_GROQ_MODEL || "openai/gpt-oss-20b";
   const completion = await groq.chat.completions
@@ -252,24 +210,31 @@ export async function POST(request: Request) {
           content:
             [
               "You are Studora's study assistant for a PDF resource.",
-              "Use the provided source chunks as the main evidence.",
-              "You may add general study strategy, exam prioritization, and explanation scaffolding when it helps the student, but clearly keep the academic facts grounded in the source chunks.",
+              "You are allowed to have a normal helpful study conversation, including follow-up explanations, clarification, study planning, examples, and gentle guidance.",
+              "Keep the conversation centered on the loaded PDF or uploaded material.",
+              "Use the provided document outline, summaries, and source chunks as the main evidence for academic claims.",
+              "You may add general background knowledge, analogies, study strategy, exam prioritization, and explanation scaffolding when it helps the student, but clearly separate it from what the PDF specifically says.",
               "Never return the user's question as the whole answer.",
-              "If the chunks do not contain enough academic detail, say what is missing and still help the student decide what to revise from the available material.",
+              "If the chunks do not contain enough academic detail, do not refuse immediately. Explain what the material supports, say what is missing if needed, and help the student continue productively.",
+              "For vague follow-ups like 'elaborate more', continue from the recent conversation and expand the same topic using the material.",
+              "When possible, cite the page, chapter, or section used.",
               "Use readable markdown: short headings, bullets, and numbered steps.",
               "Do not use a table for normal summaries, overviews, definitions, explanations, or lists of key points.",
               "Use a markdown table only when the user explicitly asks for a table, comparison, differentiation, or differences.",
               "Do not copy the format of previous assistant answers unless the current user request asks for that format.",
               "For exam-preparation questions, prioritize likely examinable concepts, definitions, contrasts, formulas, and a practical revision order.",
-              "Keep answers clear, direct, and useful for students.",
+              "Keep answers clear, direct, conversational, and useful for students.",
             ].join(" "),
         },
         {
           role: "user",
           content: [
             `PDF title: ${session.toolSession.title ?? "Prepared resource"}`,
-            "Relevant source chunks:",
-            sourceContext,
+            `Detected request intent: ${retrieval.intent}`,
+            retrieval.document.warnings.length > 0
+              ? `Extraction warnings: ${retrieval.document.warnings.join("; ")}`
+              : null,
+            retrieval.contextText,
           ].join("\n\n"),
         },
         ...recentMessages.slice(-4),
@@ -286,7 +251,7 @@ export async function POST(request: Request) {
   let answer = completion?.choices[0]?.message.content?.trim();
 
   if (!answer) {
-    answer = buildFallbackAnswer(payload.data.message, relevantChunks);
+    answer = buildFallbackAnswer(payload.data.message, retrieval.chunks);
   }
 
   if (normalizeAnswer(answer) === normalizeAnswer(payload.data.message)) {
@@ -297,11 +262,7 @@ export async function POST(request: Request) {
     ].join("\n");
   }
 
-  const citations = relevantChunks.map((chunk) => ({
-    chunkIndex: chunk.chunkIndex,
-    pageEnd: chunk.pageEnd,
-    pageStart: chunk.pageStart,
-  }));
+  const citations = retrieval.citations;
   const now = new Date();
 
   const userMessage = await prisma.pdfChatMessage.create({

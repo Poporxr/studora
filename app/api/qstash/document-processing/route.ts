@@ -2,8 +2,8 @@ import { verifySignatureAppRouter } from "@upstash/qstash/nextjs";
 import { NextResponse } from "next/server";
 
 import { UploadedDocumentProcessingStatus } from "@/app/generated/prisma/client";
+import { processUploadedDocumentWithPdfService } from "@/lib/pdf-processing-service";
 import prisma from "@/lib/prisma";
-import { processUploadedDocument } from "@/lib/uploaded-document-processing";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -46,7 +46,10 @@ async function handler(request: Request) {
   });
 
   try {
-    await processUploadedDocument(body.uploadedDocumentId);
+    await processUploadedDocumentWithPdfService({
+      source: body.source ?? "unknown",
+      uploadedDocumentId: body.uploadedDocumentId,
+    });
 
     const document = await prisma.uploadedDocument.findUnique({
       where: { id: body.uploadedDocumentId },

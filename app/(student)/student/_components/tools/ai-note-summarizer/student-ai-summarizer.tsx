@@ -26,6 +26,10 @@ import {
 import { StudentAiSummarizerHero } from "./student-ai-summarizer-hero";
 import { StudentAiSummarizerTips } from "./student-ai-summarizer-tips";
 import { StudentAiSummarizerTopbar } from "./student-ai-summarizer-topbar";
+import {
+  getTemporaryPdfStatusLabel,
+  useTemporaryPdfPreparation,
+} from "../shared/temporary-pdf-extraction";
 
 type SummarizeResponse = {
   mode: "text";
@@ -377,7 +381,6 @@ export function StudentAiSummarizer({
   const [summaryResult, setSummaryResult] = useState<SummaryResult | null>(null);
   const [summaryError, setSummaryError] = useState<string | null>(null);
   const [usage, setUsage] = useState(3);
-  const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [copied, setCopied] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
@@ -388,6 +391,8 @@ export function StudentAiSummarizer({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const resourceMode = Boolean(initialResourceId);
+  const pdfPreparation = useTemporaryPdfPreparation("ai-note-summarizer-upload");
+  const pdfFile = pdfPreparation.file;
 
   useEffect(() => {
     return () => {
@@ -495,10 +500,40 @@ export function StudentAiSummarizer({
   };
 
   const handleSummarizePdf = async () => {
-    if (!pdfFile || usage >= AI_SUMMARIZER_MAX_USAGE) return;
-    setSummaryError(
-      "Direct PDF upload is not available here yet. Use Open with AI from a prepared resource, or paste the content as text.",
-    );
+    if (!pdfPreparation.text || usage >= AI_SUMMARIZER_MAX_USAGE) return;
+    setIsSummarizing(true);
+    setSummaryError(null);
+
+    try {
+      const response = await fetch("/api/student/tools/ai-note-summarizer/summarize", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          documentMode: true,
+          input: pdfPreparation.text.slice(0, AI_SUMMARIZER_MAX_CHARS),
+        }),
+      });
+      const payload = (await response.json().catch(() => null)) as
+        | (SummaryResult & { error?: string })
+        | null;
+
+      if (!response.ok || !payload) {
+        throw new Error(payload?.error || "Could not summarize this PDF.");
+      }
+
+      setSummaryResult(payload);
+      setUsage((current) => current + 1);
+    } catch (error) {
+      setSummaryError(
+        error instanceof Error
+          ? error.message
+          : "Could not summarize this PDF. Try again.",
+      );
+    } finally {
+      setIsSummarizing(false);
+    }
   };
 
   const handleCopy = (text: string | null) => {
@@ -512,9 +547,7 @@ export function StudentAiSummarizer({
   };
 
   const handleFile = (file: File) => {
-    if (file.type === "application/pdf") {
-      setPdfFile(file);
-    }
+    void pdfPreparation.prepare(file);
   };
 
   if (summaryResult) {
@@ -535,7 +568,7 @@ export function StudentAiSummarizer({
         onToggleMoreMenu={() => setShowMoreMenu((value) => !value)}
         onReset={() => {
           setNotes("");
-          setPdfFile(null);
+          pdfPreparation.clear();
           setSummaryResult(null);
           setSummaryError(null);
           setShowMoreMenu(false);
@@ -608,7 +641,7 @@ export function StudentAiSummarizer({
               isSummarizing ||
               usage >= AI_SUMMARIZER_MAX_USAGE
             }
-            className="mt-3.5 flex w-full items-center justify-center gap-2 rounded-[14px] bg-[var(--student-accent)] py-3 text-[14px] font-semibold text-white transition hover:bg-[var(--student-accent-strong)] disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-3.5 flex w-full items-center justify-center gap-2 rounded-[10px] bg-slate-950 py-3 text-[13.5px] font-black text-white shadow-[0_2px_8px_rgba(15,23,42,0.16)] transition hover:bg-slate-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
           >
             <Sparkles className="h-4 w-4" strokeWidth={2} />
             {isSummarizing ? "Summarizing..." : "Summarize resource"}
@@ -685,7 +718,7 @@ export function StudentAiSummarizer({
                   isSummarizing ||
                   usage >= AI_SUMMARIZER_MAX_USAGE
                 }
-                className="flex flex-1 items-center justify-center gap-2 rounded-[14px] bg-[var(--student-accent)] py-3 text-[14px] font-semibold text-white transition hover:bg-[var(--student-accent-strong)] disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex flex-1 items-center justify-center gap-2 rounded-[10px] bg-slate-950 py-3 text-[13.5px] font-black text-white shadow-[0_2px_8px_rgba(15,23,42,0.16)] transition hover:bg-slate-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
               >
                 <Sparkles className="h-4 w-4" strokeWidth={2} />
                 {isSummarizing ? "Summarizing..." : "Summarize notes"}
@@ -753,15 +786,30 @@ export function StudentAiSummarizer({
                     {pdfFile.name}
                   </p>
                   <p className="text-[12px] text-[var(--student-text-muted)]">
-                    {(pdfFile.size / 1024 / 1024).toFixed(1)} MB
+                    {pdfPreparation.status === "idle"
+                      ? `${(pdfFile.size / 1024 / 1024).toFixed(1)} MB`
+                      : getTemporaryPdfStatusLabel(pdfPreparation.status)}
                   </p>
                 </div>
+                {pdfPreparation.isProcessing ? (
+                  <div
+                    className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+                    style={{
+                      background: `conic-gradient(var(--student-accent) ${pdfPreparation.progress * 3.6}deg, rgba(148,163,184,0.22) 0deg)`,
+                    }}
+                  >
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--student-surface)] text-[10px] font-black text-[var(--student-accent)]">
+                      {Math.round(pdfPreparation.progress)}
+                    </span>
+                  </div>
+                ) : null}
                 <button
                   type="button"
                   onClick={() => {
-                    setPdfFile(null);
+                    pdfPreparation.clear();
                     setSummaryResult(null);
                   }}
+                  disabled={pdfPreparation.isProcessing}
                   className="p-1.5 text-[var(--student-text-muted)]"
                 >
                   <X className="h-3.5 w-3.5" strokeWidth={2.5} />
@@ -776,6 +824,7 @@ export function StudentAiSummarizer({
               className="hidden"
               onChange={(event) => {
                 if (event.target.files?.[0]) handleFile(event.target.files[0]);
+                event.currentTarget.value = "";
               }}
             />
 
@@ -783,16 +832,23 @@ export function StudentAiSummarizer({
               type="button"
               onClick={handleSummarizePdf}
               disabled={
-                !pdfFile || isSummarizing || usage >= AI_SUMMARIZER_MAX_USAGE
+                !pdfPreparation.text ||
+                pdfPreparation.isProcessing ||
+                isSummarizing ||
+                usage >= AI_SUMMARIZER_MAX_USAGE
               }
-              className="flex w-full items-center justify-center gap-2 rounded-[14px] bg-[var(--student-accent)] py-3 text-[14px] font-semibold text-white transition hover:bg-[var(--student-accent-strong)] disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-2 rounded-[10px] bg-slate-950 py-3 text-[13.5px] font-black text-white shadow-[0_2px_8px_rgba(15,23,42,0.16)] transition hover:bg-slate-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
             >
               <Sparkles className="h-4 w-4" strokeWidth={2} />
-              {isSummarizing ? "Summarizing..." : "Summarize PDF"}
+              {pdfPreparation.isProcessing
+                ? "Preparing PDF..."
+                : isSummarizing
+                  ? "Summarizing..."
+                  : "Summarize PDF"}
             </button>
-            {summaryError && tab === "pdf" ? (
+            {(summaryError || pdfPreparation.error) && tab === "pdf" ? (
               <p className="mt-3 rounded-[13px] border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] font-medium text-amber-700 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-300">
-                {summaryError}
+                {summaryError || pdfPreparation.error}
               </p>
             ) : null}
           </div>

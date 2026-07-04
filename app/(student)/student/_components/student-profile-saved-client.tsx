@@ -113,23 +113,23 @@ export function StudentProfileSavedClient({
   };
 
   return (
-    <div className="space-y-5 pb-8 pt-0 md:-mt-1">
+    <div className="space-y-5 bg-[var(--student-app-bg)] pb-8 pt-0 md:-mt-1">
       <section className="space-y-4">
         <div className="flex items-center justify-between gap-4">
-          <h1 className="min-w-0 text-[30px] font-semibold leading-none tracking-tight text-[var(--student-text)] sm:text-[34px]">
+            <h1 className="min-w-0 text-[30px] font-black leading-none tracking-tight text-[var(--student-text)] sm:text-[34px]">
             Clipped
           </h1>
 
           <div className="flex items-center gap-2.5 md:hidden">
             <StudentNotificationsTrigger
-              className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--student-text)] transition hover:bg-[var(--student-surface-alt)]"
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
               iconClassName="h-[22px] w-[22px]"
               dotClassName="absolute right-[7px] top-[7px] h-2 w-2 rounded-full bg-[var(--student-accent)]"
               srLabel="Open notifications"
             />
 
             <StudentAccountMenuTrigger
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-[var(--student-surface-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)]"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] transition hover:bg-[var(--student-surface-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)]"
               imageClassName="h-9 w-9 rounded-full object-cover"
               fallbackClassName="h-9 w-9 rounded-full"
             />
@@ -156,9 +156,9 @@ export function StudentProfileSavedClient({
             </div>
           </div>
 
-          <label className="flex h-11 items-center gap-3 rounded-[16px] border border-[var(--student-border)] bg-white px-3.5 shadow-[var(--student-shadow)] transition focus-within:border-[var(--student-accent-border)] focus-within:bg-white dark:bg-[var(--student-surface)] dark:focus-within:bg-[var(--student-surface)]">
+          <label className="flex h-11 items-center gap-3 rounded-[12px] border border-[var(--student-border)] bg-[var(--student-surface)] px-3.5 transition focus-within:border-[var(--student-border-strong)] focus-within:ring-2 focus-within:ring-[var(--student-accent-border)]">
             <Search
-              className="h-4 w-4 shrink-0 text-slate-400 dark:text-[var(--student-text-muted)]"
+              className="h-4 w-4 shrink-0 text-[var(--student-text-soft)]"
               strokeWidth={2}
             />
             <input
@@ -169,7 +169,7 @@ export function StudentProfileSavedClient({
                 resetPage();
               }}
               placeholder="Search clipped items"
-              className="min-w-0 flex-1 bg-transparent text-[14px] text-slate-950 outline-none placeholder:text-slate-400 dark:text-[var(--student-text)] dark:placeholder:text-[var(--student-text-soft)]"
+              className="min-w-0 flex-1 bg-transparent text-[14px] text-[var(--student-text)] outline-none placeholder:text-[var(--student-text-soft)]"
             />
             {search ? (
               <button
@@ -178,7 +178,7 @@ export function StudentProfileSavedClient({
                   setSearch("");
                   resetPage();
                 }}
-                className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-black/5 text-[var(--student-text-muted)] dark:bg-white/8"
+                className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[var(--student-surface-alt)] text-[var(--student-text-muted)]"
                 aria-label="Clear clipped search"
               >
                 <X className="h-3.5 w-3.5" strokeWidth={2} />
@@ -188,7 +188,7 @@ export function StudentProfileSavedClient({
 
           <Link
             href="/student/courses"
-            className="flex items-center justify-between gap-4 rounded-[20px] border border-[var(--student-accent-border)] bg-[linear-gradient(135deg,var(--student-accent-soft),var(--student-surface))] px-4 py-3.5 shadow-[var(--student-shadow)] transition hover:border-[var(--student-accent)]"
+            className="flex items-center justify-between gap-4 rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-3.5 transition hover:border-[var(--student-border-strong)] hover:bg-[var(--student-surface-alt)]"
           >
             <div className="min-w-0">
               <p className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--student-accent)]">
@@ -200,7 +200,7 @@ export function StudentProfileSavedClient({
               </p>
             </div>
 
-            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-white">
+            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-slate-950 text-white dark:bg-white dark:text-slate-950">
               <Paperclip className="h-4 w-4" strokeWidth={2} />
             </span>
           </Link>
@@ -214,7 +214,7 @@ export function StudentProfileSavedClient({
                   setKindFilter(option);
                   resetPage();
                 }}
-                className={`inline-flex items-center gap-1.5 rounded-[8px] border px-3 py-1.5 text-[12px] font-medium transition ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-bold transition ${
                   kindFilter === option
                     ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] text-[var(--student-accent)]"
                     : "border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] hover:bg-[var(--student-surface-alt)]"
@@ -237,7 +237,7 @@ export function StudentProfileSavedClient({
                   setKindFilter("All Clipped");
                   resetPage();
                 }}
-                className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-3 py-1.5 text-[12px] font-medium text-[var(--student-accent)] transition"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-3 py-1.5 text-[12px] font-bold text-[var(--student-accent)] transition"
               >
                 {kindFilter}
                 <X className="h-3 w-3" strokeWidth={2.5} />
@@ -250,7 +250,7 @@ export function StudentProfileSavedClient({
                   setSearch("");
                   resetPage();
                 }}
-                className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-3 py-1.5 text-[12px] font-medium text-[var(--student-accent)] transition"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-3 py-1.5 text-[12px] font-bold text-[var(--student-accent)] transition"
               >
                 Search: {search.trim()}
                 <X className="h-3 w-3" strokeWidth={2.5} />
@@ -277,7 +277,7 @@ export function StudentProfileSavedClient({
           <button
             type="button"
             onClick={cycleSort}
-            className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--student-border)] bg-[var(--student-surface)] px-3 py-1.5 text-[12px] font-medium text-[var(--student-text-muted)]"
+            className="inline-flex items-center gap-1.5 rounded-[10px] border border-[var(--student-border)] bg-[var(--student-surface)] px-3 py-1.5 text-[12px] font-bold text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)]"
           >
             <ArrowUpDown className="h-[13px] w-[13px]" strokeWidth={2} />
             {sortBy}
@@ -291,7 +291,7 @@ export function StudentProfileSavedClient({
             ))}
           </div>
         ) : (
-          <div className="rounded-[20px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-10 text-center shadow-[var(--student-shadow)]">
+          <div className="rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-10 text-center">
             <h2 className="text-[15px] font-semibold text-[var(--student-text)]">
               No matching clipped items
             </h2>
