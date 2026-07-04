@@ -159,7 +159,6 @@ export async function resolveResourceAiContext({
                       sectionId: true,
                       text: true,
                     },
-                    take: 50,
                   }
                 : false,
               id: true,
@@ -249,108 +248,6 @@ export async function resolveResourceAiContext({
       pageCount: file.pageCount,
       title: resource.title,
       type: resource.type,
-    },
-    truncated,
-  };
-}
-
-export async function resolveUploadedDocumentAiContext({
-  maxChars = 8000,
-  uploadedDocumentId,
-  user,
-}: {
-  maxChars?: number;
-  uploadedDocumentId: string;
-  user: { id: string };
-}): Promise<ResolvedResourceAiContext> {
-  const document = await prisma.uploadedDocument.findFirst({
-    where: {
-      id: uploadedDocumentId,
-      ownerId: user.id,
-      deletedAt: null,
-    },
-    select: {
-      _count: {
-        select: {
-          chunks: true,
-        },
-      },
-      chunks: {
-        orderBy: { chunkIndex: "asc" },
-        select: {
-          chunkIndex: true,
-          sectionId: true,
-          text: true,
-        },
-        take: 50,
-      },
-      fileName: true,
-      id: true,
-      processingError: true,
-      processingStatus: true,
-      summaries: {
-        orderBy: { createdAt: "desc" },
-        select: {
-          keyPoints: true,
-          kind: true,
-          summary: true,
-          title: true,
-        },
-        take: 12,
-      },
-    },
-  });
-
-  if (!document) {
-    throw new Error("Uploaded document was not found.");
-  }
-
-  const processingStatus =
-    document.processingStatus !== UploadedDocumentProcessingStatus.READY &&
-    document._count.chunks > 0
-      ? UploadedDocumentProcessingStatus.READY
-      : document.processingStatus;
-
-  const isReady =
-    processingStatus === UploadedDocumentProcessingStatus.READY ||
-    processingStatus === UploadedDocumentProcessingStatus.READY_WITH_WARNINGS ||
-    processingStatus === UploadedDocumentProcessingStatus.LOW_CONFIDENCE_EXTRACTION;
-
-  if (!isReady) {
-    throw new Error(
-      document.processingError || "AI processing is not ready for this document yet.",
-    );
-  }
-
-  if (document._count.chunks === 0) {
-    throw new Error("No prepared text chunks are available for this document.");
-  }
-
-  const summaryContext = formatSummaryContext(document.summaries);
-  const { content, truncated } = joinChunksWithinLimit(
-    document.chunks,
-    maxChars,
-    summaryContext,
-  );
-
-  if (content.length === 0) {
-    throw new Error("No readable text is available for this document.");
-  }
-
-  return {
-    content,
-    document: {
-      chunkCount: document._count.chunks,
-      id: document.id,
-      processingError: document.processingError,
-      processingStatus,
-    },
-    resource: {
-      fileName: document.fileName,
-      id: "", // Temporary documents don't have a resource ID
-      pageCount: null,
-      title: document.fileName,
-      type: "PDF",
     },
     truncated,
   };

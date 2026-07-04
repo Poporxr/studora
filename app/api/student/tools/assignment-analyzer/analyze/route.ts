@@ -552,10 +552,7 @@ async function handlePost(request: Request) {
         },
       },
     })
-    .catch((error) => {
-      console.error("[Groq Assignment Analyzer Error]", error);
-      return null;
-    });
+    .catch(() => null);
 
   if (!completion) {
     return NextResponse.json(
@@ -586,18 +583,16 @@ async function handlePost(request: Request) {
     );
   }
 
-  const tool = await prisma.tool.findUnique({
+  const tool = await prisma.tool.upsert({
     where: { key: ToolKey.ASSIGNMENT_ANALYZER },
-    select: { id: true },
+    update: { isEnabled: true },
+    create: {
+      key: ToolKey.ASSIGNMENT_ANALYZER,
+      name: "Assignment Analyzer",
+      description: "Analyze assignment briefs and generate structured writing plans.",
+      tier: ToolTier.FREE,
+    },
   });
-
-  if (!tool) {
-    return NextResponse.json(
-      { error: "Assignment Analyzer tool is temporarily unavailable." },
-      { status: 500 },
-    );
-  }
-
   const savedSession = await prisma.toolSession.create({
     data: {
       userId: user.id,

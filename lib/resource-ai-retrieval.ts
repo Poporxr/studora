@@ -242,6 +242,19 @@ export async function retrieveResourceAiContext({
   const document = await prisma.uploadedDocument.findUnique({
     where: { id: uploadedDocumentId },
     select: {
+      chunks: {
+        orderBy: { chunkIndex: "asc" },
+        select: {
+          chunkIndex: true,
+          id: true,
+          metadata: true,
+          pageEnd: true,
+          pageStart: true,
+          sectionId: true,
+          text: true,
+        },
+        take: 500,
+      },
       metadata: true,
       processingStatus: true,
       sections: {
@@ -272,92 +285,9 @@ export async function retrieveResourceAiContext({
     throw new Error("Uploaded document was not found.");
   }
 
-  let candidateChunks: Array<{
-    id: string;
-    chunkIndex: number;
-    pageStart: number | null;
-    pageEnd: number | null;
-    sectionId: string | null;
-    text: string;
-    metadata: any;
-  }> = [];
-
-  if (terms.length > 0) {
-    const searchString = terms.join(" ");
-    try {
-      const rawChunks = await prisma.$queryRaw<any[]>`
-        SELECT id, "chunkIndex", "pageStart", "pageEnd", "sectionId", text, metadata
-        FROM "UploadedDocumentChunk"
-        WHERE "uploadedDocumentId" = ${uploadedDocumentId}::uuid
-          AND to_tsvector('english', text) @@ plainto_tsquery('english', ${searchString})
-        ORDER BY "chunkIndex" ASC
-        LIMIT 60
-      `;
-      candidateChunks = rawChunks.map((c) => ({
-        id: c.id,
-        chunkIndex: c.chunkIndex,
-        pageStart: c.pageStart,
-        pageEnd: c.pageEnd,
-        sectionId: c.sectionId,
-        text: c.text,
-        metadata: c.metadata,
-      }));
-    } catch (error) {
-      console.error("[FTS Query Failed, falling back]", error);
-    }
-  }
-
-  if (candidateChunks.length === 0 || pageTarget) {
-    const orConditions: any[] = [];
-    if (terms.length > 0 && candidateChunks.length === 0) {
-      orConditions.push(
-        ...terms.map((term) => ({
-          text: {
-            contains: term,
-            mode: "insensitive" as const,
-          },
-        })),
-      );
-    }
-    if (pageTarget) {
-      orConditions.push({
-        pageStart: { lte: pageTarget },
-        pageEnd: { gte: pageTarget },
-      });
-    }
-
-    const prismaChunks = await prisma.uploadedDocumentChunk.findMany({
-      where: {
-        uploadedDocumentId,
-        ...(orConditions.length > 0 ? { OR: orConditions } : {}),
-      },
-      select: {
-        chunkIndex: true,
-        id: true,
-        metadata: true,
-        pageEnd: true,
-        pageStart: true,
-        sectionId: true,
-        text: true,
-      },
-      orderBy: { chunkIndex: "asc" },
-      take: orConditions.length > 0 ? 60 : 40,
-    });
-
-    if (pageTarget) {
-      for (const pc of prismaChunks) {
-        if (!candidateChunks.some((c) => c.id === pc.id)) {
-          candidateChunks.push(pc);
-        }
-      }
-    } else {
-      candidateChunks = prismaChunks;
-    }
-  }
-
   const outline = formatOutline(document.sections);
   const warnings = getWarnings(document.metadata);
-  const ranked = candidateChunks
+  const ranked = document.chunks
     .map((chunk) => {
       const headingPath = getHeadingPath(chunk.metadata);
       const sectionTitle = getMetadataValue(chunk.metadata, "sectionTitle");

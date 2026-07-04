@@ -12,11 +12,7 @@ import { getCurrentDbUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
 import { rateLimit } from "@/lib/redis";
 import { checkAiNoteSummarizerAccess } from "@/lib/student-tool-access";
-import {
-  resolveResourceAiContext,
-  resolveUploadedDocumentAiContext,
-  type ResolvedResourceAiContext,
-} from "@/lib/student-resource-ai-context";
+import { resolveResourceAiContext } from "@/lib/student-resource-ai-context";
 
 export const runtime = "nodejs";
 
@@ -28,10 +24,9 @@ const requestSchema = z
     documentMode: z.boolean().optional(),
     input: z.string().trim().max(MAX_INPUT_CHARS).optional(),
     resourceId: z.string().trim().min(1).optional(),
-    uploadedDocumentId: z.string().uuid().optional(),
   })
   .superRefine((value, context) => {
-    if (value.resourceId || value.uploadedDocumentId) return;
+    if (value.resourceId) return;
 
     if (!value.input || value.input.length < MIN_INPUT_CHARS) {
       context.addIssue({
@@ -266,8 +261,10 @@ async function handlePost(request: Request) {
     );
   }
 
-  const { resourceId, uploadedDocumentId } = payload.data;
-  let resourceContext: ResolvedResourceAiContext | null = null;
+  const { resourceId } = payload.data;
+  let resourceContext: Awaited<
+    ReturnType<typeof resolveResourceAiContext>
+  > | null = null;
 
   if (resourceId) {
     try {
@@ -284,24 +281,6 @@ async function handlePost(request: Request) {
             error instanceof Error
               ? error.message
               : "Could not load this resource for summarization.",
-        },
-        { status: 400 },
-      );
-    }
-  } else if (uploadedDocumentId) {
-    try {
-      resourceContext = await resolveUploadedDocumentAiContext({
-        maxChars: MAX_INPUT_CHARS,
-        uploadedDocumentId,
-        user,
-      });
-    } catch (error) {
-      return NextResponse.json(
-        {
-          error:
-            error instanceof Error
-              ? error.message
-              : "Could not load this document for summarization.",
         },
         { status: 400 },
       );
@@ -369,10 +348,7 @@ async function handlePost(request: Request) {
         },
       },
     })
-    .catch((error) => {
-      console.error("[Groq Note Summarizer Error]", error);
-      return null;
-    });
+    .catch(() => null);
 
   if (!completion) {
     return NextResponse.json(
@@ -419,18 +395,16 @@ async function handlePost(request: Request) {
   const compact = getCompactSummary(normalizedSummary);
   const readingMinutes = normalizeReadingMinutes(normalizedSummary);
 
-  const tool = await prisma.tool.findUnique({
+  const tool = await prisma.tool.upsert({
     where: { key: ToolKey.AI_NOTE_SUMMARIZER },
-    select: { id: true },
+    update: { isEnabled: true },
+    create: {
+      key: ToolKey.AI_NOTE_SUMMARIZER,
+      name: "AI Note Summarizer",
+      description: "Summarize pasted study notes into revision points.",
+      tier: ToolTier.FREE,
+    },
   });
-
-  if (!tool) {
-    return NextResponse.json(
-      { error: "AI Note Summarizer tool is temporarily unavailable." },
-      { status: 500 },
-    );
-  }
-
   const savedSession = await prisma.toolSession.create({
     data: {
       userId: user.id,

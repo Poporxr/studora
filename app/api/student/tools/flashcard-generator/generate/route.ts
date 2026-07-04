@@ -11,11 +11,7 @@ import {
 import { getCurrentDbUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
 import { rateLimit } from "@/lib/redis";
-import {
-  resolveResourceAiContext,
-  resolveUploadedDocumentAiContext,
-  type ResolvedResourceAiContext,
-} from "@/lib/student-resource-ai-context";
+import { resolveResourceAiContext } from "@/lib/student-resource-ai-context";
 import { checkFlashcardGeneratorAccess } from "@/lib/student-tool-access";
 
 export const runtime = "nodejs";
@@ -29,13 +25,12 @@ const requestSchema = z
     difficulty: z.enum(["Easy", "Medium", "Hard"]).default("Medium"),
     input: z.string().trim().max(MAX_INPUT_CHARS).optional(),
     resourceId: z.string().trim().min(1).optional(),
-    uploadedDocumentId: z.string().uuid().optional(),
     style: z
       .enum(["Q&A (Front/Back)", "Definition / Term", "Prompt / Recall"])
       .default("Q&A (Front/Back)"),
   })
   .superRefine((value, context) => {
-    if (value.resourceId || value.uploadedDocumentId) return;
+    if (value.resourceId) return;
 
     if (!value.input || value.input.length < MIN_INPUT_CHARS) {
       context.addIssue({
@@ -130,8 +125,10 @@ async function handlePost(request: Request) {
     );
   }
 
-  const { cardCount, difficulty, resourceId, uploadedDocumentId, style } = payload.data;
-  let resourceContext: ResolvedResourceAiContext | null = null;
+  const { cardCount, difficulty, resourceId, style } = payload.data;
+  let resourceContext: Awaited<
+    ReturnType<typeof resolveResourceAiContext>
+  > | null = null;
 
   if (resourceId) {
     try {
@@ -148,24 +145,6 @@ async function handlePost(request: Request) {
             error instanceof Error
               ? error.message
               : "Could not load this resource for flashcards.",
-        },
-        { status: 400 },
-      );
-    }
-  } else if (uploadedDocumentId) {
-    try {
-      resourceContext = await resolveUploadedDocumentAiContext({
-        maxChars: MAX_INPUT_CHARS,
-        uploadedDocumentId,
-        user,
-      });
-    } catch (error) {
-      return NextResponse.json(
-        {
-          error:
-            error instanceof Error
-              ? error.message
-              : "Could not load this document for flashcards.",
         },
         { status: 400 },
       );
@@ -228,10 +207,7 @@ async function handlePost(request: Request) {
         },
       },
     })
-    .catch((error) => {
-      console.error("[Groq Flashcard Generator Error]", error);
-      return null;
-    });
+    .catch(() => null);
 
   if (!completion) {
     return NextResponse.json(
@@ -281,18 +257,16 @@ async function handlePost(request: Request) {
   }));
   const title = generated.data.title.slice(0, 160);
   const description = generated.data.description.slice(0, 500);
-  const tool = await prisma.tool.findUnique({
+  const tool = await prisma.tool.upsert({
     where: { key: ToolKey.FLASHCARD_GENERATOR },
-    select: { id: true },
+    update: { isEnabled: true },
+    create: {
+      key: ToolKey.FLASHCARD_GENERATOR,
+      name: "Flashcard Generator",
+      description: "Turn study material into active recall cards.",
+      tier: ToolTier.FREE,
+    },
   });
-
-  if (!tool) {
-    return NextResponse.json(
-      { error: "Flashcard Generator tool is temporarily unavailable." },
-      { status: 500 },
-    );
-  }
-
   const savedSession = await prisma.toolSession.create({
     data: {
       completedAt: new Date(),

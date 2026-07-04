@@ -469,7 +469,7 @@ function AuthForm({
       }
 
       setNeedsEmailCode(true);
-      setNotice("Enter the security code sent to your email.");
+      setNotice("Enter the security code Clerk sent to your email.");
       return;
     }
 
