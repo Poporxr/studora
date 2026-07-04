@@ -152,17 +152,13 @@ export function StudentFlashcardGeneratorWorkspace({
     if (usage >= MAX_USAGE) return;
     if (resourceMode && !resourceContext) return;
     if (!resourceMode && tab === "text" && notes.trim().length < MIN_TEXT_CHARS) return;
-    if (!resourceMode && tab === "pdf" && !pdfPreparation.text) return;
+    if (!resourceMode && tab === "pdf" && !pdfPreparation.uploadedDocumentId) return;
 
     setIsGenerating(true);
     setGenerationError(null);
     setShowGenerateModal(false);
 
     try {
-      const extractedText =
-        !resourceMode && tab === "pdf"
-          ? pdfPreparation.text.slice(0, MAX_CHARS)
-          : null;
       const response = await fetch("/api/student/tools/flashcard-generator/generate", {
         method: "POST",
         headers: {
@@ -176,12 +172,19 @@ export function StudentFlashcardGeneratorWorkspace({
                 resourceId: initialResourceId,
                 style,
               }
-            : {
-                cardCount,
-                difficulty,
-                input: extractedText ?? notes.trim(),
-                style,
-              },
+            : !resourceMode && tab === "pdf"
+              ? {
+                  cardCount,
+                  difficulty,
+                  uploadedDocumentId: pdfPreparation.uploadedDocumentId,
+                  style,
+                }
+              : {
+                  cardCount,
+                  difficulty,
+                  input: notes.trim(),
+                  style,
+                },
         ),
       });
       const payload = (await response.json().catch(() => null)) as
@@ -233,7 +236,7 @@ export function StudentFlashcardGeneratorWorkspace({
       ? Boolean(resourceContext) && !resourceLoading
       : tab === "text"
         ? notes.trim().length >= MIN_TEXT_CHARS
-        : Boolean(pdfPreparation.text) && !pdfPreparation.isProcessing);
+        : Boolean(pdfPreparation.uploadedDocumentId) && !pdfPreparation.isProcessing);
 
   if (deck) {
     return (

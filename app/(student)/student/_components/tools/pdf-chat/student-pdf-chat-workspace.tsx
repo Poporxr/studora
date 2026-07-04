@@ -13,15 +13,7 @@ import { StudentPdfChatSessionLoading } from "./student-pdf-chat-session-loading
 import { StartChatSection } from "./student-pdf-chat-start-section";
 import { PdfUploadSection } from "./student-pdf-chat-upload-section";
 import type { ChatMessage } from "./student-pdf-chat-types";
-import { extractTemporaryPdfText } from "../shared/temporary-pdf-extraction";
-
-type TemporaryPdfStatus =
-  | "idle"
-  | "uploading"
-  | "processing"
-  | "preparing"
-  | "ready"
-  | "failed";
+import { useTemporaryPdfPreparation } from "../shared/temporary-pdf-extraction";
 
 export function StudentPdfChatWorkspace({
   backHref,
@@ -51,19 +43,12 @@ export function StudentPdfChatWorkspace({
   const [resourceFileName, setResourceFileName] = useState<string | null>(null);
   const [resourceLoading, setResourceLoading] = useState(Boolean(initialResourceId || initialSessionId));
   const [resourceError, setResourceError] = useState<string | null>(null);
-  const [temporaryPdfText, setTemporaryPdfText] = useState<string | null>(null);
-  const [temporaryPdfError, setTemporaryPdfError] = useState<string | null>(null);
-  const [isPreparingTemporaryPdf, setIsPreparingTemporaryPdf] = useState(false);
-  const [temporaryPdfStatus, setTemporaryPdfStatus] =
-    useState<TemporaryPdfStatus>("idle");
-  const [temporaryPdfProgress, setTemporaryPdfProgress] = useState(0);
   const revealTimerRef = useRef<number | null>(null);
-  const preparationTimerRef = useRef<number | null>(null);
-  const preparationRequestRef = useRef(0);
+  const tempPdf = useTemporaryPdfPreparation("pdf-chat-upload");
 
   const resourceMode = entryMode === "resource";
   const sessionMode = entryMode === "session";
-  const canStart = resourceMode ? Boolean(sessionId) : Boolean(temporaryPdfText);
+  const canStart = resourceMode ? Boolean(sessionId) : Boolean(tempPdf.text);
   useStudentMobileNavVisibility(chatStarted, onStandaloneChange, chatStarted);
 
   const stopReveal = () => {
@@ -80,21 +65,12 @@ export function StudentPdfChatWorkspace({
     setIsSending(false);
   };
 
-  const stopPreparationProgress = () => {
-    if (preparationTimerRef.current) {
-      window.clearInterval(preparationTimerRef.current);
-      preparationTimerRef.current = null;
-    }
-  };
+
 
   useEffect(() => {
     return () => {
       if (revealTimerRef.current) {
         window.clearInterval(revealTimerRef.current);
-      }
-
-      if (preparationTimerRef.current) {
-        window.clearInterval(preparationTimerRef.current);
       }
     };
   }, []);
@@ -175,78 +151,14 @@ export function StudentPdfChatWorkspace({
     return () => {
       cancelled = true;
       stopReveal();
-      stopPreparationProgress();
     };
   }, [initialResourceId, initialSessionId, initialUploadedDocumentId]);
 
-  const prepareTemporaryPdf = async (file: File) => {
-    const requestId = preparationRequestRef.current + 1;
-
-    preparationRequestRef.current = requestId;
-    stopPreparationProgress();
-    setPdfFile(file);
-    setTemporaryPdfText(null);
-    setTemporaryPdfError(null);
-    setTemporaryPdfStatus("uploading");
-    setTemporaryPdfProgress(8);
-    setIsPreparingTemporaryPdf(true);
-
-    preparationTimerRef.current = window.setInterval(() => {
-      setTemporaryPdfProgress((current) => {
-        const next = Math.min(current + (current < 45 ? 7 : current < 78 ? 4 : 2), 88);
-
-        if (next >= 76) {
-          setTemporaryPdfStatus("preparing");
-        } else if (next >= 34) {
-          setTemporaryPdfStatus("processing");
-        }
-
-        return next;
-      });
-    }, 650);
-
-    try {
-      const extracted = await extractTemporaryPdfText({
-        file,
-        source: "pdf-chat-upload",
-      });
-
-      if (preparationRequestRef.current !== requestId) return;
-
-      setTemporaryPdfText(extracted.text);
-      setResourceTitle(file.name.replace(/\.[^.]+$/, ""));
-      setResourceFileName(file.name);
-      setTemporaryPdfStatus("ready");
-      setTemporaryPdfProgress(100);
-    } catch (error) {
-      if (preparationRequestRef.current !== requestId) return;
-
-      setTemporaryPdfStatus("failed");
-      setTemporaryPdfProgress(0);
-      setTemporaryPdfError(
-        error instanceof Error
-          ? error.message
-          : "Could not prepare this PDF for chat.",
-      );
-    } finally {
-      if (preparationRequestRef.current === requestId) {
-        stopPreparationProgress();
-        setIsPreparingTemporaryPdf(false);
-      }
-    }
-  };
-
   const handleFile = (file: File) => {
-    if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
-      void prepareTemporaryPdf(file);
-      return;
-    }
-
-    setPdfFile(null);
-    setTemporaryPdfText(null);
-    setTemporaryPdfStatus("failed");
-    setTemporaryPdfProgress(0);
-    setTemporaryPdfError("Only PDF files are supported for PDF Chat.");
+    setPdfFile(file);
+    setResourceTitle(file.name.replace(/\.[^.]+$/, ""));
+    setResourceFileName(file.name);
+    void tempPdf.prepare(file);
   };
 
   const handleSend = async (text?: string) => {
@@ -259,13 +171,13 @@ export function StudentPdfChatWorkspace({
 
     try {
       if (!sessionId) {
-        if (!temporaryPdfText) {
+        if (!tempPdf.text) {
           throw new Error("Prepare a PDF before asking questions.");
         }
 
         const response = await fetch("/api/student/tools/pdf-chat/temporary-messages", {
           body: JSON.stringify({
-            context: temporaryPdfText.slice(0, 16000),
+            context: tempPdf.text.slice(0, 16000),
             fileName: pdfFile?.name,
             message: nextQuestion,
             recentMessages: messages.slice(-6),
@@ -475,37 +387,31 @@ export function StudentPdfChatWorkspace({
       <PdfUploadSection
         pdfFile={pdfFile}
         isDragging={isDragging}
-        processingProgress={temporaryPdfProgress}
-        processingStatus={temporaryPdfStatus}
+        processingProgress={tempPdf.progress}
+        processingStatus={tempPdf.status}
         onDragChange={setIsDragging}
         onFileSelect={handleFile}
         onFileClear={() => {
-          preparationRequestRef.current += 1;
-          stopPreparationProgress();
           setPdfFile(null);
-          setTemporaryPdfText(null);
-          setTemporaryPdfError(null);
-          setTemporaryPdfStatus("idle");
-          setTemporaryPdfProgress(0);
-          setIsPreparingTemporaryPdf(false);
+          tempPdf.clear();
         }}
       />
-      {temporaryPdfError ? (
+      {tempPdf.error ? (
         <p className="rounded-[14px] border border-rose-200 bg-rose-50 px-4 py-3 text-center text-[13px] font-medium text-rose-700 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300">
-          {temporaryPdfError}
+          {tempPdf.error}
         </p>
       ) : null}
       <StartChatSection
-        canStart={canStart && !isPreparingTemporaryPdf}
+        canStart={canStart && !tempPdf.isProcessing}
         label={
-          isPreparingTemporaryPdf
+          tempPdf.isProcessing
             ? "Preparing PDF..."
-            : temporaryPdfStatus === "ready"
+            : tempPdf.status === "ready"
               ? "Open Prepared Chat"
               : "Select a PDF to start"
         }
         onStart={() => {
-          if (!canStart || isPreparingTemporaryPdf) return;
+          if (!canStart || tempPdf.isProcessing) return;
           setChatStarted(true);
         }}
       />

@@ -500,7 +500,7 @@ export function StudentAiSummarizer({
   };
 
   const handleSummarizePdf = async () => {
-    if (!pdfPreparation.text || usage >= AI_SUMMARIZER_MAX_USAGE) return;
+    if (!pdfPreparation.uploadedDocumentId || usage >= AI_SUMMARIZER_MAX_USAGE) return;
     setIsSummarizing(true);
     setSummaryError(null);
 
@@ -512,7 +512,7 @@ export function StudentAiSummarizer({
         },
         body: JSON.stringify({
           documentMode: true,
-          input: pdfPreparation.text.slice(0, AI_SUMMARIZER_MAX_CHARS),
+          uploadedDocumentId: pdfPreparation.uploadedDocumentId,
         }),
       });
       const payload = (await response.json().catch(() => null)) as

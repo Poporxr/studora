@@ -246,7 +246,10 @@ export async function POST(request: Request) {
         },
       ],
     })
-    .catch(() => null);
+    .catch((error) => {
+      console.error("[Groq PDF Chat Error]", error);
+      return null;
+    });
 
   let answer = completion?.choices[0]?.message.content?.trim();
 
@@ -265,31 +268,30 @@ export async function POST(request: Request) {
   const citations = retrieval.citations;
   const now = new Date();
 
-  const userMessage = await prisma.pdfChatMessage.create({
-    data: {
-      content: payload.data.message,
-      pdfChatSessionId: session.id,
-      role: ChatRole.USER,
-    },
-    select: {
-      content: true,
-      id: true,
-    },
-  });
-  const assistantMessage = await prisma.pdfChatMessage.create({
-    data: {
-      citations,
-      content: answer,
-      pdfChatSessionId: session.id,
-      role: ChatRole.ASSISTANT,
-    },
-    select: {
-      content: true,
-      id: true,
-    },
-  });
-
-  await Promise.all([
+  const [userMessage, assistantMessage] = await prisma.$transaction([
+    prisma.pdfChatMessage.create({
+      data: {
+        content: payload.data.message,
+        pdfChatSessionId: session.id,
+        role: ChatRole.USER,
+      },
+      select: {
+        content: true,
+        id: true,
+      },
+    }),
+    prisma.pdfChatMessage.create({
+      data: {
+        citations,
+        content: answer,
+        pdfChatSessionId: session.id,
+        role: ChatRole.ASSISTANT,
+      },
+      select: {
+        content: true,
+        id: true,
+      },
+    }),
     prisma.toolSession.update({
       where: { id: session.toolSession.id },
       data: {

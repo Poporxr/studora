@@ -2,11 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 
-type TemporaryPdfChunk = {
-  content?: unknown;
-  text?: unknown;
-};
-
 export type TemporaryPdfStatus =
   | "idle"
   | "uploading"
@@ -14,64 +9,6 @@ export type TemporaryPdfStatus =
   | "preparing"
   | "ready"
   | "failed";
-
-type TemporaryPdfExtractionResponse = {
-  chunk_count?: number;
-  chunks?: TemporaryPdfChunk[];
-  error?: string;
-  page_count?: number;
-  pageCount?: number;
-  status?: string;
-  warnings?: string[];
-};
-
-function getChunkText(chunk: TemporaryPdfChunk) {
-  if (typeof chunk.text === "string") return chunk.text.trim();
-  if (typeof chunk.content === "string") return chunk.content.trim();
-
-  return "";
-}
-
-export async function extractTemporaryPdfText({
-  file,
-  source,
-}: {
-  file: File;
-  source: string;
-}) {
-  const formData = new FormData();
-
-  formData.append("file", file);
-  formData.append("source", source);
-
-  const response = await fetch("/api/student/tools/pdf-temporary-extraction", {
-    body: formData,
-    method: "POST",
-  });
-  const payload = (await response.json().catch(() => null)) as
-    | TemporaryPdfExtractionResponse
-    | null;
-
-  if (!response.ok || !payload) {
-    throw new Error(payload?.error ?? "Could not extract this PDF.");
-  }
-
-  const text = (payload.chunks ?? [])
-    .map(getChunkText)
-    .filter(Boolean)
-    .join("\n\n");
-
-  if (!text.trim()) {
-    throw new Error("No readable text was found in this PDF.");
-  }
-
-  return {
-    pageCount: payload.pageCount ?? payload.page_count ?? null,
-    status: payload.status ?? "READY",
-    text,
-    warnings: payload.warnings ?? [],
-  };
-}
 
 export function getTemporaryPdfStatusLabel(status: TemporaryPdfStatus) {
   if (status === "uploading") return "Uploading PDF...";
@@ -83,9 +20,41 @@ export function getTemporaryPdfStatusLabel(status: TemporaryPdfStatus) {
   return "";
 }
 
+function uploadFileToR2(
+  uploadUrl: string,
+  file: File,
+  onProgress: (percent: number) => void,
+): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", uploadUrl);
+    xhr.setRequestHeader("Content-Type", file.type || "application/pdf");
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0) {
+        const percent = Math.round((event.loaded / event.total) * 100);
+        onProgress(percent);
+      }
+    };
+
+    xhr.onerror = () => reject(new Error("Network upload failed."));
+    xhr.onabort = () => reject(new Error("Upload aborted."));
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve();
+      } else {
+        reject(new Error(`Storage upload failed with status ${xhr.status}.`));
+      }
+    };
+
+    xhr.send(file);
+  });
+}
+
 export function useTemporaryPdfPreparation(source: string) {
   const [file, setFile] = useState<File | null>(null);
   const [text, setText] = useState("");
+  const [uploadedDocumentId, setUploadedDocumentId] = useState<string | null>(null);
   const [status, setStatus] = useState<TemporaryPdfStatus>("idle");
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -108,6 +77,7 @@ export function useTemporaryPdfPreparation(source: string) {
     stopProgress();
     setFile(null);
     setText("");
+    setUploadedDocumentId(null);
     setStatus("idle");
     setProgress(0);
     setError(null);
@@ -125,44 +95,118 @@ export function useTemporaryPdfPreparation(source: string) {
     }
 
     const requestId = requestRef.current + 1;
-
     requestRef.current = requestId;
     stopProgress();
     setFile(nextFile);
     setText("");
+    setUploadedDocumentId(null);
     setStatus("uploading");
-    setProgress(8);
+    setProgress(2);
     setError(null);
 
-    timerRef.current = window.setInterval(() => {
-      setProgress((current) => {
-        const next = Math.min(current + (current < 45 ? 7 : current < 78 ? 4 : 2), 88);
-
-        if (next >= 76) {
-          setStatus("preparing");
-        } else if (next >= 34) {
-          setStatus("processing");
-        }
-
-        return next;
-      });
-    }, 650);
-
     try {
-      const extracted = await extractTemporaryPdfText({
-        file: nextFile,
-        source,
+      // 1. Request presigned upload URL
+      const presignRes = await fetch("/api/student/tools/pdf-temporary-extraction/presign", {
+        body: JSON.stringify({
+          fileName: nextFile.name,
+          fileSize: nextFile.size,
+          mimeType: nextFile.type || "application/pdf",
+        }),
+        headers: { "Content-Type": "application/json" },
+        method: "POST",
+      });
+      const presignPayload = await presignRes.json();
+
+      if (!presignRes.ok || !presignPayload) {
+        throw new Error(presignPayload?.error || "Could not generate upload URL.");
+      }
+
+      if (requestRef.current !== requestId) return;
+
+      // 2. Upload file directly to R2 (progress maps to 0% - 20%)
+      await uploadFileToR2(presignPayload.uploadUrl, nextFile, (percent) => {
+        if (requestRef.current === requestId) {
+          setProgress(Math.round(percent * 0.2));
+        }
       });
 
       if (requestRef.current !== requestId) return;
 
-      setText(extracted.text);
-      setStatus("ready");
-      setProgress(100);
+      // 3. Trigger async conversion
+      setProgress(20);
+      setStatus("processing");
+      const processRes = await fetch("/api/student/tools/pdf-temporary-extraction/process", {
+        body: JSON.stringify({
+          source,
+          uploadedDocumentId: presignPayload.uploadedDocumentId,
+        }),
+        headers: { "Content-Type": "application/json" },
+        method: "POST",
+      });
+      const processPayload = await processRes.json();
+
+      if (!processRes.ok || !processPayload) {
+        throw new Error(processPayload?.error || "Could not trigger file processing.");
+      }
+
+      if (requestRef.current !== requestId) return;
+
+      // 4. Poll status route (progress maps to 20% - 95%)
+      let polledProgress = 20;
+      timerRef.current = window.setInterval(async () => {
+        try {
+          const statusRes = await fetch(
+            `/api/student/tools/pdf-temporary-extraction/status?id=${presignPayload.uploadedDocumentId}`,
+            { cache: "no-store" },
+          );
+          const statusPayload = await statusRes.json();
+
+          if (requestRef.current !== requestId) {
+            stopProgress();
+            return;
+          }
+
+          if (!statusRes.ok) {
+            throw new Error(statusPayload?.error || "Polling failed.");
+          }
+
+          if (statusPayload.status === "ready") {
+            stopProgress();
+            setText(statusPayload.text);
+            setUploadedDocumentId(statusPayload.uploadedDocumentId);
+            setStatus("ready");
+            setProgress(100);
+          } else if (statusPayload.status === "failed") {
+            stopProgress();
+            setText("");
+            setUploadedDocumentId(null);
+            setStatus("failed");
+            setProgress(0);
+            setError(statusPayload.error || "PDF processing failed.");
+          } else {
+            polledProgress = Math.min(polledProgress + (polledProgress < 60 ? 8 : 4), 95);
+            setProgress(polledProgress);
+            if (polledProgress >= 65) {
+              setStatus("preparing");
+            } else {
+              setStatus("processing");
+            }
+          }
+        } catch (pollErr) {
+          if (requestRef.current !== requestId) return;
+          stopProgress();
+          setText("");
+          setUploadedDocumentId(null);
+          setStatus("failed");
+          setProgress(0);
+          setError(pollErr instanceof Error ? pollErr.message : "Polling failed.");
+        }
+      }, 1500);
+
     } catch (caughtError) {
       if (requestRef.current !== requestId) return;
-
       setText("");
+      setUploadedDocumentId(null);
       setStatus("failed");
       setProgress(0);
       setError(
@@ -170,10 +214,6 @@ export function useTemporaryPdfPreparation(source: string) {
           ? caughtError.message
           : "Could not process this PDF.",
       );
-    } finally {
-      if (requestRef.current === requestId) {
-        stopProgress();
-      }
     }
   };
 
@@ -189,5 +229,6 @@ export function useTemporaryPdfPreparation(source: string) {
     progress,
     status,
     text,
+    uploadedDocumentId,
   };
 }

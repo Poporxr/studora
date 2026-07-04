@@ -157,7 +157,7 @@ export function StudentQuizGeneratorWorkspace({
       ? Boolean(resourceContext) && !resourceLoading
       : tab === "text"
         ? notes.trim().length >= QUIZ_MIN_TEXT_CHARS
-        : Boolean(pdfPreparation.text) && !pdfPreparation.isProcessing);
+        : Boolean(pdfPreparation.uploadedDocumentId) && !pdfPreparation.isProcessing);
   useStudentMobileNavVisibility(
     showSettingsSheet ||
       showSubmitConfirmation ||
@@ -360,10 +360,6 @@ export function StudentQuizGeneratorWorkspace({
     setGenerationError(null);
 
     try {
-      const extractedText =
-        !resourceMode && tab === "pdf"
-          ? pdfPreparation.text?.slice(0, QUIZ_MAX_CHARS) ?? null
-          : null;
       const response = await fetch("/api/student/tools/quiz-generator/generate", {
         method: "POST",
         headers: {
@@ -372,7 +368,9 @@ export function StudentQuizGeneratorWorkspace({
         body: JSON.stringify({
           ...(resourceMode && initialResourceId
             ? { resourceId: initialResourceId }
-            : { input: extractedText ?? notes.trim() }),
+            : !resourceMode && tab === "pdf"
+              ? { uploadedDocumentId: pdfPreparation.uploadedDocumentId }
+              : { input: notes.trim() }),
           settings,
         }),
       });

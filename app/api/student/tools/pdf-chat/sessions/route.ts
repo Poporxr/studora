@@ -62,16 +62,17 @@ export async function POST(request: Request) {
       );
     }
 
-    const tool = await prisma.tool.upsert({
+    const tool = await prisma.tool.findUnique({
       where: { key: ToolKey.PDF_CHAT },
-      update: { isEnabled: true },
-      create: {
-        key: ToolKey.PDF_CHAT,
-        name: "PDF Chat",
-        description: "Ask questions from prepared PDF resources.",
-        tier: ToolTier.PRO,
-      },
+      select: { id: true },
     });
+
+    if (!tool) {
+      return NextResponse.json(
+        { error: "PDF Chat tool is temporarily unavailable." },
+        { status: 500 },
+      );
+    }
 
     const existingSession = await prisma.pdfChatSession.findFirst({
       where: {

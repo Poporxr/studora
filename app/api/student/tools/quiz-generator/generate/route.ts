@@ -14,7 +14,11 @@ import { getCurrentDbUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
 import { rateLimit } from "@/lib/redis";
 import { checkQuizGeneratorAccess } from "@/lib/student-tool-access";
-import { resolveResourceAiContext } from "@/lib/student-resource-ai-context";
+import {
+  resolveResourceAiContext,
+  resolveUploadedDocumentAiContext,
+  type ResolvedResourceAiContext,
+} from "@/lib/student-resource-ai-context";
 
 export const runtime = "nodejs";
 
@@ -37,9 +41,10 @@ const requestSchema = quizSettingsSchema
   .extend({
     input: z.string().trim().max(MAX_INPUT_CHARS).optional(),
     resourceId: z.string().trim().min(1).optional(),
+    uploadedDocumentId: z.string().uuid().optional(),
   })
   .superRefine((value, context) => {
-    if (value.resourceId) return;
+    if (value.resourceId || value.uploadedDocumentId) return;
 
     if (!value.input || value.input.length < MIN_INPUT_CHARS) {
       context.addIssue({
@@ -238,10 +243,8 @@ async function handlePost(request: Request) {
     );
   }
 
-  const { resourceId, settings } = payload.data;
-  let resourceContext: Awaited<
-    ReturnType<typeof resolveResourceAiContext>
-  > | null = null;
+  const { resourceId, uploadedDocumentId, settings } = payload.data;
+  let resourceContext: ResolvedResourceAiContext | null = null;
 
   if (resourceId) {
     try {
@@ -258,6 +261,24 @@ async function handlePost(request: Request) {
             error instanceof Error
               ? error.message
               : "Could not load this resource for quiz generation.",
+        },
+        { status: 400 },
+      );
+    }
+  } else if (uploadedDocumentId) {
+    try {
+      resourceContext = await resolveUploadedDocumentAiContext({
+        maxChars: MAX_INPUT_CHARS,
+        uploadedDocumentId,
+        user,
+      });
+    } catch (error) {
+      return NextResponse.json(
+        {
+          error:
+            error instanceof Error
+              ? error.message
+              : "Could not load this document for quiz generation.",
         },
         { status: 400 },
       );
@@ -321,7 +342,10 @@ async function handlePost(request: Request) {
         },
       },
     })
-    .catch(() => null);
+    .catch((error) => {
+      console.error("[Groq Quiz Generator Error]", error);
+      return null;
+    });
 
   if (!completion) {
     return NextResponse.json(
@@ -364,16 +388,17 @@ async function handlePost(request: Request) {
     );
   }
 
-  const tool = await prisma.tool.upsert({
+  const tool = await prisma.tool.findUnique({
     where: { key: ToolKey.QUIZ_GENERATOR },
-    update: { isEnabled: true },
-    create: {
-      key: ToolKey.QUIZ_GENERATOR,
-      name: "Quiz Generator",
-      description: "Generate practice quizzes from topics or study notes.",
-      tier: ToolTier.FREE,
-    },
+    select: { id: true },
   });
+
+  if (!tool) {
+    return NextResponse.json(
+      { error: "Quiz Generator tool is temporarily unavailable." },
+      { status: 500 },
+    );
+  }
 
   const savedSession = await prisma.toolSession.create({
     data: {
