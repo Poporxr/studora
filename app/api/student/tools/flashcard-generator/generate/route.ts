@@ -13,33 +13,34 @@ import prisma from "@/lib/prisma";
 import { rateLimit } from "@/lib/redis";
 import { resolveResourceAiContext } from "@/lib/student-resource-ai-context";
 import { checkFlashcardGeneratorAccess } from "@/lib/student-tool-access";
+import { getTemporaryPdfContext } from "@/lib/temporary-pdf-cache";
 
 export const runtime = "nodejs";
 
 const MIN_INPUT_CHARS = 20;
 const MAX_INPUT_CHARS = 8000;
 
-const requestSchema = z
-  .object({
-    cardCount: z.number().int().min(5).max(30).default(10),
-    difficulty: z.enum(["Easy", "Medium", "Hard"]).default("Medium"),
-    input: z.string().trim().max(MAX_INPUT_CHARS).optional(),
-    resourceId: z.string().trim().min(1).optional(),
-    style: z
-      .enum(["Q&A (Front/Back)", "Definition / Term", "Prompt / Recall"])
-      .default("Q&A (Front/Back)"),
-  })
-  .superRefine((value, context) => {
-    if (value.resourceId) return;
+const requestSchema = z.object({
+  cardCount: z.number().int().min(5).max(30).default(10),
+  difficulty: z.enum(["Easy", "Medium", "Hard"]).default("Medium"),
+  style: z
+    .enum(["Q&A (Front/Back)", "Definition / Term", "Prompt / Recall"])
+    .default("Q&A (Front/Back)"),
+  input: z.string().trim().max(MAX_INPUT_CHARS).optional(),
+  resourceId: z.string().trim().min(1).optional(),
+  sessionId: z.string().trim().min(1).optional(),
+})
+.superRefine((value, context) => {
+  if (value.resourceId || value.sessionId) return;
 
-    if (!value.input || value.input.length < MIN_INPUT_CHARS) {
-      context.addIssue({
-        code: "custom",
-        message: "Enter at least 20 characters or a focused topic.",
-        path: ["input"],
-      });
-    }
-  });
+  if (!value.input || value.input.length < MIN_INPUT_CHARS) {
+    context.addIssue({
+      code: "custom",
+      message: "Enter a topic or study text before generating flashcards.",
+      path: ["input"],
+    });
+  }
+});
 
 const generatedDeckSchema = z.object({
   cards: z
@@ -125,10 +126,11 @@ async function handlePost(request: Request) {
     );
   }
 
-  const { cardCount, difficulty, resourceId, style } = payload.data;
+  const { resourceId, sessionId, cardCount, difficulty, style } = payload.data;
   let resourceContext: Awaited<
     ReturnType<typeof resolveResourceAiContext>
   > | null = null;
+  let input = payload.data.input?.trim() ?? "";
 
   if (resourceId) {
     try {
@@ -138,20 +140,29 @@ async function handlePost(request: Request) {
         toolId: "flashcard-generator",
         user,
       });
+      input = resourceContext.content;
     } catch (error) {
       return NextResponse.json(
         {
           error:
             error instanceof Error
               ? error.message
-              : "Could not load this resource for flashcards.",
+              : "Could not load this resource for flashcard generation.",
         },
         { status: 400 },
       );
     }
+  } else if (sessionId) {
+    const tempContext = await getTemporaryPdfContext(sessionId);
+    if (tempContext && Array.isArray(tempContext.chunks)) {
+      input = tempContext.chunks
+        .map((c: any) => c.text || c.content || "")
+        .filter(Boolean)
+        .join("\n\n")
+        .slice(0, MAX_INPUT_CHARS);
+    }
   }
 
-  const input = resourceContext?.content ?? payload.data.input?.trim() ?? "";
   const access = await checkFlashcardGeneratorAccess({
     cardCount,
     inputChars: input.length,

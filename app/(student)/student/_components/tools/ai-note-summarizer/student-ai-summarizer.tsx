@@ -472,11 +472,13 @@ export function StudentAiSummarizer({
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(
-          resourceMode && initialResourceId
+        body: JSON.stringify({
+          ...(resourceMode && initialResourceId
             ? { resourceId: initialResourceId }
-            : { input: notes.trim() },
-        ),
+            : !resourceMode && tab === "pdf" && pdfPreparation.sessionId
+              ? { sessionId: pdfPreparation.sessionId }
+              : { input: notes.trim() }),
+        }),
       });
       const payload = (await response.json().catch(() => null)) as
         | (SummaryResult & { error?: string })

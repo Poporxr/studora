@@ -1,10 +1,12 @@
 generator client {
-  provider = "prisma-client"
-  output   = "../app/generated/prisma"
+  provider        = "prisma-client"
+  output          = "../app/generated/prisma"
+  previewFeatures = ["postgresqlExtensions"]
 }
 
 datasource db {
-  provider = "postgresql"
+  provider   = "postgresql"
+  extensions = [vector]
 }
 
 enum UserRole {
@@ -686,6 +688,16 @@ model UploadedDocumentChunk {
   previousChunkId    String?  @db.Uuid
   nextChunkId        String?  @db.Uuid
   metadata           Json?
+
+  // RAG Fields
+  chunkHash          String?
+  heading            String?
+  headingPath        String[]
+  sectionNumber      String?
+  embeddingModel     String?
+  embeddingVersion   String?
+  embedding          Unsupported("vector(1536)")?
+
   createdAt          DateTime @default(now())
 
   uploadedDocument UploadedDocument         @relation(fields: [uploadedDocumentId], references: [id], onDelete: Cascade)
@@ -695,6 +707,7 @@ model UploadedDocumentChunk {
   @@index([uploadedDocumentId])
   @@index([sectionId])
   @@index([uploadedDocumentId, pageStart])
+  @@index([chunkHash])
 }
 
 model UploadedDocumentSection {

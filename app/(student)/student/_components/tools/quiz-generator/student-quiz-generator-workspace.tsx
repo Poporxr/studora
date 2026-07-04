@@ -372,7 +372,9 @@ export function StudentQuizGeneratorWorkspace({
         body: JSON.stringify({
           ...(resourceMode && initialResourceId
             ? { resourceId: initialResourceId }
-            : { input: extractedText ?? notes.trim() }),
+            : !resourceMode && tab === "pdf" && pdfPreparation.sessionId
+              ? { sessionId: pdfPreparation.sessionId }
+              : { input: notes.trim() }),
           settings,
         }),
       });

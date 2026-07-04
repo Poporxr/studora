@@ -2,6 +2,7 @@ import { verifySignatureAppRouter } from "@upstash/qstash/nextjs";
 import { NextResponse } from "next/server";
 
 import { UploadedDocumentProcessingStatus } from "@/app/generated/prisma/client";
+import { enqueueUploadedDocumentEmbeddings } from "@/lib/document-processing-jobs";
 import { processUploadedDocumentWithPdfService } from "@/lib/pdf-processing-service";
 import prisma from "@/lib/prisma";
 
@@ -9,98 +10,103 @@ export const runtime = "nodejs";
 export const maxDuration = 300;
 
 type DocumentProcessingJobBody = {
-  source?: string;
-  uploadedDocumentId?: string;
+	source?: string;
+	uploadedDocumentId?: string;
 };
 
 type ParsedDocumentProcessingJobBody = {
-  source?: string;
-  uploadedDocumentId: string;
+	source?: string;
+	uploadedDocumentId: string;
 };
 
 async function parseJobBody(request: Request) {
-  const body = (await request.json().catch(() => null)) as
-    | DocumentProcessingJobBody
-    | null;
+	const body = (await request
+		.json()
+		.catch(() => null)) as DocumentProcessingJobBody | null;
 
-  if (!body || typeof body.uploadedDocumentId !== "string") {
-    return null;
-  }
+	if (!body || typeof body.uploadedDocumentId !== "string") {
+		return null;
+	}
 
-  return body as ParsedDocumentProcessingJobBody;
+	return body as ParsedDocumentProcessingJobBody;
 }
 
 async function handler(request: Request) {
-  const body = await parseJobBody(request);
+	const body = await parseJobBody(request);
 
-  if (!body) {
-    return NextResponse.json(
-      { error: "uploadedDocumentId is required." },
-      { status: 400 },
-    );
-  }
+	if (!body) {
+		return NextResponse.json(
+			{ error: "uploadedDocumentId is required." },
+			{ status: 400 },
+		);
+	}
 
-  console.info("[qstash-document-processing] received", {
-    source: body.source ?? "unknown",
-    uploadedDocumentId: body.uploadedDocumentId,
-  });
+	console.info("[qstash-document-processing] received", {
+		source: body.source ?? "unknown",
+		uploadedDocumentId: body.uploadedDocumentId,
+	});
 
-  try {
-    await processUploadedDocumentWithPdfService({
-      source: body.source ?? "unknown",
-      uploadedDocumentId: body.uploadedDocumentId,
-    });
+	try {
+		await processUploadedDocumentWithPdfService({
+			source: body.source ?? "unknown",
+			uploadedDocumentId: body.uploadedDocumentId,
+		});
 
-    const document = await prisma.uploadedDocument.findUnique({
-      where: { id: body.uploadedDocumentId },
-      select: {
-        _count: {
-          select: {
-            chunks: true,
-          },
-        },
-        processingError: true,
-        processingStatus: true,
-      },
-    });
+		const document = await prisma.uploadedDocument.findUnique({
+			where: { id: body.uploadedDocumentId },
+			select: {
+				_count: {
+					select: {
+						chunks: true,
+					},
+				},
+				processingError: true,
+				processingStatus: true,
+			},
+		});
 
-    console.info("[qstash-document-processing] finished", {
-      chunkCount: document?._count.chunks ?? 0,
-      processingStatus: document?.processingStatus ?? "missing",
-      uploadedDocumentId: body.uploadedDocumentId,
-    });
+		console.info("[qstash-document-processing] finished", {
+			chunkCount: document?._count.chunks ?? 0,
+			processingStatus: document?.processingStatus ?? "missing",
+			uploadedDocumentId: body.uploadedDocumentId,
+		});
 
-    return NextResponse.json({
-      chunkCount: document?._count.chunks ?? 0,
-      processed: document?.processingStatus === UploadedDocumentProcessingStatus.READY,
-      processingError: document?.processingError ?? null,
-      processingStatus: document?.processingStatus ?? null,
-      uploadedDocumentId: body.uploadedDocumentId,
-    });
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Document processing failed.";
+		if (document && document._count.chunks > 0) {
+			await enqueueUploadedDocumentEmbeddings(body.uploadedDocumentId);
+		}
 
-    await prisma.uploadedDocument.update({
-      data: {
-        processedAt: new Date(),
-        processingError: message,
-        processingStatus: UploadedDocumentProcessingStatus.FAILED,
-      },
-      where: { id: body.uploadedDocumentId },
-    });
+		return NextResponse.json({
+			chunkCount: document?._count.chunks ?? 0,
+			processed:
+				document?.processingStatus === UploadedDocumentProcessingStatus.READY,
+			processingError: document?.processingError ?? null,
+			processingStatus: document?.processingStatus ?? null,
+			uploadedDocumentId: body.uploadedDocumentId,
+		});
+	} catch (error) {
+		const message =
+			error instanceof Error ? error.message : "Document processing failed.";
 
-    console.error("[qstash-document-processing] failed", {
-      error: message,
-      uploadedDocumentId: body.uploadedDocumentId,
-    });
+		await prisma.uploadedDocument.update({
+			data: {
+				processedAt: new Date(),
+				processingError: message,
+				processingStatus: UploadedDocumentProcessingStatus.FAILED,
+			},
+			where: { id: body.uploadedDocumentId },
+		});
 
-    return NextResponse.json({ error: message }, { status: 500 });
-  }
+		console.error("[qstash-document-processing] failed", {
+			error: message,
+			uploadedDocumentId: body.uploadedDocumentId,
+		});
+
+		return NextResponse.json({ error: message }, { status: 500 });
+	}
 }
 
 export async function POST(request: Request) {
-  return verifySignatureAppRouter(handler, {
-    clockTolerance: 300,
-  })(request);
+	return verifySignatureAppRouter(handler, {
+		clockTolerance: 300,
+	})(request);
 }

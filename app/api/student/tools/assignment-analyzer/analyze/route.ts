@@ -12,22 +12,38 @@ import { getCurrentDbUser } from "@/lib/auth/current-user";
 import { detectAssignmentQuestions } from "@/lib/assignment-question-detection";
 import prisma from "@/lib/prisma";
 import { rateLimit } from "@/lib/redis";
+import { resolveResourceAiContext } from "@/lib/student-resource-ai-context";
 import { checkAssignmentAnalyzerAccess } from "@/lib/student-tool-access";
+import { getTemporaryPdfContext } from "@/lib/temporary-pdf-cache";
 
 export const runtime = "nodejs";
 
 const MIN_INPUT_CHARS = 80;
 const MAX_INPUT_CHARS = 5000;
 
-const requestSchema = z.object({
-  assignmentText: z.string().trim().min(MIN_INPUT_CHARS).max(MAX_INPUT_CHARS),
-  courseCode: z.string().trim().max(24).optional(),
-  wordCount: z.string().trim().max(20).optional(),
-  tone: z.enum(["Academic", "Simple", "Professional"]),
-  detailLevel: z.enum(["Brief", "Moderate", "Detailed"]),
-  pointOfView: z.enum(["Third Person", "First Person", "Neutral"]),
-  includeReferences: z.boolean(),
-});
+const requestSchema = z
+  .object({
+    input: z.string().trim().max(MAX_INPUT_CHARS).optional(),
+    resourceId: z.string().trim().min(1).optional(),
+    sessionId: z.string().trim().min(1).optional(),
+    courseCode: z.string().trim().max(24).optional(),
+    wordCount: z.string().trim().max(20).optional(),
+    tone: z.enum(["Academic", "Simple", "Professional"]),
+    detailLevel: z.enum(["Brief", "Moderate", "Detailed"]),
+    pointOfView: z.enum(["Third Person", "First Person", "Neutral"]),
+    includeReferences: z.boolean(),
+  })
+  .superRefine((value, context) => {
+    if (value.resourceId || value.sessionId) return;
+
+    if (!value.input || value.input.length < MIN_INPUT_CHARS) {
+      context.addIssue({
+        code: "custom",
+        message: "Enter the assignment text or upload a document to analyze.",
+        path: ["input"],
+      });
+    }
+  });
 
 const sectionSchema = z.object({
   title: z.string().trim().min(3).max(100),
@@ -217,10 +233,12 @@ function inferTitle(text: string, courseCode: string) {
 function normalizeGeneratedAnalysis({
   parsedContent,
   input,
+  resolvedText,
   detectedQuestions,
 }: {
   parsedContent: unknown;
   input: AssignmentAnalyzerInput;
+  resolvedText: string;
   detectedQuestions: ReturnType<typeof detectAssignmentQuestions>;
 }): AssignmentAnalysisOutput | null {
   if (!parsedContent || typeof parsedContent !== "object") {
@@ -299,7 +317,7 @@ function normalizeGeneratedAnalysis({
   }
 
   const analysis = {
-    title: getStringValue(source.title, inferTitle(input.assignmentText, input.courseCode ?? ""), {
+    title: getStringValue(source.title, inferTitle(resolvedText, input.courseCode ?? ""), {
       minLength: 3,
       maxLength: 120,
     }),
@@ -493,10 +511,47 @@ async function handlePost(request: Request) {
     );
   }
 
+  const { resourceId, sessionId } = payload.data;
   const input = payload.data;
-  const detectedQuestions = detectAssignmentQuestions(input.assignmentText);
+  let resourceContext: Awaited<
+    ReturnType<typeof resolveResourceAiContext>
+  > | null = null;
+  let resolvedText = payload.data.input?.trim() ?? "";
+
+  if (resourceId) {
+    try {
+      resourceContext = await resolveResourceAiContext({
+        maxChars: MAX_INPUT_CHARS,
+        resourceId,
+        toolId: "assignment-analyzer",
+        user,
+      });
+      resolvedText = resourceContext.content;
+    } catch (error) {
+      return NextResponse.json(
+        {
+          error:
+            error instanceof Error
+              ? error.message
+              : "Could not load this resource for analysis.",
+        },
+        { status: 400 },
+      );
+    }
+  } else if (sessionId) {
+    const tempContext = await getTemporaryPdfContext(sessionId);
+    if (tempContext && Array.isArray(tempContext.chunks)) {
+      resolvedText = tempContext.chunks
+        .map((c: any) => c.text || c.content || "")
+        .filter(Boolean)
+        .join("\n\n")
+        .slice(0, MAX_INPUT_CHARS);
+    }
+  }
+
+  const detectedQuestions = detectAssignmentQuestions(resolvedText);
   const access = await checkAssignmentAnalyzerAccess({
-    inputChars: input.assignmentText.length,
+    inputChars: resolvedText.length,
     user,
   });
 
@@ -539,7 +594,7 @@ async function handlePost(request: Request) {
               : "If the text contains only one question, return questionAnalyses as an empty array.",
             "Return a practical assignment plan, section structure, key success points, reference direction, and a short opening preview.",
             "Assignment brief:",
-            input.assignmentText,
+            resolvedText,
           ].join("\n\n"),
         },
       ],
@@ -573,6 +628,7 @@ async function handlePost(request: Request) {
   const analysis = normalizeGeneratedAnalysis({
     parsedContent: parseJsonObject(content),
     input,
+    resolvedText,
     detectedQuestions,
   });
 
