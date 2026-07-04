@@ -159,30 +159,21 @@ export function StudentFlashcardGeneratorWorkspace({
     setShowGenerateModal(false);
 
     try {
-      const extractedText =
-        !resourceMode && tab === "pdf"
-          ? pdfPreparation.text.slice(0, MAX_CHARS)
-          : null;
       const response = await fetch("/api/student/tools/flashcard-generator/generate", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(
-          resourceMode && initialResourceId
-            ? {
-                cardCount,
-                difficulty,
-                resourceId: initialResourceId,
-                style,
-              }
-            : {
-                cardCount,
-                difficulty,
-                input: extractedText ?? notes.trim(),
-                style,
-              },
-        ),
+        body: JSON.stringify({
+          ...(resourceMode && initialResourceId
+            ? { resourceId: initialResourceId }
+            : !resourceMode && tab === "pdf" && pdfPreparation.sessionId
+              ? { sessionId: pdfPreparation.sessionId }
+              : { input: notes.trim() }),
+          cardCount,
+          difficulty,
+          style,
+        }),
       });
       const payload = (await response.json().catch(() => null)) as
         | GenerateFlashcardsResponse

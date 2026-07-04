@@ -2,6 +2,7 @@ import { verifySignatureAppRouter } from "@upstash/qstash/nextjs";
 import { NextResponse } from "next/server";
 
 import { UploadedDocumentProcessingStatus } from "@/app/generated/prisma/client";
+import { enqueueUploadedDocumentEmbeddings } from "@/lib/document-processing-jobs";
 import { processUploadedDocumentWithPdfService } from "@/lib/pdf-processing-service";
 import prisma from "@/lib/prisma";
 
@@ -69,6 +70,10 @@ async function handler(request: Request) {
       processingStatus: document?.processingStatus ?? "missing",
       uploadedDocumentId: body.uploadedDocumentId,
     });
+
+    if (document && document._count.chunks > 0) {
+      await enqueueUploadedDocumentEmbeddings(body.uploadedDocumentId);
+    }
 
     return NextResponse.json({
       chunkCount: document?._count.chunks ?? 0,

@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { requireStudentUser } from "@/lib/auth/current-user";
+import { getTemporaryPdfContext } from "@/lib/temporary-pdf-cache";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -11,7 +12,8 @@ export const runtime = "nodejs";
 const MAX_CONTEXT_CHARS = 16000;
 
 const requestSchema = z.object({
-  context: z.string().trim().min(20).max(MAX_CONTEXT_CHARS),
+  context: z.string().trim().min(20).max(MAX_CONTEXT_CHARS).optional(),
+  sessionId: z.string().trim().min(1).optional(),
   fileName: z.string().trim().max(180).optional(),
   message: z.string().trim().min(2).max(1000),
   recentMessages: z
@@ -64,6 +66,25 @@ export async function POST(request: Request) {
     );
   }
 
+  let context = payload.data.context ?? "";
+  if (payload.data.sessionId) {
+    const tempContext = await getTemporaryPdfContext(payload.data.sessionId);
+    if (tempContext && Array.isArray(tempContext.chunks)) {
+      context = tempContext.chunks
+        .map((c: any) => c.text || c.content || "")
+        .filter(Boolean)
+        .join("\n\n")
+        .slice(0, MAX_CONTEXT_CHARS);
+    }
+  }
+
+  if (context.length < 20) {
+    return NextResponse.json(
+      { error: "Valid PDF context is required." },
+      { status: 400 },
+    );
+  }
+
   const groq = new Groq({ apiKey: process.env.PDF_CHAT_GROQ_API_KEY });
   const model = process.env.PDF_CHAT_GROQ_MODEL || "openai/gpt-oss-20b";
   const recentMessages = (payload.data.recentMessages ?? []).map((message) => ({
@@ -93,7 +114,7 @@ export async function POST(request: Request) {
           content: [
             `PDF file: ${payload.data.fileName ?? "Temporary upload"}`,
             "Readable PDF context:",
-            payload.data.context,
+            context,
           ].join("\n\n"),
         },
         ...recentMessages.slice(-4),

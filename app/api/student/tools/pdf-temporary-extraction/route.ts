@@ -5,6 +5,7 @@ import { UserRole, UserStatus } from "@/app/generated/prisma/client";
 import { getCurrentDbUser } from "@/lib/auth/current-user";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { extractTemporaryPdfWithPdfService } from "@/lib/pdf-processing-service";
+import { saveTemporaryPdfContext } from "@/lib/temporary-pdf-cache";
 
 export const runtime = "nodejs";
 export const maxDuration = 90;
@@ -94,7 +95,19 @@ export async function POST(request: Request) {
       uploadedDocumentId: randomUUID(),
     });
 
-    return NextResponse.json(result);
+    const sessionId = await saveTemporaryPdfContext(
+      result.chunks || [],
+      result.sections || [],
+      result.summaries || []
+    );
+
+    return NextResponse.json({
+      sessionId,
+      chunks: result.chunks || [],
+      pageCount: result.pageCount,
+      status: result.status,
+      warnings: result.warnings,
+    });
   } catch (error) {
     const message =
       error instanceof Error

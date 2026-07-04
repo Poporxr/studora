@@ -91,13 +91,8 @@ export function AssignmentInputView({
 
     try {
       let nextAssignmentText = assignmentText.trim();
-
-      if (inputTab === "upload") {
-        if (!pdfPreparation.text) {
-          throw new Error("Wait for the PDF to finish processing before analyzing.");
-        }
-
-        nextAssignmentText = pdfPreparation.text.slice(0, MAX_CHARS);
+      if (inputTab === "upload" && !pdfPreparation.text) {
+        throw new Error("Wait for the PDF to finish processing before analyzing.");
       }
 
       const response = await fetch("/api/student/tools/assignment-analyzer/analyze", {
@@ -106,7 +101,9 @@ export function AssignmentInputView({
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          assignmentText: nextAssignmentText,
+          ...(inputTab === "upload" && pdfPreparation.sessionId
+            ? { sessionId: pdfPreparation.sessionId }
+            : { input: assignmentText.trim() }),
           courseCode,
           wordCount,
           tone,

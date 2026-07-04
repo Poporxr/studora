@@ -23,6 +23,7 @@ type TemporaryPdfExtractionResponse = {
   pageCount?: number;
   status?: string;
   warnings?: string[];
+  sessionId?: string;
 };
 
 function getChunkText(chunk: TemporaryPdfChunk) {
@@ -69,6 +70,7 @@ export async function extractTemporaryPdfText({
     pageCount: payload.pageCount ?? payload.page_count ?? null,
     status: payload.status ?? "READY",
     text,
+    sessionId: payload.sessionId ?? null,
     warnings: payload.warnings ?? [],
   };
 }
@@ -86,6 +88,7 @@ export function getTemporaryPdfStatusLabel(status: TemporaryPdfStatus) {
 export function useTemporaryPdfPreparation(source: string) {
   const [file, setFile] = useState<File | null>(null);
   const [text, setText] = useState("");
+  const [sessionId, setSessionId] = useState<string | null>(null);
   const [status, setStatus] = useState<TemporaryPdfStatus>("idle");
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -108,6 +111,7 @@ export function useTemporaryPdfPreparation(source: string) {
     stopProgress();
     setFile(null);
     setText("");
+    setSessionId(null);
     setStatus("idle");
     setProgress(0);
     setError(null);
@@ -130,6 +134,7 @@ export function useTemporaryPdfPreparation(source: string) {
     stopProgress();
     setFile(nextFile);
     setText("");
+    setSessionId(null);
     setStatus("uploading");
     setProgress(8);
     setError(null);
@@ -157,12 +162,14 @@ export function useTemporaryPdfPreparation(source: string) {
       if (requestRef.current !== requestId) return;
 
       setText(extracted.text);
+      setSessionId(extracted.sessionId);
       setStatus("ready");
       setProgress(100);
     } catch (caughtError) {
       if (requestRef.current !== requestId) return;
 
       setText("");
+      setSessionId(null);
       setStatus("failed");
       setProgress(0);
       setError(
@@ -189,5 +196,6 @@ export function useTemporaryPdfPreparation(source: string) {
     progress,
     status,
     text,
+    sessionId,
   };
 }

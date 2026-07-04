@@ -176,3 +176,29 @@ export async function enqueueUploadedDocumentProcessing(
     queued: true,
   };
 }
+
+export async function enqueueUploadedDocumentEmbeddings(
+  uploadedDocumentId: string,
+): Promise<{ queued: boolean; error?: string }> {
+  const client = getQstashClient();
+  const baseUrl = getAppBaseUrl();
+
+  if (!client || !baseUrl) return { queued: false, error: "QStash not configured" };
+
+  const deliveryUrl = `${baseUrl}/api/qstash/document-embeddings`;
+  const result = await client
+    .publishJSON({
+      body: { uploadedDocumentId },
+      label: "document-embeddings",
+      retries: 3,
+      timeout: 300,
+      url: deliveryUrl,
+    })
+    .catch((error) => ({ error: error instanceof Error ? error.message : "QStash error" }));
+
+  if ("error" in result) {
+    return { queued: false, error: result.error as string };
+  }
+
+  return { queued: true };
+}

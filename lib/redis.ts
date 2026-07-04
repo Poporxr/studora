@@ -167,3 +167,4 @@ export async function rateLimit({
     resetSeconds: ttl > 0 ? ttl : windowSeconds,
   };
 }
+export default redis;

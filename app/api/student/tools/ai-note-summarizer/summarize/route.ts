@@ -13,6 +13,7 @@ import prisma from "@/lib/prisma";
 import { rateLimit } from "@/lib/redis";
 import { checkAiNoteSummarizerAccess } from "@/lib/student-tool-access";
 import { resolveResourceAiContext } from "@/lib/student-resource-ai-context";
+import { getTemporaryPdfContext } from "@/lib/temporary-pdf-cache";
 
 export const runtime = "nodejs";
 
@@ -21,17 +22,18 @@ const MAX_INPUT_CHARS = 10000;
 
 const requestSchema = z
   .object({
-    documentMode: z.boolean().optional(),
     input: z.string().trim().max(MAX_INPUT_CHARS).optional(),
     resourceId: z.string().trim().min(1).optional(),
+    sessionId: z.string().trim().min(1).optional(),
+    documentMode: z.boolean().optional(),
   })
   .superRefine((value, context) => {
-    if (value.resourceId) return;
+    if (value.resourceId || value.sessionId) return;
 
     if (!value.input || value.input.length < MIN_INPUT_CHARS) {
       context.addIssue({
         code: "custom",
-        message: "Paste at least 40 characters of notes to summarize.",
+        message: "Enter the text you want to summarize.",
         path: ["input"],
       });
     }
@@ -256,15 +258,16 @@ async function handlePost(request: Request) {
 
   if (!payload.success) {
     return NextResponse.json(
-      { error: "Paste at least 40 characters of notes to summarize." },
+      { error: "Enter the text you want to summarize." },
       { status: 400 },
     );
   }
 
-  const { resourceId } = payload.data;
+  const { resourceId, sessionId } = payload.data;
   let resourceContext: Awaited<
     ReturnType<typeof resolveResourceAiContext>
   > | null = null;
+  let input = payload.data.input?.trim() ?? "";
 
   if (resourceId) {
     try {
@@ -274,6 +277,7 @@ async function handlePost(request: Request) {
         toolId: "note-summarizer",
         user,
       });
+      input = resourceContext.content;
     } catch (error) {
       return NextResponse.json(
         {
@@ -285,9 +289,16 @@ async function handlePost(request: Request) {
         { status: 400 },
       );
     }
+  } else if (sessionId) {
+    const tempContext = await getTemporaryPdfContext(sessionId);
+    if (tempContext && Array.isArray(tempContext.chunks)) {
+      input = tempContext.chunks
+        .map((c: any) => c.text || c.content || "")
+        .filter(Boolean)
+        .join("\n\n")
+        .slice(0, MAX_INPUT_CHARS);
+    }
   }
-
-  const input = resourceContext?.content ?? payload.data.input?.trim() ?? "";
   const access = await checkAiNoteSummarizerAccess({
     inputChars: input.length,
     user,
