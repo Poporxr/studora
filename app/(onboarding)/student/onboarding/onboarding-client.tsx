@@ -22,9 +22,13 @@ import {
   clampRateLimitedInput,
   clientRateLimitedFetch,
 } from "@/lib/client-rate-limit";
+import {
+  validateDisplayNamePart,
+  validateMatricNumberPolicy,
+} from "@/lib/student-content-policy";
 
 type InstitutionTypeValue = "UNIVERSITY" | "POLYTECHNIC" | "COLLEGE_OF_EDUCATION";
-type Step = 1 | 2 | 3 | 4 | 5 | 6 | "confirm" | "complete";
+type Step = 0 | 1 | 2 | 3 | 4 | 5 | 6 | "confirm" | "complete";
 
 type OnboardingDepartment = {
   id: string;
@@ -364,6 +368,35 @@ function SearchSelect({
   );
 }
 
+function ProfileBasicsField({
+  label,
+  value,
+  onChange,
+  placeholder,
+  autoComplete,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  autoComplete?: string;
+}) {
+  return (
+    <label className="block">
+      <span className="mb-2 block text-[12px] font-black uppercase tracking-[0.08em] text-slate-700">
+        {label} <span className="text-indigo-600">*</span>
+      </span>
+      <input
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+        autoComplete={autoComplete}
+        className="h-14 w-full rounded-[16px] border border-slate-200 bg-white px-4 text-[15px] font-medium text-slate-950 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+      />
+    </label>
+  );
+}
+
 function EmptyState({ message }: { message: string }) {
   return (
     <div className="rounded-[16px] border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm font-semibold text-slate-500">
@@ -410,9 +443,29 @@ function NavButton({
   );
 }
 
+function validateName(value: string, label: "First name" | "Last name") {
+  const validation = validateDisplayNamePart(value, label);
+
+  if (!validation.ok) {
+    throw new Error(validation.message);
+  }
+
+  return validation.value;
+}
+
+function validateMatricNumber(value: string) {
+  const validation = validateMatricNumberPolicy(value);
+
+  if (!validation.ok) {
+    throw new Error(validation.message);
+  }
+
+  return validation.value;
+}
+
 function previousStep(step: Step): Step {
   if (step === "confirm") return 6;
-  if (typeof step === "number") return Math.max(1, step - 1) as Step;
+  if (typeof step === "number") return Math.max(0, step - 1) as Step;
   return 1;
 }
 
@@ -423,11 +476,21 @@ function nextStep(step: Exclude<Step, "confirm" | "complete">): Step {
 export function StudentOnboardingClient({
   data,
   initialSelection,
+  needsProfileBasics,
+  initialFirstName,
+  initialLastName,
 }: {
   data: StudentOnboardingData;
   initialSelection: InitialSelection;
+  needsProfileBasics: boolean;
+  initialFirstName: string;
+  initialLastName: string;
 }) {
-  const [step, setStep] = useState<Step>(1);
+  const [step, setStep] = useState<Step>(needsProfileBasics ? 0 : 1);
+  const [firstName, setFirstName] = useState(initialFirstName);
+  const [lastName, setLastName] = useState(initialLastName);
+  const [matricNumber, setMatricNumber] = useState("");
+  const [agreed, setAgreed] = useState(false);
   const [selectedType, setSelectedType] = useState<InstitutionTypeValue>(
     initialSelection.institutionType,
   );
@@ -556,6 +619,60 @@ export function StudentOnboardingClient({
     setSelectedFacultyId(id);
     setSelectedDepartmentId("");
     setDepartmentSearch("");
+  }
+
+  function canContinueFromStepZero() {
+    return Boolean(firstName.trim() && lastName.trim() && matricNumber.trim() && agreed);
+  }
+
+  async function saveProfileBasics() {
+    setIsSaving(true);
+    setSaveError("");
+
+    try {
+      const validFirstName = validateName(firstName, "First name");
+      const validLastName = validateName(lastName, "Last name");
+      const matno = validateMatricNumber(matricNumber);
+
+      if (!agreed) {
+        throw new Error("Please agree to the Terms of Service and Privacy Policy to continue.");
+      }
+
+      const response = await clientRateLimitedFetch(
+        "/api/auth/student-metadata",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            matno,
+            firstName: validFirstName,
+            lastName: validLastName,
+            agreed: true,
+          }),
+        },
+        {
+          key: "onboarding-profile-basics",
+          limit: 4,
+          minIntervalMs: 1500,
+          windowMs: 60_000,
+        },
+      );
+      const payload = (await response.json().catch(() => null)) as { error?: string } | null;
+
+      if (!response.ok) {
+        throw new Error(payload?.error ?? "Could not save your profile details. Please try again.");
+      }
+
+      setStep(1);
+    } catch (error) {
+      setSaveError(
+        error instanceof Error
+          ? error.message
+          : "Could not save your profile details. Please try again.",
+      );
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   function canContinueFromCurrentStep() {
@@ -709,6 +826,57 @@ export function StudentOnboardingClient({
 
       <section className="mx-auto flex min-h-[calc(100dvh-73px)] w-full max-w-2xl flex-col px-4 py-6 sm:px-6 sm:py-8">
         <section className="flex-1">
+          {step === 0 ? (
+            <div>
+              <StepHeader
+                eyebrow="Profile basics"
+                title="Confirm your details"
+                description="Google didn't share everything we need. Confirm your name and add your matric number to continue."
+              />
+              <div className="mt-6 grid gap-4">
+                <ProfileBasicsField
+                  label="First name"
+                  value={firstName}
+                  onChange={(value) => setFirstName(clampRateLimitedInput(value, 60))}
+                  placeholder="First name"
+                  autoComplete="given-name"
+                />
+                <ProfileBasicsField
+                  label="Last name"
+                  value={lastName}
+                  onChange={(value) => setLastName(clampRateLimitedInput(value, 60))}
+                  placeholder="Last name"
+                  autoComplete="family-name"
+                />
+                <ProfileBasicsField
+                  label="Matric number"
+                  value={matricNumber}
+                  onChange={(value) => setMatricNumber(clampRateLimitedInput(value, 40))}
+                  placeholder="Enter your matric number"
+                />
+              </div>
+              <label className="mt-6 flex items-start gap-3 text-[12px] font-medium leading-5 text-slate-500">
+                <input
+                  type="checkbox"
+                  checked={agreed}
+                  onChange={(event) => setAgreed(event.target.checked)}
+                  className="mt-1 h-4 w-4 rounded border-slate-300 accent-indigo-600"
+                />
+                <span>
+                  I agree to Studora&apos;s{" "}
+                  <Link href="/terms" className="font-bold text-indigo-600">
+                    Terms of Service
+                  </Link>{" "}
+                  and{" "}
+                  <Link href="/privacy" className="font-bold text-indigo-600">
+                    Privacy Policy
+                  </Link>
+                  .
+                </span>
+              </label>
+            </div>
+          ) : null}
+
           {step === 1 ? (
             <div>
               <StepHeader
@@ -894,7 +1062,7 @@ export function StudentOnboardingClient({
         <div className="mt-4 flex items-center justify-between gap-3">
           <NavButton
             variant="secondary"
-            disabled={step === 1 || isSaving}
+            disabled={step === (needsProfileBasics ? 0 : 1) || isSaving}
             onClick={() => setStep(previousStep(step))}
           >
             <ArrowLeft className="h-4 w-4" />
@@ -905,6 +1073,15 @@ export function StudentOnboardingClient({
             <NavButton disabled={!canFinish || isSaving} onClick={finishSetup}>
               {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               {isSaving ? "Saving" : "Finish setup"}
+            </NavButton>
+          ) : step === 0 ? (
+            <NavButton
+              disabled={!canContinueFromStepZero() || isSaving}
+              onClick={saveProfileBasics}
+            >
+              {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              {isSaving ? "Saving" : "Continue"}
+              {!isSaving ? <ArrowRight className="h-4 w-4" /> : null}
             </NavButton>
           ) : (
             <NavButton

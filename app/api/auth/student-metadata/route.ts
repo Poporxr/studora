@@ -7,6 +7,7 @@ import {
 } from "@/lib/auth/sync-clerk-user";
 import {
   StudentContentPolicyError,
+  validateDisplayNamePart,
   validateMatricNumberPolicy,
 } from "@/lib/student-content-policy";
 
@@ -14,6 +15,9 @@ export const runtime = "nodejs";
 
 type StudentMetadataPayload = {
   matno?: string;
+  firstName?: string;
+  lastName?: string;
+  agreed?: boolean;
 };
 
 export async function POST(request: Request) {
@@ -55,10 +59,46 @@ export async function POST(request: Request) {
   }
 
   const matno = matnoValidation.value;
+  let firstName: string | undefined;
+  let lastName: string | undefined;
+
+  if (typeof payload.firstName === "string") {
+    const firstNameValidation = validateDisplayNamePart(payload.firstName, "First name");
+
+    if (!firstNameValidation.ok) {
+      return NextResponse.json({ error: firstNameValidation.message }, { status: 400 });
+    }
+
+    firstName = firstNameValidation.value;
+  }
+
+  if (typeof payload.lastName === "string") {
+    const lastNameValidation = validateDisplayNamePart(payload.lastName, "Last name");
+
+    if (!lastNameValidation.ok) {
+      return NextResponse.json({ error: lastNameValidation.message }, { status: 400 });
+    }
+
+    lastName = lastNameValidation.value;
+  }
+
+  if ("agreed" in payload && payload.agreed !== true) {
+    return NextResponse.json(
+      { error: "Please agree to the Terms of Service and Privacy Policy to continue." },
+      { status: 400 },
+    );
+  }
 
   try {
     const client = await clerkClient();
     const user = await client.users.getUser(userId);
+
+    if (firstName || lastName) {
+      await client.users.updateUser(userId, {
+        firstName: firstName ?? user.firstName ?? undefined,
+        lastName: lastName ?? user.lastName ?? undefined,
+      });
+    }
 
     const updatedUser = await client.users.updateUserMetadata(userId, {
       publicMetadata: {
@@ -71,6 +111,7 @@ export async function POST(request: Request) {
         matno,
         matricNumber: matno,
         onboardingComplete: false,
+        ...(payload.agreed === true ? { legalAccepted: true } : {}),
       },
     });
     const dbUser = await syncClerkUser(updatedUser);
