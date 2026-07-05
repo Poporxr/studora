@@ -18,7 +18,6 @@ export function AdminShell({ children, user }: AdminShellProps) {
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-[#060d1a] font-admin text-slate-200">
       <AdminSidebar
-        user={user}
         mobileOpen={sidebarOpen}
         onMobileClose={() => setSidebarOpen(false)}
       />

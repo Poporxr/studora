@@ -19,7 +19,7 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
-import { useAuth, useSignIn, useSignUp } from "@clerk/nextjs";
+import { useAuth, useClerk, useSignIn, useSignUp } from "@clerk/nextjs";
 import type { ChangeEvent, FormEvent, ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { StudoraLogo } from "@/app/(student)/student/_components/studora-logo";
@@ -123,6 +123,29 @@ function validateName(value: string, label: "First name" | "Last name") {
   }
 
   return validation.value;
+}
+
+function GoogleIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.52 12.27c0-.85-.08-1.67-.22-2.45H12v4.64h6.47a5.54 5.54 0 0 1-2.4 3.63v3.02h3.88c2.27-2.09 3.57-5.17 3.57-8.84Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.96-1.07 7.95-2.9l-3.88-3.02c-1.08.72-2.45 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.96H1.26v3.11A12 12 0 0 0 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.27 14.27a7.2 7.2 0 0 1 0-4.54V6.62H1.26a12 12 0 0 0 0 10.76l4.01-3.11Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.77c1.76 0 3.35.61 4.6 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.26 6.62l4.01 3.11C6.22 6.88 8.87 4.77 12 4.77Z"
+      />
+    </svg>
+  );
 }
 
 function Field({
@@ -275,6 +298,7 @@ function AuthForm({
   const { isLoaded: authLoaded, isSignedIn } = useAuth();
   const { signIn } = useSignIn();
   const { signUp } = useSignUp();
+  const clerk = useClerk();
   const [values, setValues] = useState<AuthValues>({
     firstName: "",
     lastName: "",
@@ -507,6 +531,26 @@ function AuthForm({
     await finalizeAuth(onboardingUrl);
   }
 
+  async function handleGoogleAuth() {
+    setErrorMessage("");
+    setNotice("");
+    setIsSubmitting(true);
+
+    try {
+      const authResource = isSignup ? clerk.client.signUp : clerk.client.signIn;
+
+      await authResource.authenticateWithRedirect({
+        strategy: "oauth_google",
+        redirectUrl: "/sso-callback",
+        redirectUrlComplete: onboardingUrl,
+      });
+      // Browser is navigating to Google now; leave isSubmitting true.
+    } catch (error) {
+      setErrorMessage(getClerkErrorMessage(error));
+      setIsSubmitting(false);
+    }
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage("");
@@ -541,6 +585,27 @@ function AuthForm({
           {c.cardText}
         </p>
       </div>
+
+      {!needsEmailCode && (
+        <div className="mb-4">
+          <button
+            type="button"
+            onClick={handleGoogleAuth}
+            disabled={isSubmitting || !isLoaded}
+            className="flex h-[46px] w-full items-center justify-center gap-2.5 rounded-[12px] border border-[#e2e8f0] bg-white text-[13px] font-bold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <GoogleIcon className="h-[16px] w-[16px]" />
+            Continue with Google
+          </button>
+          <div className="my-4 flex items-center gap-3">
+            <span className="h-px flex-1 bg-slate-200" />
+            <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-400">
+              Or
+            </span>
+            <span className="h-px flex-1 bg-slate-200" />
+          </div>
+        </div>
+      )}
 
       <form className="space-y-3 sm:space-y-3.5" onSubmit={handleSubmit}>
         {isSignup && (

@@ -70,10 +70,28 @@ function getUniqueConstraintMessage(error: unknown) {
     error instanceof Prisma.PrismaClientKnownRequestError &&
     error.code === "P2002"
   ) {
-    return "A university with this name, slug, or code already exists.";
+    return "A university with this slug or code already exists.";
   }
 
   return null;
+}
+
+function getBooleanStatus(formData: FormData) {
+  return getString(formData, "status") !== "inactive";
+}
+
+function revalidateUniversityRoutes(universityId?: string) {
+  revalidatePath("/admin/universities");
+  revalidatePath("/admin/faculties");
+  revalidatePath("/admin/departments");
+  revalidatePath("/admin/courses");
+  revalidatePath("/api/nigerian-institutions");
+  revalidatePath("/student/onboarding");
+  revalidatePath("/student/settings/academic");
+
+  if (universityId) {
+    revalidatePath(`/admin/universities/${universityId}`);
+  }
 }
 
 async function getAvailableInstitutionSlug(name: string) {
@@ -157,7 +175,126 @@ export async function createUniversity(
     return { error: "Could not create this university." };
   }
 
-  revalidatePath("/admin/universities");
+  revalidateUniversityRoutes();
+
+  return { success: true };
+}
+
+export async function updateUniversity(
+  formData: FormData,
+): Promise<CreateUniversityResult> {
+  await requireAdminUser();
+
+  const universityId = getString(formData, "universityId");
+  const name = getString(formData, "name");
+  const shortName = getString(formData, "shortName").toUpperCase();
+  const code = shortName.replace(/[^A-Z0-9]/g, "") || null;
+  const type = parseEnumValue(
+    InstitutionType,
+    getString(formData, "type"),
+    InstitutionType.UNIVERSITY,
+  );
+  const ownership = parseEnumValue(
+    InstitutionOwnership,
+    getString(formData, "ownership"),
+    InstitutionOwnership.FEDERAL,
+  );
+  const location = getString(formData, "location");
+  const website = getString(formData, "website");
+  const description = getString(formData, "description");
+  const { city, state } = parseLocation(location);
+
+  if (!universityId || !name || !shortName || !location) {
+    return {
+      error: "University name, short name, and location are required.",
+    };
+  }
+
+  const university = await prisma.institution.findFirst({
+    where: { deletedAt: null, id: universityId },
+    select: { id: true },
+  });
+
+  if (!university) {
+    return { error: "University was not found." };
+  }
+
+  try {
+    await prisma.institution.update({
+      where: { id: university.id },
+      data: {
+        city,
+        code,
+        description: description || null,
+        isActive: getBooleanStatus(formData),
+        name,
+        ownership,
+        regulator: inferRegulator(type),
+        shortName,
+        state,
+        type,
+        website: website || null,
+      },
+    });
+  } catch (error) {
+    const uniqueMessage = getUniqueConstraintMessage(error);
+
+    if (uniqueMessage) {
+      return { error: uniqueMessage };
+    }
+
+    console.error("Update university failed", error);
+
+    return { error: "Could not update this university." };
+  }
+
+  revalidateUniversityRoutes(university.id);
+
+  return { success: true };
+}
+
+export async function archiveUniversity(
+  universityId: string,
+): Promise<CreateUniversityResult> {
+  await requireAdminUser();
+
+  const university = await prisma.institution.findFirst({
+    where: { deletedAt: null, id: universityId },
+    select: { id: true },
+  });
+
+  if (!university) {
+    return { error: "University was not found." };
+  }
+
+  const archivedAt = new Date();
+
+  try {
+    await prisma.$transaction([
+      prisma.institution.update({
+        where: { id: university.id },
+        data: { deletedAt: archivedAt, isActive: false },
+      }),
+      prisma.faculty.updateMany({
+        where: { deletedAt: null, universityId: university.id },
+        data: { deletedAt: archivedAt, isActive: false },
+      }),
+      prisma.department.updateMany({
+        where: { deletedAt: null, universityId: university.id },
+        data: { deletedAt: archivedAt, isActive: false },
+      }),
+      prisma.course.updateMany({
+        where: { deletedAt: null, universityId: university.id },
+        data: { deletedAt: archivedAt, isActive: false },
+      }),
+    ]);
+  } catch (error) {
+    console.error("Archive university failed", error);
+
+    return { error: "Could not archive this university." };
+  }
+
+  revalidateUniversityRoutes(university.id);
 
   return { success: true };
 }

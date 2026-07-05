@@ -22,6 +22,7 @@ const MAX_INPUT_CHARS = 10000;
 
 const requestSchema = z
   .object({
+    documentMode: z.boolean().optional(),
     input: z.string().trim().max(MAX_INPUT_CHARS).optional(),
     resourceId: z.string().trim().min(1).optional(),
     sessionId: z.string().trim().min(1).optional(),

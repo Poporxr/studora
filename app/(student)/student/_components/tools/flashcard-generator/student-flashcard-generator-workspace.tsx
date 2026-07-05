@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  BookCopy,
-  BookOpen,
-  FileUp,
-  Loader2,
-  Sparkles,
-  Trash2,
-  Upload,
-  X,
+	BookCopy,
+	BookOpen,
+	FileUp,
+	Loader2,
+	Sparkles,
+	Trash2,
+	Upload,
+	X,
 } from "lucide-react";
 import { FlashcardHero } from "./student-flashcard-generator-hero";
 import { FlashcardResultView } from "./student-flashcard-generator-result-view";
@@ -21,45 +21,45 @@ import {
   useTemporaryPdfPreparation,
 } from "../shared/temporary-pdf-extraction";
 import type {
-  CardStyle,
-  ContentTab,
-  Difficulty,
-  Flashcard,
-  FlashcardDeck,
+	CardStyle,
+	ContentTab,
+	Difficulty,
+	Flashcard,
+	FlashcardDeck,
 } from "./student-flashcard-generator-types";
 
 type GenerateFlashcardsResponse = {
-  cards: Flashcard[];
-  description: string;
-  error?: string;
-  sessionId: string;
-  title: string;
+	cards: Flashcard[];
+	description: string;
+	error?: string;
+	sessionId: string;
+	title: string;
 };
 
 type ResourceFlashcardContext = {
-  document: {
-    chunkCount: number;
-    id: string;
-    processingError: string | null;
-    processingStatus: string;
-  };
-  error?: string;
-  resource: {
-    fileName: string;
-    id: string;
-    pageCount: number | null;
-    title: string;
-    type: string;
-  };
-  truncated: boolean;
+	document: {
+		chunkCount: number;
+		id: string;
+		processingError: string | null;
+		processingStatus: string;
+	};
+	error?: string;
+	resource: {
+		fileName: string;
+		id: string;
+		pageCount: number | null;
+		title: string;
+		type: string;
+	};
+	truncated: boolean;
 };
 
 export function StudentFlashcardGeneratorWorkspace({
-  initialResourceId,
-  onStandaloneChange,
+	initialResourceId,
+	onStandaloneChange,
 }: {
-  initialResourceId?: string | null;
-  onStandaloneChange?: (standalone: boolean) => void;
+	initialResourceId?: string | null;
+	onStandaloneChange?: (standalone: boolean) => void;
 }) {
   const [tab, setTab] = useState<ContentTab>("text");
   const [notes, setNotes] = useState("");

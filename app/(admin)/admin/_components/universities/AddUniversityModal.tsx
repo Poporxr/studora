@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import {
   Check,
@@ -13,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 
+import { useToast } from "@/components/providers/toast-provider";
 import { createUniversity } from "../../universities/actions";
 
 function RequiredMark() {
@@ -47,11 +49,19 @@ function inputClassName(extra = "") {
 }
 
 export function AddUniversityModal() {
+  const router = useRouter();
   const formRef = useRef<HTMLFormElement | null>(null);
+  const { showToast } = useToast();
   const [open, setOpen] = useState(false);
   const [description, setDescription] = useState("");
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
+
+  function resetForm() {
+    setDescription("");
+    setError("");
+    formRef.current?.reset();
+  }
 
   function closeModal() {
     if (isPending) {
@@ -59,9 +69,7 @@ export function AddUniversityModal() {
     }
 
     setOpen(false);
-    setDescription("");
-    setError("");
-    formRef.current?.reset();
+    resetForm();
   }
 
   function handleSubmit(formData: FormData) {
@@ -72,17 +80,35 @@ export function AddUniversityModal() {
         .then((result) => {
           if (result.error) {
             setError(result.error);
+            showToast({
+              title: "University not created",
+              description: result.error,
+              variant: "error",
+            });
             return;
           }
 
-          closeModal();
+          showToast({
+            title: "University created",
+            description: "The institution is now available across academic setup.",
+            variant: "success",
+          });
+          setOpen(false);
+          resetForm();
+          router.refresh();
         })
         .catch((caught: unknown) => {
-          setError(
+          const message =
             caught instanceof Error
               ? caught.message
-              : "Could not create this university.",
-          );
+              : "Could not create this university.";
+
+          setError(message);
+          showToast({
+            title: "University not created",
+            description: message,
+            variant: "error",
+          });
         });
     });
   }
@@ -131,7 +157,7 @@ export function AddUniversityModal() {
                       Add University
                     </h2>
                     <p className="mt-0.5 text-[12px] leading-5 text-slate-400">
-                      Draft the institution details. Saving will be wired later.
+                      Create an institution record for onboarding and academic mapping.
                     </p>
                   </div>
                 </div>
@@ -248,6 +274,12 @@ export function AddUniversityModal() {
                 </div>
               </div>
 
+              {error ? (
+                <p className="mt-4 rounded-[10px] border border-rose-500/20 bg-rose-500/10 px-3 py-2 text-[12px] text-rose-200">
+                  {error}
+                </p>
+              ) : null}
+
               <div className="mt-4 border-t border-[#263650]" />
             </div>
 
@@ -255,6 +287,7 @@ export function AddUniversityModal() {
               <button
                 type="button"
                 onClick={closeModal}
+                disabled={isPending}
                 className="inline-flex h-10 items-center justify-center rounded-[9px] border border-[#52617a] bg-transparent px-5 text-[12.5px] font-semibold text-slate-100 transition hover:border-cyan-400/35 hover:bg-white/[0.03]"
               >
                 Cancel
@@ -262,10 +295,11 @@ export function AddUniversityModal() {
 
               <button
                 type="submit"
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-[9px] border border-indigo-400/30 bg-gradient-to-br from-indigo-500 to-violet-600 px-6 text-[12.5px] font-semibold text-white shadow-[0_16px_30px_rgba(79,70,229,0.25)] transition hover:from-indigo-400 hover:to-violet-500"
+                disabled={isPending}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-[9px] border border-indigo-400/30 bg-gradient-to-br from-indigo-500 to-violet-600 px-6 text-[12.5px] font-semibold text-white shadow-[0_16px_30px_rgba(79,70,229,0.25)] transition hover:from-indigo-400 hover:to-violet-500 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Check className="h-4 w-4" strokeWidth={2.3} />
-                Save Draft
+                {isPending ? "Creating..." : "Create University"}
               </button>
             </div>
           </form>

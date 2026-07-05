@@ -104,6 +104,14 @@ export default async function StudentOnboardingPage() {
         (institution) => institution.id === user.studentProfile?.universityId,
       )
     : null;
+  const unsafeMetadata =
+    (user.metadata as { unsafe?: Record<string, unknown> } | null)?.unsafe ?? {};
+  const existingMatric =
+    (typeof unsafeMetadata.matricNumber === "string" && unsafeMetadata.matricNumber) ||
+    (typeof unsafeMetadata.matno === "string" && unsafeMetadata.matno) ||
+    user.studentProfile?.matricNumber ||
+    "";
+  const needsProfileBasics = !existingMatric;
   const initialType =
     selectedInstitution?.type ??
     onboardingData.institutions.find(
@@ -123,6 +131,9 @@ export default async function StudentOnboardingPage() {
         levelId: user.studentProfile?.levelId ?? "",
         currentTermId: user.studentProfile?.currentTermId ?? "",
       }}
+      needsProfileBasics={needsProfileBasics}
+      initialFirstName={user.firstName ?? ""}
+      initialLastName={user.lastName ?? ""}
     />
   );
 }

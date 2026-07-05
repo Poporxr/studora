@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git status *)",
+      "Bash(echo \"exit: $?\")",
+      "Bash(mkdir -p /tmp/conflict-check)",
+      "Bash(git show *)",
+      "Read(//tmp/**)",
+      "Bash(cd /tmp/conflict-check *)",
+      "Bash(cp \"/c/Users/Nelson/Desktop/Projects/studora/app/\\(student\\)/student/user-profile/[profileId]/page.tsx\" ./page-working.tsx)",
+      "Bash(cp \"c:/Users/Nelson/Desktop/Projects/studora/app/\\(student\\)/student/user-profile/[profileId]/page.tsx\" ./page-working.tsx)",
+      "Bash(git show 701a195:\"app/\\(student\\)/student/user-profile/[profileId]/page.tsx\" > /tmp/conflict-check/page-701a195.tsx *)",
+      "Bash(cp /tmp/conflict-check/page-theirs.tsx \"app/\\(student\\)/student/user-profile/[profileId]/page.tsx\" *)",
+      "Bash(npx tsc *)",
+      "Bash(git add *)",
+      "Bash(npm install *)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:3000/login)",
+      "Bash(curl -s -o /dev/null -w \"login: %{http_code}\\\\n\" http://localhost:3000/login)",
+      "Bash(curl -s -o /dev/null -w \"signup: %{http_code}\\\\n\" http://localhost:3000/signup)",
+      "Bash(curl -s -o /dev/null -w \"sso-callback: %{http_code}\\\\n\" http://localhost:3000/sso-callback)",
+      "Bash(tail -5 /tmp/dev-server.log; echo \"---\"; ps aux 2>/dev/null | grep -i \"next dev\" | grep -v grep)",
+      "Bash(curl -s -o /dev/null -w \"3001: %{http_code}\\\\n\" --max-time 3 http://localhost:3001/login)",
+      "Bash(echo \"exit:$?\")"
+    ],
+    "additionalDirectories": [
+      "\\tmp\\conflict-check",
+      "C:\\Users\\Nelson\\Desktop\\Projects\\studora\\app\\(student)\\student\\user-profile\\[profileId]"
+    ]
+  }
+}

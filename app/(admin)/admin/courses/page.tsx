@@ -20,7 +20,7 @@ import {
   type Prisma,
 } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
-import { AdminRowActions } from "../_components/AdminRowActions";
+import { CourseRowActions } from "../_components/AcademicRecordRowActions";
 import { AddCourseModal } from "../_components/courses/AddCourseModal";
 
 export const revalidate = 120;
@@ -177,10 +177,6 @@ function SelectFilter({
       </div>
     </details>
   );
-}
-
-function courseHref(id: string) {
-  return `/admin/courses/${id}`;
 }
 
 function formatNumber(value: number) {
@@ -587,9 +583,16 @@ async function getAdminCoursesPageData({
     courses: courses.map((course, index) => ({
       id: course.id,
       code: course.code,
+      creditUnits: course.creditUnits,
+      departmentId: course.departmentId,
+      description: course.description,
+      facultyId: course.facultyId,
       title: course.title,
       faculty: course.faculty?.name ?? course.department?.name ?? "Unassigned",
+      isActive: course.isActive,
       level: course.level?.name ?? "Unassigned Level",
+      levelId: course.levelId,
+      semesterValue: course.semester,
       semester: formatSemester(course.semester),
       students: formatNumber(course._count.enrollments),
       resources: formatNumber(course._count.resources),
@@ -597,6 +600,7 @@ async function getAdminCoursesPageData({
       status: course.isActive ? "Active" : "Inactive",
       statusTone: getStatusTone(course.isActive),
       avatarTone: getAvatarTone(index),
+      universityId: course.universityId,
     })),
   };
 }
@@ -847,15 +851,14 @@ export default async function AdminCoursesPage({
                     </td>
 
                     <td className="px-4 py-3.5">
-                      <AdminRowActions
-                        ariaLabel={`Open actions for ${course.title}`}
-                        menuWidth="w-40"
-                        actions={[
-                          { label: "View course", href: courseHref(course.id) },
-                          { label: "Edit details" },
-                          { label: "Manage resources" },
-                          { label: "Archive course", tone: "danger" },
-                        ]}
+                      <CourseRowActions
+                        course={{
+                          ...course,
+                          semester: course.semesterValue,
+                        }}
+                        departments={courseFormOptions.departments}
+                        faculties={courseFormOptions.faculties}
+                        levels={courseFormOptions.levels}
                       />
                     </td>
                   </tr>

@@ -13,6 +13,7 @@ import { MoreVertical } from "lucide-react";
 type AdminRowAction = {
   label: string;
   href?: string;
+  onSelect?: () => void;
   tone?: "default" | "danger";
 };
 
@@ -128,7 +129,15 @@ export function AdminRowActions({
               }
 
               return (
-                <button key={action.label} className={className}>
+                <button
+                  key={action.label}
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    action.onSelect?.();
+                  }}
+                  className={className}
+                >
                   {action.label}
                 </button>
               );

@@ -10,25 +10,25 @@ export const runtime = "nodejs";
 export const maxDuration = 300;
 
 type DocumentProcessingJobBody = {
-  source?: string;
-  uploadedDocumentId?: string;
+	source?: string;
+	uploadedDocumentId?: string;
 };
 
 type ParsedDocumentProcessingJobBody = {
-  source?: string;
-  uploadedDocumentId: string;
+	source?: string;
+	uploadedDocumentId: string;
 };
 
 async function parseJobBody(request: Request) {
-  const body = (await request.json().catch(() => null)) as
-    | DocumentProcessingJobBody
-    | null;
+	const body = (await request
+		.json()
+		.catch(() => null)) as DocumentProcessingJobBody | null;
 
-  if (!body || typeof body.uploadedDocumentId !== "string") {
-    return null;
-  }
+	if (!body || typeof body.uploadedDocumentId !== "string") {
+		return null;
+	}
 
-  return body as ParsedDocumentProcessingJobBody;
+	return body as ParsedDocumentProcessingJobBody;
 }
 
 async function handler(request: Request) {
@@ -104,6 +104,8 @@ async function handler(request: Request) {
   }
 }
 
-export const POST = verifySignatureAppRouter(handler, {
-  clockTolerance: 300,
-});
+export async function POST(request: Request) {
+	return verifySignatureAppRouter(handler, {
+		clockTolerance: 300,
+	})(request);
+}
