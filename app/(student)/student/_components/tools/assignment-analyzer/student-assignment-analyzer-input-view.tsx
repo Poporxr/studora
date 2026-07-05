@@ -22,16 +22,10 @@ import {
 } from "./student-assignment-analyzer-constants";
 import { AssignmentAnalyzerHero } from "./student-assignment-analyzer-hero";
 import { StepBadge } from "./student-assignment-analyzer-shared-ui";
-import type {
-	AssignmentAnalysis,
-	DetailLevel,
-	InputTab,
-	PointOfView,
-	Tone,
-} from "./student-assignment-analyzer-types";
+import type { AssignmentAnalysis, DetailLevel, InputTab, PointOfView, Tone } from "./student-assignment-analyzer-types";
 import {
-	getTemporaryPdfStatusLabel,
-	useTemporaryPdfPreparation,
+  getTemporaryPdfStatusLabel,
+  useTemporaryPdfPreparation,
 } from "../shared/temporary-pdf-extraction";
 
 export function AssignmentInputView({
@@ -41,62 +35,57 @@ export function AssignmentInputView({
 	usage: number;
 	onAnalyze: (analysis: AssignmentAnalysis) => void;
 }) {
-	const [inputTab, setInputTab] = useState<InputTab>("text");
-	const [assignmentText, setAssignmentText] = useState("");
-	const pdfPreparation = useTemporaryPdfPreparation(
-		"assignment-analyzer-upload",
-	);
-	const uploadedFile = pdfPreparation.file;
-	const [courseCode, setCourseCode] = useState("");
-	const [wordCount, setWordCount] = useState("1500");
-	const [tone, setTone] = useState<Tone>("Academic");
-	const [detailLevel, setDetailLevel] = useState<DetailLevel>("Moderate");
-	const [pointOfView, setPointOfView] = useState<PointOfView>("Third Person");
-	const [includeReferences, setIncludeReferences] = useState(true);
-	const [isDragging, setIsDragging] = useState(false);
-	const [isAnalyzing, setIsAnalyzing] = useState(false);
-	const [analysisError, setAnalysisError] = useState<string | null>(null);
-	const [showMoreMenu, setShowMoreMenu] = useState(false);
-	const fileInputRef = useRef<HTMLInputElement>(null);
-	const detectedQuestions = useMemo(
-		() => detectAssignmentQuestions(assignmentText),
-		[assignmentText],
-	);
+  const [inputTab, setInputTab] = useState<InputTab>("text");
+  const [assignmentText, setAssignmentText] = useState("");
+  const pdfPreparation = useTemporaryPdfPreparation("assignment-analyzer-upload");
+  const uploadedFile = pdfPreparation.file;
+  const [courseCode, setCourseCode] = useState("");
+  const [wordCount, setWordCount] = useState("1500");
+  const [tone, setTone] = useState<Tone>("Academic");
+  const [detailLevel, setDetailLevel] = useState<DetailLevel>("Moderate");
+  const [pointOfView, setPointOfView] = useState<PointOfView>("Third Person");
+  const [includeReferences, setIncludeReferences] = useState(true);
+  const [isDragging, setIsDragging] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
+  const [showMoreMenu, setShowMoreMenu] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const detectedQuestions = useMemo(
+    () => detectAssignmentQuestions(assignmentText),
+    [assignmentText],
+  );
 
-	const analyzeDisabled =
-		isAnalyzing ||
-		usage >= MAX_USAGE ||
-		(inputTab === "text" && assignmentText.trim().length < MIN_TEXT_CHARS) ||
-		(inputTab === "upload" &&
-			(!pdfPreparation.text || pdfPreparation.isProcessing));
+  const analyzeDisabled =
+    isAnalyzing ||
+    usage >= MAX_USAGE ||
+    (inputTab === "text" && assignmentText.trim().length < MIN_TEXT_CHARS) ||
+    (inputTab === "upload" &&
+      (!pdfPreparation.text || pdfPreparation.isProcessing));
 
-	const handleFile = (file: File) => {
-		if (
-			file.type === "application/pdf" ||
-			file.name.toLowerCase().endsWith(".pdf")
-		) {
-			setAnalysisError(null);
-			void pdfPreparation.prepare(file);
-			return;
-		}
+  const handleFile = (file: File) => {
+    if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+      setAnalysisError(null);
+      void pdfPreparation.prepare(file);
+      return;
+    }
 
-		setAnalysisError(
-			"Image OCR will be wired in the next batch. Upload a PDF or paste the text for now.",
-		);
-	};
+    setAnalysisError(
+      "Image OCR will be wired in the next batch. Upload a PDF or paste the text for now.",
+    );
+  };
 
-	const resetWorkspace = () => {
-		setAssignmentText("");
-		pdfPreparation.clear();
-		setCourseCode("");
-		setWordCount("1500");
-		setTone("Academic");
-		setDetailLevel("Moderate");
-		setPointOfView("Third Person");
-		setIncludeReferences(true);
-		setAnalysisError(null);
-		setShowMoreMenu(false);
-	};
+  const resetWorkspace = () => {
+    setAssignmentText("");
+    pdfPreparation.clear();
+    setCourseCode("");
+    setWordCount("1500");
+    setTone("Academic");
+    setDetailLevel("Moderate");
+    setPointOfView("Third Person");
+    setIncludeReferences(true);
+    setAnalysisError(null);
+    setShowMoreMenu(false);
+  };
 
 	const handleAnalyze = async () => {
 		if (analyzeDisabled) return;
@@ -104,37 +93,32 @@ export function AssignmentInputView({
 		setIsAnalyzing(true);
 		setAnalysisError(null);
 
-		try {
-			let nextAssignmentText = assignmentText.trim();
-			if (inputTab === "upload" && !pdfPreparation.text) {
-				throw new Error(
-					"Wait for the PDF to finish processing before analyzing.",
-				);
-			}
+    try {
+      let nextAssignmentText = assignmentText.trim();
+      if (inputTab === "upload" && !pdfPreparation.text) {
+        throw new Error("Wait for the PDF to finish processing before analyzing.");
+      }
 
-			const response = await fetch(
-				"/api/student/tools/assignment-analyzer/analyze",
-				{
-					method: "POST",
-					headers: {
-						"Content-Type": "application/json",
-					},
-					body: JSON.stringify({
-						...(inputTab === "upload" && pdfPreparation.sessionId
-							? { sessionId: pdfPreparation.sessionId }
-							: { input: assignmentText.trim() }),
-						courseCode,
-						wordCount,
-						tone,
-						detailLevel,
-						pointOfView,
-						includeReferences,
-					}),
-				},
-			);
-			const payload = (await response.json().catch(() => null)) as
-				| (AssignmentAnalysis & { error?: string })
-				| null;
+      const response = await fetch("/api/student/tools/assignment-analyzer/analyze", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          ...(inputTab === "upload" && pdfPreparation.sessionId
+            ? { sessionId: pdfPreparation.sessionId }
+            : { input: assignmentText.trim() }),
+          courseCode,
+          wordCount,
+          tone,
+          detailLevel,
+          pointOfView,
+          includeReferences,
+        }),
+      });
+      const payload = (await response.json().catch(() => null)) as
+        | (AssignmentAnalysis & { error?: string })
+        | null;
 
 			if (!response.ok || !payload) {
 				throw new Error(payload?.error || "Could not analyze assignment.");
@@ -258,132 +242,129 @@ export function AssignmentInputView({
 							})}
 						</div>
 
-						{inputTab === "text" ? (
-							<div className="rounded-[20px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-3 sm:p-4">
-								<textarea
-									value={assignmentText}
-									onChange={(event) =>
-										setAssignmentText(event.target.value.slice(0, MAX_CHARS))
-									}
-									rows={8}
-									placeholder="Paste your assignment question here..."
-									className="min-h-[180px] w-full resize-none bg-transparent text-[14px] leading-7 text-[var(--student-text)] outline-none placeholder:text-[var(--student-text-muted)] sm:min-h-[210px]"
-								/>
-								<div className="mt-2 flex justify-end text-[12px] text-[var(--student-text-muted)]">
-									Min {MIN_TEXT_CHARS} ·{" "}
-									{assignmentText.length.toLocaleString()} /{" "}
-									{MAX_CHARS.toLocaleString()} characters
-								</div>
-								{detectedQuestions.length > 1 ? (
-									<div className="mt-3 rounded-[14px] border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-3 py-2.5">
-										<p className="text-[12.5px] font-semibold text-[var(--student-accent)]">
-											{detectedQuestions.length} questions detected
-										</p>
-										<p className="mt-1 text-[12px] leading-5 text-[var(--student-text-muted)]">
-											Studora will analyze them together and add separate
-											guidance for each question. For the sharpest result, paste
-											one question at a time.
-										</p>
-									</div>
-								) : (
-									<p className="mt-3 rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface)] px-3 py-2.5 text-[12px] leading-5 text-[var(--student-text-muted)]">
-										For best results, analyze one assignment question at a time.
-									</p>
-								)}
-							</div>
-						) : (
-							<div
-								onDragOver={(event) => {
-									event.preventDefault();
-									setIsDragging(true);
-								}}
-								onDragLeave={() => setIsDragging(false)}
-								onDrop={(event) => {
-									event.preventDefault();
-									setIsDragging(false);
-									const file = event.dataTransfer.files[0];
-									if (file) handleFile(file);
-								}}
-								onClick={() => fileInputRef.current?.click()}
-								className={`cursor-pointer rounded-[20px] border border-dashed p-5 text-center transition ${
-									isDragging
-										? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)]"
-										: "border-[var(--student-border)] bg-[var(--student-surface-alt)]"
-								}`}
-							>
-								{uploadedFile ? (
-									<div className="flex items-center gap-3 rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface)] px-3.5 py-3 text-left">
-										<div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
-											<FileText className="h-5 w-5" strokeWidth={2} />
-										</div>
-										<div className="min-w-0 flex-1">
-											<p className="truncate text-[14px] font-semibold text-[var(--student-text)]">
-												{uploadedFile.name}
-											</p>
-											<p className="text-[12px] text-[var(--student-text-muted)]">
-												{(uploadedFile.size / 1024 / 1024).toFixed(1)} MB -{" "}
-												{pdfPreparation.status === "idle"
-													? "PDF selected"
-													: getTemporaryPdfStatusLabel(pdfPreparation.status)}
-											</p>
-										</div>
-										{pdfPreparation.isProcessing ? (
-											<div
-												className="grid h-9 w-9 shrink-0 place-items-center rounded-full"
-												style={{
-													background: `conic-gradient(var(--student-accent) ${pdfPreparation.progress * 3.6}deg, rgba(148,163,184,0.22) 0deg)`,
-												}}
-												aria-label={`PDF preparation ${Math.round(pdfPreparation.progress)} percent`}
-											>
-												<span className="grid h-7 w-7 place-items-center rounded-full bg-[var(--student-surface)] text-[10px] font-black text-[var(--student-accent)]">
-													{Math.round(pdfPreparation.progress)}
-												</span>
-											</div>
-										) : null}
-										<button
-											type="button"
-											onClick={(event) => {
-												event.stopPropagation();
-												pdfPreparation.clear();
-											}}
-											disabled={pdfPreparation.isProcessing}
-											aria-label="Remove file"
-											className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface-alt)] text-[var(--student-text-muted)] transition hover:text-rose-500"
-										>
-											<X className="h-4 w-4" strokeWidth={2.3} />
-										</button>
-									</div>
-								) : (
-									<>
-										<div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-[18px] bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
-											<Upload className="h-6 w-6" strokeWidth={2} />
-										</div>
-										<p className="text-[15px] font-semibold text-[var(--student-text)]">
-											Upload an assignment brief
-										</p>
-										<p className="mt-2 text-[13px] text-[var(--student-text-muted)]">
-											PDF upload is supported here. Image OCR comes next.
-										</p>
-									</>
-								)}
+            {inputTab === "text" ? (
+              <div className="rounded-[20px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-3 sm:p-4">
+                <textarea
+                  value={assignmentText}
+                  onChange={(event) =>
+                    setAssignmentText(event.target.value.slice(0, MAX_CHARS))
+                  }
+                  rows={8}
+                  placeholder="Paste your assignment question here..."
+                  className="min-h-[180px] w-full resize-none bg-transparent text-[14px] leading-7 text-[var(--student-text)] outline-none placeholder:text-[var(--student-text-muted)] sm:min-h-[210px]"
+                />
+                <div className="mt-2 flex justify-end text-[12px] text-[var(--student-text-muted)]">
+                  Min {MIN_TEXT_CHARS} · {assignmentText.length.toLocaleString()} /{" "}
+                  {MAX_CHARS.toLocaleString()} characters
+                </div>
+                {detectedQuestions.length > 1 ? (
+                  <div className="mt-3 rounded-[14px] border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-3 py-2.5">
+                    <p className="text-[12.5px] font-semibold text-[var(--student-accent)]">
+                      {detectedQuestions.length} questions detected
+                    </p>
+                    <p className="mt-1 text-[12px] leading-5 text-[var(--student-text-muted)]">
+                      Studora will analyze them together and add separate guidance for each question. For the sharpest result, paste one question at a time.
+                    </p>
+                  </div>
+                ) : (
+                  <p className="mt-3 rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface)] px-3 py-2.5 text-[12px] leading-5 text-[var(--student-text-muted)]">
+                    For best results, analyze one assignment question at a time.
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div
+                onDragOver={(event) => {
+                  event.preventDefault();
+                  setIsDragging(true);
+                }}
+                onDragLeave={() => setIsDragging(false)}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  setIsDragging(false);
+                  const file = event.dataTransfer.files[0];
+                  if (file) handleFile(file);
+                }}
+                onClick={() => fileInputRef.current?.click()}
+                className={`cursor-pointer rounded-[20px] border border-dashed p-5 text-center transition ${
+                  isDragging
+                    ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)]"
+                    : "border-[var(--student-border)] bg-[var(--student-surface-alt)]"
+                }`}
+              >
+                {uploadedFile ? (
+                  <div className="flex items-center gap-3 rounded-[16px] border border-[var(--student-border)] bg-[var(--student-surface)] px-3.5 py-3 text-left">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
+                      <FileText className="h-5 w-5" strokeWidth={2} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[14px] font-semibold text-[var(--student-text)]">
+                        {uploadedFile.name}
+                      </p>
+                      <p className="text-[12px] text-[var(--student-text-muted)]">
+                        {(uploadedFile.size / 1024 / 1024).toFixed(1)} MB -{" "}
+                        {pdfPreparation.status === "idle"
+                          ? "PDF selected"
+                          : getTemporaryPdfStatusLabel(pdfPreparation.status)}
+                      </p>
+                    </div>
+                    {pdfPreparation.isProcessing ? (
+                      <div
+                        className="grid h-9 w-9 shrink-0 place-items-center rounded-full"
+                        style={{
+                          background: `conic-gradient(var(--student-accent) ${pdfPreparation.progress * 3.6}deg, rgba(148,163,184,0.22) 0deg)`,
+                        }}
+                        aria-label={`PDF preparation ${Math.round(pdfPreparation.progress)} percent`}
+                      >
+                        <span className="grid h-7 w-7 place-items-center rounded-full bg-[var(--student-surface)] text-[10px] font-black text-[var(--student-accent)]">
+                          {Math.round(pdfPreparation.progress)}
+                        </span>
+                      </div>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        pdfPreparation.clear();
+                      }}
+                      disabled={pdfPreparation.isProcessing}
+                      aria-label="Remove file"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface-alt)] text-[var(--student-text-muted)] transition hover:text-rose-500"
+                    >
+                      <X className="h-4 w-4" strokeWidth={2.3} />
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-[18px] bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-1 ring-[var(--student-accent-border)]">
+                      <Upload className="h-6 w-6" strokeWidth={2} />
+                    </div>
+                    <p className="text-[15px] font-semibold text-[var(--student-text)]">
+                      Upload an assignment brief
+                    </p>
+                    <p className="mt-2 text-[13px] text-[var(--student-text-muted)]">
+                      PDF upload is supported here. Image OCR comes next.
+                    </p>
+                  </>
+                )}
 
-								<input
-									ref={fileInputRef}
-									type="file"
-									accept=".pdf"
-									className="hidden"
-									onChange={(event) => {
-										const file = event.currentTarget.files?.[0];
-										if (file) {
-											handleFile(file);
-										}
-										event.currentTarget.value = "";
-									}}
-								/>
-							</div>
-						)}
-					</div>
-				</section>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".pdf"
+                  className="hidden"
+                  onChange={(event) => {
+                    const file = event.currentTarget.files?.[0];
+                    if (file) {
+                      handleFile(file);
+                    }
+                    event.currentTarget.value = "";
+                  }}
+                />
+              </div>
+            )}
+          </div>
+        </section>
 
 				<section className="rounded-[24px] border border-[var(--student-border)] bg-[var(--student-surface)] shadow-[var(--student-shadow)]">
 					<div className="border-b border-[var(--student-border)] px-4 py-4 sm:px-5">
@@ -524,26 +505,25 @@ export function AssignmentInputView({
 					</div>
 				</section>
 
-				<button
-					type="button"
-					onClick={handleAnalyze}
-					disabled={analyzeDisabled}
-					className="inline-flex w-full items-center justify-center gap-2 rounded-[10px] bg-slate-950 px-5 py-3 text-[13.5px] font-black text-white shadow-[0_2px_8px_rgba(15,23,42,0.16)] transition hover:bg-slate-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
-				>
-					<Sparkles className="h-4.5 w-4.5" strokeWidth={2} />
-					{inputTab === "upload" && pdfPreparation.isProcessing
-						? "Preparing PDF..."
-						: isAnalyzing
-							? "Analyzing Assignment..."
-							: "Analyze Assignment"}
-				</button>
+        <button
+          type="button"
+          onClick={handleAnalyze}
+          disabled={analyzeDisabled}
+          className="inline-flex w-full items-center justify-center gap-2 rounded-[10px] bg-slate-950 px-5 py-3 text-[13.5px] font-black text-white shadow-[0_2px_8px_rgba(15,23,42,0.16)] transition hover:bg-slate-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
+        >
+          <Sparkles className="h-4.5 w-4.5" strokeWidth={2} />
+          {inputTab === "upload" && pdfPreparation.isProcessing
+            ? "Preparing PDF..."
+            : isAnalyzing
+              ? "Analyzing Assignment..."
+              : "Analyze Assignment"}
+        </button>
 
-				{analysisError ||
-				(inputTab === "upload" ? pdfPreparation.error : null) ? (
-					<p className="rounded-[14px] border border-rose-200 bg-rose-50 px-4 py-3 text-center text-[13px] font-medium text-rose-700 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300">
-						{analysisError || pdfPreparation.error}
-					</p>
-				) : null}
+        {(analysisError || (inputTab === "upload" ? pdfPreparation.error : null)) ? (
+          <p className="rounded-[14px] border border-rose-200 bg-rose-50 px-4 py-3 text-center text-[13px] font-medium text-rose-700 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300">
+            {analysisError || pdfPreparation.error}
+          </p>
+        ) : null}
 
 				<p className="flex items-center justify-center gap-2 text-center text-[12px] font-medium text-[var(--student-text-muted)]">
 					<CheckCircle2

@@ -26,6 +26,7 @@ const requestSchema = z
     input: z.string().trim().max(MAX_INPUT_CHARS).optional(),
     resourceId: z.string().trim().min(1).optional(),
     sessionId: z.string().trim().min(1).optional(),
+    documentMode: z.boolean().optional(),
   })
   .superRefine((value, context) => {
     if (value.resourceId || value.sessionId) return;

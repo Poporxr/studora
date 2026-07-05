@@ -18,11 +18,11 @@ import { useStudentNotifications } from "./student-notifications";
 import { StudoraLogo } from "./studora-logo";
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
-	return (
-		<p className="hidden px-2 pb-1 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-zinc-500 lg:block">
-			{children}
-		</p>
-	);
+  return (
+    <p className="hidden px-2 pb-1.5 pt-0.5 font-mono text-[9.5px] font-bold uppercase tracking-[0.12em] text-slate-400 lg:block dark:text-slate-600">
+      {children}
+    </p>
+  );
 }
 
 function StudentNavLink({
@@ -50,96 +50,92 @@ function StudentNavLink({
 				pathname === "/student/resources" ||
 				pathname.startsWith("/student/resources/")));
 
-	return (
-		<Link
-			href={href}
-			title={label}
-			aria-current={active ? "page" : undefined}
-			className={`group flex min-h-11 flex-col items-center justify-center gap-1 rounded-[8px] px-2 py-2 text-[15px] font-black transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/35 lg:flex-row lg:justify-start lg:gap-3 ${
-				active
-					? "bg-white/10 text-white"
-					: "text-zinc-300 hover:bg-white/7 hover:text-white"
-			}`}
-		>
-			<span className="relative flex shrink-0 items-center justify-center">
-				<Icon
-					className={`h-5 w-5 ${active ? "fill-current text-white" : "fill-none text-zinc-400 group-hover:text-white"}`}
-					strokeWidth={3}
-				/>
-
-				{item.showIndicator && !active ? (
-					<span className="absolute right-0 top-0 h-1.5 w-1.5 rounded-full bg-[#ef4444]" />
-				) : null}
-			</span>
-
-			<span className="max-w-full truncate text-[10px] leading-none lg:flex-1 lg:text-[15px] lg:leading-normal">
-				{label}
-			</span>
-		</Link>
-	);
+  return (
+    <Link
+      href={href}
+      title={label}
+      aria-current={active ? "page" : undefined}
+      className={`group flex min-h-[40px] flex-col items-center justify-center gap-1 rounded-[10px] px-2 py-2 text-[13.5px] font-bold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 dark:focus-visible:ring-white/20 lg:flex-row lg:justify-start lg:gap-2.5 lg:px-3 ${
+        active
+          ? "bg-slate-950 text-white shadow-[0_2px_8px_rgba(15,23,42,0.18)] dark:bg-white dark:text-slate-950"
+          : "text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-500 dark:hover:bg-white/[0.06] dark:hover:text-slate-200"
+      }`}
+    >
+      <span className="relative flex shrink-0 items-center justify-center">
+        <Icon
+          className={`h-[18px] w-[18px] transition-all duration-150 ${
+            active
+              ? "fill-current text-white dark:text-slate-950"
+              : "fill-none text-slate-400 group-hover:text-slate-700 dark:text-slate-500 dark:group-hover:text-slate-300"
+          }`}
+          strokeWidth={active ? 2.8 : 2.2}
+        />
+        {item.showIndicator && !active ? (
+          <span className="absolute right-0 top-0 h-1.5 w-1.5 rounded-full bg-red-400" />
+        ) : null}
+      </span>
+      <span className="max-w-full truncate text-[9.5px] leading-none lg:flex-1 lg:text-[13.5px] lg:leading-normal">
+        {label}
+      </span>
+    </Link>
+  );
 }
 
 function SidebarNotificationsButton() {
 	const { open, unreadCount } = useStudentNotifications();
 
-	return (
-		<button
-			type="button"
-			onClick={open}
-			title="Notifications"
-			aria-haspopup="dialog"
-			aria-controls="student-notifications-panel"
-			className="group flex min-h-11 w-full flex-col items-center justify-center gap-1 rounded-[8px] px-2 py-2 text-left text-[15px] font-black text-zinc-300 transition hover:bg-white/7 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/35 lg:flex-row lg:justify-start lg:gap-3"
-		>
-			<span className="relative flex shrink-0 items-center justify-center">
-				<Bell
-					className="h-5 w-5 fill-none text-zinc-400 group-hover:text-white"
-					strokeWidth={3}
-				/>
-				{unreadCount > 0 ? (
-					<span className="absolute right-0 top-0 h-1.5 w-1.5 rounded-full bg-red-500" />
-				) : null}
-			</span>
-
-			<span className="max-w-full truncate text-[10px] leading-none lg:flex-1 lg:text-[15px] lg:leading-normal">
-				Notifications
-			</span>
-
-			{unreadCount > 0 ? (
-				<span className="hidden rounded-full bg-white px-2 py-0.5 text-[11px] font-black text-black lg:block">
-					{unreadCount > 9 ? "9+" : unreadCount}
-				</span>
-			) : null}
-		</button>
-	);
+  return (
+    <button
+      type="button"
+      onClick={open}
+      title="Notifications"
+      aria-haspopup="dialog"
+      aria-controls="student-notifications-panel"
+      className="group flex min-h-[40px] w-full flex-col items-center justify-center gap-1 rounded-[10px] px-2 py-2 text-left text-[13.5px] font-bold text-slate-500 transition-all duration-150 hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 dark:text-slate-500 dark:hover:bg-white/[0.06] dark:hover:text-slate-200 dark:focus-visible:ring-white/20 lg:flex-row lg:justify-start lg:gap-2.5 lg:px-3"
+    >
+      <span className="relative flex shrink-0 items-center justify-center">
+        <Bell
+          className="h-[18px] w-[18px] fill-none text-slate-400 group-hover:text-slate-700 dark:text-slate-500 dark:group-hover:text-slate-300"
+          strokeWidth={2.2}
+        />
+        {unreadCount > 0 ? (
+          <span className="absolute right-0 top-0 h-1.5 w-1.5 rounded-full bg-red-400" />
+        ) : null}
+      </span>
+      <span className="max-w-full truncate text-[9.5px] leading-none lg:flex-1 lg:text-[13.5px] lg:leading-normal">
+        Notifications
+      </span>
+      {unreadCount > 0 ? (
+        <span className="hidden rounded-full bg-slate-950 px-1.5 py-0.5 text-[10px] font-black text-white dark:bg-white dark:text-slate-950 lg:block">
+          {unreadCount > 9 ? "9+" : unreadCount}
+        </span>
+      ) : null}
+    </button>
+  );
 }
 
 const sidebarNavGroups = [
-	{
-		label: "Overview",
-		items: studentNavItems.filter((item) =>
-			["/student/home", "/student/bookmarks", "/student/clipped"].includes(
-				item.href,
-			),
-		),
-	},
-	{
-		label: "Study",
-		items: studentNavItems.filter((item) =>
-			["/student/courses", "/student/resources", "/student/tools"].includes(
-				item.href,
-			),
-		),
-	},
-	{
-		label: "Communication",
-		items: studentNavItems.filter((item) => item.href === "/student/search"),
-		extraItems: ["blog"] as const,
-	},
-	{
-		label: "Account",
-		items: studentNavItems.filter((item) => item.href === "/student/profile"),
-	},
+  {
+    label: "Overview",
+    items: studentNavItems.filter((item) =>
+      ["/student/home", "/student/bookmarks", "/student/clipped"].includes(item.href),
+    ),
+  },
+  {
+    label: "Study",
+    items: studentNavItems.filter((item) =>
+      ["/student/courses", "/student/resources", "/student/tools"].includes(item.href),
+    ),
+  },
+  {
+    label: "Communication",
+    items: studentNavItems.filter((item) => item.href === "/student/search"),
+    extraItems: ["blog"] as const,
+  },
+  {
+    label: "Account",
+    items: studentNavItems.filter((item) => item.href === "/student/profile"),
+  },
 ] satisfies Array<{
 	label: string;
 	items: StudentNavItem[];
