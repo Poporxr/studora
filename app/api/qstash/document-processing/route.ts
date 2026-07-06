@@ -32,77 +32,76 @@ async function parseJobBody(request: Request) {
 }
 
 async function handler(request: Request) {
-	const body = await parseJobBody(request);
+  const body = await parseJobBody(request);
 
-	if (!body) {
-		return NextResponse.json(
-			{ error: "uploadedDocumentId is required." },
-			{ status: 400 },
-		);
-	}
+  if (!body) {
+    return NextResponse.json(
+      { error: "uploadedDocumentId is required." },
+      { status: 400 },
+    );
+  }
 
-	console.info("[qstash-document-processing] received", {
-		source: body.source ?? "unknown",
-		uploadedDocumentId: body.uploadedDocumentId,
-	});
+  console.info("[qstash-document-processing] received", {
+    source: body.source ?? "unknown",
+    uploadedDocumentId: body.uploadedDocumentId,
+  });
 
-	try {
-		await processUploadedDocumentWithPdfService({
-			source: body.source ?? "unknown",
-			uploadedDocumentId: body.uploadedDocumentId,
-		});
+  try {
+    await processUploadedDocumentWithPdfService({
+      source: body.source ?? "unknown",
+      uploadedDocumentId: body.uploadedDocumentId,
+    });
 
-		const document = await prisma.uploadedDocument.findUnique({
-			where: { id: body.uploadedDocumentId },
-			select: {
-				_count: {
-					select: {
-						chunks: true,
-					},
-				},
-				processingError: true,
-				processingStatus: true,
-			},
-		});
+    const document = await prisma.uploadedDocument.findUnique({
+      where: { id: body.uploadedDocumentId },
+      select: {
+        _count: {
+          select: {
+            chunks: true,
+          },
+        },
+        processingError: true,
+        processingStatus: true,
+      },
+    });
 
-		console.info("[qstash-document-processing] finished", {
-			chunkCount: document?._count.chunks ?? 0,
-			processingStatus: document?.processingStatus ?? "missing",
-			uploadedDocumentId: body.uploadedDocumentId,
-		});
+    console.info("[qstash-document-processing] finished", {
+      chunkCount: document?._count.chunks ?? 0,
+      processingStatus: document?.processingStatus ?? "missing",
+      uploadedDocumentId: body.uploadedDocumentId,
+    });
 
-		if (document && document._count.chunks > 0) {
-			await enqueueUploadedDocumentEmbeddings(body.uploadedDocumentId);
-		}
+    if (document && document._count.chunks > 0) {
+      await enqueueUploadedDocumentEmbeddings(body.uploadedDocumentId);
+    }
 
-		return NextResponse.json({
-			chunkCount: document?._count.chunks ?? 0,
-			processed:
-				document?.processingStatus === UploadedDocumentProcessingStatus.READY,
-			processingError: document?.processingError ?? null,
-			processingStatus: document?.processingStatus ?? null,
-			uploadedDocumentId: body.uploadedDocumentId,
-		});
-	} catch (error) {
-		const message =
-			error instanceof Error ? error.message : "Document processing failed.";
+    return NextResponse.json({
+      chunkCount: document?._count.chunks ?? 0,
+      processed: document?.processingStatus === UploadedDocumentProcessingStatus.READY,
+      processingError: document?.processingError ?? null,
+      processingStatus: document?.processingStatus ?? null,
+      uploadedDocumentId: body.uploadedDocumentId,
+    });
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Document processing failed.";
 
-		await prisma.uploadedDocument.update({
-			data: {
-				processedAt: new Date(),
-				processingError: message,
-				processingStatus: UploadedDocumentProcessingStatus.FAILED,
-			},
-			where: { id: body.uploadedDocumentId },
-		});
+    await prisma.uploadedDocument.update({
+      data: {
+        processedAt: new Date(),
+        processingError: message,
+        processingStatus: UploadedDocumentProcessingStatus.FAILED,
+      },
+      where: { id: body.uploadedDocumentId },
+    });
 
-		console.error("[qstash-document-processing] failed", {
-			error: message,
-			uploadedDocumentId: body.uploadedDocumentId,
-		});
+    console.error("[qstash-document-processing] failed", {
+      error: message,
+      uploadedDocumentId: body.uploadedDocumentId,
+    });
 
-		return NextResponse.json({ error: message }, { status: 500 });
-	}
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
 }
 
 export async function POST(request: Request) {
