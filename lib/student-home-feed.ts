@@ -436,8 +436,10 @@ const resourceInclude = {
     select: {
       fileName: true,
       label: true,
+      mimeType: true,
       pageCount: true,
       sizeBytes: true,
+      url: true,
     },
     take: 1,
   },
@@ -852,7 +854,9 @@ function mapResources({
         resource.description ??
         `A ${formatResourceType(resource.type).toLowerCase()} resource for ${courseCode}.`,
       fileSize: formatFileSize(firstFile?.sizeBytes),
+      fileUrl: firstFile?.url ?? null,
       href: `/student/post/${resource.id}`,
+      isPdf: Boolean(firstFile?.mimeType?.includes("pdf")),
       likes: formatCompactNumber(resource.reactionCount),
       meta: levelLabel,
       pages: formatPages(firstFile?.pageCount),
@@ -910,7 +914,7 @@ export async function getStudentHomeFeedPage({
             resolvedContext.departmentId ?? "no-department",
             cursor ?? "first",
             pageSize,
-            "author-avatar-v3",
+            "file-preview-v1",
           ].join(":"),
           onTiming: (event) =>
             timing?.record({
