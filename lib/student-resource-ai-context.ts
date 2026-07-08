@@ -85,108 +85,22 @@ function joinChunksWithinLimit(
 		break;
 	}
 
-	return {
-		content: content.trim(),
-		truncated,
-	};
-}
+    const remainingChars = maxChars - content.length - (content ? 2 : 0);
 
-function formatSummaryContext(
-	summaries: Array<{
-		keyPoints: string[];
-		kind: string;
-		summary: string;
-		title: string | null;
-	}>,
-) {
-	const sorted = [...summaries].sort((first, second) => {
-		if (first.kind === "DOCUMENT" && second.kind !== "DOCUMENT") return -1;
-		if (first.kind !== "DOCUMENT" && second.kind === "DOCUMENT") return 1;
-		return 0;
-	});
+    if (remainingChars > 200) {
+      content = content
+        ? `${content}\n\n${chunk.text.slice(0, remainingChars).trim()}`
+        : chunk.text.slice(0, maxChars).trim();
+    }
 
-	const content = sorted
-		.slice(0, 6)
-		.map((summary) => {
-			const title = summary.title ? `${summary.title}: ` : "";
-			const points =
-				summary.keyPoints.length > 0
-					? `\nKey points: ${summary.keyPoints.slice(0, 5).join("; ")}`
-					: "";
+    truncated = true;
+    break;
+  }
 
-			return `[${summary.kind}] ${title}${summary.summary}${points}`;
-		})
-		.join("\n\n");
-
-	return content ? `Prepared PDF summaries:\n${content}` : "";
-}
-
-async function searchHybridChunks(
-	uploadedDocumentId: string,
-	userPrompt: string,
-	limit: number = 5,
-) {
-	const apiKey = process.env.OPENAI_API_KEY;
-	if (!apiKey) return [];
-
-	try {
-		const response = await fetch("https://api.openai.com/v1/embeddings", {
-			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-				Authorization: `Bearer ${apiKey}`,
-			},
-			body: JSON.stringify({
-				input: userPrompt,
-				model: "text-embedding-3-small",
-			}),
-		});
-
-		if (!response.ok) return [];
-
-		const json = (await response.json()) as {
-			data: Array<{ embedding: number[] }>;
-		};
-		const queryEmbedding = JSON.stringify(json.data[0].embedding);
-
-		const results = await prisma.$queryRaw<
-			Array<{ text: string; chunkIndex: number; sectionId: string | null }>
-		>`
-      WITH vector_search AS (
-        SELECT id, text, "chunkIndex", "sectionId",
-               1 - (embedding <=> ${queryEmbedding}::vector) AS vector_score
-        FROM "UploadedDocumentChunk"
-        WHERE "uploadedDocumentId" = ${uploadedDocumentId}::uuid
-          AND embedding IS NOT NULL
-        ORDER BY embedding <=> ${queryEmbedding}::vector
-        LIMIT 20
-      ),
-      fts_search AS (
-        SELECT id, text, "chunkIndex", "sectionId",
-               ts_rank(to_tsvector('english', text), plainto_tsquery('english', ${userPrompt})) AS fts_score
-        FROM "UploadedDocumentChunk"
-        WHERE "uploadedDocumentId" = ${uploadedDocumentId}::uuid
-          AND to_tsvector('english', text) @@ plainto_tsquery('english', ${userPrompt})
-        ORDER BY fts_score DESC
-        LIMIT 20
-      )
-      SELECT
-        COALESCE(v.id, f.id) as id,
-        COALESCE(v.text, f.text) as text,
-        COALESCE(v."chunkIndex", f."chunkIndex") as "chunkIndex",
-        COALESCE(v."sectionId", f."sectionId") as "sectionId",
-        COALESCE(v.vector_score, 0) + COALESCE(f.fts_score, 0) * 0.2 AS combined_score
-      FROM vector_search v
-      FULL OUTER JOIN fts_search f ON v.id = f.id
-      ORDER BY combined_score DESC
-      LIMIT ${limit}
-    `;
-
-		return results;
-	} catch (err) {
-		console.error("[hybrid-search] error:", err);
-		return [];
-	}
+  return {
+    content: content.trim(),
+    truncated,
+  };
 }
 
 export async function resolveResourceAiContext(options: ResolveResourceAiContextOptions): Promise<ResolvedResourceAiContext> {
