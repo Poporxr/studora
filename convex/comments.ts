@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { paginationOptsValidator } from "convex/server";
 
 const visibilityStatus = v.union(
   v.literal("visible"),
@@ -22,6 +23,22 @@ export const listByResource = query({
       )
       .order("desc")
       .take(limit);
+  },
+});
+
+export const listByResourcePaginated = query({
+  args: {
+    resourceId: v.string(),
+    paginationOpts: paginationOptsValidator,
+  },
+  handler: async (ctx, args) => {
+    return await ctx.db
+      .query("comments")
+      .withIndex("by_resource_status_created", (q) =>
+        q.eq("resourceId", args.resourceId).eq("status", "visible"),
+      )
+      .order("desc")
+      .paginate(args.paginationOpts);
   },
 });
 
