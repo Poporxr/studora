@@ -39,12 +39,11 @@ export async function POST(request: Request) {
     const convex = getConvexClient();
     if (!convex) return NextResponse.json({ error: "Like service is not configured." }, { status: 503 });
 
-    const reactionId = await convex.mutation(api.resourceReactions.toggle, {
+    const reactionId = await convex.mutation(api.resourceReactions.toggleLike, {
       resourceId: resource.id,
       universityId: user.studentProfile?.universityId ?? resource.universityId,
       userId: user.id,
       clerkUserId: clerkId!,
-      type: "like",
     });
 
     return NextResponse.json({ success: true, reactionId });

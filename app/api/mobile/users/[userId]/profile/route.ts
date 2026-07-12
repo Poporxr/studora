@@ -3,12 +3,12 @@ import { requireMobileAuth } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
 import { getLatestProfileImageUrls, getResolvedProfileImageUrl } from "@/lib/profile-images";
 
-export async function GET(request: Request, { params }: { params: { userId: string } }) {
+export async function GET(request: Request, { params }: { params: Promise<{ userId: string }> }) {
   try {
     const { errorResponse } = await requireMobileAuth(request);
     if (errorResponse) return errorResponse;
 
-    const userId = params.userId;
+    const { userId } = await params;
 
     const user = await prisma.user.findUnique({
       where: { id: userId },

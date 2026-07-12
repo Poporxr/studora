@@ -3,7 +3,7 @@ import { requireMobileAuth } from "@/lib/mobile-auth";
 import { getMobileHomeFeedPage } from "@/lib/mobile-home-feed";
 import prisma from "@/lib/prisma";
 
-export async function GET(request: Request, { params }: { params: { userId: string } }) {
+export async function GET(request: Request, { params }: { params: Promise<{ userId: string }> }) {
   try {
     const { userId: clerkId, errorResponse } = await requireMobileAuth(request);
     if (errorResponse) return errorResponse;
@@ -20,7 +20,7 @@ export async function GET(request: Request, { params }: { params: { userId: stri
     const { searchParams } = new URL(request.url);
     const cursor = searchParams.get("cursor");
     const limit = parseInt(searchParams.get("limit") || "10", 10);
-    const targetUserId = params.userId;
+    const { userId: targetUserId } = await params;
 
     const page = await getMobileHomeFeedPage({
       userId: user.id,

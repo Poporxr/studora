@@ -19,7 +19,6 @@ export async function POST(request: Request) {
     const body = await request.json();
     const resourceId = body.resourceId;
     const reason = body.reason || "OTHER";
-    const details = body.details;
 
     if (!resourceId) {
       return NextResponse.json({ error: "Resource ID is required" }, { status: 400 });
@@ -30,7 +29,6 @@ export async function POST(request: Request) {
         resourceId,
         reporterId: user.id,
         reason,
-        details,
       }
     });
 
