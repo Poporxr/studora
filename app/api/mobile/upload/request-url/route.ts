@@ -4,6 +4,7 @@ import prisma from "@/lib/prisma";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { v4 as uuidv4 } from "uuid";
+import { checkApiRateLimit } from "@/lib/api-rate-limit";
 
 // Configure S3Client for Cloudflare R2
 const s3Client = new S3Client({
@@ -19,6 +20,14 @@ export async function POST(request: Request) {
   try {
     const { userId: clerkId, errorResponse } = await requireMobileAuth(request);
     if (errorResponse) return errorResponse;
+
+    const limited = await checkApiRateLimit({
+      key: `studora:ratelimit:mobile-upload-request:${clerkId}`,
+      limit: 5,
+      message: "Too many upload requests. Try again shortly.",
+      windowSeconds: 60,
+    });
+    if (limited) return limited;
 
     const user = await prisma.user.findFirst({
       where: { clerkId: clerkId! },

@@ -1,11 +1,20 @@
 import { NextResponse } from "next/server";
 import { requireMobileAuth } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
+import { checkApiRateLimit } from "@/lib/api-rate-limit";
 
 export async function GET(request: Request) {
   try {
     const { userId: clerkId, errorResponse } = await requireMobileAuth(request);
     if (errorResponse) return errorResponse;
+
+    const limited = await checkApiRateLimit({
+      key: `studora:ratelimit:mobile-suggested-users:${clerkId}`,
+      limit: 10,
+      message: "Too many requests. Try again shortly.",
+      windowSeconds: 60,
+    });
+    if (limited) return limited;
 
     const user = await prisma.user.findFirst({
       where: { clerkId: clerkId! },
