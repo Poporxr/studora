@@ -65,7 +65,7 @@ export async function POST(request: Request) {
       ContentType: mimeType,
     });
 
-    const uploadUrl = await getSignedUrl(s3Client, command, { expiresIn: 900 }); // 15 mins expiry
+    const uploadUrl = await getSignedUrl(s3Client as any, command, { expiresIn: 900 }); // 15 mins expiry
 
     return NextResponse.json({ documentId: document.id, uploadUrl });
   } catch (error: any) {
