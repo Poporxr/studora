@@ -53,6 +53,7 @@ export async function GET(
       select: {
         id: true,
         title: true,
+        description: true,
         type: true,
         createdAt: true,
         viewCount: true,
@@ -61,7 +62,8 @@ export async function GET(
           select: { id: true, firstName: true, lastName: true, imageUrl: true }
         },
         files: {
-          select: { id: true, mimeType: true, sizeBytes: true, pageCount: true }
+          orderBy: { sortOrder: 'asc' },
+          select: { id: true, fileName: true, url: true, mimeType: true, sizeBytes: true, pageCount: true }
         },
         bookmarks: {
           where: { userId: user.id },

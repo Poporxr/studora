@@ -63,8 +63,14 @@ export async function GET(
         type: true,
         bookmarkCount: true,
         viewCount: true,
+        downloadCount: true,
         author: {
           select: { id: true, firstName: true, lastName: true, imageUrl: true }
+        },
+        files: {
+          orderBy: { sortOrder: 'asc' },
+          take: 1,
+          select: { url: true, mimeType: true }
         }
       },
       orderBy: [
