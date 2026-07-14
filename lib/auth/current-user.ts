@@ -1,5 +1,6 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { UserRole, UserStatus } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import {
@@ -18,7 +19,7 @@ async function findDbUser(clerkId: string) {
 	});
 }
 
-export async function getCurrentDbUser() {
+export const getCurrentDbUser = cache(async function getCurrentDbUser() {
 	const { userId } = await auth();
 
 	if (!userId) {
@@ -44,7 +45,7 @@ export async function getCurrentDbUser() {
 	await syncClerkUser(clerkUser);
 
 	return findDbUser(userId);
-}
+});
 
 export async function requireCurrentUser() {
 	let user: Awaited<ReturnType<typeof getCurrentDbUser>>;

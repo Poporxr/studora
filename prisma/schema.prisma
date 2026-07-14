@@ -697,7 +697,7 @@ model UploadedDocumentChunk {
   sectionNumber      String?
   embeddingModel     String?
   embeddingVersion   String?
-  embedding          Unsupported("vector(1536)")?
+  embedding          Unsupported("vector(768)")?
 
   createdAt          DateTime @default(now())
 

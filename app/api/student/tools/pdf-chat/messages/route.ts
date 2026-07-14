@@ -10,6 +10,7 @@ import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
 import { retrieveResourceAiContext } from "@/lib/resource-ai-retrieval";
+import { STREAM_RESPONSE_HEADERS, streamGroqCompletion } from "@/lib/ai-text-stream";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -199,9 +200,10 @@ export async function POST(request: Request) {
 
   const groq = new Groq({ apiKey: process.env.PDF_CHAT_GROQ_API_KEY });
   const model = process.env.PDF_CHAT_GROQ_MODEL || "openai/gpt-oss-20b";
-  const completion = await groq.chat.completions
+  const groqStream = await groq.chat.completions
     .create({
       model,
+      stream: true,
       temperature: 0.25,
       max_completion_tokens: 1600,
       messages: [
@@ -248,22 +250,7 @@ export async function POST(request: Request) {
     })
     .catch(() => null);
 
-  let answer = completion?.choices[0]?.message.content?.trim();
-
-  if (!answer) {
-    answer = buildFallbackAnswer(payload.data.message, retrieval.chunks);
-  }
-
-  if (normalizeAnswer(answer) === normalizeAnswer(payload.data.message)) {
-    answer = [
-      "I could not find enough supported detail in the prepared chunks to answer that properly.",
-      "",
-      "Try asking with a little more context, or open a section of the resource that mentions the topic directly.",
-    ].join("\n");
-  }
-
   const citations = retrieval.citations;
-  const now = new Date();
 
   const userMessage = await prisma.pdfChatMessage.create({
     data: {
@@ -276,53 +263,58 @@ export async function POST(request: Request) {
       id: true,
     },
   });
-  const assistantMessage = await prisma.pdfChatMessage.create({
-    data: {
-      citations,
-      content: answer,
-      pdfChatSessionId: session.id,
-      role: ChatRole.ASSISTANT,
-    },
-    select: {
-      content: true,
-      id: true,
+
+  const body = streamGroqCompletion({
+    groqStream,
+    fallbackText: () => buildFallbackAnswer(payload.data.message, retrieval.chunks),
+    finalize: async (finalText) => {
+      let answer = finalText;
+
+      if (normalizeAnswer(answer) === normalizeAnswer(payload.data.message)) {
+        answer = [
+          "I could not find enough supported detail in the prepared chunks to answer that properly.",
+          "",
+          "Try asking with a little more context, or open a section of the resource that mentions the topic directly.",
+        ].join("\n");
+      }
+
+      const now = new Date();
+      const assistantMessage = await prisma.pdfChatMessage.create({
+        data: {
+          citations,
+          content: answer,
+          pdfChatSessionId: session.id,
+          role: ChatRole.ASSISTANT,
+        },
+        select: { id: true },
+      });
+
+      await Promise.all([
+        prisma.toolSession.update({
+          where: { id: session.toolSession.id },
+          data: {
+            completedAt: now,
+            output: {
+              lastAnswer: answer,
+              model,
+            },
+            status: ToolSessionStatus.COMPLETED,
+          },
+        }),
+        prisma.pdfChatSession.update({
+          where: { id: session.id },
+          data: { updatedAt: now },
+        }),
+      ]);
+
+      return {
+        assistantMessageId: assistantMessage.id,
+        citations,
+        text: answer,
+        userMessageId: userMessage.id,
+      };
     },
   });
 
-  await Promise.all([
-    prisma.toolSession.update({
-      where: { id: session.toolSession.id },
-      data: {
-        completedAt: now,
-        output: {
-          lastAnswer: answer,
-          model,
-        },
-        status: ToolSessionStatus.COMPLETED,
-      },
-    }),
-    prisma.pdfChatSession.update({
-      where: { id: session.id },
-      data: { updatedAt: now },
-    }),
-  ]);
-
-  return NextResponse.json(
-    {
-      assistantMessage: {
-        id: assistantMessage.id,
-        role: "ai",
-        text: assistantMessage.content,
-      },
-      citations,
-      userMessage: {
-        id: userMessage.id,
-        role: "user",
-        text: userMessage.content,
-      },
-    },
-    {
-      headers: { "Cache-Control": "private, no-store" },
-    },
-  );
+  return new Response(body, { headers: STREAM_RESPONSE_HEADERS });
 }

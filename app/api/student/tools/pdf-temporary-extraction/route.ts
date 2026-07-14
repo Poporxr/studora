@@ -4,13 +4,16 @@ import { NextResponse } from "next/server";
 import { UserRole, UserStatus } from "@/app/generated/prisma/client";
 import { getCurrentDbUser } from "@/lib/auth/current-user";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
-import { extractTemporaryPdfWithPdfService } from "@/lib/pdf-processing-service";
+import { extractTemporaryPdfFromUrl } from "@/lib/pdf-processing-service";
+import {
+  createPresignedR2DeleteUrl,
+  createPresignedR2GetUrl,
+  getR2BucketName,
+} from "@/lib/r2-presigned-upload";
 import { saveTemporaryPdfContext } from "@/lib/temporary-pdf-cache";
 
 export const runtime = "nodejs";
 export const maxDuration = 90;
-
-const MAX_TEMPORARY_PDF_BYTES = 20 * 1024 * 1024;
 
 function getErrorStatus(message: string) {
   const lower = message.toLowerCase();
@@ -30,11 +33,13 @@ function getErrorStatus(message: string) {
   return 500;
 }
 
-function isPdfFile(file: File) {
-  const type = file.type.toLowerCase();
-  const name = file.name.toLowerCase();
-
-  return type === "application/pdf" || name.endsWith(".pdf");
+async function deleteTemporaryUpload(bucketName: string, fileKey: string) {
+  try {
+    const deleteUrl = createPresignedR2DeleteUrl({ bucketName, fileKey });
+    await fetch(deleteUrl, { method: "DELETE" });
+  } catch (error) {
+    console.error("[pdf-temporary-extraction] failed to delete temporary upload", error);
+  }
 }
 
 export async function POST(request: Request) {
@@ -59,38 +64,30 @@ export async function POST(request: Request) {
     return rateLimitResponse;
   }
 
-  const formData = await request.formData().catch(() => null);
-  const file = formData?.get("file");
-  const source =
-    typeof formData?.get("source") === "string"
-      ? String(formData.get("source")).trim()
-      : "student-tool-upload";
+  const payload = (await request.json().catch(() => null)) as {
+    fileKey?: unknown;
+    source?: unknown;
+  } | null;
+  const fileKey = typeof payload?.fileKey === "string" ? payload.fileKey : "";
+  const source = typeof payload?.source === "string" ? payload.source.trim() : "student-tool-upload";
 
-  if (!(file instanceof File)) {
-    return NextResponse.json({ error: "A PDF file is required." }, { status: 400 });
+  if (!fileKey.startsWith(`temporary-pdf-uploads/${user.id}/`)) {
+    return NextResponse.json({ error: "A prepared PDF upload is required." }, { status: 400 });
   }
 
-  if (file.size <= 0) {
-    return NextResponse.json({ error: "Uploaded PDF is empty." }, { status: 400 });
-  }
+  const bucketName = getR2BucketName();
 
-  if (file.size > MAX_TEMPORARY_PDF_BYTES) {
+  if (!bucketName) {
     return NextResponse.json(
-      { error: "Upload a PDF smaller than 20 MB." },
-      { status: 413 },
-    );
-  }
-
-  if (!isPdfFile(file)) {
-    return NextResponse.json(
-      { error: "Only PDF uploads are supported right now." },
-      { status: 415 },
+      { error: "R2_BUCKET_NAME or S3_BUCKET_NAME is not configured." },
+      { status: 500 },
     );
   }
 
   try {
-    const result = await extractTemporaryPdfWithPdfService({
-      file,
+    const fileUrl = createPresignedR2GetUrl({ bucketName, fileKey });
+    const result = await extractTemporaryPdfFromUrl({
+      fileUrl,
       source: source || "student-tool-upload",
       uploadedDocumentId: randomUUID(),
     });
@@ -118,5 +115,7 @@ export async function POST(request: Request) {
       { error: message },
       { status: getErrorStatus(message) },
     );
+  } finally {
+    await deleteTemporaryUpload(bucketName, fileKey);
   }
 }

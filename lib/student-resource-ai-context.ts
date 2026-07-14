@@ -2,8 +2,9 @@ import { UploadedDocumentProcessingStatus } from "@/app/generated/prisma/client"
 import type { ResourceAiToolId } from "@/lib/resource-ai-tools";
 import { getResourceAiTools } from "@/lib/resource-ai-tools";
 import type { requireStudentUser } from "@/lib/auth/current-user";
+import { searchHybridChunks } from "@/lib/chunk-retrieval";
 import prisma from "@/lib/prisma";
-import { getAccessibleStudentResource } from "@/lib/student-resource-access";
+import { buildAccessibleResourceWhere, getStudentCourseIds } from "@/lib/student-resource-access";
 
 type StudentUser = Awaited<ReturnType<typeof requireStudentUser>>;
 
@@ -37,6 +38,11 @@ export type ResolvedResourceAiContext = {
 function getBalancedChunks(
   chunks: Array<{ chunkIndex: number; sectionId: string | null; text: string }>,
 ) {
+  // One chunk per section first (breadth across the whole document), then
+  // backfill with the rest in original order. `joinChunksWithinLimit` below
+  // consumes this array in order and stops once it hits the char budget, so
+  // this ordering is what determines whether a large document gets balanced
+  // coverage or just its first few pages.
   const selected: typeof chunks = [];
   const seenSections = new Set<string>();
 
@@ -54,7 +60,7 @@ function getBalancedChunks(
     }
   }
 
-  return selected.sort((first, second) => first.chunkIndex - second.chunkIndex);
+  return selected;
 }
 
 function joinChunksWithinLimit(
@@ -120,70 +126,6 @@ function formatSummaryContext(
   return content ? `Prepared PDF summaries:\n${content}` : "";
 }
 
-async function searchHybridChunks(
-  uploadedDocumentId: string,
-  userPrompt: string,
-  limit = 5
-) {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) return [];
-
-  try {
-    const response = await fetch("https://api.openai.com/v1/embeddings", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${apiKey}`
-      },
-      body: JSON.stringify({
-        input: userPrompt,
-        model: "text-embedding-3-small"
-      })
-    });
-
-    if (!response.ok) return [];
-
-    const json = await response.json() as { data: Array<{ embedding: number[] }> };
-    const queryEmbedding = JSON.stringify(json.data[0].embedding);
-
-    const results = await prisma.$queryRaw<Array<{ text: string, chunkIndex: number, sectionId: string | null }>>`
-      WITH vector_search AS (
-        SELECT id, text, "chunkIndex", "sectionId",
-               1 - (embedding <=> ${queryEmbedding}::vector) AS vector_score
-        FROM "UploadedDocumentChunk"
-        WHERE "uploadedDocumentId" = ${uploadedDocumentId}::uuid
-          AND embedding IS NOT NULL
-        ORDER BY embedding <=> ${queryEmbedding}::vector
-        LIMIT 20
-      ),
-      fts_search AS (
-        SELECT id, text, "chunkIndex", "sectionId",
-               ts_rank(to_tsvector('english', text), plainto_tsquery('english', ${userPrompt})) AS fts_score
-        FROM "UploadedDocumentChunk"
-        WHERE "uploadedDocumentId" = ${uploadedDocumentId}::uuid
-          AND to_tsvector('english', text) @@ plainto_tsquery('english', ${userPrompt})
-        ORDER BY fts_score DESC
-        LIMIT 20
-      )
-      SELECT
-        COALESCE(v.id, f.id) as id,
-        COALESCE(v.text, f.text) as text,
-        COALESCE(v."chunkIndex", f."chunkIndex") as "chunkIndex",
-        COALESCE(v."sectionId", f."sectionId") as "sectionId",
-        COALESCE(v.vector_score, 0) + COALESCE(f.fts_score, 0) * 0.2 AS combined_score
-      FROM vector_search v
-      FULL OUTER JOIN fts_search f ON v.id = f.id
-      ORDER BY combined_score DESC
-      LIMIT ${limit}
-    `;
-    
-    return results;
-  } catch (err) {
-    console.error("[hybrid-search] error:", err);
-    return [];
-  }
-}
-
 export async function resolveResourceAiContext(options: ResolveResourceAiContextOptions): Promise<ResolvedResourceAiContext> {
   const {
     includeContent = true,
@@ -193,17 +135,10 @@ export async function resolveResourceAiContext(options: ResolveResourceAiContext
     user,
   } = options;
 
-  const accessibleResource = await getAccessibleStudentResource(resourceId, user);
-
-  if (!accessibleResource) {
-    throw new Error("Resource not found.");
-  }
+  const courseIds = await getStudentCourseIds(user);
 
   const resource = await prisma.resource.findFirst({
-    where: {
-      deletedAt: null,
-      id: accessibleResource.id,
-    },
+    where: buildAccessibleResourceWhere(resourceId, courseIds),
     select: {
       files: {
         orderBy: { sortOrder: "asc" },

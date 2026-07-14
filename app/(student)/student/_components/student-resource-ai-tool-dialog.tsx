@@ -73,6 +73,11 @@ export function StudentResourceAiToolDialog({
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [pollAttempts, setPollAttempts] = useState(0);
+
+  useEffect(() => {
+    if (open) setPollAttempts(0);
+  }, [open, resourceId]);
 
   useEffect(() => {
     if (!open) return;
@@ -134,16 +139,19 @@ export function StudentResourceAiToolDialog({
     status === "READY_WITH_WARNINGS" ||
     status === "LOW_CONFIDENCE_EXTRACTION";
   const preparing = status === "PENDING";
+  const MAX_POLL_ATTEMPTS = 40; // ~140s at 3.5s/poll
+  const pollTimedOut = preparing && pollAttempts >= MAX_POLL_ATTEMPTS;
 
   useEffect(() => {
-    if (!open || !preparing) return;
+    if (!open || !preparing || pollAttempts >= MAX_POLL_ATTEMPTS) return;
 
     const timer = window.setTimeout(() => {
+      setPollAttempts((current) => current + 1);
       setRefreshKey((current) => current + 1);
     }, 3500);
 
     return () => window.clearTimeout(timer);
-  }, [open, preparing, refreshKey]);
+  }, [open, preparing, refreshKey, pollAttempts]);
 
   if (!open || typeof document === "undefined") return null;
 
@@ -229,7 +237,7 @@ export function StudentResourceAiToolDialog({
                 </div>
               ) : null}
 
-              {preparing ? (
+              {preparing && !pollTimedOut ? (
                 <div className="rounded-[12px] border border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] px-3 py-3">
                   <div className="flex items-center gap-3">
                     <Loader2 className="h-4 w-4 animate-spin text-[var(--student-accent)]" />
@@ -242,6 +250,27 @@ export function StudentResourceAiToolDialog({
                       </p>
                     </div>
                   </div>
+                </div>
+              ) : null}
+
+              {pollTimedOut ? (
+                <div className="rounded-[12px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-3">
+                  <p className="text-[12.5px] font-black text-[var(--student-text)]">
+                    This is taking longer than expected
+                  </p>
+                  <p className="mt-1 text-[12px] font-medium leading-5 text-[var(--student-text-muted)]">
+                    Processing is still running in the background. You can keep waiting or check back later.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPollAttempts(0);
+                      setRefreshKey((current) => current + 1);
+                    }}
+                    className="mt-3 inline-flex rounded-full border border-[var(--student-border)] px-3 py-1.5 text-[12px] font-bold text-[var(--student-text)] transition hover:border-[var(--student-accent-border)] hover:text-[var(--student-accent)]"
+                  >
+                    Check again
+                  </button>
                 </div>
               ) : null}
 

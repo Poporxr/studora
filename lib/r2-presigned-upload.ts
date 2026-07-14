@@ -74,6 +74,18 @@ export function createResourceSubmissionFileKey({
   )}`;
 }
 
+export function createTemporaryPdfFileKey({
+  fileName,
+  userId,
+}: {
+  fileName: string;
+  userId: string;
+}) {
+  return `temporary-pdf-uploads/${userId}/${randomUUID()}-${sanitizeUploadFileName(
+    fileName,
+  )}`;
+}
+
 export function createPresignedR2PutUrl({
   bucketName,
   contentType,
@@ -142,21 +154,23 @@ export function createPresignedR2PutUrl({
   return `${endpointUrl.origin}${canonicalUri}?${params.toString()}`;
 }
 
-export function createPresignedR2GetUrl({
+function createPresignedR2Url({
   bucketName,
   expiresInSeconds = 900,
   fileKey,
+  method,
 }: {
   bucketName: string;
   expiresInSeconds?: number;
   fileKey: string;
+  method: "DELETE" | "GET";
 }) {
   const accessKeyId = process.env.R2_ACCESS_KEY_ID;
   const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
   const endpoint = process.env.S3_API_ENDPOINT_URL;
 
   if (!accessKeyId || !secretAccessKey || !endpoint) {
-    throw new Error("R2 download credentials are not configured.");
+    throw new Error("R2 credentials are not configured.");
   }
 
   const now = new Date();
@@ -185,7 +199,7 @@ export function createPresignedR2GetUrl({
     .join("&");
   const canonicalHeaders = `host:${endpointUrl.host}\n`;
   const canonicalRequest = [
-    "GET",
+    method,
     canonicalUri,
     canonicalQuery,
     canonicalHeaders,
@@ -206,4 +220,28 @@ export function createPresignedR2GetUrl({
   params.set("X-Amz-Signature", signature);
 
   return `${endpointUrl.origin}${canonicalUri}?${params.toString()}`;
+}
+
+export function createPresignedR2DeleteUrl({
+  bucketName,
+  expiresInSeconds = 900,
+  fileKey,
+}: {
+  bucketName: string;
+  expiresInSeconds?: number;
+  fileKey: string;
+}) {
+  return createPresignedR2Url({ bucketName, expiresInSeconds, fileKey, method: "DELETE" });
+}
+
+export function createPresignedR2GetUrl({
+  bucketName,
+  expiresInSeconds = 900,
+  fileKey,
+}: {
+  bucketName: string;
+  expiresInSeconds?: number;
+  fileKey: string;
+}) {
+  return createPresignedR2Url({ bucketName, expiresInSeconds, fileKey, method: "GET" });
 }

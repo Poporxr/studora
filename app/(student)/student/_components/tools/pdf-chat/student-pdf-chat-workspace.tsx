@@ -14,6 +14,7 @@ import { StartChatSection } from "./student-pdf-chat-start-section";
 import { PdfUploadSection } from "./student-pdf-chat-upload-section";
 import type { ChatMessage } from "./student-pdf-chat-types";
 import { extractTemporaryPdfText } from "../shared/temporary-pdf-extraction";
+import { consumeNdjsonTextStream } from "../shared/consume-text-stream";
 
 type TemporaryPdfStatus =
   | "idle"
@@ -57,7 +58,7 @@ export function StudentPdfChatWorkspace({
   const [temporaryPdfStatus, setTemporaryPdfStatus] =
     useState<TemporaryPdfStatus>("idle");
   const [temporaryPdfProgress, setTemporaryPdfProgress] = useState(0);
-  const revealTimerRef = useRef<number | null>(null);
+  const streamAbortControllerRef = useRef<AbortController | null>(null);
   const preparationTimerRef = useRef<number | null>(null);
   const preparationRequestRef = useRef(0);
 
@@ -67,10 +68,8 @@ export function StudentPdfChatWorkspace({
   useStudentMobileNavVisibility(chatStarted, onStandaloneChange, chatStarted);
 
   const stopReveal = () => {
-    if (revealTimerRef.current) {
-      window.clearInterval(revealTimerRef.current);
-      revealTimerRef.current = null;
-    }
+    streamAbortControllerRef.current?.abort();
+    streamAbortControllerRef.current = null;
 
     setMessages((current) =>
       current.map((message) =>
@@ -89,9 +88,7 @@ export function StudentPdfChatWorkspace({
 
   useEffect(() => {
     return () => {
-      if (revealTimerRef.current) {
-        window.clearInterval(revealTimerRef.current);
-      }
+      streamAbortControllerRef.current?.abort();
 
       if (preparationTimerRef.current) {
         window.clearInterval(preparationTimerRef.current);
@@ -249,6 +246,26 @@ export function StudentPdfChatWorkspace({
     setTemporaryPdfError("Only PDF files are supported for PDF Chat.");
   };
 
+  const appendStreamDelta = (deltaText: string) => {
+    setMessages((current) =>
+      current.map((message, index) =>
+        index === current.length - 1 && message.role === "ai"
+          ? { ...message, text: message.text + deltaText }
+          : message,
+      ),
+    );
+  };
+
+  const finishStreamedMessage = (finalText: string, id?: string) => {
+    setMessages((current) =>
+      current.map((message, index) =>
+        index === current.length - 1 && message.role === "ai"
+          ? { ...message, id, streaming: false, text: finalText }
+          : message,
+      ),
+    );
+  };
+
   const handleSend = async (text?: string) => {
     const nextQuestion = (text ?? question).trim();
     if (!nextQuestion || usage >= MAX_USAGE || isSending) return;
@@ -257,72 +274,64 @@ export function StudentPdfChatWorkspace({
     setQuestion("");
     setIsSending(true);
 
+    const controller = new AbortController();
+    streamAbortControllerRef.current = controller;
+    setMessages((current) => [...current, { role: "ai", streaming: true, text: "" }]);
+
     try {
-      if (!sessionId) {
-        if (!temporaryPdfText) {
-          throw new Error("Prepare a PDF before asking questions.");
-        }
+      const usingTemporaryPdf = !sessionId;
 
-        const response = await fetch("/api/student/tools/pdf-chat/temporary-messages", {
-          body: JSON.stringify({
-            context: temporaryPdfText.slice(0, 16000),
-            fileName: pdfFile?.name,
-            message: nextQuestion,
-            recentMessages: messages.slice(-6),
-          }),
-          cache: "no-store",
-          headers: { "Content-Type": "application/json" },
-          method: "POST",
-        });
-        const data = (await response.json().catch(() => null)) as
-          | {
-              assistantMessage?: ChatMessage;
-              error?: string;
-            }
-          | null;
-
-        if (!response.ok || !data?.assistantMessage) {
-          throw new Error(data?.error ?? "PDF Chat could not answer right now.");
-        }
-
-        revealAnswer(data.assistantMessage.text);
-        return;
+      if (usingTemporaryPdf && !temporaryPdfText) {
+        throw new Error("Prepare a PDF before asking questions.");
       }
 
-      const response = await fetch("/api/student/tools/pdf-chat/messages", {
-        body: JSON.stringify({
-          message: nextQuestion,
-          sessionId,
-        }),
-        cache: "no-store",
-        headers: { "Content-Type": "application/json" },
-        method: "POST",
-      });
-      const data = (await response.json().catch(() => null)) as
-        | {
-            assistantMessage?: ChatMessage;
-            error?: string;
-          }
-        | null;
+      const response = usingTemporaryPdf
+        ? await fetch("/api/student/tools/pdf-chat/temporary-messages", {
+            body: JSON.stringify({
+              context: temporaryPdfText!.slice(0, 16000),
+              fileName: pdfFile?.name,
+              message: nextQuestion,
+              recentMessages: messages.slice(-6),
+            }),
+            cache: "no-store",
+            headers: { "Content-Type": "application/json" },
+            method: "POST",
+            signal: controller.signal,
+          })
+        : await fetch("/api/student/tools/pdf-chat/messages", {
+            body: JSON.stringify({
+              message: nextQuestion,
+              sessionId,
+            }),
+            cache: "no-store",
+            headers: { "Content-Type": "application/json" },
+            method: "POST",
+            signal: controller.signal,
+          });
 
-      if (!response.ok || !data?.assistantMessage) {
+      if (!response.ok) {
+        const data = (await response.json().catch(() => null)) as { error?: string } | null;
         throw new Error(data?.error ?? "PDF Chat could not answer right now.");
       }
 
-      revealAnswer(data.assistantMessage.text, data.assistantMessage.id);
+      const result = await consumeNdjsonTextStream(response, appendStreamDelta);
+      finishStreamedMessage(
+        result.text,
+        typeof result.assistantMessageId === "string" ? result.assistantMessageId : undefined,
+      );
     } catch (error) {
-      setMessages((current) => [
-        ...current,
-        {
-          role: "ai",
-          text:
-            error instanceof Error
-              ? error.message
-              : "PDF Chat could not answer right now.",
-        },
-      ]);
+      if (error instanceof DOMException && error.name === "AbortError") {
+        // User pressed stop; stopReveal() already finalized the message in place.
+      } else {
+        finishStreamedMessage(
+          error instanceof Error ? error.message : "PDF Chat could not answer right now.",
+        );
+      }
+    } finally {
+      streamAbortControllerRef.current = null;
       setIsSending(false);
     }
+
     setUsage((current) => current + 1);
   };
 
@@ -333,39 +342,6 @@ export function StudentPdfChatWorkspace({
     }
 
     setChatStarted(false);
-  };
-
-  const revealAnswer = (answer: string, id?: string) => {
-    if (revealTimerRef.current) {
-      window.clearInterval(revealTimerRef.current);
-      revealTimerRef.current = null;
-    }
-
-    let index = 0;
-    const charsPerTick = answer.length > 1200 ? 14 : answer.length > 600 ? 10 : 6;
-
-    setMessages((current) => [
-      ...current,
-      { id, role: "ai", streaming: true, text: "" },
-    ]);
-
-    revealTimerRef.current = window.setInterval(() => {
-      index += charsPerTick;
-      const nextText = answer.slice(0, index);
-      const complete = index >= answer.length;
-
-      setMessages((current) =>
-        current.map((message, messageIndex) =>
-          messageIndex === current.length - 1 && message.role === "ai"
-            ? { ...message, streaming: !complete, text: complete ? answer : nextText }
-            : message,
-        ),
-      );
-
-      if (complete) {
-        stopReveal();
-      }
-    }, 45);
   };
 
   if (sessionMode && !resourceError && (!sessionId || resourceLoading)) {
