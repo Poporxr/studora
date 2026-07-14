@@ -18,7 +18,7 @@ export async function GET(request: Request) {
 
     const user = await prisma.user.findFirst({
       where: { clerkId: clerkId! },
-      select: { id: true, studentProfile: { select: { universityId: true } } }
+      select: { id: true, studentProfile: { select: { universityId: true, departmentId: true } } }
     });
 
     if (!user) {
@@ -26,17 +26,28 @@ export async function GET(request: Request) {
     }
 
     const universityId = user.studentProfile?.universityId;
+    const departmentId = user.studentProfile?.departmentId;
     if (!universityId) {
       return NextResponse.json({ courses: [] });
     }
 
     const { searchParams } = new URL(request.url);
     const searchQuery = searchParams.get("search");
+    const levelId = searchParams.get("levelId");
 
-    // Fetch active courses for the user's university
+    // Fetch available levels for the university so the frontend can build a filter
+    const levels = await prisma.academicLevel.findMany({
+      where: { universityId },
+      orderBy: { rank: "asc" },
+      select: { id: true, name: true, rank: true }
+    });
+
+    // Fetch active courses for the user's university and department
     const courses = await prisma.course.findMany({
       where: {
         universityId,
+        departmentId: departmentId ?? undefined,
+        ...(levelId ? { levelId } : {}),
         isActive: true,
         deletedAt: null,
         ...(searchQuery ? {
@@ -50,14 +61,17 @@ export async function GET(request: Request) {
         id: true,
         code: true,
         title: true,
+        semester: true,
       },
       take: 50, // Limit to 50 to keep payload small, rely on search for specific courses
-      orderBy: {
-        code: 'asc'
-      }
+      orderBy: [
+        { level: { rank: 'asc' } },
+        { semester: 'asc' },
+        { code: 'asc' }
+      ]
     });
 
-    return NextResponse.json({ courses }, {
+    return NextResponse.json({ courses, levels }, {
       headers: {
         "Cache-Control": "private, max-age=300", // 5 minutes cache
       },
