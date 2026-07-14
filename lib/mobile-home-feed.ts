@@ -148,7 +148,13 @@ export async function getMobileHomeFeedPage({
     where: { userId },
     select: { resourceId: true }
   });
+  
+  // Also exclude posts they have already scrolled past (tracked in Redis)
+  const { getStudentFeedSeenResourceIds } = await import("@/lib/student-home-feed");
+  const seenIds = await getStudentFeedSeenResourceIds(userId);
+  
   const notInterestedIds = notInterestedList.map(n => n.resourceId);
+  const excludedIds = [...notInterestedIds, ...seenIds];
 
   const baseWhere = getBaseWhere();
   
@@ -157,7 +163,8 @@ export async function getMobileHomeFeedPage({
     visibility: {
       in: [ResourceVisibility.PUBLIC, ResourceVisibility.STUDENTS_ONLY],
     },
-    id: { notIn: notInterestedIds }
+    id: { notIn: excludedIds },
+    views: { none: { userId } }
   };
 
   if (tab === "university" && studentUniversityId) {

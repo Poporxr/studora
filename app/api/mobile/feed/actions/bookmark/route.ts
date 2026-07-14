@@ -23,7 +23,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Resource ID is required" }, { status: 400 });
     }
 
-    const existingBookmark = await prisma.resourceBookmark.findFirst({
+    const existingBookmark = await prisma.postBookmark.findFirst({
       where: {
         userId: user.id,
         resourceId,
@@ -31,14 +31,14 @@ export async function POST(request: Request) {
     });
 
     if (existingBookmark) {
-      await prisma.resourceBookmark.delete({ where: { id: existingBookmark.id } });
+      await prisma.postBookmark.delete({ where: { id: existingBookmark.id } });
       await prisma.resource.update({
         where: { id: resourceId },
         data: { bookmarkCount: { decrement: 1 } }
       });
       return NextResponse.json({ bookmarked: false });
     } else {
-      await prisma.resourceBookmark.create({
+      await prisma.postBookmark.create({
         data: {
           userId: user.id,
           resourceId,

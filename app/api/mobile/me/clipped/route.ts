@@ -24,7 +24,24 @@ export async function GET(request: Request) {
         itemType: true,
         createdAt: true,
         resource: {
-          select: { id: true, title: true, type: true }
+          select: {
+            id: true,
+            title: true,
+            type: true,
+            createdAt: true,
+            viewCount: true,
+            bookmarkCount: true,
+            author: {
+              select: { id: true, firstName: true, lastName: true, imageUrl: true }
+            },
+            files: {
+              orderBy: { sortOrder: 'asc' },
+              select: { id: true, fileName: true, url: true, mimeType: true, sizeBytes: true, pageCount: true }
+            },
+            course: {
+              select: { id: true, code: true }
+            }
+          }
         },
         blogPost: {
           select: { id: true, title: true, excerpt: true }
