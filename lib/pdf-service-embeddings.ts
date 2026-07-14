@@ -1,7 +1,7 @@
 import { getPdfServiceSecret, getPdfServiceUrl } from "@/lib/pdf-processing-service";
 
-export const EMBEDDING_MODEL = "BAAI/bge-base-en-v1.5";
-export const EMBEDDING_DIMENSIONS = 768;
+export const EMBEDDING_MODEL = "BAAI/bge-small-en-v1.5";
+export const EMBEDDING_DIMENSIONS = 384;
 
 const MAX_BATCH_SIZE = 100;
 
