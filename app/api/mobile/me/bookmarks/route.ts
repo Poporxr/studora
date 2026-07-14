@@ -1,0 +1,52 @@
+import { NextResponse } from "next/server";
+import { requireMobileAuth } from "@/lib/mobile-auth";
+import prisma from "@/lib/prisma";
+
+export async function GET(request: Request) {
+  try {
+    const { userId: clerkId, errorResponse } = await requireMobileAuth(request);
+    if (errorResponse) return errorResponse;
+
+    const user = await prisma.user.findFirst({
+      where: { clerkId: clerkId! },
+      select: { id: true }
+    });
+
+    if (!user) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    const bookmarks = await prisma.resourceBookmark.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        createdAt: true,
+        resource: {
+          select: {
+            id: true,
+            title: true,
+            type: true,
+            createdAt: true,
+            viewCount: true,
+            bookmarkCount: true,
+            author: {
+              select: { id: true, firstName: true, lastName: true, imageUrl: true }
+            },
+            files: {
+              select: { id: true, mimeType: true, sizeBytes: true, pageCount: true }
+            },
+            course: {
+              select: { id: true, code: true }
+            }
+          }
+        }
+      }
+    });
+
+    return NextResponse.json({ bookmarks });
+  } catch (error: any) {
+    console.error("[mobile-me-bookmarks]", error);
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+  }
+}

@@ -51,12 +51,13 @@ async function handler(request: Request) {
     select: { processingStatus: true, _count: { select: { chunks: true } } },
   });
 
-  const terminalStatuses = [
+  const terminalStatuses: UploadedDocumentProcessingStatus[] = [
     UploadedDocumentProcessingStatus.READY,
     UploadedDocumentProcessingStatus.READY_WITH_WARNINGS,
     UploadedDocumentProcessingStatus.OCR_REQUIRED,
     UploadedDocumentProcessingStatus.LOW_CONFIDENCE_EXTRACTION,
     UploadedDocumentProcessingStatus.UNSUPPORTED,
+    UploadedDocumentProcessingStatus.FAILED,
   ];
 
   if (
