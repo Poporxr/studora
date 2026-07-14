@@ -2,7 +2,6 @@ import { embedTexts, EMBEDDING_MODEL } from "@/lib/pdf-service-embeddings";
 import prisma from "@/lib/prisma";
 
 const EMBEDDING_VERSION = "1";
-const BATCH_SIZE = 100;
 
 export async function processDocumentEmbeddings(uploadedDocumentId: string) {
   // 1. Fetch chunks without embeddings for this document
@@ -46,23 +45,21 @@ export async function processDocumentEmbeddings(uploadedDocumentId: string) {
 
   if (chunksToEmbed.length === 0) return;
 
-  // 3. Batch generate new embeddings via the self-hosted pdf-service model
-  for (let i = 0; i < chunksToEmbed.length; i += BATCH_SIZE) {
-    const batch = chunksToEmbed.slice(i, i + BATCH_SIZE);
-    const embeddings = await embedTexts(batch.map((chunk) => chunk.text));
+  // 3. Generate new embeddings via the self-hosted pdf-service model
+  // (embedTexts paces its own batches against the model's single instance)
+  const embeddings = await embedTexts(chunksToEmbed.map((chunk) => chunk.text));
 
-    // 4. Update the database
-    for (let j = 0; j < batch.length; j++) {
-      const chunk = batch[j];
-      const vectorString = JSON.stringify(embeddings[j]);
+  // 4. Update the database
+  for (let i = 0; i < chunksToEmbed.length; i++) {
+    const chunk = chunksToEmbed[i];
+    const vectorString = JSON.stringify(embeddings[i]);
 
-      await prisma.$executeRaw`
-        UPDATE "UploadedDocumentChunk"
-        SET embedding = ${vectorString}::vector,
-            "embeddingModel" = ${EMBEDDING_MODEL},
-            "embeddingVersion" = ${EMBEDDING_VERSION}
-        WHERE id = ${chunk.id}::uuid
-      `;
-    }
+    await prisma.$executeRaw`
+      UPDATE "UploadedDocumentChunk"
+      SET embedding = ${vectorString}::vector,
+          "embeddingModel" = ${EMBEDDING_MODEL},
+          "embeddingVersion" = ${EMBEDDING_VERSION}
+      WHERE id = ${chunk.id}::uuid
+    `;
   }
 }

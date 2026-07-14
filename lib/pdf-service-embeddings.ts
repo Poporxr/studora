@@ -54,16 +54,29 @@ async function embedBatch(texts: string[]): Promise<number[][]> {
   }
 }
 
-/** Embeds one or more texts via the pdf-service's self-hosted model (BAAI/bge-base-en-v1.5, 768-dim). */
+// Pause between successive batches of the *same* embedTexts call. A live
+// pdf-chat query is always a single text (one batch, no delay ever applies);
+// this only paces bulk chunk-embedding jobs, which are what actually hammered
+// the single memory-constrained instance with back-to-back batches.
+const DELAY_BETWEEN_BATCHES_MS = 750;
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** Embeds one or more texts via the pdf-service's self-hosted model (BAAI/bge-small-en-v1.5, 384-dim). */
 export async function embedTexts(texts: string[]): Promise<number[][]> {
   if (texts.length === 0) return [];
 
-  const batches: number[][][] = [];
+  const results: number[][][] = [];
   for (let start = 0; start < texts.length; start += MAX_BATCH_SIZE) {
-    batches.push(await embedBatch(texts.slice(start, start + MAX_BATCH_SIZE)));
+    if (start > 0) {
+      await sleep(DELAY_BETWEEN_BATCHES_MS);
+    }
+    results.push(await embedBatch(texts.slice(start, start + MAX_BATCH_SIZE)));
   }
 
-  return batches.flat();
+  return results.flat();
 }
 
 export async function embedText(text: string): Promise<number[]> {
