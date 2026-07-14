@@ -58,7 +58,7 @@ export async function GET(
         viewCount: true,
         bookmarkCount: true,
         author: {
-          select: { id: true, firstName: true, lastName: true, profileImage: true }
+          select: { id: true, firstName: true, lastName: true, imageUrl: true }
         },
         files: {
           select: { id: true, mimeType: true, sizeBytes: true, pageCount: true }

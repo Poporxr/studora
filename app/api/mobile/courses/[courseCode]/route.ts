@@ -64,7 +64,7 @@ export async function GET(
         bookmarkCount: true,
         viewCount: true,
         author: {
-          select: { id: true, firstName: true, lastName: true, profileImage: true }
+          select: { id: true, firstName: true, lastName: true, imageUrl: true }
         }
       },
       orderBy: [
@@ -99,7 +99,7 @@ export async function GET(
     if (contributorIds.length > 0) {
       const users = await prisma.user.findMany({
         where: { id: { in: contributorIds } },
-        select: { id: true, firstName: true, lastName: true, profileImage: true, metadata: true }
+        select: { id: true, firstName: true, lastName: true, imageUrl: true, metadata: true }
       });
       
       // Map counts to users
@@ -108,7 +108,7 @@ export async function GET(
         return {
           id: u?.id,
           name: `${u?.firstName || ''} ${u?.lastName || ''}`.trim(),
-          avatar: u?.profileImage,
+          avatar: u?.imageUrl,
           contributions: c._count._all,
           points: (u?.metadata as any)?.points || 0
         };
