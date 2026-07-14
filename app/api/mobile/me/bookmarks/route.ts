@@ -1,7 +1,16 @@
 import { NextResponse } from "next/server";
 import { requireMobileAuth } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
+import { getMobileBookmarkedResources } from "@/lib/mobile-home-feed";
 
+/**
+ * The mobile Personal Vault's "Bookmarks" tab mirrors the web app's own
+ * dedicated Bookmarks page (student-bookmarks-data.ts) — social feed posts
+ * saved via the bookmark button, backed by PostBookmark. Course-page
+ * "Saved" resources are a separate feature (ResourceBookmark) and are
+ * deliberately not included here; see the Clipped tab / course resource
+ * pages for those instead.
+ */
 export async function GET(request: Request) {
   try {
     const { userId: clerkId, errorResponse } = await requireMobileAuth(request);
@@ -16,34 +25,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    const bookmarks = await prisma.resourceBookmark.findMany({
-      where: { userId: user.id },
-      orderBy: { createdAt: 'desc' },
-      select: {
-        id: true,
-        createdAt: true,
-        resource: {
-          select: {
-            id: true,
-            title: true,
-            type: true,
-            createdAt: true,
-            viewCount: true,
-            bookmarkCount: true,
-            author: {
-              select: { id: true, firstName: true, lastName: true, imageUrl: true }
-            },
-            files: {
-              orderBy: { sortOrder: 'asc' },
-              select: { id: true, fileName: true, url: true, mimeType: true, sizeBytes: true, pageCount: true }
-            },
-            course: {
-              select: { id: true, code: true }
-            }
-          }
-        }
-      }
-    });
+    const bookmarks = await getMobileBookmarkedResources(user.id);
 
     return NextResponse.json({ bookmarks });
   } catch (error: any) {

@@ -17,7 +17,7 @@ export type MobileHomeFeedTab = "for-you" | "following" | "university";
 const DEFAULT_PAGE_SIZE = 10;
 const MAX_PAGE_SIZE = 20;
 
-const mobileResourceInclude = {
+export const mobileResourceInclude = {
   author: {
     select: {
       email: true,
@@ -126,6 +126,75 @@ function getBaseWhere(now = new Date()): Prisma.ResourceWhereInput {
   };
 }
 
+/**
+ * Shared resource -> mobile feed item shape used by the home feed and the
+ * PostBookmark-backed "Bookmarks" vault (GET /api/mobile/me/bookmarks) so a
+ * bookmarked post hydrates identically wherever it's read from — same
+ * author/verification resolution, same viewerLiked/viewerBookmarked/stats.
+ */
+export async function hydrateMobileResources(resources: MobileHomeResource[], userId: string) {
+  const authorIds = resources.map((resource) => resource.author?.id).filter(Boolean) as string[];
+
+  const [verifiedUserIds, profileImageUrls] = await Promise.all([
+    getApprovedVerificationUserIds(authorIds),
+    getLatestProfileImageUrls(authorIds),
+  ]);
+
+  const resourceIds = resources.map((item) => item.id);
+  const [likedResourceIds, bookmarkedResourceIds] = await Promise.all([
+    getViewerLikedResourceIds(resourceIds, userId),
+    getViewerBookmarkedPostIds(resourceIds, userId),
+  ]);
+
+  return resources.map((resource) => {
+    const authorImageUrl = getResolvedProfileImageUrl({
+      fallbackUrl: resource.author?.imageUrl,
+      latestImageUrls: profileImageUrls,
+      userId: resource.author?.id,
+    });
+
+    return {
+      ...resource,
+      author: resource.author ? {
+        ...resource.author,
+        imageUrl: authorImageUrl,
+        isVerified: verifiedUserIds.has(resource.author.id),
+      } : null,
+      viewerLiked: likedResourceIds.has(resource.id),
+      viewerBookmarked: bookmarkedResourceIds.has(resource.id),
+      stats: {
+        likes: resource.reactionCount,
+        comments: resource.commentCount,
+        bookmarks: resource.bookmarkCount + resource._count.bookmarks,
+        views: resource.viewCount + resource._count.views,
+        reposts: resource.repostCount
+      }
+    };
+  });
+}
+
+/** Resources the viewer has bookmarked via the social feed's bookmark button (PostBookmark) — NOT ResourceBookmark, which backs course-page "Saved" resources. */
+export async function getMobileBookmarkedResources(userId: string) {
+  const bookmarks = await prisma.postBookmark.findMany({
+    where: { userId },
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      createdAt: true,
+      resource: { include: mobileResourceInclude },
+    },
+  });
+
+  const hydrated = await hydrateMobileResources(bookmarks.map((b) => b.resource), userId);
+  const hydratedById = new Map(hydrated.map((resource) => [resource.id, resource]));
+
+  return bookmarks.map((bookmark) => ({
+    id: bookmark.id,
+    createdAt: bookmark.createdAt,
+    resource: hydratedById.get(bookmark.resource.id)!,
+  }));
+}
+
 export async function getMobileHomeFeedPage({
   userId,
   studentUniversityId,
@@ -189,47 +258,7 @@ export async function getMobileHomeFeedPage({
   });
 
   const pageResources = resources.slice(0, pageSize);
-  const authorIds = pageResources
-    .map((resource) => resource.author?.id)
-    .filter(Boolean) as string[];
-    
-  const [verifiedUserIds, profileImageUrls] = await Promise.all([
-    getApprovedVerificationUserIds(authorIds),
-    getLatestProfileImageUrls(authorIds),
-  ]);
-
-  const pageResourceIds = pageResources.map((item) => item.id);
-  const [likedResourceIds, bookmarkedResourceIds] = await Promise.all([
-    getViewerLikedResourceIds(pageResourceIds, userId),
-    getViewerBookmarkedPostIds(pageResourceIds, userId),
-  ]);
-
-  const items = pageResources.map((resource) => {
-    const authorImageUrl = getResolvedProfileImageUrl({
-      fallbackUrl: resource.author?.imageUrl,
-      latestImageUrls: profileImageUrls,
-      userId: resource.author?.id,
-    });
-
-    return {
-      ...resource,
-      author: resource.author ? {
-        ...resource.author,
-        imageUrl: authorImageUrl,
-        isVerified: verifiedUserIds.has(resource.author.id),
-      } : null,
-      viewerLiked: likedResourceIds.has(resource.id),
-      viewerBookmarked: bookmarkedResourceIds.has(resource.id),
-      // Aggregate stats
-      stats: {
-        likes: resource.reactionCount,
-        comments: resource.commentCount,
-        bookmarks: resource.bookmarkCount + resource._count.bookmarks,
-        views: resource.viewCount + resource._count.views,
-        reposts: resource.repostCount
-      }
-    };
-  });
+  const items = await hydrateMobileResources(pageResources, userId);
 
   return {
     items,
