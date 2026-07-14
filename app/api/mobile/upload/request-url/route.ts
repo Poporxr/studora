@@ -1,20 +1,9 @@
 import { NextResponse } from "next/server";
 import { requireMobileAuth } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { v4 as uuidv4 } from "uuid";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
-
-// Configure S3Client for Cloudflare R2
-const s3Client = new S3Client({
-  region: "auto",
-  endpoint: `https://${process.env.CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com`,
-  credentials: {
-    accessKeyId: process.env.R2_ACCESS_KEY_ID!,
-    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY!,
-  },
-});
+import { createPresignedR2PutUrl, getR2BucketName } from "@/lib/r2-presigned-upload";
 
 export async function POST(request: Request) {
   try {
@@ -50,6 +39,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "File exceeds 50MB limit" }, { status: 413 });
     }
 
+    const bucketName = getR2BucketName();
+    if (!bucketName) {
+      return NextResponse.json({ error: "R2_BUCKET_NAME or S3_BUCKET_NAME is not configured." }, { status: 500 });
+    }
+
     // Generate unique key for R2
     const fileExtension = fileName.split('.').pop();
     const fileKey = `uploads/${uuidv4()}.${fileExtension}`;
@@ -68,13 +62,12 @@ export async function POST(request: Request) {
     });
 
     // Generate Cloudflare R2 Pre-signed URL
-    const command = new PutObjectCommand({
-      Bucket: process.env.R2_BUCKET_NAME!,
-      Key: fileKey,
-      ContentType: mimeType,
+    const uploadUrl = createPresignedR2PutUrl({
+      bucketName,
+      contentType: mimeType,
+      fileKey,
+      expiresInSeconds: 900, // 15 mins expiry
     });
-
-    const uploadUrl = await getSignedUrl(s3Client as any, command, { expiresIn: 900 }); // 15 mins expiry
 
     return NextResponse.json({ documentId: document.id, uploadUrl });
   } catch (error: any) {
