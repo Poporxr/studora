@@ -3,7 +3,10 @@ import { getPdfServiceSecret, getPdfServiceUrl } from "@/lib/pdf-processing-serv
 export const EMBEDDING_MODEL = "BAAI/bge-small-en-v1.5";
 export const EMBEDDING_DIMENSIONS = 384;
 
-const MAX_BATCH_SIZE = 100;
+// Keep small: the Render instance has limited memory, and a batch of texts is
+// tokenized/embedded together in one pass, so a large batch is a memory spike,
+// not just a slower request. 100 caused an OOM crash under real backfill load.
+const MAX_BATCH_SIZE = 10;
 
 function getEmbedTimeoutMs() {
   const raw = process.env.PDF_SERVICE_EMBED_TIMEOUT_MS;

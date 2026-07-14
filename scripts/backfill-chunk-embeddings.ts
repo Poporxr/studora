@@ -3,6 +3,15 @@ import "dotenv/config";
 import prisma from "../lib/prisma";
 import { processDocumentEmbeddings } from "../lib/embeddings-service";
 
+// The embedding model runs on a single, memory-constrained instance shared
+// with live PDF processing and pdf-chat traffic. Pausing between documents
+// keeps this one-off backfill from hammering it back-to-back.
+const DELAY_BETWEEN_DOCUMENTS_MS = 1500;
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 async function main() {
   const rows = await prisma.$queryRaw<Array<{ uploadedDocumentId: string }>>`
     SELECT DISTINCT "uploadedDocumentId"
@@ -23,6 +32,10 @@ async function main() {
     } catch (error) {
       failed += 1;
       console.error(`[${index + 1}/${rows.length}] failed ${row.uploadedDocumentId}`, error);
+    }
+
+    if (index < rows.length - 1) {
+      await sleep(DELAY_BETWEEN_DOCUMENTS_MS);
     }
   }
 
