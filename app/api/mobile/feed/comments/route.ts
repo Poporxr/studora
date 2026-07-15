@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireMobileAuth } from "@/lib/mobile-auth";
+import prisma from "@/lib/prisma";
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "@/convex/_generated/api";
 
@@ -35,8 +36,27 @@ export async function GET(request: Request) {
       }
     });
 
+    const user = await prisma.user.findFirst({
+      where: { clerkId: clerkId! },
+      select: { id: true }
+    });
+
+    const commentIds = page.page.map((comment) => comment._id);
+    const likeSummaries = commentIds.length > 0
+      ? await convex.query(api.commentReactions.getSummaryMany, {
+          commentIds,
+          userId: user?.id,
+        })
+      : {};
+
+    const comments = page.page.map((comment) => ({
+      ...comment,
+      likeCount: likeSummaries[comment._id]?.count ?? 0,
+      viewerLiked: likeSummaries[comment._id]?.viewerLiked ?? false,
+    }));
+
     return NextResponse.json({
-      comments: page.page,
+      comments,
       nextCursor: page.continueCursor,
       isDone: page.isDone,
     }, {

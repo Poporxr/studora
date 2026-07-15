@@ -39,14 +39,19 @@ export async function POST(request: Request) {
     const convex = getConvexClient();
     if (!convex) return NextResponse.json({ error: "Like service is not configured." }, { status: 503 });
 
-    const reactionId = await convex.mutation(api.resourceReactions.toggleLike, {
+    const result = await convex.mutation(api.resourceReactions.toggleLike, {
       resourceId: resource.id,
       universityId: user.studentProfile?.universityId ?? resource.universityId,
       userId: user.id,
       clerkUserId: clerkId!,
     });
 
-    return NextResponse.json({ success: true, reactionId });
+    await prisma.resource.update({
+      data: { reactionCount: result.count },
+      where: { id: resource.id },
+    });
+
+    return NextResponse.json({ success: true, count: result.count, liked: result.liked });
   } catch (error: any) {
     console.error("[mobile-like]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
