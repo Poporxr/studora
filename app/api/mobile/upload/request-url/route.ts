@@ -3,7 +3,7 @@ import { requireMobileAuth } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
 import { v4 as uuidv4 } from "uuid";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
-import { createPresignedR2PutUrl, getR2BucketName } from "@/lib/r2-presigned-upload";
+import { createPresignedR2PutUrl, getR2BucketName, getR2PublicUrl } from "@/lib/r2-presigned-upload";
 
 export async function POST(request: Request) {
   try {
@@ -48,6 +48,13 @@ export async function POST(request: Request) {
     const fileExtension = fileName.split('.').pop();
     const fileKey = `uploads/${uuidv4()}.${fileExtension}`;
 
+    // The public URL is deterministic from the file key alone — no need to
+    // wait for background processing to set it. The web upload path
+    // (student-resource-submissions) sets this at creation time too; the
+    // mobile path never did, which left every mobile-uploaded file's
+    // ResourceFile.url permanently empty at confirm time (see confirm/route.ts).
+    const fileUrl = getR2PublicUrl(fileKey);
+
     // Create DB Record as PENDING
     const document = await prisma.uploadedDocument.create({
       data: {
@@ -57,6 +64,7 @@ export async function POST(request: Request) {
         fileKey,
         mimeType,
         sizeBytes,
+        url: fileUrl,
         processingStatus: "PENDING",
       }
     });

@@ -42,17 +42,18 @@ export async function GET(request: Request) {
     });
 
     const commentIds = page.page.map((comment) => comment._id);
-    const likeSummaries = commentIds.length > 0
-      ? await convex.query(api.commentReactions.getSummaryMany, {
-          commentIds,
-          userId: user?.id,
-        })
-      : {};
+    const [likeSummaries, viewCounts] = commentIds.length > 0
+      ? await Promise.all([
+          convex.query(api.commentReactions.getSummaryMany, { commentIds, userId: user?.id }),
+          convex.query(api.commentViews.getSummaryMany, { commentIds }),
+        ])
+      : [{}, {}];
 
     const comments = page.page.map((comment) => ({
       ...comment,
       likeCount: likeSummaries[comment._id]?.count ?? 0,
       viewerLiked: likeSummaries[comment._id]?.viewerLiked ?? false,
+      viewCount: viewCounts[comment._id] ?? 0,
     }));
 
     return NextResponse.json({

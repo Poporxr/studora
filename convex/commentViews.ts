@@ -21,6 +21,27 @@ export const getSummary = query({
   },
 });
 
+export const getSummaryMany = query({
+  args: {
+    commentIds: v.array(v.id("comments")),
+  },
+  handler: async (ctx, args) => {
+    const uniqueIds = Array.from(new Set(args.commentIds));
+    const counts: Record<string, number> = {};
+
+    for (const commentId of uniqueIds) {
+      const views = await ctx.db
+        .query("commentViews")
+        .withIndex("by_comment", (q) => q.eq("commentId", commentId))
+        .collect();
+
+      counts[commentId] = views.length;
+    }
+
+    return counts;
+  },
+});
+
 export const trackViews = mutation({
   args: {
     commentIds: v.array(v.id("comments")),

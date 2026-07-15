@@ -87,19 +87,30 @@ function getConvexClient() {
   return convexUrl ? new ConvexHttpClient(convexUrl) : null;
 }
 
-async function getViewerLikedResourceIds(resourceIds: string[], userId: string) {
+/**
+ * Reads like counts live from Convex (resourceReactions is the actual
+ * source of truth) instead of trusting Resource.reactionCount — that
+ * column is a denormalized cache that's only ever updated as a side
+ * effect of the toggle-like mutation, so any reaction written another way
+ * (seeding, an admin action, a missed sync) leaves it stale. This was
+ * producing exactly that: viewerLiked correctly read live from Convex
+ * while the count came from the stale cache, showing an active like with
+ * a count of 0. Reading both from the same query eliminates the drift.
+ */
+async function getResourceReactionSummaries(resourceIds: string[], userId: string) {
   const convex = getConvexClient();
+  const empty = new Map<string, { count: number; viewerLiked: boolean }>();
   if (!convex || resourceIds.length === 0) {
-    return new Set<string>();
+    return empty;
   }
   try {
-    const likedResourceIds = await convex.query(
-      api.resourceReactions.getViewerLikedMany,
+    const summaries = await convex.query(
+      api.resourceReactions.getSummaryMany,
       { resourceIds, userId }
     );
-    return new Set(likedResourceIds);
+    return new Map(Object.entries(summaries));
   } catch {
-    return new Set<string>();
+    return empty;
   }
 }
 
@@ -141,8 +152,8 @@ export async function hydrateMobileResources(resources: MobileHomeResource[], us
   ]);
 
   const resourceIds = resources.map((item) => item.id);
-  const [likedResourceIds, bookmarkedResourceIds] = await Promise.all([
-    getViewerLikedResourceIds(resourceIds, userId),
+  const [reactionSummaries, bookmarkedResourceIds] = await Promise.all([
+    getResourceReactionSummaries(resourceIds, userId),
     getViewerBookmarkedPostIds(resourceIds, userId),
   ]);
 
@@ -152,6 +163,7 @@ export async function hydrateMobileResources(resources: MobileHomeResource[], us
       latestImageUrls: profileImageUrls,
       userId: resource.author?.id,
     });
+    const reactionSummary = reactionSummaries.get(resource.id);
 
     return {
       ...resource,
@@ -160,10 +172,10 @@ export async function hydrateMobileResources(resources: MobileHomeResource[], us
         imageUrl: authorImageUrl,
         isVerified: verifiedUserIds.has(resource.author.id),
       } : null,
-      viewerLiked: likedResourceIds.has(resource.id),
+      viewerLiked: reactionSummary?.viewerLiked ?? false,
       viewerBookmarked: bookmarkedResourceIds.has(resource.id),
       stats: {
-        likes: resource.reactionCount,
+        likes: reactionSummary?.count ?? resource.reactionCount,
         comments: resource.commentCount,
         bookmarks: resource.bookmarkCount + resource._count.bookmarks,
         views: resource.viewCount + resource._count.views,
