@@ -51,6 +51,31 @@ export const getViewerLikedMany = query({
   },
 });
 
+export const getSummaryMany = query({
+  args: {
+    resourceIds: v.array(v.string()),
+    userId: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const uniqueIds = Array.from(new Set(args.resourceIds));
+    const summaries: Record<string, { count: number; viewerLiked: boolean }> = {};
+
+    for (const resourceId of uniqueIds) {
+      const reactions = await ctx.db
+        .query("resourceReactions")
+        .withIndex("by_resource", (q) => q.eq("resourceId", resourceId))
+        .collect();
+
+      summaries[resourceId] = {
+        count: reactions.length,
+        viewerLiked: args.userId ? reactions.some((reaction) => reaction.userId === args.userId) : false,
+      };
+    }
+
+    return summaries;
+  },
+});
+
 export const toggleLike = mutation({
   args: {
     clerkUserId: v.optional(v.string()),

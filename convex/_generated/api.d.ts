@@ -8,6 +8,8 @@
  * @module
  */
 
+import type * as commentReactions from "../commentReactions.js";
+import type * as commentViews from "../commentViews.js";
 import type * as comments from "../comments.js";
 import type * as myFunctions from "../myFunctions.js";
 import type * as notifications from "../notifications.js";
@@ -21,6 +23,8 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  commentReactions: typeof commentReactions;
+  commentViews: typeof commentViews;
   comments: typeof comments;
   myFunctions: typeof myFunctions;
   notifications: typeof notifications;

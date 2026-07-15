@@ -117,6 +117,12 @@ export async function enqueueUploadedDocumentProcessing(
       },
       ...(deduplicationId ? { deduplicationId } : {}),
       failureCallback: failureCallbackUrl,
+      // pdf-service is a single, memory-constrained instance shared by PDF
+      // processing and the embedding model; sharing this key with the
+      // embeddings job below means QStash never delivers more than one
+      // background job to it at a time, queuing the rest instead of
+      // bursting them all at once (what caused the OOM crashes).
+      flowControl: { key: "pdf-service", parallelism: 1 },
       headers,
       label: "uploaded-document-processing",
       redact: {
@@ -189,6 +195,9 @@ export async function enqueueUploadedDocumentEmbeddings(
   const result = await client
     .publishJSON({
       body: { uploadedDocumentId },
+      // Shares a flow-control budget with document-processing above, since
+      // both land on the same single pdf-service instance.
+      flowControl: { key: "pdf-service", parallelism: 1 },
       label: "document-embeddings",
       retries: 3,
       timeout: 300,

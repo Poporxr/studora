@@ -1,0 +1,159 @@
+import { NextResponse } from "next/server";
+import { requireMobileAuth } from "@/lib/mobile-auth";
+import prisma from "@/lib/prisma";
+import { checkApiRateLimit } from "@/lib/api-rate-limit";
+import { resourceUploadTextSchema } from "@/lib/resource-upload-validation";
+import { ResourceType, UpdateType, UploadedDocumentProcessingStatus } from "@/app/generated/prisma/client";
+import { createStudentNotification } from "@/lib/student-notification-delivery";
+
+const resourceTypeByCategory: Record<string, ResourceType> = {
+  Assignment: ResourceType.ASSIGNMENT,
+  "Assignment Solution": ResourceType.ASSIGNMENT_SOLUTION,
+  "Cheat Sheet": ResourceType.CHEAT_SHEET,
+  "Code Template": ResourceType.CODE_TEMPLATE,
+  Handout: ResourceType.HANDOUT,
+  "Lab Manual": ResourceType.LAB_MANUAL,
+  "Lecture Notes": ResourceType.LECTURE_NOTE,
+  "Past Question Solution": ResourceType.PAST_QUESTION_SOLUTION,
+  "Past Questions": ResourceType.PAST_QUESTION,
+  Slides: ResourceType.SLIDE,
+  "Student Notes": ResourceType.STUDENT_NOTE,
+  Textbook: ResourceType.TEXTBOOK,
+};
+
+export async function POST(request: Request) {
+  try {
+    const { userId: clerkId, errorResponse } = await requireMobileAuth(request);
+    if (errorResponse) return errorResponse;
+
+    const limited = await checkApiRateLimit({
+      key: `studora:ratelimit:mobile-upload-confirm:${clerkId}`,
+      limit: 10,
+      message: "Too many confirm requests. Try again shortly.",
+      windowSeconds: 60,
+    });
+    if (limited) return limited;
+
+    const user = await prisma.user.findFirst({
+      where: { clerkId: clerkId! },
+      select: { id: true, studentProfile: { select: { universityId: true } } }
+    });
+
+    if (!user) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    const universityId = user.studentProfile?.universityId;
+    if (!universityId) {
+      return NextResponse.json(
+        { error: "Complete onboarding before uploading resources." },
+        { status: 400 },
+      );
+    }
+
+    const body = await request.json();
+    const { documentId, category, courseId, description, semester, title } = body;
+
+    if (!documentId) {
+      return NextResponse.json({ error: "documentId is required" }, { status: 400 });
+    }
+
+    const parsedFields = resourceUploadTextSchema.safeParse({
+      category: typeof category === "string" ? category : "",
+      courseId: typeof courseId === "string" ? courseId : "",
+      description: typeof description === "string" ? description : "",
+      semester: typeof semester === "string" ? semester : "",
+      title: typeof title === "string" ? title : "",
+    });
+
+    if (!parsedFields.success) {
+      return NextResponse.json(
+        { error: parsedFields.error.issues[0]?.message ?? "Invalid upload details." },
+        { status: 400 }
+      );
+    }
+
+    const document = await prisma.uploadedDocument.findUnique({
+      where: { id: documentId }
+    });
+
+    if (!document || document.ownerId !== user.id) {
+      return NextResponse.json({ error: "Document not found" }, { status: 404 });
+    }
+
+    // Verify course
+    const course = parsedFields.data.courseId
+      ? await prisma.course.findFirst({
+          where: {
+            id: parsedFields.data.courseId,
+            deletedAt: null,
+            universityId,
+          },
+          select: { code: true, id: true },
+        })
+      : null;
+
+    if (parsedFields.data.courseId && !course) {
+      return NextResponse.json({ error: "Selected course was not found." }, { status: 400 });
+    }
+
+    const submission = await prisma.$transaction(async (tx) => {
+      // 1. Mark document as NOT_STARTED (ready for background processing if needed)
+      await tx.uploadedDocument.update({
+        where: { id: documentId },
+        data: { processingStatus: UploadedDocumentProcessingStatus.NOT_STARTED, processedAt: new Date() }
+      });
+
+      // 2. Create the resource submission so it appears in the feed/review queue
+      return tx.resourceSubmission.create({
+        data: {
+          courseId: course?.id ?? null,
+          description: parsedFields.data.description,
+          submitterId: user.id,
+          tags: [parsedFields.data.category, parsedFields.data.semester].filter(Boolean),
+          title: parsedFields.data.title,
+          type: resourceTypeByCategory[parsedFields.data.category] ?? ResourceType.OTHER,
+          universityId,
+          files: {
+            create: {
+              fileKey: document.fileKey,
+              fileName: document.fileName,
+              mimeType: document.mimeType,
+              sizeBytes: document.sizeBytes,
+              sortOrder: 0,
+              uploadedDocumentId: document.id,
+              url: document.url ?? "",
+            },
+          },
+        },
+        select: {
+          id: true,
+          status: true,
+        },
+      });
+    });
+
+    try {
+      await createStudentNotification({
+        actionUrl: "/student/home", // Can be handled gracefully by mobile Deep Linking
+        body: `${parsedFields.data.title} was submitted.`,
+        metadata: {
+          category: parsedFields.data.category,
+          courseCode: course?.code ?? "",
+          submissionId: submission.id,
+          status: submission.status,
+        },
+        title: "Resource submitted",
+        type: UpdateType.RESOURCE,
+        userId: user.id,
+      });
+    } catch (notificationError) {
+      console.error("Resource upload completion in-app notification failed", notificationError);
+    }
+
+    return NextResponse.json({ success: true, submission });
+  } catch (error: any) {
+    console.error("[mobile-upload-confirm]", error);
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+  }
+}

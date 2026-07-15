@@ -1,19 +1,14 @@
+import { embedTexts, EMBEDDING_MODEL } from "@/lib/pdf-service-embeddings";
 import prisma from "@/lib/prisma";
 
-const EMBEDDING_MODEL = "text-embedding-3-small";
 const EMBEDDING_VERSION = "1";
 
 export async function processDocumentEmbeddings(uploadedDocumentId: string) {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) {
-    throw new Error("OPENAI_API_KEY is not configured.");
-  }
-
   // 1. Fetch chunks without embeddings for this document
   const chunks = (await prisma.$queryRaw`
-    SELECT id, "chunkHash", text 
-    FROM "UploadedDocumentChunk" 
-    WHERE "uploadedDocumentId" = ${uploadedDocumentId}::uuid 
+    SELECT id, "chunkHash", text
+    FROM "UploadedDocumentChunk"
+    WHERE "uploadedDocumentId" = ${uploadedDocumentId}::uuid
       AND embedding IS NULL
     ORDER BY "chunkIndex" ASC
   `) as Array<{ id: string; chunkHash: string | null; text: string }>;
@@ -26,10 +21,10 @@ export async function processDocumentEmbeddings(uploadedDocumentId: string) {
   for (const chunk of chunks) {
     if (chunk.chunkHash) {
       const existing = (await prisma.$queryRaw`
-        SELECT embedding::text 
-        FROM "UploadedDocumentChunk" 
-        WHERE "chunkHash" = ${chunk.chunkHash} 
-          AND embedding IS NOT NULL 
+        SELECT embedding::text
+        FROM "UploadedDocumentChunk"
+        WHERE "chunkHash" = ${chunk.chunkHash}
+          AND embedding IS NOT NULL
           AND "embeddingModel" = ${EMBEDDING_MODEL}
         LIMIT 1
       `) as Array<{ embedding: string }>;
@@ -50,43 +45,21 @@ export async function processDocumentEmbeddings(uploadedDocumentId: string) {
 
   if (chunksToEmbed.length === 0) return;
 
-  // 3. Batch generate new embeddings via OpenAI
-  const BATCH_SIZE = 100;
-  for (let i = 0; i < chunksToEmbed.length; i += BATCH_SIZE) {
-    const batch = chunksToEmbed.slice(i, i + BATCH_SIZE);
-    
-    const response = await fetch("https://api.openai.com/v1/embeddings", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${apiKey}`
-      },
-      body: JSON.stringify({
-        input: batch.map(c => c.text),
-        model: EMBEDDING_MODEL
-      })
-    });
+  // 3. Generate new embeddings via the self-hosted pdf-service model
+  // (embedTexts paces its own batches against the model's single instance)
+  const embeddings = await embedTexts(chunksToEmbed.map((chunk) => chunk.text));
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`OpenAI API Error: ${response.status} - ${errorText}`);
-    }
+  // 4. Update the database
+  for (let i = 0; i < chunksToEmbed.length; i++) {
+    const chunk = chunksToEmbed[i];
+    const vectorString = JSON.stringify(embeddings[i]);
 
-    const json = await response.json() as { data: Array<{ embedding: number[] }> };
-
-    // 4. Update the database
-    for (let j = 0; j < batch.length; j++) {
-      const chunk = batch[j];
-      const vectorArray = json.data[j].embedding;
-      const vectorString = JSON.stringify(vectorArray);
-      
-      await prisma.$executeRaw`
-        UPDATE "UploadedDocumentChunk"
-        SET embedding = ${vectorString}::vector,
-            "embeddingModel" = ${EMBEDDING_MODEL},
-            "embeddingVersion" = ${EMBEDDING_VERSION}
-        WHERE id = ${chunk.id}::uuid
-      `;
-    }
+    await prisma.$executeRaw`
+      UPDATE "UploadedDocumentChunk"
+      SET embedding = ${vectorString}::vector,
+          "embeddingModel" = ${EMBEDDING_MODEL},
+          "embeddingVersion" = ${EMBEDDING_VERSION}
+      WHERE id = ${chunk.id}::uuid
+    `;
   }
 }

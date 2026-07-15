@@ -1,5 +1,6 @@
 import {
   EnrollmentStatus,
+  Prisma,
   ResourceStatus,
   ResourceVisibility,
 } from "@/app/generated/prisma/client";
@@ -36,7 +37,7 @@ export function getRequestIpAddress(request: Request) {
   );
 }
 
-async function getStudentCourseIds(user: StudentUser) {
+export async function getStudentCourseIds(user: StudentUser) {
   const profileId = user.studentProfile?.id;
 
   if (!profileId) {
@@ -54,6 +55,47 @@ async function getStudentCourseIds(user: StudentUser) {
   return enrollments.map((enrollment) => enrollment.courseId);
 }
 
+export function buildAccessibleResourceWhere(
+  resourceId: string,
+  courseIds: string[],
+): Prisma.ResourceWhereInput {
+  return {
+    deletedAt: null,
+    status: ResourceStatus.APPROVED,
+    OR: [
+      ...(isResourceLookupValue(resourceId) ? [{ id: resourceId }] : []),
+      { slug: resourceId },
+    ],
+    AND: [
+      {
+        OR: [
+          { visibility: ResourceVisibility.PUBLIC },
+          { visibility: ResourceVisibility.STUDENTS_ONLY },
+          ...(courseIds.length > 0
+            ? [
+                {
+                  visibility: ResourceVisibility.COURSE_ONLY,
+                  courseId: { in: courseIds },
+                },
+              ]
+            : []),
+        ],
+      },
+      {
+        OR: [
+          { courseId: null },
+          {
+            course: {
+              isActive: true,
+              deletedAt: null,
+            },
+          },
+        ],
+      },
+    ],
+  };
+}
+
 export async function getAccessibleStudentResource(
   resourceId: string,
   user: StudentUser,
@@ -61,41 +103,7 @@ export async function getAccessibleStudentResource(
   const courseIds = await getStudentCourseIds(user);
 
   return prisma.resource.findFirst({
-    where: {
-      deletedAt: null,
-      status: ResourceStatus.APPROVED,
-      OR: [
-        ...(isResourceLookupValue(resourceId) ? [{ id: resourceId }] : []),
-        { slug: resourceId },
-      ],
-      AND: [
-        {
-          OR: [
-            { visibility: ResourceVisibility.PUBLIC },
-            { visibility: ResourceVisibility.STUDENTS_ONLY },
-            ...(courseIds.length > 0
-              ? [
-                  {
-                    visibility: ResourceVisibility.COURSE_ONLY,
-                    courseId: { in: courseIds },
-                  },
-                ]
-              : []),
-          ],
-        },
-        {
-          OR: [
-            { courseId: null },
-            {
-              course: {
-                isActive: true,
-                deletedAt: null,
-              },
-            },
-          ],
-        },
-      ],
-    },
+    where: buildAccessibleResourceWhere(resourceId, courseIds),
     select: {
       id: true,
       authorId: true,

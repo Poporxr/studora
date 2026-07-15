@@ -64,6 +64,14 @@ export default defineSchema({
     .index("by_user_created", ["userId", "createdAt"])
     .index("by_seed_key", ["seedKey"]),
 
+  commentViews: defineTable({
+    commentId: v.id("comments"),
+    userId: postgresId,
+    createdAt: v.number(),
+  })
+    .index("by_comment", ["commentId"])
+    .index("by_comment_user", ["commentId", "userId"]),
+
   resourceReactions: defineTable({
     seedKey: v.optional(v.string()),
     resourceId: postgresId,

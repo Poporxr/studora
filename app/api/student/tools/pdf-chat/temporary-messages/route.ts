@@ -5,6 +5,7 @@ import { z } from "zod";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import { getTemporaryPdfContext } from "@/lib/temporary-pdf-cache";
+import { STREAM_RESPONSE_HEADERS, streamGroqCompletion } from "@/lib/ai-text-stream";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -91,9 +92,10 @@ export async function POST(request: Request) {
     content: message.text,
     role: message.role === "user" ? ("user" as const) : ("assistant" as const),
   }));
-  const completion = await groq.chat.completions
+  const groqStream = await groq.chat.completions
     .create({
       model,
+      stream: true,
       temperature: 0.25,
       max_completion_tokens: 1600,
       messages: [
@@ -128,25 +130,18 @@ export async function POST(request: Request) {
     })
     .catch(() => null);
 
-  const answer = completion?.choices[0]?.message.content?.trim();
-
-  if (!answer) {
+  if (!groqStream) {
     return NextResponse.json(
       { error: "PDF Chat could not answer right now." },
       { status: 502 },
     );
   }
 
-  return NextResponse.json(
-    {
-      assistantMessage: {
-        role: "ai",
-        text: answer,
-      },
-      model,
-    },
-    {
-      headers: { "Cache-Control": "private, no-store" },
-    },
-  );
+  const body = streamGroqCompletion({
+    groqStream,
+    fallbackText: () => "PDF Chat could not answer right now.",
+    finalize: (finalText) => ({ model, text: finalText }),
+  });
+
+  return new Response(body, { headers: STREAM_RESPONSE_HEADERS });
 }

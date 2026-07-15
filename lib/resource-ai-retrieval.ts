@@ -1,4 +1,5 @@
 import prisma from "@/lib/prisma";
+import { searchHybridChunks } from "@/lib/chunk-retrieval";
 
 type RetrievalIntent =
   | "chapter"
@@ -17,6 +18,16 @@ type RetrievedChunk = {
   score: number;
   sectionId: string | null;
   sectionTitle: string | null;
+  text: string;
+};
+
+type RawChunk = {
+  chunkIndex: number;
+  id: string;
+  metadata: unknown;
+  pageEnd: number | null;
+  pageStart: number | null;
+  sectionId: string | null;
   text: string;
 };
 
@@ -40,6 +51,16 @@ type RetrievalResult = {
   };
   intent: RetrievalIntent;
 };
+
+const RAW_CHUNK_SELECT = {
+  chunkIndex: true,
+  id: true,
+  metadata: true,
+  pageEnd: true,
+  pageStart: true,
+  sectionId: true,
+  text: true,
+} as const;
 
 const STOP_WORDS = new Set([
   "about",
@@ -201,11 +222,25 @@ function getWarnings(metadata: unknown) {
     : [];
 }
 
-function selectBalancedChunks<T extends { chunkIndex: number; sectionId: string | null }>(
-  chunks: T[],
-  limit: number,
-) {
-  const selected: T[] = [];
+function toRetrievedChunk(chunk: RawChunk, score = 0): RetrievedChunk {
+  const headingPath = getHeadingPath(chunk.metadata);
+
+  return {
+    chapterTitle: getMetadataValue(chunk.metadata, "chapterTitle"),
+    chunkId: chunk.id,
+    chunkIndex: chunk.chunkIndex,
+    headingPath,
+    pageEnd: chunk.pageEnd,
+    pageStart: chunk.pageStart,
+    score,
+    sectionId: chunk.sectionId,
+    sectionTitle: getMetadataValue(chunk.metadata, "sectionTitle"),
+    text: chunk.text,
+  };
+}
+
+function selectBalancedChunks(chunks: RetrievedChunk[], limit: number) {
+  const selected: RetrievedChunk[] = [];
   const seenSections = new Set<string>();
 
   for (const chunk of chunks) {
@@ -225,6 +260,109 @@ function selectBalancedChunks<T extends { chunkIndex: number; sectionId: string 
   return selected;
 }
 
+/** Broad, structurally-balanced coverage for whole-document questions (overview/exam prep). */
+async function selectDocumentWideChunks(uploadedDocumentId: string, maxChunks: number) {
+  const rawChunks = await prisma.uploadedDocumentChunk.findMany({
+    orderBy: { chunkIndex: "asc" },
+    select: RAW_CHUNK_SELECT,
+    take: 500,
+    where: { uploadedDocumentId },
+  });
+
+  return selectBalancedChunks(rawChunks.map((chunk) => toRetrievedChunk(chunk)), maxChunks);
+}
+
+/** Real semantic + keyword hybrid search for a targeted question, with a direct page-range hit layered on top. */
+async function selectTargetedChunks(
+  uploadedDocumentId: string,
+  message: string,
+  pageTarget: number | null,
+  chapterTarget: string | null,
+  maxChunks: number,
+) {
+  const pageMatches = pageTarget
+    ? await prisma.uploadedDocumentChunk.findMany({
+        orderBy: { chunkIndex: "asc" },
+        select: RAW_CHUNK_SELECT,
+        take: maxChunks,
+        where: {
+          uploadedDocumentId,
+          pageEnd: { gte: pageTarget },
+          pageStart: { lte: pageTarget },
+        },
+      })
+    : [];
+
+  const hybridQuery = chapterTarget ? `${message}\n${chapterTarget}` : message;
+  const hybridMatches = await searchHybridChunks(uploadedDocumentId, hybridQuery, maxChunks + 4);
+
+  const byId = new Map<string, RetrievedChunk>();
+  for (const chunk of pageMatches) {
+    byId.set(chunk.id, toRetrievedChunk(chunk, 100));
+  }
+  for (const [index, chunk] of hybridMatches.entries()) {
+    if (byId.has(chunk.id)) continue;
+    byId.set(chunk.id, toRetrievedChunk(chunk, hybridMatches.length - index));
+  }
+
+  if (byId.size > 0) {
+    return [...byId.values()].slice(0, maxChunks);
+  }
+
+  // Embedding service unreachable or nothing matched: fall back to a bounded
+  // keyword scan so the tool still answers something instead of nothing.
+  const rawChunks = await prisma.uploadedDocumentChunk.findMany({
+    orderBy: { chunkIndex: "asc" },
+    select: RAW_CHUNK_SELECT,
+    take: 500,
+    where: { uploadedDocumentId },
+  });
+  const terms = getSearchTerms(message);
+  const ranked = rawChunks
+    .map((chunk) => toRetrievedChunk(chunk, terms.length > 0 ? scoreText(chunk.text, terms) : 0))
+    .sort((first, second) =>
+      second.score !== first.score ? second.score - first.score : first.chunkIndex - second.chunkIndex,
+    );
+
+  return ranked.some((chunk) => chunk.score > 0)
+    ? ranked.filter((chunk) => chunk.score > 0).slice(0, maxChunks)
+    : ranked.slice(0, Math.min(maxChunks, 6));
+}
+
+async function expandWithNeighbors(
+  uploadedDocumentId: string,
+  selected: RetrievedChunk[],
+  maxTotal: number,
+) {
+  const selectedIndexes = new Set(selected.map((chunk) => chunk.chunkIndex));
+  const neighborIndexes = [
+    ...new Set(
+      selected
+        .flatMap((chunk) => [chunk.chunkIndex - 1, chunk.chunkIndex + 1])
+        .filter((index) => index >= 0 && !selectedIndexes.has(index)),
+    ),
+  ];
+
+  if (neighborIndexes.length === 0) {
+    return selected.sort((first, second) => first.chunkIndex - second.chunkIndex);
+  }
+
+  const neighborChunks = await prisma.uploadedDocumentChunk.findMany({
+    select: RAW_CHUNK_SELECT,
+    where: { chunkIndex: { in: neighborIndexes }, uploadedDocumentId },
+  });
+
+  const withNeighbors = [...selected];
+  for (const chunk of neighborChunks) {
+    if (withNeighbors.length >= maxTotal) break;
+    if (selectedIndexes.has(chunk.chunkIndex)) continue;
+    withNeighbors.push(toRetrievedChunk(chunk, 1));
+    selectedIndexes.add(chunk.chunkIndex);
+  }
+
+  return withNeighbors.sort((first, second) => first.chunkIndex - second.chunkIndex);
+}
+
 export async function retrieveResourceAiContext({
   maxChunks = 8,
   message,
@@ -235,26 +373,12 @@ export async function retrieveResourceAiContext({
   uploadedDocumentId: string;
 }): Promise<RetrievalResult> {
   const intent = inferIntent(message);
-  const terms = getSearchTerms(message);
   const pageTarget = getPageTarget(message);
   const chapterTarget = getChapterTarget(message);
 
   const document = await prisma.uploadedDocument.findUnique({
     where: { id: uploadedDocumentId },
     select: {
-      chunks: {
-        orderBy: { chunkIndex: "asc" },
-        select: {
-          chunkIndex: true,
-          id: true,
-          metadata: true,
-          pageEnd: true,
-          pageStart: true,
-          sectionId: true,
-          text: true,
-        },
-        take: 500,
-      },
       metadata: true,
       processingStatus: true,
       sections: {
@@ -287,78 +411,14 @@ export async function retrieveResourceAiContext({
 
   const outline = formatOutline(document.sections);
   const warnings = getWarnings(document.metadata);
-  const ranked = document.chunks
-    .map((chunk) => {
-      const headingPath = getHeadingPath(chunk.metadata);
-      const sectionTitle = getMetadataValue(chunk.metadata, "sectionTitle");
-      const chapterTitle = getMetadataValue(chunk.metadata, "chapterTitle");
-      const searchableText = [
-        chunk.text,
-        sectionTitle,
-        chapterTitle,
-        headingPath.join(" "),
-      ]
-        .filter(Boolean)
-        .join(" ");
-      let score = terms.length > 0 ? scoreText(searchableText, terms) : 0;
-
-      if (
-        pageTarget &&
-        chunk.pageStart &&
-        chunk.pageEnd &&
-        pageTarget >= chunk.pageStart &&
-        pageTarget <= chunk.pageEnd
-      ) {
-        score += 100;
-      }
-
-      if (
-        chapterTarget &&
-        headingPath.join(" ").toLowerCase().includes(chapterTarget)
-      ) {
-        score += 80;
-      }
-
-      return {
-        chapterTitle,
-        chunkId: chunk.id,
-        chunkIndex: chunk.chunkIndex,
-        headingPath,
-        pageEnd: chunk.pageEnd,
-        pageStart: chunk.pageStart,
-        score,
-        sectionId: chunk.sectionId,
-        sectionTitle,
-        text: chunk.text,
-      };
-    })
-    .sort((first, second) => {
-      if (second.score !== first.score) return second.score - first.score;
-      return first.chunkIndex - second.chunkIndex;
-    });
 
   const selected =
     intent === "full_document" || intent === "exam"
-      ? selectBalancedChunks(ranked, maxChunks)
-      : ranked.some((chunk) => chunk.score > 0)
-        ? ranked.filter((chunk) => chunk.score > 0).slice(0, maxChunks)
-        : ranked.slice(0, Math.min(maxChunks, 6));
+      ? await selectDocumentWideChunks(uploadedDocumentId, maxChunks)
+      : await selectTargetedChunks(uploadedDocumentId, message, pageTarget, chapterTarget, maxChunks);
 
-  const selectedIndexes = new Set(selected.map((chunk) => chunk.chunkIndex));
-  const withNeighbors = [...selected];
+  const chunks = await expandWithNeighbors(uploadedDocumentId, selected, maxChunks + 4);
 
-  for (const chunk of selected) {
-    for (const neighborIndex of [chunk.chunkIndex - 1, chunk.chunkIndex + 1]) {
-      if (selectedIndexes.has(neighborIndex)) continue;
-      const neighbor = ranked.find((item) => item.chunkIndex === neighborIndex);
-      if (neighbor && withNeighbors.length < maxChunks + 4) {
-        withNeighbors.push({ ...neighbor, score: Math.max(neighbor.score, 1) });
-        selectedIndexes.add(neighborIndex);
-      }
-    }
-  }
-
-  const chunks = withNeighbors.sort((first, second) => first.chunkIndex - second.chunkIndex);
   const summaries = document.summaries
     .sort((first, second) => {
       if (first.kind === "DOCUMENT" && second.kind !== "DOCUMENT") return -1;

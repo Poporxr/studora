@@ -46,6 +46,41 @@ async function handler(request: Request) {
     uploadedDocumentId: body.uploadedDocumentId,
   });
 
+  const existingDoc = await prisma.uploadedDocument.findUnique({
+    where: { id: body.uploadedDocumentId },
+    select: { processingStatus: true, _count: { select: { chunks: true } } },
+  });
+
+  const terminalStatuses: UploadedDocumentProcessingStatus[] = [
+    UploadedDocumentProcessingStatus.READY,
+    UploadedDocumentProcessingStatus.READY_WITH_WARNINGS,
+    UploadedDocumentProcessingStatus.OCR_REQUIRED,
+    UploadedDocumentProcessingStatus.LOW_CONFIDENCE_EXTRACTION,
+    UploadedDocumentProcessingStatus.UNSUPPORTED,
+    UploadedDocumentProcessingStatus.FAILED,
+  ];
+
+  if (
+    existingDoc &&
+    terminalStatuses.includes(existingDoc.processingStatus)
+  ) {
+    console.info("[qstash-document-processing] skipping already processed document", {
+      processingStatus: existingDoc.processingStatus,
+      uploadedDocumentId: body.uploadedDocumentId,
+    });
+
+    if (existingDoc._count.chunks > 0) {
+      await enqueueUploadedDocumentEmbeddings(body.uploadedDocumentId);
+    }
+
+    return NextResponse.json({
+      chunkCount: existingDoc._count.chunks,
+      processed: existingDoc.processingStatus === UploadedDocumentProcessingStatus.READY,
+      processingStatus: existingDoc.processingStatus,
+      uploadedDocumentId: body.uploadedDocumentId,
+    });
+  }
+
   try {
     await processUploadedDocumentWithPdfService({
       source: body.source ?? "unknown",
@@ -85,6 +120,15 @@ async function handler(request: Request) {
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Document processing failed.";
+
+    if (message === "Uploaded document is already being processed.") {
+      console.warn("[qstash-document-processing] skipping concurrent processing", {
+        error: message,
+        uploadedDocumentId: body.uploadedDocumentId,
+      });
+      // Return 409 so QStash can back off and retry later, but DO NOT mark as FAILED
+      return NextResponse.json({ error: message }, { status: 409 });
+    }
 
     await prisma.uploadedDocument.update({
       data: {

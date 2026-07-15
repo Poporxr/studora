@@ -32,7 +32,7 @@ type PdfProcessingResponse = {
   warnings?: string[];
 };
 
-function getPdfServiceUrl() {
+export function getPdfServiceUrl() {
   const value = process.env.PDF_SERVICE_URL;
 
   if (!value) {
@@ -223,7 +223,7 @@ async function callPdfService({
   }
 }
 
-function getPdfServiceSecret() {
+export function getPdfServiceSecret() {
   const rawSecret = process.env.INTERNAL_JOB_SECRET;
 
   if (!rawSecret) {
@@ -261,12 +261,12 @@ async function readPdfServiceResponse(response: Response) {
   return payload;
 }
 
-export async function extractTemporaryPdfWithPdfService({
-  file,
+export async function extractTemporaryPdfFromUrl({
+  fileUrl,
   source,
   uploadedDocumentId,
 }: {
-  file: File;
+  fileUrl: string;
   source: string;
   uploadedDocumentId: string;
 }) {
@@ -276,17 +276,18 @@ export async function extractTemporaryPdfWithPdfService({
     () => controller.abort(),
     getPdfTemporaryExtractionTimeoutMs(),
   );
-  const formData = new FormData();
-
-  formData.append("file", file);
-  formData.append("source", source);
-  formData.append("uploadedDocumentId", uploadedDocumentId);
 
   try {
-    const response = await fetch(`${getPdfServiceUrl()}/extract-temporary/upload`, {
-      body: formData,
+    const response = await fetch(`${getPdfServiceUrl()}/extract-temporary`, {
+      body: JSON.stringify({
+        fileUrl,
+        persist: false,
+        source,
+        uploadedDocumentId,
+      }),
       headers: {
         Authorization: `Bearer ${secret}`,
+        "Content-Type": "application/json",
         "X-Internal-Job-Secret": secret,
       },
       method: "POST",

@@ -1,0 +1,133 @@
+import { NextResponse } from "next/server";
+import { requireMobileAuth } from "@/lib/mobile-auth";
+import prisma from "@/lib/prisma";
+import { checkApiRateLimit } from "@/lib/api-rate-limit";
+
+export async function GET(
+  request: Request,
+  props: { params: Promise<{ courseCode: string }> }
+) {
+  try {
+    const params = await props.params;
+    const { userId: clerkId, errorResponse } = await requireMobileAuth(request);
+    if (errorResponse) return errorResponse;
+
+    const limited = await checkApiRateLimit({
+      key: `studora:ratelimit:mobile-course-details:${clerkId}`,
+      limit: 30,
+      message: "Too many requests. Try again shortly.",
+      windowSeconds: 60,
+    });
+    if (limited) return limited;
+
+    const user = await prisma.user.findFirst({
+      where: { clerkId: clerkId! },
+      select: { id: true, studentProfile: { select: { universityId: true } } }
+    });
+
+    if (!user || !user.studentProfile?.universityId) {
+      return NextResponse.json({ error: "User not found or onboarding incomplete" }, { status: 404 });
+    }
+
+    const courseCode = decodeURIComponent(params.courseCode);
+
+    const course = await prisma.course.findFirst({
+      where: {
+        code: { equals: courseCode, mode: 'insensitive' },
+        universityId: user.studentProfile.universityId,
+        deletedAt: null,
+      },
+      select: {
+        id: true,
+        code: true,
+        title: true,
+        description: true,
+        department: { select: { name: true } },
+      }
+    });
+
+    if (!course) {
+      return NextResponse.json({ error: "Course not found" }, { status: 404 });
+    }
+
+    // 1. Fetch Top Resources (Ordered by bookmarks and views)
+    const topResources = await prisma.resource.findMany({
+      where: {
+        courseId: course.id,
+        status: "APPROVED",
+        deletedAt: null,
+      },
+      select: {
+        id: true,
+        title: true,
+        type: true,
+        bookmarkCount: true,
+        viewCount: true,
+        downloadCount: true,
+        author: {
+          select: { id: true, firstName: true, lastName: true, imageUrl: true }
+        },
+        files: {
+          orderBy: { sortOrder: 'asc' },
+          take: 1,
+          select: { url: true, mimeType: true }
+        }
+      },
+      orderBy: [
+        { bookmarkCount: 'desc' },
+        { viewCount: 'desc' }
+      ],
+      take: 5
+    });
+
+    // 2. Fetch Top Contributors using Prisma GroupBy
+    // Count how many APPROVED resources each author has in this course
+    const contributions = await prisma.resource.groupBy({
+      by: ['authorId'],
+      where: {
+        courseId: course.id,
+        status: "APPROVED",
+        deletedAt: null,
+        authorId: { not: null }
+      },
+      _count: {
+        _all: true
+      },
+      orderBy: {
+        _count: { authorId: 'desc' }
+      },
+      take: 10
+    });
+
+    const contributorIds = contributions.map(c => c.authorId).filter(Boolean) as string[];
+    
+    let topContributors: any[] = [];
+    if (contributorIds.length > 0) {
+      const users = await prisma.user.findMany({
+        where: { id: { in: contributorIds } },
+        select: { id: true, firstName: true, lastName: true, imageUrl: true, metadata: true }
+      });
+      
+      // Map counts to users
+      topContributors = contributions.map(c => {
+        const u = users.find(user => user.id === c.authorId);
+        return {
+          id: u?.id,
+          name: `${u?.firstName || ''} ${u?.lastName || ''}`.trim(),
+          avatar: u?.imageUrl,
+          contributions: c._count._all,
+          points: (u?.metadata as any)?.points || 0
+        };
+      }).filter(c => c.id);
+    }
+
+    return NextResponse.json({ course, topResources, topContributors }, {
+      headers: {
+        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120",
+      },
+    });
+  } catch (error: any) {
+    console.error("[mobile-course-details]", error);
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+  }
+}

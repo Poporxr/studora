@@ -40,13 +40,38 @@ export async function extractTemporaryPdfText({
   file: File;
   source: string;
 }) {
-  const formData = new FormData();
+  const presignResponse = await fetch("/api/student/tools/pdf-temporary-extraction/presign", {
+    body: JSON.stringify({
+      fileName: file.name,
+      fileSize: file.size,
+    }),
+    headers: { "Content-Type": "application/json" },
+    method: "POST",
+  });
+  const presignPayload = (await presignResponse.json().catch(() => null)) as
+    | { error?: string; fileKey?: string; uploadHeaders?: Record<string, string>; uploadUrl?: string }
+    | null;
 
-  formData.append("file", file);
-  formData.append("source", source);
+  if (!presignResponse.ok || !presignPayload?.uploadUrl || !presignPayload.fileKey) {
+    throw new Error(presignPayload?.error ?? "Could not prepare this PDF for upload.");
+  }
+
+  const uploadResponse = await fetch(presignPayload.uploadUrl, {
+    body: file,
+    headers: presignPayload.uploadHeaders,
+    method: "PUT",
+  });
+
+  if (!uploadResponse.ok) {
+    throw new Error("Could not upload this PDF. Try again.");
+  }
 
   const response = await fetch("/api/student/tools/pdf-temporary-extraction", {
-    body: formData,
+    body: JSON.stringify({
+      fileKey: presignPayload.fileKey,
+      source,
+    }),
+    headers: { "Content-Type": "application/json" },
     method: "POST",
   });
   const payload = (await response.json().catch(() => null)) as
