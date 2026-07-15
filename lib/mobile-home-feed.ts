@@ -223,30 +223,35 @@ export async function getMobileHomeFeedPage({
   authorId?: string;
 }) {
   const pageSize = Math.min(Math.max(limit, 1), MAX_PAGE_SIZE);
-
-  // Exclude posts marked as Not Interested
-  const notInterestedList = await prisma.resourceNotInterested.findMany({
-    where: { userId },
-    select: { resourceId: true }
-  });
-  
-  // Also exclude posts they have already scrolled past (tracked in Redis)
-  const { getStudentFeedSeenResourceIds } = await import("@/lib/student-home-feed");
-  const seenIds = await getStudentFeedSeenResourceIds(userId);
-  
-  const notInterestedIds = notInterestedList.map(n => n.resourceId);
-  const excludedIds = [...notInterestedIds, ...seenIds];
-
   const baseWhere = getBaseWhere();
-  
+
   let where: Prisma.ResourceWhereInput = {
     ...baseWhere,
     visibility: {
       in: [ResourceVisibility.PUBLIC, ResourceVisibility.STUDENTS_ONLY],
     },
-    id: { notIn: excludedIds },
-    views: { none: { userId } }
   };
+
+  // "Not interested" / "already seen" exclusion is a discovery-feed
+  // pagination concern — it must never apply to a user's own post history.
+  // Without this guard, a user who scrolled past their own post in their
+  // feed (marking it "seen") would silently stop seeing it on their own
+  // profile forever.
+  if (tab !== "user-posts") {
+    const notInterestedList = await prisma.resourceNotInterested.findMany({
+      where: { userId },
+      select: { resourceId: true }
+    });
+
+    const { getStudentFeedSeenResourceIds } = await import("@/lib/student-home-feed");
+    const seenIds = await getStudentFeedSeenResourceIds(userId);
+
+    const notInterestedIds = notInterestedList.map(n => n.resourceId);
+    const excludedIds = [...notInterestedIds, ...seenIds];
+
+    where.id = { notIn: excludedIds };
+    where.views = { none: { userId } };
+  }
 
   if (tab === "university" && studentUniversityId) {
     where.universityId = studentUniversityId;
