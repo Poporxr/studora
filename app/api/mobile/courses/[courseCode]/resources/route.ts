@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireMobileAuth } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
+import { SavedItemType } from "@/app/generated/prisma/client";
 
 export async function GET(
   request: Request,
@@ -65,19 +66,19 @@ export async function GET(
           orderBy: { sortOrder: 'asc' },
           select: { id: true, fileName: true, url: true, mimeType: true, sizeBytes: true, pageCount: true }
         },
-        bookmarks: {
-          where: { userId: user.id },
+        savedItems: {
+          where: { userId: user.id, itemType: SavedItemType.RESOURCE, deletedAt: null },
           select: { id: true }
         }
       },
       orderBy: { createdAt: 'desc' }
     });
 
-    // Transform mapping for the frontend 
+    // Transform mapping for the frontend
     const formattedResources = resources.map(r => ({
       ...r,
-      isBookmarked: r.bookmarks.length > 0,
-      bookmarks: undefined // delete bookmarks array from payload
+      isClipped: r.savedItems.length > 0,
+      savedItems: undefined // delete savedItems array from payload
     }));
 
     return NextResponse.json({ resources: formattedResources }, {
