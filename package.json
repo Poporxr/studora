@@ -9,6 +9,7 @@
     "convex:deploy": "convex deploy --env-file .env",
     "convex:dev": "convex dev --env-file .env",
     "postinstall": "prisma generate",
+    "seed:billing-plans": "tsx scripts/seed-billing-plans.ts",
     "seed:convex": "tsx scripts/seed-convex.ts",
     "start": "next start",
     "lint": "eslint"

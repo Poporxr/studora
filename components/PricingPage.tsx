@@ -1,20 +1,22 @@
 import Link from "next/link";
 import { ArrowRight, Check, Sparkles } from "lucide-react";
 
+import { startCheckout } from "@/app/billing/actions";
 import Footer from "@/components/Footer";
 import NavBar from "@/components/NavBar";
 import PublicPageShell from "@/components/PublicPageShell";
+import { getCurrentDbUser } from "@/lib/auth/current-user";
 import { marketingConfig } from "@/lib/marketing-config";
 
 const plans = [
 	{
 		name: "Free",
+		slug: "free-monthly",
 		price: "₦0",
 		suffix: "/month",
 		description:
 			"A solid starting point for students who want their courses, materials, and revision flow in one place.",
 		ctaLabel: "Start free",
-		ctaHref: "/signup",
 		featured: false,
 		features: [
 			"Course workspace and dashboard access",
@@ -26,13 +28,13 @@ const plans = [
 		],
 	},
 	{
-		name: "Plus",
+		name: "Pro",
+		slug: "pro-monthly",
 		price: "₦1,500",
 		suffix: "/month",
 		description:
-			"For students who want more revision support and a smoother study workflow without jumping to the full Pro plan.",
-		ctaLabel: "Choose Plus",
-		ctaHref: "/signup",
+			"For students who want more revision support and a smoother study workflow without jumping to the full Premium plan.",
+		ctaLabel: "Choose Pro",
 		featured: false,
 		features: [
 			"Everything in Free",
@@ -46,16 +48,16 @@ const plans = [
 		],
 	},
 	{
-		name: "Pro",
+		name: "Premium",
+		slug: "premium-monthly",
 		price: "₦3,500",
 		suffix: "/month",
 		description:
 			"For students who want more study power, better revision speed, and stronger support across their weekly workflow.",
-		ctaLabel: "Upgrade to Pro",
-		ctaHref: "/signup",
+		ctaLabel: "Upgrade to Premium",
 		featured: true,
 		features: [
-			"Everything in Plus",
+			"Everything in Pro",
 			"Expanded AI note summarizer access",
 			"Expanded PDF chat, quiz, and flashcard usage",
 			"Assignment analyzer for stronger submissions",
@@ -73,55 +75,99 @@ const comparisonRows = [
 	{
 		label: "Course workspace",
 		free: "Included",
-		plus: "Included",
 		pro: "Included",
+		premium: "Included",
 	},
 	{
 		label: "AI summaries",
 		free: "Limited previews",
-		plus: "More monthly access",
-		pro: "Expanded access",
+		pro: "More monthly access",
+		premium: "Expanded access",
 	},
 	{
 		label: "PDF chat",
 		free: "Limited",
-		plus: "More documents",
-		pro: "Expanded usage",
+		pro: "More documents",
+		premium: "Expanded usage",
 	},
 	{
 		label: "Quiz and flashcard generation",
 		free: "Basic",
-		plus: "More generations",
-		pro: "Expanded generations",
+		pro: "More generations",
+		premium: "Expanded generations",
 	},
 	{
 		label: "Assignment analyzer",
 		free: "Not included",
-		plus: "Limited",
-		pro: "Included",
+		pro: "Limited",
+		premium: "Included",
 	},
 	{
 		label: "Past questions solver",
 		free: "Not included",
-		plus: "Limited",
-		pro: "Included",
+		pro: "Limited",
+		premium: "Included",
 	},
 	{
 		label: "Saved study history",
 		free: "Basic",
-		plus: "More room",
-		pro: "Largest history",
+		pro: "More room",
+		premium: "Largest history",
 	},
 	{
 		label: "Premium study materials",
 		free: "Limited",
-		plus: "More access",
-		pro: "Priority access",
+		pro: "More access",
+		premium: "Priority access",
 	},
 ] as const;
 
-export default function PricingPage() {
+function PlanCta({
+	plan,
+	user,
+	waitlistEnabled,
+}: {
+	plan: (typeof plans)[number];
+	user: Awaited<ReturnType<typeof getCurrentDbUser>>;
+	waitlistEnabled: boolean;
+}) {
+	const className = `inline-flex w-full items-center justify-center gap-2 rounded-[16px] px-5 py-3.5 text-[14px] font-semibold transition sm:w-auto ${
+		plan.featured
+			? "bg-[var(--student-accent)] text-white hover:bg-[var(--student-accent-strong)]"
+			: "border border-[var(--student-border)] bg-white text-[var(--student-text)] hover:border-[var(--student-border-strong)]"
+	}`;
+
+	if (waitlistEnabled) {
+		return (
+			<Link href={marketingConfig.waitlistHref} className={className}>
+				Join waitlist
+				<ArrowRight className="h-4 w-4" strokeWidth={2.2} />
+			</Link>
+		);
+	}
+
+	if (user && plan.name !== "Free") {
+		return (
+			<form action={startCheckout.bind(null, plan.slug)}>
+				<button type="submit" className={className}>
+					{plan.ctaLabel}
+					<ArrowRight className="h-4 w-4" strokeWidth={2.2} />
+				</button>
+			</form>
+		);
+	}
+
+	return (
+		<Link href={user ? "/student/home" : "/signup"} className={className}>
+			{user ? "Go to dashboard" : plan.ctaLabel}
+			<ArrowRight className="h-4 w-4" strokeWidth={2.2} />
+		</Link>
+	);
+}
+
+export default async function PricingPage() {
 	const waitlistEnabled = marketingConfig.waitlistEnabled;
+	const user = waitlistEnabled ? null : await getCurrentDbUser();
 
 	return (
 		<PublicPageShell className="min-h-screen bg-[radial-gradient(circle_at_top_left,rgba(79,70,229,0.08),transparent_24%),radial-gradient(circle_at_85%_12%,rgba(6,182,212,0.08),transparent_20%),linear-gradient(180deg,#f8fafc_0%,#f4f7fb_100%)]">
@@ -184,21 +230,11 @@ export default function PricingPage() {
 							</p>
 
 							<div className="mt-6">
-								<Link
-									href={
-										waitlistEnabled
-											? marketingConfig.waitlistHref
-											: plan.ctaHref
-									}
-									className={`inline-flex w-full items-center justify-center gap-2 rounded-[16px] px-5 py-3.5 text-[14px] font-semibold transition sm:w-auto ${
-										plan.featured
-											? "bg-[var(--student-accent)] text-white hover:bg-[var(--student-accent-strong)]"
-											: "border border-[var(--student-border)] bg-white text-[var(--student-text)] hover:border-[var(--student-border-strong)]"
-									}`}
-								>
-									{waitlistEnabled ? "Join waitlist" : plan.ctaLabel}
-									<ArrowRight className="h-4 w-4" strokeWidth={2.2} />
-								</Link>
+								<PlanCta
+									plan={plan}
+									user={user}
+									waitlistEnabled={waitlistEnabled}
+								/>
 							</div>
 
 							<div className="mt-6 space-y-3 border-t border-[var(--student-border)] pt-5">
@@ -233,8 +269,8 @@ export default function PricingPage() {
 							<div className="grid grid-cols-[minmax(0,1.2fr)_minmax(88px,0.38fr)_minmax(88px,0.38fr)_minmax(88px,0.38fr)] bg-[var(--student-surface)] px-4 py-3 text-[12px] font-semibold uppercase tracking-[0.12em] text-[var(--student-text-muted)] sm:px-5">
 								<span>Feature</span>
 								<span className="text-center">Free</span>
-								<span className="text-center">Plus</span>
 								<span className="text-center">Pro</span>
+								<span className="text-center">Premium</span>
 							</div>
 
 							{comparisonRows.map((row, index) => (
@@ -253,10 +289,10 @@ export default function PricingPage() {
 										{row.free}
 									</span>
 									<span className="text-center text-[var(--student-text-muted)]">
-										{row.plus}
+										{row.pro}
 									</span>
 									<span className="text-center font-medium text-[var(--student-accent)]">
-										{row.pro}
+										{row.premium}
 									</span>
 								</div>
 							))}
