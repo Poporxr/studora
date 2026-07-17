@@ -1,5 +1,4 @@
 import prisma from "@/lib/prisma";
-import type { Prisma } from "@/app/generated/prisma/client";
 import { getLatestProfileImageUrls, getResolvedProfileImageUrl } from "@/lib/profile-images";
 
 const PAGE_SIZE = 30;
@@ -36,8 +35,6 @@ const connectionSelect = {
   },
 } as const;
 
-type ConnectionUser = Prisma.UserGetPayload<{ select: typeof connectionSelect }>;
-
 /**
  * Shared by the followers and following list endpoints — same shape, same
  * pagination, just querying opposite sides of the Follow relation
@@ -59,12 +56,17 @@ export async function getFollowConnectionsPage({
 }): Promise<MobileFollowConnectionsPage> {
   const where = direction === "followers" ? { followingId: targetUserId } : { followerId: targetUserId };
 
+  // Both sides are selected unconditionally (rather than branching the
+  // select shape on `direction`) — a conditional select breaks Prisma's
+  // payload type inference (it can't narrow `row.follower`/`row.following`
+  // to `connectionSelect`'s shape when one branch is `undefined`), and the
+  // extra join is cheap at this page size.
   const rows = await prisma.follow.findMany({
     where,
     select: {
       id: true,
-      follower: direction === "followers" ? { select: connectionSelect } : undefined,
-      following: direction === "following" ? { select: connectionSelect } : undefined,
+      follower: { select: connectionSelect },
+      following: { select: connectionSelect },
     },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: limit + 1,
@@ -73,7 +75,7 @@ export async function getFollowConnectionsPage({
 
   const hasMore = rows.length > limit;
   const page = hasMore ? rows.slice(0, limit) : rows;
-  const people = page.map((row) => (direction === "followers" ? row.follower! : row.following!) as ConnectionUser);
+  const people = page.map((row) => (direction === "followers" ? row.follower : row.following));
 
   const peopleIds = people.map((p) => p.id);
   const [profileImageUrls, myFollows] = await Promise.all([
