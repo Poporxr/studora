@@ -282,6 +282,9 @@ async function getPeoplePool({
           status: UserStatus.ACTIVE,
           deletedAt: null,
           studentProfile: { isNot: null },
+          // Already-subscribed people don't need discovering again — they
+          // surface via the Subscriptions list instead.
+          followers: { none: { followerId: viewerId } },
           ...(getPeopleSearchWhere(terms) ?? {}),
         },
         select: {
@@ -305,15 +308,10 @@ async function getPeoplePool({
       });
 
       const peopleIds = people.map((p) => p.id);
-      const [profileImageUrls, verifiedIds, iFollow] = await Promise.all([
+      const [profileImageUrls, verifiedIds] = await Promise.all([
         getLatestProfileImageUrls(peopleIds),
         getApprovedVerificationUserIds(peopleIds),
-        prisma.follow.findMany({
-          where: { followerId: viewerId, followingId: { in: peopleIds } },
-          select: { followingId: true },
-        }),
       ]);
-      const iFollowSet = new Set(iFollow.map((f) => f.followingId));
       const departmentByPersonId = new Map(people.map((p) => [p.id, p.studentProfile?.departmentId ?? null]));
 
       const mapped = people.map((person) => ({
@@ -331,7 +329,9 @@ async function getPeoplePool({
         level: person.studentProfile?.level?.name ?? null,
         isVerified: verifiedIds.has(person.id),
         followerCount: person._count.followers,
-        isFollowedByMe: iFollowSet.has(person.id),
+        // Always false — the query above already excludes anyone the
+        // viewer follows, so there's nothing left to look up here.
+        isFollowedByMe: false,
       }));
 
       return boostByDepartment(mapped, departmentId, (p) => departmentByPersonId.get(p.id) === departmentId);

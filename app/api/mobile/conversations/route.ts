@@ -5,6 +5,7 @@ import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "@/convex/_generated/api";
 import { getLatestProfileImageUrls, getResolvedProfileImageUrl } from "@/lib/profile-images";
+import { getApprovedVerificationUserIds } from "@/lib/user-verifications";
 
 function getConvexClient() {
   const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL ?? process.env.CONVEX_URL;
@@ -36,7 +37,7 @@ export async function GET(request: Request) {
       new Set(rows.flatMap((row) => row.otherMembers.map((m) => m.userId)))
     );
 
-    const [otherUsers, profileImageUrls] = await Promise.all([
+    const [otherUsers, profileImageUrls, verifiedUserIds] = await Promise.all([
       otherUserIds.length > 0
         ? prisma.user.findMany({
             where: { id: { in: otherUserIds } },
@@ -44,6 +45,7 @@ export async function GET(request: Request) {
           })
         : Promise.resolve([]),
       getLatestProfileImageUrls(otherUserIds),
+      getApprovedVerificationUserIds(otherUserIds),
     ]);
     const otherUsersById = new Map(otherUsers.map((u) => [u.id, u]));
 
@@ -71,6 +73,7 @@ export async function GET(request: Request) {
             name,
             username: u.username,
             imageUrl: getResolvedProfileImageUrl({ fallbackUrl: u.imageUrl, latestImageUrls: profileImageUrls, userId: u.id }),
+            isVerified: verifiedUserIds.has(u.id),
           };
         })
         .filter((m): m is NonNullable<typeof m> => m !== null),
