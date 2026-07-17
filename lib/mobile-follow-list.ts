@@ -1,4 +1,5 @@
 import prisma from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
 import { getLatestProfileImageUrls, getResolvedProfileImageUrl } from "@/lib/profile-images";
 
 const PAGE_SIZE = 30;
@@ -35,6 +36,8 @@ const connectionSelect = {
   },
 } as const;
 
+type ConnectionUser = Prisma.UserGetPayload<{ select: typeof connectionSelect }>;
+
 /**
  * Shared by the followers and following list endpoints — same shape, same
  * pagination, just querying opposite sides of the Follow relation
@@ -70,7 +73,7 @@ export async function getFollowConnectionsPage({
 
   const hasMore = rows.length > limit;
   const page = hasMore ? rows.slice(0, limit) : rows;
-  const people = page.map((row) => (direction === "followers" ? row.follower! : row.following!));
+  const people = page.map((row) => (direction === "followers" ? row.follower! : row.following!) as ConnectionUser);
 
   const peopleIds = people.map((p) => p.id);
   const [profileImageUrls, myFollows] = await Promise.all([
