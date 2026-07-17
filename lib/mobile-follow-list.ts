@@ -1,5 +1,5 @@
 import prisma from "@/lib/prisma";
-import { Prisma } from "@prisma/client";
+import type { Prisma } from "@/app/generated/prisma/client";
 import { getLatestProfileImageUrls, getResolvedProfileImageUrl } from "@/lib/profile-images";
 
 const PAGE_SIZE = 30;
