@@ -5,47 +5,58 @@ import { getLatestProfileImageUrls, getResolvedProfileImageUrl } from "@/lib/pro
 
 export async function GET(request: Request, { params }: { params: Promise<{ userId: string }> }) {
   try {
-    const { errorResponse } = await requireMobileAuth(request);
+    const { userId: clerkId, errorResponse } = await requireMobileAuth(request);
     if (errorResponse) return errorResponse;
 
     const { userId } = await params;
 
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: {
-        id: true,
-        firstName: true,
-        lastName: true,
-        username: true,
-        imageUrl: true,
-        studentProfile: {
-          select: {
-            bio: true,
-            university: { select: { name: true, shortName: true } },
-            department: { select: { name: true } },
-            level: { select: { name: true } }
-          }
-        },
-        userBadges: {
-          select: {
-            badge: { select: { name: true, kind: true, iconUrl: true } }
-          }
-        },
-        _count: {
-          select: {
-            authoredResources: true,
-            followers: true,
-            following: true,
+    const [me, user] = await Promise.all([
+      prisma.user.findFirst({ where: { clerkId: clerkId! }, select: { id: true } }),
+      prisma.user.findUnique({
+        where: { id: userId },
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          username: true,
+          imageUrl: true,
+          studentProfile: {
+            select: {
+              bio: true,
+              university: { select: { name: true, shortName: true } },
+              department: { select: { name: true } },
+              level: { select: { name: true } }
+            }
+          },
+          userBadges: {
+            select: {
+              badge: { select: { name: true, kind: true, iconUrl: true } }
+            }
+          },
+          _count: {
+            select: {
+              authoredResources: true,
+              followers: true,
+              following: true,
+            }
           }
         }
-      }
-    });
+      }),
+    ]);
 
     if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    const profileImageUrls = await getLatestProfileImageUrls([user.id]);
+    const [profileImageUrls, amIFollowing] = await Promise.all([
+      getLatestProfileImageUrls([user.id]),
+      me && me.id !== user.id
+        ? prisma.follow.findUnique({
+            where: { followerId_followingId: { followerId: me.id, followingId: user.id } },
+            select: { id: true },
+          }).then(Boolean)
+        : Promise.resolve(false),
+    ]);
     const authorImageUrl = getResolvedProfileImageUrl({
       fallbackUrl: user.imageUrl,
       latestImageUrls: profileImageUrls,
@@ -63,14 +74,20 @@ export async function GET(request: Request, { params }: { params: Promise<{ user
       department: user.studentProfile?.department?.name,
       level: user.studentProfile?.level?.name,
       badges: user.userBadges.map(b => b.badge),
+      amIFollowing,
       stats: {
         posts: user._count.authoredResources,
         followers: user._count.followers,
         following: user._count.following,
       }
     }, {
+      // Viewer-dependent (amIFollowing) now, so this can no longer be a
+      // shared/public cache entry — kept short-lived rather than dropped
+      // entirely since the rest of the payload is still cheap to reuse
+      // across the same viewer's rapid re-visits (e.g. tab-switching back
+      // to a profile).
       headers: {
-        "Cache-Control": "public, max-age=60, s-maxage=60",
+        "Cache-Control": "private, max-age=20",
       },
     });
   } catch (error: any) {
