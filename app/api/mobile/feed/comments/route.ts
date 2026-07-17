@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireMobileAuth } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
+import { getApprovedVerificationUserIds } from "@/lib/user-verifications";
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "@/convex/_generated/api";
 
@@ -42,18 +43,21 @@ export async function GET(request: Request) {
     });
 
     const commentIds = page.page.map((comment) => comment._id);
-    const [likeSummaries, viewCounts] = commentIds.length > 0
+    const authorIds = [...new Set(page.page.map((comment) => comment.authorUserId))];
+    const [likeSummaries, viewCounts, verifiedAuthorIds] = commentIds.length > 0
       ? await Promise.all([
           convex.query(api.commentReactions.getSummaryMany, { commentIds, userId: user?.id }),
           convex.query(api.commentViews.getSummaryMany, { commentIds }),
+          getApprovedVerificationUserIds(authorIds),
         ])
-      : [{}, {}];
+      : [{}, {}, new Set<string>()];
 
     const comments = page.page.map((comment) => ({
       ...comment,
       likeCount: likeSummaries[comment._id]?.count ?? 0,
       viewerLiked: likeSummaries[comment._id]?.viewerLiked ?? false,
       viewCount: viewCounts[comment._id] ?? 0,
+      isVerified: verifiedAuthorIds.has(comment.authorUserId),
     }));
 
     return NextResponse.json({

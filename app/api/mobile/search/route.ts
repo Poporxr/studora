@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { requireMobileAuth } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
-import { getMobileSearchData } from "@/lib/mobile-search";
+import { getMobileSearchCategoryPage, getMobileSearchData, type MobileSearchCategory } from "@/lib/mobile-search";
+
+const CATEGORIES: MobileSearchCategory[] = ["people", "resources", "courses"];
 
 export async function GET(request: Request) {
   try {
@@ -11,7 +13,7 @@ export async function GET(request: Request) {
 
     const limited = await checkApiRateLimit({
       key: `studora:ratelimit:mobile-search:${clerkId}`,
-      limit: 45,
+      limit: 60,
       message: "Too many search requests. Try again shortly.",
       windowSeconds: 60,
     });
@@ -27,6 +29,29 @@ export async function GET(request: Request) {
 
     const { searchParams } = new URL(request.url);
     const query = searchParams.get("q") ?? "";
+    const categoryParam = searchParams.get("category");
+
+    // No `category` -> the blended top-level snapshot the base search screen
+    // and the overlay's "Top" tab use. A valid `category` switches to a
+    // paginated single-category page for that tab's infinite scroll.
+    if (categoryParam && CATEGORIES.includes(categoryParam as MobileSearchCategory)) {
+      const offset = Math.max(parseInt(searchParams.get("offset") || "0", 10) || 0, 0);
+      const limit = parseInt(searchParams.get("limit") || "20", 10) || 20;
+
+      const page = await getMobileSearchCategoryPage({
+        viewerId: user.id,
+        departmentId: user.studentProfile?.departmentId,
+        levelId: user.studentProfile?.levelId,
+        query,
+        category: categoryParam as MobileSearchCategory,
+        offset,
+        limit,
+      });
+
+      return NextResponse.json(page, {
+        headers: { "Cache-Control": "private, max-age=20" },
+      });
+    }
 
     const data = await getMobileSearchData({
       viewerId: user.id,

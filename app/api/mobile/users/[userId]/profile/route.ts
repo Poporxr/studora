@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireMobileAuth } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
 import { getLatestProfileImageUrls, getResolvedProfileImageUrl } from "@/lib/profile-images";
+import { isUserApprovedVerified } from "@/lib/user-verifications";
 
 export async function GET(request: Request, { params }: { params: Promise<{ userId: string }> }) {
   try {
@@ -48,7 +49,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ user
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    const [profileImageUrls, amIFollowing] = await Promise.all([
+    const [profileImageUrls, amIFollowing, isVerified] = await Promise.all([
       getLatestProfileImageUrls([user.id]),
       me && me.id !== user.id
         ? prisma.follow.findUnique({
@@ -56,6 +57,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ user
             select: { id: true },
           }).then(Boolean)
         : Promise.resolve(false),
+      isUserApprovedVerified(user.id),
     ]);
     const authorImageUrl = getResolvedProfileImageUrl({
       fallbackUrl: user.imageUrl,
@@ -75,6 +77,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ user
       level: user.studentProfile?.level?.name,
       badges: user.userBadges.map(b => b.badge),
       amIFollowing,
+      isVerified,
       stats: {
         posts: user._count.authoredResources,
         followers: user._count.followers,

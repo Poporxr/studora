@@ -1,5 +1,6 @@
 import prisma from "@/lib/prisma";
 import { getLatestProfileImageUrls, getResolvedProfileImageUrl } from "@/lib/profile-images";
+import { getApprovedVerificationUserIds } from "@/lib/user-verifications";
 
 const PAGE_SIZE = 30;
 
@@ -12,6 +13,7 @@ export type MobileFollowConnection = {
   universityShortName: string | null;
   department: string | null;
   level: string | null;
+  isVerified: boolean;
   isFollowedByMe: boolean;
 };
 
@@ -78,12 +80,13 @@ export async function getFollowConnectionsPage({
   const people = page.map((row) => (direction === "followers" ? row.follower : row.following));
 
   const peopleIds = people.map((p) => p.id);
-  const [profileImageUrls, myFollows] = await Promise.all([
+  const [profileImageUrls, myFollows, verifiedIds] = await Promise.all([
     getLatestProfileImageUrls(peopleIds),
     prisma.follow.findMany({
       where: { followerId: viewerId, followingId: { in: peopleIds } },
       select: { followingId: true },
     }),
+    getApprovedVerificationUserIds(peopleIds),
   ]);
   const iFollow = new Set(myFollows.map((f) => f.followingId));
 
@@ -101,6 +104,7 @@ export async function getFollowConnectionsPage({
       universityShortName: person.studentProfile?.university?.shortName ?? null,
       department: person.studentProfile?.department?.name ?? null,
       level: person.studentProfile?.level?.name ?? null,
+      isVerified: verifiedIds.has(person.id),
       isFollowedByMe: person.id === viewerId ? false : iFollow.has(person.id),
     })),
     nextCursor: hasMore ? page[page.length - 1].id : null,
