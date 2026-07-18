@@ -31,6 +31,7 @@ export async function GET(request: Request) {
             createdAt: true,
             viewCount: true,
             bookmarkCount: true,
+            thumbnailUrl: true,
             author: {
               select: { id: true, firstName: true, lastName: true, imageUrl: true }
             },

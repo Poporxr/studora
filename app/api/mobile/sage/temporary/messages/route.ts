@@ -4,8 +4,12 @@ import { z } from "zod";
 
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { requireMobileStudentUser } from "@/lib/mobile-auth";
+import { checkSageAccess } from "@/lib/student-tool-access";
 import { getTemporaryPdfContext } from "@/lib/temporary-pdf-cache";
 import { STREAM_RESPONSE_HEADERS, streamGroqCompletion } from "@/lib/ai-text-stream";
+
+const SAGE_FOLLOW_UP_INSTRUCTION =
+  "End your reply with a short, natural follow-up offer tailored to what was just discussed (e.g. offering to go deeper, list related items, quiz them, or recap) -- vary the phrasing, keep it to one line, and never repeat the same offer twice in a row.";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -64,6 +68,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Enter a valid question." }, { status: 400 });
   }
 
+  const access = await checkSageAccess({ inputChars: payload.data.message.length, user });
+  if (!access.allowed) {
+    return NextResponse.json({ error: access.error }, { status: 429 });
+  }
+
   const tempContext = await getTemporaryPdfContext(payload.data.sessionId);
   const context =
     tempContext && Array.isArray(tempContext.chunks)
@@ -101,7 +110,7 @@ export async function POST(request: Request) {
         {
           role: "system",
           content: [
-            "You are Sage, Studora's study assistant for a temporary uploaded PDF.",
+            "You are Sage, Studora's personal study assistant, helping with a temporary uploaded PDF.",
             "Keep answers centered on the supplied PDF context.",
             "You may explain, simplify, give examples, and help with study planning when it helps the student.",
             "You are the only study tool here -- when asked for a quiz, flashcards, a summary, or assignment help, do it yourself directly in the conversation rather than suggesting a different tool.",
@@ -111,6 +120,7 @@ export async function POST(request: Request) {
             "Never answer by repeating only the user's question.",
             "Use readable markdown with short headings, bullets, and numbered steps.",
             "Do not use a table unless the user asks for comparison, differentiation, differences, or a table.",
+            SAGE_FOLLOW_UP_INSTRUCTION,
           ].join(" "),
         },
         {

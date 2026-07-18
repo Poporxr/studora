@@ -41,6 +41,7 @@ export type MobileSearchResource = {
   fileType: string;
   fileUrl: string | null;
   mimeType: string | null;
+  thumbnailUrl: string | null;
   courseCode: string | null;
   courseTitle: string | null;
   department: string | null;
@@ -189,6 +190,7 @@ async function getResourcePool({
           fileType: getFileType(file?.fileName, file?.mimeType),
           fileUrl: file?.url ?? null,
           mimeType: file?.mimeType ?? null,
+          thumbnailUrl: resource.thumbnailUrl,
           courseCode: resource.course?.code ?? null,
           courseTitle: resource.course?.title ?? null,
           department: resource.course?.department?.name ?? null,

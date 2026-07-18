@@ -1,0 +1,88 @@
+import { NextResponse } from "next/server";
+import { ToolKey } from "@/app/generated/prisma/client";
+import { requireMobileStudentUser } from "@/lib/mobile-auth";
+import prisma from "@/lib/prisma";
+
+const PAGE_SIZE = 30;
+
+/**
+ * Lists the caller's Sage conversations (general and resource-linked alike),
+ * newest first — backs the history drawer. Resource info is resolved via a
+ * reverse lookup from `uploadedDocumentId` to its primary resource file
+ * (`sortOrder: 0`), the same matching Modal/pdf-service uses when saving a
+ * document's thumbnail — there's no direct UploadedDocument -> Resource
+ * relation to select through.
+ */
+export async function GET(request: Request) {
+  try {
+    const { user, errorResponse } = await requireMobileStudentUser(request);
+    if (errorResponse) return errorResponse;
+
+    const { searchParams } = new URL(request.url);
+    const cursor = searchParams.get("cursor");
+    const limit = Math.min(parseInt(searchParams.get("limit") || String(PAGE_SIZE), 10) || PAGE_SIZE, 50);
+
+    const rows = await prisma.pdfChatSession.findMany({
+      where: {
+        toolSession: { userId: user.id, deletedAt: null, tool: { key: ToolKey.PDF_CHAT } },
+      },
+      include: {
+        toolSession: { select: { title: true, uploadedDocumentId: true } },
+        messages: { orderBy: { createdAt: "desc" }, take: 1, select: { content: true } },
+      },
+      orderBy: { updatedAt: "desc" },
+      take: limit + 1,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    });
+
+    const hasMore = rows.length > limit;
+    const page = hasMore ? rows.slice(0, limit) : rows;
+
+    const documentIds = page
+      .map((session) => session.toolSession.uploadedDocumentId)
+      .filter((id): id is string => Boolean(id));
+
+    const resources = documentIds.length > 0
+      ? await prisma.resource.findMany({
+          where: { files: { some: { uploadedDocumentId: { in: documentIds }, sortOrder: 0 } } },
+          select: {
+            id: true,
+            title: true,
+            thumbnailUrl: true,
+            files: { where: { sortOrder: 0 }, select: { uploadedDocumentId: true }, take: 1 },
+          },
+        })
+      : [];
+    const resourceByDocumentId = new Map(
+      resources
+        .filter((r) => r.files[0]?.uploadedDocumentId)
+        .map((r) => [r.files[0].uploadedDocumentId as string, { id: r.id, title: r.title, thumbnailUrl: r.thumbnailUrl }])
+    );
+
+    const sessions = page.map((session) => {
+      const lastMessage = session.messages[0]?.content ?? null;
+      const rawTitle = session.toolSession.title;
+      const title = rawTitle && rawTitle !== "New chat" ? rawTitle : (lastMessage ? lastMessage.slice(0, 60) : "New chat");
+      const resource = session.toolSession.uploadedDocumentId
+        ? resourceByDocumentId.get(session.toolSession.uploadedDocumentId) ?? null
+        : null;
+
+      return {
+        id: session.id,
+        title,
+        isGeneral: !session.toolSession.uploadedDocumentId,
+        resource,
+        lastMessage,
+        updatedAt: session.updatedAt.toISOString(),
+      };
+    });
+
+    return NextResponse.json(
+      { sessions, nextCursor: hasMore ? page[page.length - 1].id : null },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
+  } catch (error: any) {
+    console.error("[mobile-sage-sessions-list]", error);
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+  }
+}
