@@ -57,6 +57,20 @@ export const listByAuthor = query({
   },
 });
 
+export const listByAuthorPaginated = query({
+  args: {
+    authorUserId: v.string(),
+    paginationOpts: paginationOptsValidator,
+  },
+  handler: async (ctx, args) => {
+    return await ctx.db
+      .query("comments")
+      .withIndex("by_author_created", (q) => q.eq("authorUserId", args.authorUserId))
+      .order("desc")
+      .paginate(args.paginationOpts);
+  },
+});
+
 export const getById = query({
   args: {
     commentId: v.id("comments"),

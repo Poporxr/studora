@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireMobileAuth } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
+import { getApprovedVerificationUserIds } from "@/lib/user-verifications";
 
 export async function GET(request: Request) {
   try {
@@ -65,6 +66,8 @@ export async function GET(request: Request) {
       }
     });
 
+    const verifiedUserIds = await getApprovedVerificationUserIds(suggestedUsers.map(u => u.id));
+
     const formattedUsers = suggestedUsers.map(u => ({
       id: u.id,
       name: `${u.firstName || ''} ${u.lastName || ''}`.trim(),
@@ -76,6 +79,7 @@ export async function GET(request: Request) {
       department: u.studentProfile?.department?.name || null,
       level: u.studentProfile?.level?.name || null,
       badges: [], // Placeholder for badges
+      isVerified: verifiedUserIds.has(u.id),
       stats: {
         posts: u._count.authoredResources,
         followers: u._count.followers,

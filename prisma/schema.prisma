@@ -1250,6 +1250,7 @@ model Follow {
 
   @@unique([followerId, followingId])
   @@index([followingId, createdAt])
+  @@index([followerId, createdAt])
 }
 
 model ContributorBadge {

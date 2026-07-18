@@ -17,7 +17,8 @@ type CacheScope =
   | "student-search"
   | "student-post"
   | "student-resource"
-  | "student-course";
+  | "student-course"
+  | "mobile-search";
 
 type CacheOptions<T> = {
   key: string;
