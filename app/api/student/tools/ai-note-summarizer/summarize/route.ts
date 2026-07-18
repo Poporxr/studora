@@ -322,6 +322,7 @@ async function handlePost(request: Request) {
       model,
       temperature: 0.25,
       max_completion_tokens: documentMode ? 5200 : 3500,
+      reasoning_effort: "low",
       messages: [
         {
           role: "system",

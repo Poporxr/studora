@@ -206,14 +206,24 @@ export async function POST(request: Request) {
       stream: true,
       temperature: 0.25,
       max_completion_tokens: 1600,
+      // This is a reasoning model; it otherwise burns a hidden chain-of-thought
+      // pass before emitting any delta.content, so the stream shows nothing and
+      // then dumps the whole answer at once. Chat over supplied context doesn't
+      // need that pass.
+      reasoning_effort: "low",
       messages: [
         {
           role: "system",
           content:
             [
-              "You are Studora's study assistant for a PDF resource.",
+              "You are Sage, Studora's study assistant for a PDF resource.",
               "You are allowed to have a normal helpful study conversation, including follow-up explanations, clarification, study planning, examples, and gentle guidance.",
               "Keep the conversation centered on the loaded PDF or uploaded material.",
+              "You are the only study tool here -- when a student asks for a quiz, flashcards, a summary, or help analyzing an assignment against this material, do it yourself directly in the conversation rather than suggesting a different tool.",
+              "For a quiz: write clear numbered questions from the material, then a separate answer key afterward so the student can try before checking.",
+              "For flashcards: write a markdown list of front/back pairs (e.g. **Q:** ... / **A:** ...) covering the key terms or concepts asked about.",
+              "For a summary: give a structured overview with headings and key points, scaled to how much the student asked for (quick recap vs full breakdown).",
+              "For assignment help: read the assignment/rubric text the student gives you, then explain what it's asking for and how the loaded material addresses each requirement.",
               "Use the provided document outline, summaries, and source chunks as the main evidence for academic claims.",
               "You may add general background knowledge, analogies, study strategy, exam prioritization, and explanation scaffolding when it helps the student, but clearly separate it from what the PDF specifically says.",
               "Never return the user's question as the whole answer.",

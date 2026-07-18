@@ -61,15 +61,33 @@ export function StudentPdfChatWorkspace({
   const streamAbortControllerRef = useRef<AbortController | null>(null);
   const preparationTimerRef = useRef<number | null>(null);
   const preparationRequestRef = useRef(0);
+  // Groq/LPU inference is fast enough that real deltas can arrive faster than a
+  // human can read -- a whole answer can land within a few hundred ms, which
+  // looks identical to "not streaming" even though it technically is. This
+  // queue lets bytes arrive as fast as the network delivers them while the UI
+  // reveals them at a steady, readable typing pace.
+  const pendingRevealTextRef = useRef("");
+  const revealIntervalRef = useRef<number | null>(null);
+  const streamDoneResultRef = useRef<{ assistantMessageId?: string; text: string } | null>(null);
 
   const resourceMode = entryMode === "resource";
   const sessionMode = entryMode === "session";
   const canStart = resourceMode ? Boolean(sessionId) : Boolean(temporaryPdfText);
   useStudentMobileNavVisibility(chatStarted, onStandaloneChange, chatStarted);
 
+  const stopRevealInterval = () => {
+    if (revealIntervalRef.current) {
+      window.clearInterval(revealIntervalRef.current);
+      revealIntervalRef.current = null;
+    }
+    pendingRevealTextRef.current = "";
+    streamDoneResultRef.current = null;
+  };
+
   const stopReveal = () => {
     streamAbortControllerRef.current?.abort();
     streamAbortControllerRef.current = null;
+    stopRevealInterval();
 
     setMessages((current) =>
       current.map((message) =>
@@ -89,6 +107,7 @@ export function StudentPdfChatWorkspace({
   useEffect(() => {
     return () => {
       streamAbortControllerRef.current?.abort();
+      stopRevealInterval();
 
       if (preparationTimerRef.current) {
         window.clearInterval(preparationTimerRef.current);
@@ -246,11 +265,11 @@ export function StudentPdfChatWorkspace({
     setTemporaryPdfError("Only PDF files are supported for PDF Chat.");
   };
 
-  const appendStreamDelta = (deltaText: string) => {
+  const revealStreamChars = (revealText: string) => {
     setMessages((current) =>
       current.map((message, index) =>
         index === current.length - 1 && message.role === "ai"
-          ? { ...message, text: message.text + deltaText }
+          ? { ...message, text: message.text + revealText }
           : message,
       ),
     );
@@ -264,6 +283,35 @@ export function StudentPdfChatWorkspace({
           : message,
       ),
     );
+    // The reveal ticker can finalize well after the network call resolves
+    // (Groq can deliver faster than the on-screen typing pace), so re-enabling
+    // the composer belongs here, not right after the fetch settles.
+    setIsSending(false);
+  };
+
+  const enqueueStreamDelta = (deltaText: string) => {
+    pendingRevealTextRef.current += deltaText;
+  };
+
+  const startRevealTicker = () => {
+    stopRevealInterval();
+    revealIntervalRef.current = window.setInterval(() => {
+      const pending = pendingRevealTextRef.current;
+
+      if (!pending) {
+        const doneResult = streamDoneResultRef.current;
+        if (doneResult) {
+          stopRevealInterval();
+          finishStreamedMessage(doneResult.text, doneResult.assistantMessageId);
+        }
+        return;
+      }
+
+      const charsPerTick = pending.length > 1200 ? 14 : pending.length > 600 ? 10 : 6;
+      const reveal = pending.slice(0, charsPerTick);
+      pendingRevealTextRef.current = pending.slice(charsPerTick);
+      revealStreamChars(reveal);
+    }, 45);
   };
 
   const handleSend = async (text?: string) => {
@@ -276,7 +324,10 @@ export function StudentPdfChatWorkspace({
 
     const controller = new AbortController();
     streamAbortControllerRef.current = controller;
+    pendingRevealTextRef.current = "";
+    streamDoneResultRef.current = null;
     setMessages((current) => [...current, { role: "ai", streaming: true, text: "" }]);
+    startRevealTicker();
 
     try {
       const usingTemporaryPdf = !sessionId;
@@ -314,22 +365,27 @@ export function StudentPdfChatWorkspace({
         throw new Error(data?.error ?? "PDF Chat could not answer right now.");
       }
 
-      const result = await consumeNdjsonTextStream(response, appendStreamDelta);
-      finishStreamedMessage(
-        result.text,
-        typeof result.assistantMessageId === "string" ? result.assistantMessageId : undefined,
-      );
+      const result = await consumeNdjsonTextStream(response, enqueueStreamDelta);
+      // The reveal ticker keeps draining pendingRevealTextRef and finalizes
+      // the message itself once the queue is empty -- this can be after the
+      // network stream has already fully completed, since Groq can deliver
+      // faster than the on-screen typing pace.
+      streamDoneResultRef.current = {
+        assistantMessageId:
+          typeof result.assistantMessageId === "string" ? result.assistantMessageId : undefined,
+        text: result.text,
+      };
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") {
         // User pressed stop; stopReveal() already finalized the message in place.
       } else {
+        stopRevealInterval();
         finishStreamedMessage(
           error instanceof Error ? error.message : "PDF Chat could not answer right now.",
         );
       }
     } finally {
       streamAbortControllerRef.current = null;
-      setIsSending(false);
     }
 
     setUsage((current) => current + 1);

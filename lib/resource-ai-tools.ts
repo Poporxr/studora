@@ -52,10 +52,10 @@ const assignmentAnalyzer = tool({
 });
 
 const pdfChat = tool({
-  description: "Ask focused questions about the prepared resource.",
+  description: "Chat, get quizzed, or get a summary from the prepared resource.",
   href: "/student/tools/pdf-chat",
   id: "pdf-chat",
-  label: "PDF Chat",
+  label: "Sage",
 });
 
 export function getResourceAiTools(resourceType: ResourceType) {
