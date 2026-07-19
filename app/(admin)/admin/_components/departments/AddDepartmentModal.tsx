@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   Building2,
@@ -8,7 +8,6 @@ import {
   ChevronLeft,
   Hash,
   Layers3,
-  Landmark,
   Plus,
   ScrollText,
   X,
@@ -20,8 +19,6 @@ import { createDepartment } from "../academic-record-actions";
 export type DepartmentFacultyOption = {
   id: string;
   label: string;
-  universityId: string;
-  universityLabel: string;
 };
 
 type Step = 1 | 2 | 3;
@@ -139,32 +136,17 @@ export function AddDepartmentModal({
   const [step, setStep] = useState<Step>(1);
   const [description, setDescription] = useState("");
   const [selectedFacultyId, setSelectedFacultyId] = useState("");
-  const [selectedUniversityId, setSelectedUniversityId] = useState("");
   const [status, setStatus] = useState("active");
   const [isPending, startTransition] = useTransition();
 
-  const universities = useMemo(() => {
-    const unique = new Map<string, string>();
-    faculties.forEach((faculty) => unique.set(faculty.universityId, faculty.universityLabel));
-    return Array.from(unique, ([id, label]) => ({ id, label }));
-  }, [faculties]);
-
-  const visibleFaculties = useMemo(
-    () => faculties.filter((faculty) => faculty.universityId === selectedUniversityId),
-    [faculties, selectedUniversityId],
-  );
   const selectedFaculty = faculties.find((faculty) => faculty.id === selectedFacultyId);
-  const selectedUniversity = universities.find(
-    (university) => university.id === selectedUniversityId,
-  );
-  const canContinueScope = Boolean(selectedUniversityId && selectedFacultyId);
+  const canContinueScope = Boolean(selectedFacultyId);
 
   function resetModal() {
     setDepartmentCode("");
     setDepartmentName("");
     setDescription("");
     setSelectedFacultyId("");
-    setSelectedUniversityId("");
     setStatus("active");
     setStep(1);
   }
@@ -248,7 +230,7 @@ export function AddDepartmentModal({
                       Add Department
                     </h2>
                     <p className="mt-0.5 text-[12px] leading-5 text-slate-400">
-                      Choose a university first, then select one of its faculties.
+                      Select the parent faculty for this department.
                     </p>
                   </div>
                 </div>
@@ -267,38 +249,21 @@ export function AddDepartmentModal({
               <div className="mt-4 border-t border-[#263650]" />
 
               {step === 1 ? (
-                <div className="mt-4 grid gap-4 lg:grid-cols-2">
-                  <FieldShell label="University" required hint="Only faculties for the selected university appear next.">
-                    <div className="max-h-[280px] space-y-2 overflow-y-auto pr-1">
-                      {universities.map((university) => (
-                        <RadioCard
-                          key={university.id}
-                          checked={selectedUniversityId === university.id}
-                          label={university.label}
-                          onSelect={() => {
-                            setSelectedUniversityId(university.id);
-                            setSelectedFacultyId("");
-                          }}
-                        />
-                      ))}
-                    </div>
-                  </FieldShell>
-
+                <div className="mt-4 grid gap-4">
                   <FieldShell label="Faculty" required hint="Pick the parent faculty for this department.">
                     <div className="max-h-[280px] space-y-2 overflow-y-auto pr-1">
-                      {visibleFaculties.length > 0 ? (
-                        visibleFaculties.map((faculty) => (
+                      {faculties.length > 0 ? (
+                        faculties.map((faculty) => (
                           <RadioCard
                             key={faculty.id}
                             checked={selectedFacultyId === faculty.id}
-                            description={faculty.universityLabel}
                             label={faculty.label}
                             onSelect={() => setSelectedFacultyId(faculty.id)}
                           />
                         ))
                       ) : (
                         <div className="rounded-[11px] border border-[#263650] bg-[#0b1120]/58 px-3 py-4 text-[12px] text-slate-500">
-                          Select a university with faculties.
+                          No faculties are available yet.
                         </div>
                       )}
                     </div>
@@ -377,7 +342,6 @@ export function AddDepartmentModal({
               {step === 3 ? (
                 <div className="mt-4 rounded-[12px] border border-[#263650] bg-[#0b1120]/58">
                   {[
-                    ["University", selectedUniversity?.label ?? "Not selected", Landmark],
                     ["Faculty", selectedFaculty?.label ?? "Not selected", Building2],
                     ["Next", "Confirm the entered department details below, then create.", Check],
                   ].map(([label, value, Icon]) => (

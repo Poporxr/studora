@@ -216,10 +216,8 @@ async function getAdminDepartmentsPageData({
       select: {
         id: true,
         name: true,
-        universityId: true,
-        university: { select: { name: true, shortName: true } },
       },
-      orderBy: [{ university: { name: "asc" } }, { name: "asc" }],
+      orderBy: { name: "asc" },
     }),
     prisma.department.count({ where: { deletedAt: null } }),
     prisma.department.count({
@@ -307,8 +305,6 @@ async function getAdminDepartmentsPageData({
     facultyOptions: facultyOptions.map((faculty) => ({
       id: faculty.id,
       label: faculty.name,
-      universityId: faculty.universityId,
-      universityLabel: faculty.university.shortName ?? faculty.university.name,
     })),
     pagination: {
       currentPage,
@@ -384,7 +380,6 @@ async function getAdminDepartmentsPageData({
       status: department.isActive ? "Active" : "Inactive",
       statusTone: getStatusTone(department.isActive),
       avatarTone: getAvatarTone(index),
-      universityId: department.universityId,
     })),
   };
 }

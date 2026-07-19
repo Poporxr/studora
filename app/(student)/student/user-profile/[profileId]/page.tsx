@@ -541,15 +541,8 @@ async function getPublicProfile(
       },
       select: {
         id: true,
-        universityId: true,
         code: true,
         name: true,
-        university: {
-          select: {
-            name: true,
-            shortName: true,
-          },
-        },
       },
     });
 
@@ -558,7 +551,6 @@ async function getPublicProfile(
         getProfileResources({ departmentId: department.id }),
         getSuggestedPeople({
           departmentId: department.id,
-          universityId: department.universityId,
         }),
       ]);
       const topLevel =
@@ -572,7 +564,7 @@ async function getPublicProfile(
         handle: `@${department.code.toLowerCase()}`,
         imageUrl: null,
         initials: getInitials(department.code),
-        university: department.university.shortName ?? department.university.name,
+        university: "Multiple Universities",
         program: department.name,
         level: topLevel,
         bio: `${department.name} resources and uploads shared across levels.`,
@@ -603,17 +595,17 @@ async function getPublicProfile(
           select: {
             bio: true,
             universityId: true,
+            university: {
+              select: {
+                name: true,
+                shortName: true,
+              },
+            },
             department: {
               select: {
                 id: true,
                 code: true,
                 name: true,
-                university: {
-                  select: {
-                    name: true,
-                    shortName: true,
-                  },
-                },
               },
             },
             level: {
@@ -642,6 +634,7 @@ async function getPublicProfile(
         user.username ||
         user.email;
       const department = user.studentProfile?.department;
+      const university = user.studentProfile?.university;
       const [isVerified, profileImageUrls] = await Promise.all([
         isUserApprovedVerified(user.id),
         getLatestProfileImageUrls([user.id]),
@@ -658,8 +651,8 @@ async function getPublicProfile(
         }),
         initials: getInitials(name),
         university:
-          department?.university?.shortName ??
-          department?.university?.name ??
+          university?.shortName ??
+          university?.name ??
           "University",
         program: department?.name ?? "Shared Resources",
         level:

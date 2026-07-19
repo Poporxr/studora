@@ -27,11 +27,7 @@ type SelectOption = {
   label: string;
 };
 
-type ScopedSelectOption = SelectOption & {
-  universityId: string;
-};
-
-type DepartmentOption = ScopedSelectOption & {
+type DepartmentOption = SelectOption & {
   facultyId: string;
 };
 
@@ -54,7 +50,6 @@ type FacultyRecord = {
   id: string;
   isActive: boolean;
   name: string;
-  universityId: string;
 };
 
 type DepartmentRecord = {
@@ -64,7 +59,6 @@ type DepartmentRecord = {
   id: string;
   isActive: boolean;
   name: string;
-  universityId: string;
 };
 
 type CourseRecord = {
@@ -273,7 +267,7 @@ export function UniversityRowActions({
 
       showToast({
         title: "University archived",
-        description: "Related faculties, departments, and courses were archived.",
+        description: "The university's courses were archived. Faculties and departments are shared and stay active.",
         variant: "success",
       });
       router.refresh();
@@ -387,7 +381,7 @@ export function UniversityRowActions({
       <AdminConfirmModal
         open={archiveOpen}
         title="Archive university?"
-        description="This hides the university and archives its faculties, departments, and courses from admin academic lists."
+        description="This hides the university and archives its courses from admin academic lists. Faculties and departments are shared records and remain active."
         confirmLabel={isPending ? "Archiving..." : "Archive University"}
         tone="danger"
         onClose={() => setArchiveOpen(false)}
@@ -399,19 +393,14 @@ export function UniversityRowActions({
 
 export function FacultyRowActions({
   faculty,
-  institutions,
 }: {
   faculty: FacultyRecord;
-  institutions: SelectOption[];
 }) {
   const router = useRouter();
   const { showToast } = useToast();
   const [editOpen, setEditOpen] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const institutionLabel =
-    institutions.find((institution) => institution.id === faculty.universityId)
-      ?.label ?? "Current university";
 
   function closeEditModal() {
     if (isPending) return;
@@ -490,15 +479,12 @@ export function FacultyRowActions({
       {editOpen ? (
         <EditFormShell
           title="Edit Faculty"
-          description="Update this faculty without moving its university."
+          description="Update this faculty's details."
           isPending={isPending}
           onClose={closeEditModal}
           onSubmit={submitFaculty}
         >
           <input type="hidden" name="facultyId" value={faculty.id} />
-          <FieldShell label="University">
-            <input readOnly value={institutionLabel} className={inputClassName()} />
-          </FieldShell>
           <FieldShell label="Faculty Code" required>
             <input
               name="code"
@@ -558,16 +544,14 @@ export function DepartmentRowActions({
   faculties,
 }: {
   department: DepartmentRecord;
-  faculties: ScopedSelectOption[];
+  faculties: SelectOption[];
 }) {
   const router = useRouter();
   const { showToast } = useToast();
   const [editOpen, setEditOpen] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const facultyOptions = faculties.filter(
-    (faculty) => faculty.universityId === department.universityId,
-  );
+  const facultyOptions = faculties;
 
   function closeEditModal() {
     if (isPending) return;
@@ -645,7 +629,7 @@ export function DepartmentRowActions({
       {editOpen ? (
         <EditFormShell
           title="Edit Department"
-          description="Update the department and keep it within the same university."
+          description="Update this department's details."
           isPending={isPending}
           onClose={closeEditModal}
           onSubmit={submitDepartment}
@@ -727,23 +711,17 @@ export function CourseRowActions({
 }: {
   course: CourseRecord;
   departments: DepartmentOption[];
-  faculties: ScopedSelectOption[];
-  levels: ScopedSelectOption[];
+  faculties: SelectOption[];
+  levels: SelectOption[];
 }) {
   const router = useRouter();
   const { showToast } = useToast();
   const [editOpen, setEditOpen] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const facultyOptions = faculties.filter(
-    (faculty) => faculty.universityId === course.universityId,
-  );
-  const departmentOptions = departments.filter(
-    (department) => department.universityId === course.universityId,
-  );
-  const levelOptions = levels.filter(
-    (level) => level.universityId === course.universityId,
-  );
+  const facultyOptions = faculties;
+  const departmentOptions = departments;
+  const levelOptions = levels;
 
   function closeEditModal() {
     if (isPending) return;

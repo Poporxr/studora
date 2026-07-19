@@ -16,11 +16,6 @@ import {
 import { useToast } from "@/components/providers/toast-provider";
 import { createFaculty } from "../academic-record-actions";
 
-export type FacultyInstitutionOption = {
-  id: string;
-  label: string;
-};
-
 function RequiredMark() {
   return <span className="ml-1 text-rose-400">*</span>;
 }
@@ -52,11 +47,7 @@ function inputClassName(extra = "") {
   return `h-9 w-full rounded-[8px] border border-[#33415f] bg-[#0b1120]/62 text-[12.5px] text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-cyan-400/55 focus:ring-2 focus:ring-cyan-400/10 ${extra}`;
 }
 
-export function AddFacultyModal({
-  institutions,
-}: {
-  institutions: FacultyInstitutionOption[];
-}) {
+export function AddFacultyModal() {
   const router = useRouter();
   const { showToast } = useToast();
   const [open, setOpen] = useState(false);
@@ -154,29 +145,7 @@ export function AddFacultyModal({
               <div className="mt-3.5 border-t border-[#263650]" />
 
               <div className="mt-4 grid gap-4 lg:grid-cols-2 lg:gap-x-6">
-                <FieldShell label="University" required>
-                  <div className="relative">
-                    <Landmark className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    <select
-                      name="universityId"
-                      required
-                      defaultValue=""
-                      className={inputClassName("appearance-none pl-10 pr-9")}
-                    >
-                      <option value="" disabled>
-                        Select university
-                      </option>
-                      {institutions.map((institution) => (
-                        <option key={institution.id} value={institution.id}>
-                          {institution.label}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                  </div>
-                </FieldShell>
-
-                <FieldShell label="Faculty Code" required hint="Unique within the selected university.">
+                <FieldShell label="Faculty Code" required hint="Must be unique across all faculties.">
                   <div className="relative">
                     <Hash className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     <input
@@ -252,7 +221,7 @@ export function AddFacultyModal({
 
               <button
                 type="submit"
-                disabled={isPending || institutions.length === 0}
+                disabled={isPending}
                 className="inline-flex h-10 items-center justify-center gap-2 rounded-[9px] border border-indigo-400/30 bg-gradient-to-br from-indigo-500 to-violet-600 px-6 text-[12.5px] font-semibold text-white shadow-[0_16px_30px_rgba(79,70,229,0.25)] transition hover:from-indigo-400 hover:to-violet-500 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Check className="h-4 w-4" strokeWidth={2.3} />

@@ -35,18 +35,23 @@ export async function GET(request: Request) {
     const searchQuery = searchParams.get("search");
     const levelId = searchParams.get("levelId");
 
-    // Fetch available levels for the university so the frontend can build a filter
+    // Academic levels are global (100L-800L mean the same thing everywhere), so the
+    // filter dropdown always shows the full list, not one scoped to the university.
     const levels = await prisma.academicLevel.findMany({
-      where: { universityId },
       orderBy: { rank: "asc" },
       select: { id: true, name: true, rank: true }
     });
 
-    // Fetch active courses for the user's university and department
-    const courses = await prisma.course.findMany({
+    // Search the whole university's courses — NOT hard-filtered to the
+    // student's own department. A hard department filter would silently hide
+    // universal courses (GST111, MTH101 — departmentId is null) and any
+    // course from another department (e.g. tagging a resource for a
+    // coursemate in a different programme). Instead the student's own
+    // department is ranked first, universal courses next, everything else
+    // after — search relevance still does the real narrowing.
+    const candidates = await prisma.course.findMany({
       where: {
         universityId,
-        departmentId: departmentId ?? undefined,
         ...(levelId ? { levelId } : {}),
         isActive: true,
         deletedAt: null,
@@ -62,14 +67,28 @@ export async function GET(request: Request) {
         code: true,
         title: true,
         semester: true,
+        departmentId: true,
+        isVerified: true,
       },
-      take: 50, // Limit to 50 to keep payload small, rely on search for specific courses
+      take: 150,
       orderBy: [
         { level: { rank: 'asc' } },
         { semester: 'asc' },
         { code: 'asc' }
       ]
     });
+
+    function departmentTier(courseDepartmentId: string | null) {
+      if (departmentId && courseDepartmentId === departmentId) return 0;
+      if (!courseDepartmentId) return 1;
+      return 2;
+    }
+
+    const courses = candidates
+      .slice()
+      .sort((a, b) => departmentTier(a.departmentId) - departmentTier(b.departmentId))
+      .slice(0, 50)
+      .map(({ departmentId: _departmentId, ...course }) => course);
 
     return NextResponse.json({ courses, levels }, {
       headers: {

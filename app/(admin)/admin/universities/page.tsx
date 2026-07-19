@@ -106,7 +106,7 @@ async function getAdminUniversitiesPageData(searchQuery: string | null) {
       include: {
         _count: {
           select: {
-            faculties: { where: { deletedAt: null } },
+            courses: { where: { deletedAt: null } },
             resources: { where: { deletedAt: null } },
             studentProfiles: true,
           },
@@ -163,7 +163,7 @@ async function getAdminUniversitiesPageData(searchQuery: string | null) {
       displayOwnership: formatEnumLabel(university.ownership),
       displayState: university.state ?? "Unknown state",
       displayType: formatEnumLabel(university.type),
-      faculties: formatNumber(university._count.faculties),
+      courses: formatNumber(university._count.courses),
       id: university.id,
       isActive: university.isActive,
       name: university.name,
@@ -281,7 +281,7 @@ export default async function AdminUniversitiesPage({
                   Location
                 </th>
                 <th className="w-[10%] border-b border-[#1a2238] px-3 py-3 text-left text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
-                  Faculties
+                  Courses
                 </th>
                 <th className="w-[10%] border-b border-[#1a2238] px-3 py-3 text-left text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">
                   Students
@@ -332,7 +332,7 @@ export default async function AdminUniversitiesPage({
                     </td>
 
                     <td className="px-3 py-3.5 text-[12px] text-slate-400">
-                      {university.faculties}
+                      {university.courses}
                     </td>
 
                     <td className="px-3 py-3.5 text-[12px] text-slate-400">

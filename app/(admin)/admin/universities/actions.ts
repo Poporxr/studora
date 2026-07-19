@@ -275,14 +275,6 @@ export async function archiveUniversity(
         where: { id: university.id },
         data: { deletedAt: archivedAt, isActive: false },
       }),
-      prisma.faculty.updateMany({
-        where: { deletedAt: null, universityId: university.id },
-        data: { deletedAt: archivedAt, isActive: false },
-      }),
-      prisma.department.updateMany({
-        where: { deletedAt: null, universityId: university.id },
-        data: { deletedAt: archivedAt, isActive: false },
-      }),
       prisma.course.updateMany({
         where: { deletedAt: null, universityId: university.id },
         data: { deletedAt: archivedAt, isActive: false },

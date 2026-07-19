@@ -10,6 +10,8 @@
     "convex:dev": "convex dev --env-file .env",
     "postinstall": "prisma generate",
     "seed:convex": "tsx scripts/seed-convex.ts",
+    "seed:institutions": "tsx scripts/seed-institutions.ts",
+    "seed:abbreviations": "tsx scripts/generate-abbreviations.ts",
     "start": "next start",
     "lint": "eslint"
   },

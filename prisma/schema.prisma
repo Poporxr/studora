@@ -408,6 +408,7 @@ model User {
   savedItems             SavedItem[]
   resourceReports        ResourceReport[]        @relation("ResourceReportReporter")
   reviewedReports        ResourceReport[]        @relation("ResourceReportReviewer")
+  createdCourses         Course[]
 
   @@index([role, status])
   @@index([deletedAt])
@@ -444,20 +445,18 @@ model Institution {
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
 
-  studentProfiles StudentProfile[]
-  faculties       Faculty[]
-  departments     Department[]
-  academicLevels  AcademicLevel[]
-  academicTerms   AcademicTerm[]
-  courses         Course[]
-  resources       Resource[]
-  submissions     ResourceSubmission[]
-  pastQuestions   PastQuestionMeta[]
-  blogPosts       BlogPost[]
-  updates         Update[]
-  adminMessages   AdminMessage[]
-  badges          ContributorBadge[]
-  verifications   Verification[]
+  studentProfiles       StudentProfile[]
+  universityDepartments UniversityDepartment[]
+  academicTerms         AcademicTerm[]
+  courses               Course[]
+  resources             Resource[]
+  submissions           ResourceSubmission[]
+  pastQuestions         PastQuestionMeta[]
+  blogPosts             BlogPost[]
+  updates               Update[]
+  adminMessages         AdminMessage[]
+  badges                ContributorBadge[]
+  verifications         Verification[]
 
   @@unique([country, code])
   @@index([type])
@@ -501,69 +500,86 @@ model StudentProfile {
   @@index([status])
 }
 
+// Global, shared across every institution (NUC/NBTE/NCCE curricula are standardized
+// nationally — there is no real per-university variation in what a "Faculty" is).
 model Faculty {
-  id           String    @id @default(uuid()) @db.Uuid
-  universityId String    @db.Uuid
-  code         String
-  name         String
-  description  String?
-  isActive     Boolean   @default(true)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
-  deletedAt    DateTime?
+  id          String    @id @default(uuid()) @db.Uuid
+  code        String
+  name        String
+  description String?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
 
-  university      Institution      @relation(fields: [universityId], references: [id], onDelete: Restrict)
   departments     Department[]
   studentProfiles StudentProfile[]
   courses         Course[]
+  courseTemplates CourseTemplate[]
 
-  @@unique([universityId, code])
-  @@unique([universityId, name])
-  @@index([universityId, isActive])
+  @@unique([code])
+  @@unique([name])
   @@index([isActive])
   @@index([deletedAt])
 }
 
+// Global, shared across every institution. `UniversityDepartment` tracks which
+// institutions actually confirm offering a given department, without duplicating
+// the department record itself per university.
 model Department {
-  id           String    @id @default(uuid()) @db.Uuid
-  universityId String    @db.Uuid
-  facultyId    String    @db.Uuid
-  code         String
-  name         String
-  description  String?
-  isActive     Boolean   @default(true)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
-  deletedAt    DateTime?
+  id          String    @id @default(uuid()) @db.Uuid
+  facultyId   String    @db.Uuid
+  code        String
+  name        String
+  description String?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
 
-  university      Institution      @relation(fields: [universityId], references: [id], onDelete: Restrict)
-  faculty         Faculty          @relation(fields: [facultyId], references: [id], onDelete: Restrict)
-  studentProfiles StudentProfile[]
-  courses         Course[]
+  faculty               Faculty                @relation(fields: [facultyId], references: [id], onDelete: Restrict)
+  studentProfiles       StudentProfile[]
+  courses               Course[]
+  universityDepartments UniversityDepartment[]
+  courseTemplates       CourseTemplate[]
 
-  @@unique([universityId, code])
+  @@unique([code])
   @@unique([facultyId, name])
-  @@index([universityId, isActive])
   @@index([facultyId, isActive])
   @@index([deletedAt])
 }
 
-model AcademicLevel {
+// Confirms that a given institution offers a given (global) department. Populated
+// lazily as students onboard/select a department for their university, rather than
+// pre-seeded for all 574 institutions.
+model UniversityDepartment {
   id           String   @id @default(uuid()) @db.Uuid
   universityId String   @db.Uuid
-  code         String
-  name         String
-  rank         Int
+  departmentId String   @db.Uuid
   createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
 
-  university      Institution      @relation(fields: [universityId], references: [id], onDelete: Restrict)
+  university Institution @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  department Department  @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  @@unique([universityId, departmentId])
+  @@index([departmentId])
+}
+
+// Global — "100 Level" / "200 Level" mean the same thing everywhere.
+model AcademicLevel {
+  id        String   @id @default(uuid()) @db.Uuid
+  code      String
+  name      String
+  rank      Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
   studentProfiles StudentProfile[]
   courses         Course[]
+  courseTemplates CourseTemplate[]
 
-  @@unique([universityId, code])
-  @@unique([universityId, rank])
-  @@index([universityId])
+  @@unique([code])
+  @@unique([rank])
 }
 
 model AcademicTerm {
@@ -592,25 +608,34 @@ model AcademicTerm {
 }
 
 model Course {
-  id           String    @id @default(uuid()) @db.Uuid
-  universityId String    @db.Uuid
-  facultyId    String?   @db.Uuid
-  departmentId String?   @db.Uuid
-  levelId      String?   @db.Uuid
-  code         String
-  title        String
-  description  String?
-  creditUnits  Int?
-  semester     Int?
-  isActive     Boolean   @default(true)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
-  deletedAt    DateTime?
+  id               String    @id @default(uuid()) @db.Uuid
+  universityId     String    @db.Uuid
+  facultyId        String?   @db.Uuid
+  departmentId     String?   @db.Uuid
+  levelId          String?   @db.Uuid
+  code             String
+  title            String
+  description      String?
+  creditUnits      Int?
+  semester         Int?
+  isActive         Boolean   @default(true)
+  // Pre-seeded/template-derived/admin-created courses default verified; courses
+  // crowdsourced on the fly (no matching CourseTemplate) start unverified and get
+  // promoted once an admin approves them or community usage crosses a threshold.
+  isVerified       Boolean   @default(true)
+  createdById      String?   @db.Uuid
+  sourceTemplateId String?   @db.Uuid
+  usageCount       Int       @default(0)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  deletedAt        DateTime?
 
   university       Institution          @relation(fields: [universityId], references: [id], onDelete: Restrict)
   faculty          Faculty?             @relation(fields: [facultyId], references: [id])
   department       Department?          @relation(fields: [departmentId], references: [id])
   level            AcademicLevel?       @relation(fields: [levelId], references: [id])
+  createdBy        User?                @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  sourceTemplate   CourseTemplate?      @relation(fields: [sourceTemplateId], references: [id], onDelete: SetNull)
   enrollments      CourseEnrollment[]
   resources        Resource[]
   submissions      ResourceSubmission[]
@@ -622,7 +647,32 @@ model Course {
   @@index([universityId, departmentId])
   @@index([departmentId, levelId, semester])
   @@index([isActive])
+  @@index([isVerified])
   @@index([deletedAt])
+}
+
+// Global starter pack of common NUC courses (GST111, MTH101, ...), used to seed a
+// real per-university Course row on first reference rather than being linked to
+// directly — curricula genuinely diverge between institutions under the same code.
+model CourseTemplate {
+  id           String   @id @default(uuid()) @db.Uuid
+  code         String
+  title        String
+  description  String?
+  facultyId    String?  @db.Uuid
+  departmentId String?  @db.Uuid
+  levelId      String?  @db.Uuid
+  creditUnits  Int?
+  semester     Int?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  faculty             Faculty?       @relation(fields: [facultyId], references: [id])
+  department          Department?    @relation(fields: [departmentId], references: [id])
+  level               AcademicLevel? @relation(fields: [levelId], references: [id])
+  instantiatedCourses Course[]
+
+  @@unique([code])
 }
 
 model CourseEnrollment {
@@ -678,29 +728,29 @@ model UploadedDocument {
 }
 
 model UploadedDocumentChunk {
-  id                 String   @id @default(uuid()) @db.Uuid
-  uploadedDocumentId String   @db.Uuid
-  sectionId          String?  @db.Uuid
+  id                 String  @id @default(uuid()) @db.Uuid
+  uploadedDocumentId String  @db.Uuid
+  sectionId          String? @db.Uuid
   chunkIndex         Int
   pageStart          Int?
   pageEnd            Int?
-  text               String   @db.Text
+  text               String  @db.Text
   tokenCount         Int?
   contentPreview     String?
-  previousChunkId    String?  @db.Uuid
-  nextChunkId        String?  @db.Uuid
+  previousChunkId    String? @db.Uuid
+  nextChunkId        String? @db.Uuid
   metadata           Json?
 
   // RAG Fields
-  chunkHash          String?
-  heading            String?
-  headingPath        String[]
-  sectionNumber      String?
-  embeddingModel     String?
-  embeddingVersion   String?
-  embedding          Unsupported("vector(384)")?
+  chunkHash        String?
+  heading          String?
+  headingPath      String[]
+  sectionNumber    String?
+  embeddingModel   String?
+  embeddingVersion String?
+  embedding        Unsupported("vector(384)")?
 
-  createdAt          DateTime @default(now())
+  createdAt DateTime @default(now())
 
   uploadedDocument UploadedDocument         @relation(fields: [uploadedDocumentId], references: [id], onDelete: Cascade)
   section          UploadedDocumentSection? @relation(fields: [sectionId], references: [id], onDelete: SetNull)
@@ -761,6 +811,7 @@ model Resource {
   id             String             @id @default(uuid()) @db.Uuid
   universityId   String             @db.Uuid
   courseId       String?            @db.Uuid
+  courseLabel    String?
   termId         String?            @db.Uuid
   authorId       String?            @db.Uuid
   verifiedById   String?            @db.Uuid
@@ -788,21 +839,21 @@ model Resource {
   updatedAt      DateTime           @updatedAt
   deletedAt      DateTime?
 
-  university     Institution               @relation(fields: [universityId], references: [id], onDelete: Restrict)
-  course         Course?                   @relation(fields: [courseId], references: [id], onDelete: SetNull)
-  term           AcademicTerm?             @relation(fields: [termId], references: [id], onDelete: SetNull)
-  author         User?                     @relation("ResourceAuthor", fields: [authorId], references: [id], onDelete: SetNull)
-  verifiedBy     User?                     @relation("ResourceVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
-  files          ResourceFile[]
-  pastQuestion   PastQuestionMeta?
-  bookmarks      ResourceBookmark[]
-  postBookmarks  PostBookmark[]
-  downloads      ResourceDownload[]
-  views          ResourceView[]
+  university         Institution               @relation(fields: [universityId], references: [id], onDelete: Restrict)
+  course             Course?                   @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  term               AcademicTerm?             @relation(fields: [termId], references: [id], onDelete: SetNull)
+  author             User?                     @relation("ResourceAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  verifiedBy         User?                     @relation("ResourceVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+  files              ResourceFile[]
+  pastQuestion       PastQuestionMeta?
+  bookmarks          ResourceBookmark[]
+  postBookmarks      PostBookmark[]
+  downloads          ResourceDownload[]
+  views              ResourceView[]
   notInterestedUsers ResourceNotInterested[]
-  moderationLogs ResourceModerationEvent[]
-  savedItems     SavedItem[]
-  reports        ResourceReport[]
+  moderationLogs     ResourceModerationEvent[]
+  savedItems         SavedItem[]
+  reports            ResourceReport[]
 
   @@index([universityId, status, publishedAt])
   @@index([universityId, status, visibility, createdAt, id])
@@ -862,6 +913,7 @@ model ResourceSubmission {
   submitterId  String           @db.Uuid
   reviewedById String?          @db.Uuid
   courseId     String?          @db.Uuid
+  courseLabel  String?
   termId       String?          @db.Uuid
   title        String
   description  String?

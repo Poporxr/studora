@@ -90,6 +90,7 @@ export async function approveSubmission(
       data: {
         authorId: submission.submitter.id,
         courseId: submission.courseId,
+        courseLabel: submission.courseLabel,
         description: submission.description,
         files: {
           create: submission.files.map((file) => ({

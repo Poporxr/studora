@@ -36,7 +36,7 @@ function getUniqueConstraintMessage(error: unknown, record: string) {
     error instanceof Prisma.PrismaClientKnownRequestError &&
     error.code === "P2002"
   ) {
-    return `A ${record} with this code or name already exists for the selected university.`;
+    return `A ${record} with this code or name already exists.`;
   }
 
   return null;
@@ -86,22 +86,12 @@ export async function createFaculty(
 ): Promise<AcademicActionResult> {
   await requireAdminUser();
 
-  const universityId = getString(formData, "universityId");
   const name = getString(formData, "name");
   const code = normalizeCode(getString(formData, "code"));
   const description = getOptionalString(formData, "description");
 
-  if (!universityId || !name || !code) {
-    return { error: "University, faculty name, and faculty code are required." };
-  }
-
-  const university = await prisma.institution.findFirst({
-    where: { deletedAt: null, id: universityId, isActive: true },
-    select: { id: true },
-  });
-
-  if (!university) {
-    return { error: "Selected university was not found or is inactive." };
+  if (!name || !code) {
+    return { error: "Faculty name and faculty code are required." };
   }
 
   try {
@@ -111,7 +101,6 @@ export async function createFaculty(
         description,
         isActive: getBooleanStatus(formData),
         name,
-        universityId,
       },
     });
   } catch (error) {
@@ -253,7 +242,6 @@ export async function createDepartment(
     select: {
       code: true,
       id: true,
-      universityId: true,
     },
   });
 
@@ -269,7 +257,6 @@ export async function createDepartment(
         facultyId: faculty.id,
         isActive: getBooleanStatus(formData),
         name,
-        universityId: faculty.universityId,
       },
     });
   } catch (error) {
@@ -312,12 +299,11 @@ export async function updateDepartment(
         code: true,
         faculty: { select: { code: true, id: true } },
         id: true,
-        universityId: true,
       },
     }),
     prisma.faculty.findFirst({
       where: { deletedAt: null, id: facultyId, isActive: true },
-      select: { code: true, id: true, universityId: true },
+      select: { code: true, id: true },
     }),
   ]);
 
@@ -327,12 +313,6 @@ export async function updateDepartment(
 
   if (!faculty) {
     return { error: "Selected faculty was not found or is inactive." };
-  }
-
-  if (faculty.universityId !== department.universityId) {
-    return {
-      error: "Departments can only be moved between faculties in the same university.",
-    };
   }
 
   try {
@@ -453,19 +433,19 @@ export async function createCourse(
     }),
     facultyId
       ? prisma.faculty.findFirst({
-          where: { deletedAt: null, id: facultyId, universityId },
+          where: { deletedAt: null, id: facultyId },
           select: { id: true },
         })
       : null,
     departmentId
       ? prisma.department.findFirst({
-          where: { deletedAt: null, id: departmentId, universityId },
+          where: { deletedAt: null, id: departmentId },
           select: { facultyId: true, id: true },
         })
       : null,
     levelId
       ? prisma.academicLevel.findFirst({
-          where: { id: levelId, universityId },
+          where: { id: levelId },
           select: { id: true },
         })
       : null,
@@ -476,11 +456,11 @@ export async function createCourse(
   }
 
   if (facultyId && !faculty) {
-    return { error: "Selected faculty does not belong to this university." };
+    return { error: "Selected faculty was not found." };
   }
 
   if (departmentId && !department) {
-    return { error: "Selected department does not belong to this university." };
+    return { error: "Selected department was not found." };
   }
 
   if (facultyId && department && department.facultyId !== facultyId) {
@@ -490,7 +470,7 @@ export async function createCourse(
   }
 
   if (levelId && !level) {
-    return { error: "Selected level does not belong to this university." };
+    return { error: "Selected academic level was not found." };
   }
 
   try {
@@ -568,7 +548,6 @@ export async function updateCourse(
             deletedAt: null,
             id: facultyId,
             isActive: true,
-            universityId: course.universityId,
           },
           select: { id: true },
         })
@@ -579,25 +558,24 @@ export async function updateCourse(
             deletedAt: null,
             id: departmentId,
             isActive: true,
-            universityId: course.universityId,
           },
           select: { facultyId: true, id: true },
         })
       : null,
     levelId
       ? prisma.academicLevel.findFirst({
-          where: { id: levelId, universityId: course.universityId },
+          where: { id: levelId },
           select: { id: true },
         })
       : null,
   ]);
 
   if (facultyId && !faculty) {
-    return { error: "Selected faculty does not belong to this university." };
+    return { error: "Selected faculty was not found or is inactive." };
   }
 
   if (departmentId && !department) {
-    return { error: "Selected department does not belong to this university." };
+    return { error: "Selected department was not found or is inactive." };
   }
 
   if (facultyId && department && department.facultyId !== facultyId) {
@@ -607,7 +585,7 @@ export async function updateCourse(
   }
 
   if (levelId && !level) {
-    return { error: "Selected level does not belong to this university." };
+    return { error: "Selected academic level was not found." };
   }
 
   try {
