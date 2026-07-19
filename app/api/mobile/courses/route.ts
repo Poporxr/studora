@@ -88,7 +88,13 @@ export async function GET(request: Request) {
       .slice()
       .sort((a, b) => departmentTier(a.departmentId) - departmentTier(b.departmentId))
       .slice(0, 50)
-      .map(({ departmentId: _departmentId, ...course }) => course);
+      .map((course) => ({
+        id: course.id,
+        code: course.code,
+        title: course.title,
+        semester: course.semester,
+        isVerified: course.isVerified,
+      }));
 
     return NextResponse.json({ courses, levels }, {
       headers: {

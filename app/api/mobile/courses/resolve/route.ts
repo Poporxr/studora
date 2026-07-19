@@ -74,7 +74,7 @@ export async function POST(request: Request) {
 
     // 1. Exact match — the common case for any course that already exists.
     const existing = await prisma.course.findFirst({
-      where: { universityId, code, deletedAt: null },
+      where: { universityId, code, isActive: true, deletedAt: null },
       select: courseSelect,
     });
     if (existing) {
@@ -84,7 +84,7 @@ export async function POST(request: Request) {
     // Fuzzy suggestions (informational only — never auto-selected) computed
     // once, reused for whichever creation path below actually fires.
     const candidates = await prisma.course.findMany({
-      where: { universityId, deletedAt: null },
+      where: { universityId, isActive: true, deletedAt: null },
       select: courseSelect,
       take: 300,
     });
@@ -115,7 +115,11 @@ export async function POST(request: Request) {
           isVerified: true,
           sourceTemplateId: template.id,
         },
-        update: {},
+        // If a course with this code was previously soft-deleted, revive it
+        // rather than silently returning the still-deleted row (the unique
+        // constraint on [universityId, code] means the upsert would otherwise
+        // match that dead row and no-op).
+        update: { deletedAt: null, isActive: true },
         select: courseSelect,
       });
       return NextResponse.json({ course, created: true, matchType: "template", suggestions });
@@ -141,7 +145,8 @@ export async function POST(request: Request) {
         isVerified: false,
         createdById: user.id,
       },
-      update: {},
+      // Same soft-delete revival reasoning as the template branch above.
+      update: { deletedAt: null, isActive: true },
       select: courseSelect,
     });
 

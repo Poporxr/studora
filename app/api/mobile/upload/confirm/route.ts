@@ -92,6 +92,7 @@ export async function POST(request: Request) {
       ? await prisma.course.findFirst({
           where: {
             id: parsedFields.data.courseId,
+            isActive: true,
             deletedAt: null,
             universityId,
           },
