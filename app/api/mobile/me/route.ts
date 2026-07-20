@@ -17,14 +17,19 @@ export async function GET(request: Request) {
 
     const user = await prisma.user.findFirst({
       where: { clerkId: clerkId! },
-      select: { id: true }
+      select: { id: true, studentProfile: { select: { universityId: true } } }
     });
 
     if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    return NextResponse.json({ id: user.id });
+    // Clerk's onboardingComplete flag can end up true with no matching
+    // StudentProfile row (e.g. a client bug wiping unsafeMetadata mid-flow
+    // before the backend read the matric number it needed) — `onboarded`
+    // lets the client detect and recover from that mismatch instead of being
+    // stuck on a broken account.
+    return NextResponse.json({ id: user.id, onboarded: Boolean(user.studentProfile?.universityId) });
   } catch (error: any) {
     console.error("[mobile-me]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });

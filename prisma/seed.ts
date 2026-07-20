@@ -66,7 +66,7 @@ const institution = "University of Lagos";
 const primaryUniversityShortName = "UNILAG";
 const baseDate = new Date("2026-01-12T09:00:00.000Z");
 const minimumSeedRows = 20;
-const courseLevelsToSeed = ["100", "200", "300", "400"] as const;
+const courseLevelsToSeed = ["100", "200", "300", "400", "500", "600"] as const;
 const coursesPerLevelPerDepartment = 10;
 const resourcesPerCourse = 2;
 

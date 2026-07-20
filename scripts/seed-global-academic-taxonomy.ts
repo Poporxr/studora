@@ -102,7 +102,10 @@ const departmentSeeds: DepartmentSeed[] = Object.entries(departmentCatalog).flat
 
 const majorFacultySeeds = facultySeeds.filter((faculty) => Object.keys(departmentCatalog).includes(faculty.code));
 
-const levelSeeds = ["100", "200", "300", "400"].map((level, index) => ({
+// 500/600 cover the longer professional programmes (Medicine and Surgery,
+// Pharmacy, some Engineering/Law tracks run 5-6 years) — not just the
+// standard 4-year degree.
+const levelSeeds = ["100", "200", "300", "400", "500", "600"].map((level, index) => ({
   code: level,
   name: `${level} Level`,
   rank: index + 1,
