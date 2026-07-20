@@ -47,7 +47,10 @@ export async function POST(request: Request) {
 
     const user = await prisma.user.findFirst({
       where: { clerkId: clerkId! },
-      select: { id: true, studentProfile: { select: { universityId: true } } },
+      select: {
+        id: true,
+        studentProfile: { select: { universityId: true, facultyId: true, departmentId: true, levelId: true } },
+      },
     });
 
     if (!user) {
@@ -144,6 +147,13 @@ export async function POST(request: Request) {
         title: titleValidation.value,
         isVerified: false,
         createdById: user.id,
+        // A student crowdsourcing a brand-new code is almost always doing so
+        // for their own department/level — default to it instead of leaving
+        // the course unclassified (previously always null here, which broke
+        // level-based course filtering for every crowdsourced course).
+        facultyId: user.studentProfile?.facultyId ?? undefined,
+        departmentId: user.studentProfile?.departmentId ?? undefined,
+        levelId: user.studentProfile?.levelId ?? undefined,
       },
       // Same soft-delete revival reasoning as the template branch above.
       update: { deletedAt: null, isActive: true },

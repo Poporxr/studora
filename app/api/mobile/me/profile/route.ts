@@ -20,7 +20,7 @@ async function loadUser(clerkId: string) {
       lastName: true,
       username: true,
       imageUrl: true,
-      studentProfile: { select: { bio: true, instagramHandle: true, xHandle: true } },
+      studentProfile: { select: { bio: true, instagramHandle: true, xHandle: true, publicProfile: true } },
     },
   });
 }
@@ -49,6 +49,7 @@ export async function GET(request: Request) {
       bio: user.studentProfile?.bio ?? "",
       instagramHandle: user.studentProfile?.instagramHandle ?? "",
       xHandle: user.studentProfile?.xHandle ?? "",
+      publicProfile: user.studentProfile?.publicProfile ?? false,
       imageUrl,
     });
   } catch (error) {
@@ -64,6 +65,7 @@ type ProfilePatchPayload = {
   bio?: string;
   instagramHandle?: string;
   xHandle?: string;
+  publicProfile?: boolean;
 };
 
 export async function PATCH(request: Request) {
@@ -90,7 +92,12 @@ export async function PATCH(request: Request) {
     }
 
     const userData: { firstName?: string; lastName?: string; username?: string } = {};
-    const profileData: { bio?: string; instagramHandle?: string | null; xHandle?: string | null } = {};
+    const profileData: {
+      bio?: string;
+      instagramHandle?: string | null;
+      xHandle?: string | null;
+      publicProfile?: boolean;
+    } = {};
 
     if (typeof body.firstName === "string") {
       const result = validateDisplayNamePart(body.firstName, "First name");
@@ -140,6 +147,10 @@ export async function PATCH(request: Request) {
       const result = validateSocialHandlePolicy(body.xHandle, "X");
       if (!result.ok) return NextResponse.json({ error: result.message }, { status: 400 });
       profileData.xHandle = result.value || null;
+    }
+
+    if (typeof body.publicProfile === "boolean") {
+      profileData.publicProfile = body.publicProfile;
     }
 
     await prisma.$transaction([
