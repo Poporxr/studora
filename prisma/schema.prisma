@@ -480,6 +480,8 @@ model StudentProfile {
   graduationYear  Int?
   status          StudentStatus @default(ACTIVE)
   bio             String?
+  instagramHandle String?
+  xHandle         String?
   publicProfile   Boolean       @default(false)
   privateMetadata Json?
   createdAt       DateTime      @default(now())
