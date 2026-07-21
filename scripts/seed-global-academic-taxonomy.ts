@@ -117,16 +117,16 @@ const levelSeeds = ["100", "200", "300", "400", "500", "600"].map((level, index)
 // hybrid model (pre-seed common courses, crowdsource the rest) has real coverage
 // on day one.
 const universalCourseTemplates = [
-  { code: "GST111", title: "Communication in English I", creditUnits: 2, semester: 1 },
-  { code: "GST112", title: "Nigerian Peoples and Culture", creditUnits: 2, semester: 2 },
-  { code: "GST113", title: "Philosophy, Logic and Human Existence", creditUnits: 2, semester: 1 },
-  { code: "GST122", title: "Communication in English II", creditUnits: 2, semester: 2 },
-  { code: "GST211", title: "Peace and Conflict Resolution", creditUnits: 2, semester: 1 },
-  { code: "GST212", title: "Entrepreneurship and Innovation", creditUnits: 2, semester: 2 },
-  { code: "MTH101", title: "Elementary Mathematics I", creditUnits: 3, semester: 1 },
-  { code: "MTH102", title: "Elementary Mathematics II", creditUnits: 3, semester: 2 },
-  { code: "PHY101", title: "General Physics I", creditUnits: 3, semester: 1 },
-  { code: "CHM101", title: "General Chemistry I", creditUnits: 3, semester: 1 },
+  { code: "GST111", title: "Communication in English I", creditUnits: 2, semester: 1, level: "100" },
+  { code: "GST112", title: "Nigerian Peoples and Culture", creditUnits: 2, semester: 2, level: "100" },
+  { code: "GST113", title: "Philosophy, Logic and Human Existence", creditUnits: 2, semester: 1, level: "100" },
+  { code: "GST122", title: "Communication in English II", creditUnits: 2, semester: 2, level: "100" },
+  { code: "GST211", title: "Peace and Conflict Resolution", creditUnits: 2, semester: 1, level: "200" },
+  { code: "GST212", title: "Entrepreneurship and Innovation", creditUnits: 2, semester: 2, level: "200" },
+  { code: "MTH101", title: "Elementary Mathematics I", creditUnits: 3, semester: 1, level: "100" },
+  { code: "MTH102", title: "Elementary Mathematics II", creditUnits: 3, semester: 2, level: "100" },
+  { code: "PHY101", title: "General Physics I", creditUnits: 3, semester: 1, level: "100" },
+  { code: "CHM101", title: "General Chemistry I", creditUnits: 3, semester: 1, level: "100" },
 ] as const;
 
 function coursePrefix(departmentCode: string) {
@@ -181,6 +181,8 @@ async function main() {
   let templateCount = 0;
 
   for (const template of universalCourseTemplates) {
+    const levelRecord = levels.get(template.level);
+    if (!levelRecord) throw new Error(`Missing level ${template.level} for template ${template.code}`);
     await prisma.courseTemplate.upsert({
       where: { code: template.code },
       create: {
@@ -189,11 +191,13 @@ async function main() {
         description: `${template.title} — universal first/second year course.`,
         creditUnits: template.creditUnits,
         semester: template.semester,
+        levelId: levelRecord.id,
       },
       update: {
         title: template.title,
         creditUnits: template.creditUnits,
         semester: template.semester,
+        levelId: levelRecord.id,
       },
     });
     templateCount += 1;

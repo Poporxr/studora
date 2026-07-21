@@ -71,6 +71,27 @@ export const listByAuthorPaginated = query({
   },
 });
 
+/**
+ * Live, always-accurate visible-comment count — used where the Postgres
+ * `Resource.commentCount` denormalized counter can't be fully trusted (it's
+ * only nudged by the specific create/delete code paths that remember to
+ * touch it; this reads the real thing instead).
+ */
+export const getVisibleCommentCount = query({
+  args: {
+    resourceId: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const comments = await ctx.db
+      .query("comments")
+      .withIndex("by_resource_status_created", (q) =>
+        q.eq("resourceId", args.resourceId).eq("status", "visible"),
+      )
+      .collect();
+    return comments.length;
+  },
+});
+
 export const getById = query({
   args: {
     commentId: v.id("comments"),

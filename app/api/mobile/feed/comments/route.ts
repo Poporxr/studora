@@ -29,13 +29,26 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "Comment service is not configured." }, { status: 503 });
     }
 
-    const page = await convex.query(api.comments.listByResourcePaginated, {
-      resourceId,
-      paginationOpts: {
-        numItems,
-        cursor: cursor || null,
-      }
-    });
+    const [page, totalCount] = await Promise.all([
+      convex.query(api.comments.listByResourcePaginated, {
+        resourceId,
+        paginationOpts: {
+          numItems,
+          cursor: cursor || null,
+        }
+      }),
+      // Only needed once, on the first page — the Postgres Resource.commentCount
+      // denormalized counter is nudged by specific create/delete code paths and
+      // can drift, so the post-detail screen's header count reads this instead.
+      // Caught separately: this Convex function may not be deployed yet, and a
+      // missing enhancement shouldn't take down comment loading entirely.
+      cursor
+        ? Promise.resolve(null)
+        : convex.query(api.comments.getVisibleCommentCount, { resourceId }).catch((err) => {
+            console.error("[mobile-comments-fetch] getVisibleCommentCount failed", err);
+            return null;
+          }),
+    ]);
 
     const user = await prisma.user.findFirst({
       where: { clerkId: clerkId! },
@@ -50,7 +63,11 @@ export async function GET(request: Request) {
           convex.query(api.commentViews.getSummaryMany, { commentIds }),
           getApprovedVerificationUserIds(authorIds),
         ])
-      : [{}, {}, new Set<string>()];
+      : [
+          {} as Record<string, { count: number; viewerLiked: boolean }>,
+          {} as Record<string, number>,
+          new Set<string>(),
+        ];
 
     const comments = page.page.map((comment) => ({
       ...comment,
@@ -64,6 +81,7 @@ export async function GET(request: Request) {
       comments,
       nextCursor: page.continueCursor,
       isDone: page.isDone,
+      ...(totalCount !== null ? { totalCount } : {}),
     }, {
       headers: {
         "Cache-Control": "private, no-store",

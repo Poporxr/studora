@@ -53,21 +53,61 @@ export async function GET(
       paginationOpts: { numItems, cursor: cursor || null },
     });
 
+    const messageIds = page.page.map((message) => message._id);
+    const replyToIds = page.page
+      .map((message) => message.replyToMessageId)
+      .filter((id): id is NonNullable<typeof id> => Boolean(id));
+
+    const [reactionSummaries, replyPreviews] = await Promise.all([
+      messageIds.length > 0
+        ? convex.query(api.chatMessageReactions.getSummaryMany, { messageIds, userId: user.id })
+        : Promise.resolve({} as Record<string, { emoji: string; count: number; mine?: string }>),
+      replyToIds.length > 0
+        ? convex.query(api.chatMessages.getManyByIds, { messageIds: replyToIds })
+        : Promise.resolve({} as Record<string, { body: string; senderUserId: string } | null>),
+    ]);
+
+    // conversationMembers rows carry no display name (Convex doesn't know
+    // about Postgres User records) — resolve names the same way the
+    // conversations list endpoint does.
+    const replySenderIds = [...new Set(Object.values(replyPreviews).map((p) => p?.senderUserId).filter((id): id is string => Boolean(id)))];
+    const replySenders = replySenderIds.length > 0
+      ? await prisma.user.findMany({
+          where: { id: { in: replySenderIds } },
+          select: { id: true, firstName: true, lastName: true, username: true },
+        })
+      : [];
+    const replySenderNames = new Map(
+      replySenders.map((u) => [u.id, [u.firstName, u.lastName].filter(Boolean).join(" ").trim() || u.username || "Studora user"])
+    );
+
     // "Read" on my own outgoing messages means every other active member's
     // lastReadAt is at or past that message's createdAt.
     const otherMembers = members.filter((m) => m.userId !== user.id && !m.leftAt);
-    const messages = page.page.map((message) => ({
-      id: message._id,
-      body: message.body,
-      senderUserId: message.senderUserId,
-      status: message.status,
-      isMath: Boolean((message.metadata as { isMath?: boolean } | undefined)?.isMath),
-      createdAt: message.createdAt,
-      read:
-        message.senderUserId === user.id
-          ? otherMembers.length > 0 && otherMembers.every((m) => (m.lastReadAt ?? 0) >= message.createdAt)
+    const messages = page.page.map((message) => {
+      const replyPreviewRaw = message.replyToMessageId ? replyPreviews[message.replyToMessageId] : null;
+      return {
+        id: message._id,
+        body: message.body,
+        senderUserId: message.senderUserId,
+        status: message.status,
+        isMath: Boolean((message.metadata as { isMath?: boolean } | undefined)?.isMath),
+        createdAt: message.createdAt,
+        read:
+          message.senderUserId === user.id
+            ? otherMembers.length > 0 && otherMembers.every((m) => (m.lastReadAt ?? 0) >= message.createdAt)
+            : undefined,
+        replyToMessageId: message.replyToMessageId ?? undefined,
+        replyPreview: replyPreviewRaw
+          ? {
+              body: replyPreviewRaw.body,
+              senderUserId: replyPreviewRaw.senderUserId,
+              senderName: replyPreviewRaw.senderUserId === user.id ? "You" : replySenderNames.get(replyPreviewRaw.senderUserId) ?? "Studora user",
+            }
           : undefined,
-    }));
+        reaction: reactionSummaries[message._id],
+      };
+    });
 
     return NextResponse.json({
       messages,
@@ -108,6 +148,7 @@ export async function POST(
     const payload = await request.json();
     const body = typeof payload.body === "string" ? payload.body.trim() : "";
     const isMath = Boolean(payload.isMath);
+    const replyToMessageId = typeof payload.replyToMessageId === "string" ? payload.replyToMessageId : undefined;
 
     if (!body) {
       return NextResponse.json({ error: "Message body is required." }, { status: 400 });
@@ -127,6 +168,7 @@ export async function POST(
       clerkUserId: clerkId!,
       body,
       isMath: isMath || undefined,
+      replyToMessageId: replyToMessageId as Id<"chatMessages"> | undefined,
     });
 
     return NextResponse.json({ success: true, messageId: result.messageId, createdAt: result.createdAt });

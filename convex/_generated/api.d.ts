@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as chatMessageReactions from "../chatMessageReactions.js";
 import type * as chatMessages from "../chatMessages.js";
 import type * as commentReactions from "../commentReactions.js";
 import type * as commentViews from "../commentViews.js";
@@ -25,6 +26,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  chatMessageReactions: typeof chatMessageReactions;
   chatMessages: typeof chatMessages;
   commentReactions: typeof commentReactions;
   commentViews: typeof commentViews;

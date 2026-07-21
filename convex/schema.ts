@@ -137,6 +137,7 @@ export default defineSchema({
     body: v.string(),
     attachmentIds: v.optional(v.array(v.string())),
     status: messageStatus,
+    replyToMessageId: v.optional(v.id("chatMessages")),
     editedAt: v.optional(v.number()),
     deletedAt: v.optional(v.number()),
     metadata: v.optional(v.any()),
@@ -144,6 +145,18 @@ export default defineSchema({
   })
     .index("by_conversation_created", ["conversationId", "createdAt"])
     .index("by_sender_created", ["senderUserId", "createdAt"]),
+
+  chatMessageReactions: defineTable({
+    messageId: v.id("chatMessages"),
+    conversationId: v.id("conversations"),
+    userId: postgresId,
+    clerkUserId: v.optional(v.string()),
+    emoji: v.string(),
+    createdAt: v.number(),
+  })
+    .index("by_message", ["messageId"])
+    .index("by_message_user", ["messageId", "userId"])
+    .index("by_conversation_created", ["conversationId", "createdAt"]),
 
   aiChatSessions: defineTable({
     seedKey: v.optional(v.string()),
