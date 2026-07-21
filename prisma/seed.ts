@@ -66,7 +66,7 @@ const institution = "University of Lagos";
 const primaryUniversityShortName = "UNILAG";
 const baseDate = new Date("2026-01-12T09:00:00.000Z");
 const minimumSeedRows = 20;
-const courseLevelsToSeed = ["100", "200", "300", "400"] as const;
+const courseLevelsToSeed = ["100", "200", "300", "400", "500", "600"] as const;
 const coursesPerLevelPerDepartment = 10;
 const resourcesPerCourse = 2;
 
@@ -571,11 +571,67 @@ async function clearAllData() {
   await prisma.user.deleteMany();
 }
 
-async function seedAcademicStructure() {
-  const universities = new Map<string, Institution>();
+// Faculty, Department, and AcademicLevel are global/shared taxonomy (NUC/NBTE/NCCE
+// curricula are standardized nationally) — seeded once, independent of any
+// institution. Exported so it can also be run standalone via
+// `scripts/seed-global-academic-taxonomy.ts` without regenerating per-university
+// demo content (courses, resources, students, etc).
+export async function seedGlobalAcademicTaxonomy() {
   const faculties = new Map<string, Faculty>();
   const departments = new Map<string, Department>();
   const levels = new Map<string, AcademicLevel>();
+
+  for (const faculty of majorFacultySeeds) {
+    faculties.set(
+      faculty.code,
+      await prisma.faculty.upsert({
+        where: { code: faculty.code },
+        create: { ...faculty },
+        update: { name: faculty.name, description: faculty.description, isActive: true, deletedAt: null },
+      }),
+    );
+  }
+
+  for (const department of departmentSeeds) {
+    const faculty = faculties.get(department.facultyCode);
+    if (!faculty) throw new Error(`Missing faculty ${department.facultyCode}`);
+    departments.set(
+      department.code,
+      await prisma.department.upsert({
+        where: { code: department.code },
+        create: {
+          code: department.code,
+          name: department.name,
+          description: `${department.name}.`,
+          facultyId: faculty.id,
+        },
+        update: {
+          name: department.name,
+          description: `${department.name}.`,
+          facultyId: faculty.id,
+          isActive: true,
+          deletedAt: null,
+        },
+      }),
+    );
+  }
+
+  for (const level of levelSeeds) {
+    levels.set(
+      level.code,
+      await prisma.academicLevel.upsert({
+        where: { code: level.code },
+        create: { ...level },
+        update: { name: level.name, rank: level.rank },
+      }),
+    );
+  }
+
+  return { faculties, departments, levels };
+}
+
+async function seedAcademicStructure() {
+  const universities = new Map<string, Institution>();
   const terms = new Map<string, AcademicTerm>();
   const courses = new Map<string, Course>();
 
@@ -615,62 +671,10 @@ async function seedAcademicStructure() {
   const primaryUniversity = universities.get(primaryUniversityShortName);
   if (!primaryUniversity) throw new Error(`Missing primary university ${primaryUniversityShortName}`);
 
+  const { faculties, departments, levels } = await seedGlobalAcademicTaxonomy();
+
   for (const [institutionCode, currentInstitution] of universities.entries()) {
     const institutionName = currentInstitution.name;
-
-    for (const faculty of majorFacultySeeds) {
-      faculties.set(
-        scopedKey(institutionCode, faculty.code),
-        await prisma.faculty.upsert({
-          where: { universityId_code: { universityId: currentInstitution.id, code: faculty.code } },
-          create: {
-            ...faculty,
-            universityId: currentInstitution.id,
-          },
-          update: { name: faculty.name, description: faculty.description, isActive: true, deletedAt: null },
-        }),
-      );
-    }
-
-    for (const department of departmentSeeds) {
-      const faculty = faculties.get(scopedKey(institutionCode, department.facultyCode));
-      if (!faculty) throw new Error(`Missing faculty ${department.facultyCode} for ${institutionCode}`);
-      departments.set(
-        scopedKey(institutionCode, department.code),
-        await prisma.department.upsert({
-          where: { universityId_code: { universityId: currentInstitution.id, code: department.code } },
-          create: {
-            universityId: currentInstitution.id,
-            code: department.code,
-            name: department.name,
-            description: `${department.name} at ${institutionName}.`,
-            facultyId: faculty.id,
-          },
-          update: {
-            name: department.name,
-            description: `${department.name} at ${institutionName}.`,
-            universityId: currentInstitution.id,
-            facultyId: faculty.id,
-            isActive: true,
-            deletedAt: null,
-          },
-        }),
-      );
-    }
-
-    for (const level of levelSeeds) {
-      levels.set(
-        scopedKey(institutionCode, level.code),
-        await prisma.academicLevel.upsert({
-          where: { universityId_code: { universityId: currentInstitution.id, code: level.code } },
-          create: {
-            ...level,
-            universityId: currentInstitution.id,
-          },
-          update: { name: level.name, rank: level.rank },
-        }),
-      );
-    }
 
     await prisma.academicTerm.updateMany({ where: { universityId: currentInstitution.id }, data: { isCurrent: false } });
     for (const term of termSeeds) {
@@ -696,9 +700,9 @@ async function seedAcademicStructure() {
 
     for (const courseSeed of courseSeeds) {
       const { code, title, departmentCode, facultyCode, levelCode, creditUnits, semester } = courseSeed;
-      const department = departments.get(scopedKey(institutionCode, departmentCode));
-      const faculty = faculties.get(scopedKey(institutionCode, facultyCode));
-      const level = levels.get(scopedKey(institutionCode, levelCode));
+      const department = departments.get(departmentCode);
+      const faculty = faculties.get(facultyCode);
+      const level = levels.get(levelCode);
       if (!department || !faculty || !level) throw new Error(`Missing relation for course ${code} at ${institutionCode}`);
       courses.set(
         scopedKey(institutionCode, code),
@@ -775,9 +779,9 @@ async function seedUsers(context: Awaited<ReturnType<typeof seedAcademicStructur
   for (const [index, [firstName, lastName, email, departmentCode]] of studentSeeds.entries()) {
     const institutionCode = pick(institutionCodes, index);
     const institutionRecord = context.universities.get(institutionCode);
-    const department = context.departments.get(scopedKey(institutionCode, departmentCode));
+    const department = context.departments.get(departmentCode);
     const faculty = department ? Array.from(context.faculties.values()).find((item) => item.id === department.facultyId) : null;
-    const level = context.levels.get(scopedKey(institutionCode, pick(levelSeeds, index).code));
+    const level = context.levels.get(pick(levelSeeds, index).code);
     const currentTerm = context.terms.get(scopedKey(institutionCode, "2025/2026-1"));
     const studentStatus = pick(
       [StudentStatus.ACTIVE, StudentStatus.ACTIVE, StudentStatus.ACTIVE, StudentStatus.GRADUATED, StudentStatus.SUSPENDED],

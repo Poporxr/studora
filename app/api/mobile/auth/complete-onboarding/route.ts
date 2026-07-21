@@ -17,13 +17,8 @@ export const runtime = "nodejs";
 
 type CompleteOnboardingPayload = {
   institutionId?: string;
-  faculty?: string;
-  facultyId?: string;
-  department?: string;
   departmentId?: string;
-  level?: string;
   levelId?: string;
-  currentTermId?: string;
 };
 
 function normalize(value: unknown) {
@@ -58,20 +53,18 @@ export async function POST(request: Request) {
   }
 
   const institutionId = normalize(payload.institutionId);
-  const facultyId = normalize(payload.facultyId);
   const departmentId = normalize(payload.departmentId);
   const levelId = normalize(payload.levelId);
-  const currentTermId = normalize(payload.currentTermId);
 
-  if (!institutionId || !facultyId || !departmentId || !levelId || !currentTermId) {
+  if (!institutionId || !departmentId) {
     return NextResponse.json(
-      { error: "Institution, faculty, department, level, and session are required." },
+      { error: "Institution and department are required." },
       { status: 400 },
     );
   }
 
   try {
-    const [institution, faculty, department, level, currentTerm] = await Promise.all([
+    const [institution, department, level, currentTerm] = await Promise.all([
       prisma.institution.findFirst({
         where: {
           id: institutionId,
@@ -85,46 +78,27 @@ export async function POST(request: Request) {
           type: true,
         },
       }),
-      prisma.faculty.findFirst({
-        where: {
-          id: facultyId,
-          universityId: institutionId,
-          deletedAt: null,
-          isActive: true,
-        },
-        select: {
-          id: true,
-          name: true,
-        },
-      }),
       prisma.department.findFirst({
         where: {
           id: departmentId,
-          universityId: institutionId,
-          facultyId,
           deletedAt: null,
           isActive: true,
         },
         select: {
           id: true,
           name: true,
+          facultyId: true,
+          faculty: { select: { id: true, name: true } },
         },
       }),
-      prisma.academicLevel.findFirst({
-        where: {
-          id: levelId,
-          universityId: institutionId,
-        },
-        select: {
-          id: true,
-          name: true,
-        },
-      }),
+      levelId
+        ? prisma.academicLevel.findFirst({
+            where: { id: levelId },
+            select: { id: true, name: true },
+          })
+        : Promise.resolve(null),
       prisma.academicTerm.findFirst({
-        where: {
-          id: currentTermId,
-          universityId: institutionId,
-        },
+        where: { universityId: institutionId, isCurrent: true },
         select: {
           id: true,
           name: true,
@@ -134,31 +108,38 @@ export async function POST(request: Request) {
       }),
     ]);
 
-    if (!institution || !faculty || !department || !level || !currentTerm) {
+    if (!institution || !department) {
       return NextResponse.json(
-        { error: "Please choose valid academic profile options." },
+        { error: "Please choose a valid institution and department." },
+        { status: 400 },
+      );
+    }
+
+    if (levelId && !level) {
+      return NextResponse.json(
+        { error: "Please choose a valid academic level." },
         { status: 400 },
       );
     }
 
     const semesterLabel =
-      currentTerm.semester === 2 ? "Second Semester" : "First Semester";
+      currentTerm?.semester === 2 ? "Second Semester" : "First Semester";
     const academicProfile = {
       institution: institution.name,
       institutionShortName: institution.shortName,
       institutionId: institution.id,
       institutionType: institution.type,
-      faculty: faculty.name,
-      facultyId: faculty.id,
+      faculty: department.faculty?.name ?? null,
+      facultyId: department.faculty?.id ?? null,
       department: department.name,
       departmentId: department.id,
-      level: level.name,
-      levelId: level.id,
-      semester: semesterLabel,
-      semesterNumber: currentTerm.semester,
-      currentSession: currentTerm.session,
-      currentTerm: currentTerm.name,
-      currentTermId: currentTerm.id,
+      level: level?.name ?? null,
+      levelId: level?.id ?? null,
+      semester: currentTerm ? semesterLabel : null,
+      semesterNumber: currentTerm?.semester ?? null,
+      currentSession: currentTerm?.session ?? null,
+      currentTerm: currentTerm?.name ?? null,
+      currentTermId: currentTerm?.id ?? null,
     };
     const client = await clerkClient();
     const user = await client.users.getUser(userId);
@@ -195,13 +176,13 @@ export async function POST(request: Request) {
         userId: dbUser.id,
         universityId: academicProfile.institutionId,
         matricNumber: matricNumberValidation.value,
-        faculty: academicProfile.faculty,
+        faculty: academicProfile.faculty ?? undefined,
         facultyId: academicProfile.facultyId,
         department: academicProfile.department,
         departmentId: academicProfile.departmentId,
-        level: academicProfile.level,
+        level: academicProfile.level ?? undefined,
         levelId: academicProfile.levelId,
-        semester: academicProfile.semester,
+        semester: academicProfile.semester ?? undefined,
         semesterNumber: academicProfile.semesterNumber,
         currentTermId: academicProfile.currentTermId,
       });

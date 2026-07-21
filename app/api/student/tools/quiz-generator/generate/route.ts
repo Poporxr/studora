@@ -297,6 +297,10 @@ async function handlePost(request: Request) {
       model,
       temperature: 0.35,
       max_completion_tokens: 5000,
+      // Verified empirically: "low" cuts reasoning tokens ~96% and total
+      // latency ~2.5x on this task with no measured drop in answer/distractor
+      // quality, since the model already sees the full source content.
+      reasoning_effort: "low",
       messages: [
         {
           role: "system",

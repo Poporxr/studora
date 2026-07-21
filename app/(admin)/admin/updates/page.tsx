@@ -223,30 +223,27 @@ async function getComposerOptions(): Promise<AdminUpdateComposerOptions> {
       }),
       prisma.faculty.findMany({
         where: { deletedAt: null, isActive: true },
-        orderBy: [{ university: { name: "asc" } }, { name: "asc" }],
+        orderBy: { name: "asc" },
         select: {
           id: true,
           name: true,
-          university: { select: { name: true } },
         },
         take: 120,
       }),
       prisma.department.findMany({
         where: { deletedAt: null, isActive: true },
-        orderBy: [{ university: { name: "asc" } }, { name: "asc" }],
+        orderBy: { name: "asc" },
         select: {
           id: true,
           name: true,
-          university: { select: { name: true } },
         },
         take: 160,
       }),
       prisma.academicLevel.findMany({
-        orderBy: [{ university: { name: "asc" } }, { rank: "asc" }],
+        orderBy: { rank: "asc" },
         select: {
           id: true,
           name: true,
-          university: { select: { name: true } },
         },
         take: 120,
       }),
@@ -273,15 +270,15 @@ async function getComposerOptions(): Promise<AdminUpdateComposerOptions> {
       value,
     })),
     departments: departments.map((department) => ({
-      label: `${department.name} - ${department.university.name}`,
+      label: department.name,
       value: department.id,
     })),
     faculties: faculties.map((faculty) => ({
-      label: `${faculty.name} - ${faculty.university.name}`,
+      label: faculty.name,
       value: faculty.id,
     })),
     levels: levels.map((level) => ({
-      label: `${level.name} - ${level.university.name}`,
+      label: level.name,
       value: level.id,
     })),
     messageTypes: Object.values(AdminMessageType).map((value) => ({

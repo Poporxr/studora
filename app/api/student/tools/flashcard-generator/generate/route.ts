@@ -186,6 +186,7 @@ async function handlePost(request: Request) {
       model,
       temperature: 0.25,
       max_completion_tokens: 3600,
+      reasoning_effort: "low",
       messages: [
         {
           role: "system",

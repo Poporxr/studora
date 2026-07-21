@@ -34,46 +34,57 @@ function getNextMatricChangeDate(value: Prisma.JsonValue | null | undefined) {
 }
 
 async function getAcademicOptions() {
-  return prisma.institution.findMany({
-    where: {
-      deletedAt: null,
-      isActive: true,
-    },
-    orderBy: { name: "asc" },
-    select: {
-      id: true,
-      name: true,
-      academicLevels: {
-        orderBy: [{ rank: "asc" }, { name: "asc" }],
-        select: {
-          id: true,
-          name: true,
-        },
+  // Faculties, their departments, and academic levels are global/shared
+  // across institutions (Nigerian curricula are standardized nationally),
+  // so they're fetched once and attached to every institution below.
+  const [institutions, faculties, academicLevels] = await Promise.all([
+    prisma.institution.findMany({
+      where: {
+        deletedAt: null,
+        isActive: true,
       },
-      faculties: {
-        where: {
-          deletedAt: null,
-          isActive: true,
-        },
-        orderBy: { name: "asc" },
-        select: {
-          id: true,
-          name: true,
-          departments: {
-            where: {
-              deletedAt: null,
-              isActive: true,
-            },
-            orderBy: { name: "asc" },
-            select: {
-              id: true,
-              name: true,
-            },
+      orderBy: { name: "asc" },
+      select: {
+        id: true,
+        name: true,
+      },
+    }),
+    prisma.faculty.findMany({
+      where: {
+        deletedAt: null,
+        isActive: true,
+      },
+      orderBy: { name: "asc" },
+      select: {
+        id: true,
+        name: true,
+        departments: {
+          where: {
+            deletedAt: null,
+            isActive: true,
+          },
+          orderBy: { name: "asc" },
+          select: {
+            id: true,
+            name: true,
           },
         },
       },
-    },
-  });
+    }),
+    prisma.academicLevel.findMany({
+      orderBy: [{ rank: "asc" }, { name: "asc" }],
+      select: {
+        id: true,
+        name: true,
+      },
+    }),
+  ]);
+
+  return institutions.map((institution) => ({
+    ...institution,
+    academicLevels,
+    faculties,
+  }));
 }
 
 export default async function StudentSettingsAcademicPage() {

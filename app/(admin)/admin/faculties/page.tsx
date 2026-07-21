@@ -23,7 +23,7 @@ export const revalidate = 120;
 
 const adminTablePageSize = 12;
 
-type FacultyFilterKey = "order" | "status" | "university";
+type FacultyFilterKey = "order" | "status";
 type FacultyFilters = Record<FacultyFilterKey, string | null> & {
   page: number;
   query: string | null;
@@ -48,10 +48,6 @@ function facultyFilterHref(
   const params = new URLSearchParams();
   const nextFilters = { ...filters, [key]: value };
 
-  if (nextFilters.university) {
-    params.set("university", nextFilters.university);
-  }
-
   if (nextFilters.status) {
     params.set("status", nextFilters.status);
   }
@@ -71,10 +67,6 @@ function facultyFilterHref(
 
 function facultyPageHref(filters: FacultyFilters, page: number) {
   const params = new URLSearchParams();
-
-  if (filters.university) {
-    params.set("university", filters.university);
-  }
 
   if (filters.status) {
     params.set("status", filters.status);
@@ -240,27 +232,23 @@ async function getAdminFacultiesPageData({
   page,
   searchQuery,
   status,
-  universityId,
 }: {
   order: string | null;
   page: number;
   searchQuery: string | null;
   status: string | null;
-  universityId: string | null;
 }) {
   const today = startOfDay(new Date());
   const tomorrow = addDays(today, 1);
   const thirtyDaysAgo = addDays(today, -29);
   const previousThirtyDaysAgo = addDays(today, -59);
   const normalizedQuery = searchQuery?.trim() || null;
-  const selectedUniversityId = universityId?.trim() || null;
   const normalizedStatus = normalizeStatus(status);
   const normalizedOrder = normalizeOrder(order);
   const currentPage = Math.max(1, page);
   const skip = (currentPage - 1) * adminTablePageSize;
   const facultyWhere: Prisma.FacultyWhereInput = {
     deletedAt: null,
-    ...(selectedUniversityId ? { universityId: selectedUniversityId } : {}),
     ...(normalizedStatus ? { isActive: normalizedStatus === "active" } : {}),
     ...(normalizedQuery
       ? {
@@ -283,7 +271,6 @@ async function getAdminFacultiesPageData({
   const [
     faculties,
     filteredFaculties,
-    institutionOptions,
     totalFaculties,
     currentFaculties,
     previousFaculties,
@@ -317,11 +304,6 @@ async function getAdminFacultiesPageData({
       },
     }),
     prisma.faculty.count({ where: facultyWhere }),
-    prisma.institution.findMany({
-      where: { deletedAt: null, isActive: true },
-      select: { id: true, name: true, shortName: true },
-      orderBy: { name: "asc" },
-    }),
     prisma.faculty.count({ where: { deletedAt: null } }),
     prisma.faculty.count({
       where: { deletedAt: null, createdAt: { gte: thirtyDaysAgo, lt: tomorrow } },
@@ -398,19 +380,12 @@ async function getAdminFacultiesPageData({
   }
 
   return {
-    institutionOptions: institutionOptions.map((institution) => ({
-      id: institution.id,
-      label: institution.shortName
-        ? `${institution.name} (${institution.shortName})`
-        : institution.name,
-    })),
     searchQuery: normalizedQuery,
     filters: {
       order: normalizedOrder,
       page: currentPage,
       query: normalizedQuery,
       status: normalizedStatus,
-      university: selectedUniversityId,
     },
     filterOptions: {
       orders: [
@@ -423,16 +398,6 @@ async function getAdminFacultiesPageData({
         { key: "all-status", label: "All Status", value: null },
         { key: "active", label: "Active", value: "active" },
         { key: "inactive", label: "Inactive", value: "inactive" },
-      ],
-      universities: [
-        { key: "all-universities", label: "All Universities", value: null },
-        ...institutionOptions.map((institution) => ({
-          key: institution.id,
-          label: institution.shortName
-            ? `${institution.name} (${institution.shortName})`
-            : institution.name,
-          value: institution.id,
-        })),
       ],
     },
     pagination: {
@@ -502,7 +467,6 @@ async function getAdminFacultiesPageData({
       status: faculty.isActive ? "Active" : "Inactive",
       statusTone: getStatusTone(faculty.isActive),
       avatarTone: getAvatarTone(index),
-      universityId: faculty.universityId,
     })),
   };
 }
@@ -515,7 +479,6 @@ export default async function AdminFacultiesPage({
     page?: string | string[];
     q?: string | string[];
     status?: string | string[];
-    university?: string | string[];
   }>;
 }) {
   const query = await searchParams;
@@ -524,7 +487,6 @@ export default async function AdminFacultiesPage({
     faculties,
     filterOptions,
     filters,
-    institutionOptions,
     pagination,
     searchQuery,
   } =
@@ -533,11 +495,7 @@ export default async function AdminFacultiesPage({
       page: getSearchParamNumber(query.page),
       searchQuery: getSearchParamValue(query.q),
       status: getSearchParamValue(query.status),
-      universityId: getSearchParamValue(query.university),
     });
-  const selectedUniversityLabel =
-    filterOptions.universities.find((option) => option.value === filters.university)
-      ?.label ?? "All Universities";
   const selectedStatusLabel =
     filterOptions.statuses.find((option) => option.value === filters.status)
       ?.label ?? "All Status";
@@ -566,7 +524,7 @@ export default async function AdminFacultiesPage({
             <Download size={14} />
             Export Faculties
           </button>
-          <AddFacultyModal institutions={institutionOptions} />
+          <AddFacultyModal />
         </div>
       </div>
 
@@ -621,9 +579,6 @@ export default async function AdminFacultiesPage({
               action="/admin/faculties"
               className="flex h-9 min-w-0 items-center gap-2 rounded-[10px] border border-[#25314d] bg-[#0b1120] px-3 sm:w-[320px] lg:w-[420px]"
             >
-              {filters.university ? (
-                <input type="hidden" name="university" value={filters.university} />
-              ) : null}
               {filters.status ? (
                 <input type="hidden" name="status" value={filters.status} />
               ) : null}
@@ -640,12 +595,6 @@ export default async function AdminFacultiesPage({
             </form>
 
             <div className="flex flex-wrap gap-2">
-              <SelectFilter
-                label={selectedUniversityLabel}
-                filterKey="university"
-                filters={filters}
-                options={filterOptions.universities}
-              />
               <SelectFilter
                 label={selectedStatusLabel}
                 filterKey="status"
@@ -742,10 +691,7 @@ export default async function AdminFacultiesPage({
                     </td>
 
                     <td className="px-4 py-3.5">
-                      <FacultyRowActions
-                        faculty={faculty}
-                        institutions={institutionOptions}
-                      />
+                      <FacultyRowActions faculty={faculty} />
                     </td>
                   </tr>
                 ))

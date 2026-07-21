@@ -87,7 +87,6 @@ export async function POST(request: Request) {
       prisma.faculty.findFirst({
         where: {
           id: facultyId,
-          universityId: institutionId,
           deletedAt: null,
           isActive: true,
         },
@@ -99,7 +98,6 @@ export async function POST(request: Request) {
       prisma.department.findFirst({
         where: {
           id: departmentId,
-          universityId: institutionId,
           facultyId,
           deletedAt: null,
           isActive: true,
@@ -112,7 +110,6 @@ export async function POST(request: Request) {
       prisma.academicLevel.findFirst({
         where: {
           id: levelId,
-          universityId: institutionId,
         },
         select: {
           id: true,

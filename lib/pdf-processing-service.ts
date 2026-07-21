@@ -3,6 +3,8 @@ import prisma from "@/lib/prisma";
 import {
   createPresignedR2GetUrl,
   getR2BucketName,
+  getR2PublicUrl,
+  uploadBufferToR2,
 } from "@/lib/r2-presigned-upload";
 
 type PdfProcessingSource =
@@ -27,10 +29,51 @@ type PdfProcessingResponse = {
     | "LOW_CONFIDENCE_EXTRACTION"
     | "FAILED";
   summaries?: unknown[];
+  thumbnailBase64?: string | null;
+  thumbnail_base64?: string | null;
   uploadedDocumentId?: string;
   uploaded_document_id?: string;
   warnings?: string[];
 };
+
+async function saveDocumentThumbnail({
+  bucketName,
+  thumbnailBase64,
+  uploadedDocumentId,
+}: {
+  bucketName: string;
+  thumbnailBase64: string;
+  uploadedDocumentId: string;
+}) {
+  try {
+    const thumbnailKey = `thumbnails/${uploadedDocumentId}.jpg`;
+    await uploadBufferToR2({
+      bucketName,
+      buffer: Buffer.from(thumbnailBase64, "base64"),
+      contentType: "image/jpeg",
+      fileKey: thumbnailKey,
+    });
+
+    const thumbnailUrl = getR2PublicUrl(thumbnailKey);
+    if (!thumbnailUrl) return;
+
+    await prisma.uploadedDocument.update({
+      data: { thumbnailUrl },
+      where: { id: uploadedDocumentId },
+    });
+
+    // Denormalized onto Resource for fast feed/list reads -- only the
+    // resource's primary (first) file's thumbnail represents the resource.
+    await prisma.resource.updateMany({
+      data: { thumbnailUrl },
+      where: {
+        files: { some: { sortOrder: 0, uploadedDocumentId } },
+      },
+    });
+  } catch (error) {
+    console.error("[pdf-processing-service] thumbnail save failed", error);
+  }
+}
 
 export function getPdfServiceUrl() {
   const value = process.env.PDF_SERVICE_URL;
@@ -108,6 +151,7 @@ async function copyChunksFromProcessedDuplicate(document: {
         },
       },
       id: true,
+      thumbnailUrl: true,
     },
   });
 
@@ -142,9 +186,18 @@ async function copyChunksFromProcessedDuplicate(document: {
         processedAt: new Date(),
         processingError: null,
         processingStatus: UploadedDocumentProcessingStatus.READY,
+        ...(duplicate.thumbnailUrl ? { thumbnailUrl: duplicate.thumbnailUrl } : {}),
       },
       where: { id: document.id },
     }),
+    ...(duplicate.thumbnailUrl
+      ? [
+          prisma.resource.updateMany({
+            data: { thumbnailUrl: duplicate.thumbnailUrl },
+            where: { files: { some: { sortOrder: 0, uploadedDocumentId: document.id } } },
+          }),
+        ]
+      : []),
   ]);
 
   return true;
@@ -378,6 +431,15 @@ export async function processUploadedDocumentWithPdfService({
     source,
     uploadedDocumentId: document.id,
   });
+
+  const thumbnailBase64 = result.thumbnailBase64 ?? result.thumbnail_base64;
+  if (thumbnailBase64) {
+    await saveDocumentThumbnail({
+      bucketName,
+      thumbnailBase64,
+      uploadedDocumentId: document.id,
+    });
+  }
 
   return {
     copiedDuplicate: false,

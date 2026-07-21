@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { clerkClient } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
@@ -15,6 +16,8 @@ import { requireMobileAuth } from "@/lib/mobile-auth";
 export const runtime = "nodejs";
 
 type StudentMetadataPayload = {
+  // Kept optional for backward compatibility with older app builds; the current
+  // onboarding UI no longer collects this — see the auto-generation fallback below.
   matno?: string;
   firstName?: string;
   lastName?: string;
@@ -48,9 +51,14 @@ export async function POST(request: Request) {
     );
   }
 
-  const matnoValidation = validateMatricNumberPolicy(
-    typeof payload.matno === "string" ? payload.matno : "",
-  );
+  // Mobile onboarding no longer asks the student for a matric number — generate
+  // a placeholder here so downstream StudentProfile creation (which is gated on
+  // a truthy matric number) still fires correctly.
+  const rawMatno =
+    typeof payload.matno === "string" && payload.matno.trim().length > 0
+      ? payload.matno
+      : `STU-${randomUUID().replace(/-/g, "").slice(0, 10).toUpperCase()}`;
+  const matnoValidation = validateMatricNumberPolicy(rawMatno);
 
   if (!matnoValidation.ok) {
     return NextResponse.json(

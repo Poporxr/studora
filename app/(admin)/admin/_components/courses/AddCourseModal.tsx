@@ -19,14 +19,13 @@ import { useToast } from "@/components/providers/toast-provider";
 import { createCourse } from "../academic-record-actions";
 
 export type CourseInstitutionOption = { id: string; label: string };
-export type CourseFacultyOption = { id: string; label: string; universityId: string };
+export type CourseFacultyOption = { id: string; label: string };
 export type CourseDepartmentOption = {
   facultyId: string;
   id: string;
   label: string;
-  universityId: string;
 };
-export type CourseLevelOption = { id: string; label: string; universityId: string };
+export type CourseLevelOption = { id: string; label: string };
 
 type Step = 1 | 2 | 3;
 
@@ -155,23 +154,15 @@ export function AddCourseModal({
   const [title, setTitle] = useState("");
   const [isPending, startTransition] = useTransition();
 
-  const visibleFaculties = useMemo(
-    () => faculties.filter((faculty) => faculty.universityId === selectedUniversityId),
-    [faculties, selectedUniversityId],
-  );
+  const visibleFaculties = faculties;
   const visibleDepartments = useMemo(
     () =>
       departments.filter(
-        (department) =>
-          department.universityId === selectedUniversityId &&
-          (!selectedFacultyId || department.facultyId === selectedFacultyId),
+        (department) => !selectedFacultyId || department.facultyId === selectedFacultyId,
       ),
-    [departments, selectedFacultyId, selectedUniversityId],
+    [departments, selectedFacultyId],
   );
-  const visibleLevels = useMemo(
-    () => levels.filter((level) => level.universityId === selectedUniversityId),
-    [levels, selectedUniversityId],
-  );
+  const visibleLevels = levels;
   const selectedUniversity = institutions.find(
     (institution) => institution.id === selectedUniversityId,
   );
@@ -281,7 +272,7 @@ export function AddCourseModal({
                       Add Course
                     </h2>
                     <p className="mt-0.5 text-[12px] leading-5 text-slate-400">
-                      Scope the university first, then map course ownership with filtered options.
+                      Choose the university that owns this course, then optionally map faculty, department, and level.
                     </p>
                   </div>
                 </div>
@@ -301,7 +292,7 @@ export function AddCourseModal({
 
               {step === 1 ? (
                 <div className="mt-4 grid gap-4 xl:grid-cols-2">
-                  <FieldShell label="University" required hint="Everything else filters from this choice.">
+                  <FieldShell label="University" required hint="Faculties, departments, and levels are shared across all universities.">
                     <div className="max-h-[250px] space-y-2 overflow-y-auto pr-1">
                       {institutions.map((institution) => (
                         <RadioCard

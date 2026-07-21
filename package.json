@@ -11,6 +11,8 @@
     "postinstall": "prisma generate",
     "seed:billing-plans": "tsx scripts/seed-billing-plans.ts",
     "seed:convex": "tsx scripts/seed-convex.ts",
+    "seed:institutions": "tsx scripts/seed-institutions.ts",
+    "seed:abbreviations": "tsx scripts/generate-abbreviations.ts",
     "start": "next start",
     "lint": "eslint"
   },

@@ -7,68 +7,73 @@ export const revalidate = 0;
 
 async function getOnboardingData() {
   try {
-    const institutions = await prisma.institution.findMany({
-      where: {
-        deletedAt: null,
-        isActive: true,
-      },
-      orderBy: [{ type: "asc" }, { name: "asc" }],
-      select: {
-        id: true,
-        name: true,
-        shortName: true,
-        type: true,
-        ownership: true,
-        state: true,
-        city: true,
-        faculties: {
-          where: {
-            deletedAt: null,
-            isActive: true,
-            departments: {
-              some: {
-                deletedAt: null,
-                isActive: true,
-              },
-            },
-          },
-          orderBy: { name: "asc" },
-          select: {
-            id: true,
-            name: true,
-            departments: {
-              where: {
-                deletedAt: null,
-                isActive: true,
-              },
-              orderBy: { name: "asc" },
-              select: {
-                id: true,
-                name: true,
-              },
+    // Faculties, their departments, and academic levels are global/shared
+    // across institutions (Nigerian curricula are standardized nationally),
+    // so they're fetched once and attached to every institution below.
+    const [institutions, faculties, academicLevels] = await Promise.all([
+      prisma.institution.findMany({
+        where: {
+          deletedAt: null,
+          isActive: true,
+        },
+        orderBy: [{ type: "asc" }, { name: "asc" }],
+        select: {
+          id: true,
+          name: true,
+          shortName: true,
+          type: true,
+          ownership: true,
+          state: true,
+          city: true,
+          academicTerms: {
+            orderBy: [{ isCurrent: "desc" }, { session: "desc" }, { semester: "asc" }],
+            select: {
+              id: true,
+              name: true,
+              session: true,
+              semester: true,
+              isCurrent: true,
             },
           },
         },
-        academicLevels: {
-          orderBy: { rank: "asc" },
-          select: {
-            id: true,
-            name: true,
-            rank: true,
+      }),
+      prisma.faculty.findMany({
+        where: {
+          deletedAt: null,
+          isActive: true,
+          departments: {
+            some: {
+              deletedAt: null,
+              isActive: true,
+            },
           },
         },
-        academicTerms: {
-          orderBy: [{ isCurrent: "desc" }, { session: "desc" }, { semester: "asc" }],
-          select: {
-            id: true,
-            name: true,
-            session: true,
-            semester: true,
-            isCurrent: true,
+        orderBy: { name: "asc" },
+        select: {
+          id: true,
+          name: true,
+          departments: {
+            where: {
+              deletedAt: null,
+              isActive: true,
+            },
+            orderBy: { name: "asc" },
+            select: {
+              id: true,
+              name: true,
+            },
           },
         },
-      },
-    });
+      }),
+      prisma.academicLevel.findMany({
+        orderBy: { rank: "asc" },
+        select: {
+          id: true,
+          name: true,
+          rank: true,
+        },
+      }),
+    ]);
 
     return {
       error: null,
@@ -77,7 +82,11 @@ async function getOnboardingData() {
         { label: "Polytechnics", value: InstitutionType.POLYTECHNIC },
         { label: "Colleges of Education", value: InstitutionType.COLLEGE_OF_EDUCATION },
       ],
-      institutions,
+      institutions: institutions.map((institution) => ({
+        ...institution,
+        faculties,
+        academicLevels,
+      })),
     };
   } catch (error) {
     console.error("Failed to load onboarding academic catalog", error);

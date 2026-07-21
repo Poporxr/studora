@@ -86,6 +86,32 @@ export function createTemporaryPdfFileKey({
   )}`;
 }
 
+/** Server-side upload of bytes we already have in memory (e.g. a generated
+ * thumbnail) -- reuses the same presigned-PUT signing as client uploads
+ * instead of adding an S3 SDK dependency. */
+export async function uploadBufferToR2({
+  bucketName,
+  buffer,
+  contentType,
+  fileKey,
+}: {
+  bucketName: string;
+  buffer: Buffer;
+  contentType: string;
+  fileKey: string;
+}): Promise<void> {
+  const uploadUrl = createPresignedR2PutUrl({ bucketName, contentType, fileKey });
+  const response = await fetch(uploadUrl, {
+    body: new Uint8Array(buffer),
+    headers: { "Content-Type": contentType },
+    method: "PUT",
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to upload to R2: ${response.status}`);
+  }
+}
+
 export function createPresignedR2PutUrl({
   bucketName,
   contentType,

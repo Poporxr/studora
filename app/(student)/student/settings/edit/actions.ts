@@ -463,7 +463,6 @@ export async function updateAcademicProfile(
           deletedAt: null,
           id: parsed.data.facultyId,
           isActive: true,
-          universityId: parsed.data.universityId,
         },
         select: { id: true },
       }),
@@ -473,14 +472,12 @@ export async function updateAcademicProfile(
           facultyId: parsed.data.facultyId,
           id: parsed.data.departmentId,
           isActive: true,
-          universityId: parsed.data.universityId,
         },
         select: { id: true },
       }),
       prisma.academicLevel.findFirst({
         where: {
           id: parsed.data.levelId,
-          universityId: parsed.data.universityId,
         },
         select: { id: true },
       }),

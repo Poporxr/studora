@@ -259,43 +259,44 @@ export async function syncStudentProfile({
       semester ||
       semesterNumber,
   );
+  // Faculty, Department, and AcademicLevel are global/shared taxonomy now (not
+  // scoped per-university) — only AcademicTerm remains university-scoped.
   const [facultyRecord, departmentRecord, levelRecord, currentTerm] =
     shouldSyncAcademicProfile
       ? await Promise.all([
           facultyId
             ? prisma.faculty.findFirst({
-                where: { id: facultyId, universityId: universityRecord.id, deletedAt: null },
+                where: { id: facultyId, deletedAt: null },
                 select: { id: true },
               })
             : faculty
               ? prisma.faculty.findFirst({
-                  where: { universityId: universityRecord.id, name: { equals: faculty, mode: "insensitive" }, deletedAt: null },
+                  where: { name: { equals: faculty, mode: "insensitive" }, deletedAt: null },
                   select: { id: true },
                 })
               : null,
           departmentId
             ? prisma.department.findFirst({
-                where: { id: departmentId, universityId: universityRecord.id, deletedAt: null },
-                select: { id: true },
+                where: { id: departmentId, deletedAt: null },
+                select: { id: true, facultyId: true },
               })
             : department
               ? prisma.department.findFirst({
                   where: {
-                    universityId: universityRecord.id,
                     name: { equals: department, mode: "insensitive" },
-                  deletedAt: null,
-                },
-                select: { id: true },
-              })
-            : null,
+                    deletedAt: null,
+                  },
+                  select: { id: true, facultyId: true },
+                })
+              : null,
           levelId
             ? prisma.academicLevel.findFirst({
-                where: { id: levelId, universityId: universityRecord.id },
+                where: { id: levelId },
                 select: { id: true },
               })
             : level
               ? prisma.academicLevel.findFirst({
-                  where: { universityId: universityRecord.id, name: { equals: level, mode: "insensitive" } },
+                  where: { name: { equals: level, mode: "insensitive" } },
                   select: { id: true },
                 })
               : null,
@@ -311,18 +312,22 @@ export async function syncStudentProfile({
         ])
       : [null, null, null, null];
 
+  // Auto-derive faculty from the selected department when the caller didn't
+  // explicitly resolve one — mobile onboarding no longer asks for faculty.
+  const resolvedFacultyId = facultyRecord?.id ?? departmentRecord?.facultyId ?? null;
+
   const resolvedSemesterNumber =
     semesterNumber ?? (semester?.toLowerCase().startsWith("second") ? 2 : 1);
   const academicData = shouldSyncAcademicProfile
     ? {
-        facultyId: facultyRecord?.id ?? null,
+        facultyId: resolvedFacultyId,
         departmentId: departmentRecord?.id ?? null,
         levelId: levelRecord?.id ?? null,
         currentTermId: currentTerm?.id ?? null,
         semester: semester || semesterNumber ? resolvedSemesterNumber : null,
         privateMetadata: toInputJson({
           faculty,
-          facultyId: facultyRecord?.id ?? null,
+          facultyId: resolvedFacultyId,
           department,
           departmentId: departmentRecord?.id ?? null,
           level,

@@ -338,7 +338,7 @@ async function getAdminCoursesPageData({
     prisma.course.count({ where: courseWhere }),
     prisma.faculty.findMany({
       where: { deletedAt: null, courses: { some: { deletedAt: null } } },
-      select: { id: true, name: true, university: { select: { shortName: true } } },
+      select: { id: true, name: true },
       orderBy: { name: "asc" },
     }),
     prisma.department.findMany({
@@ -347,7 +347,6 @@ async function getAdminCoursesPageData({
         facultyId: true,
         id: true,
         name: true,
-        universityId: true,
       },
       orderBy: { name: "asc" },
     }),
@@ -357,8 +356,7 @@ async function getAdminCoursesPageData({
       orderBy: { name: "asc" },
     }),
     prisma.academicLevel.findMany({
-      where: { university: { deletedAt: null, isActive: true } },
-      select: { code: true, id: true, name: true, universityId: true },
+      select: { code: true, id: true, name: true },
       orderBy: { rank: "asc" },
     }),
     prisma.course.count({ where: { deletedAt: null } }),
@@ -463,7 +461,6 @@ async function getAdminCoursesPageData({
     select: {
       id: true,
       name: true,
-      universityId: true,
     },
     orderBy: { name: "asc" },
   });
@@ -474,12 +471,10 @@ async function getAdminCoursesPageData({
         facultyId: department.facultyId,
         id: department.id,
         label: department.name,
-        universityId: department.universityId,
       })),
       faculties: courseFormFaculties.map((faculty) => ({
         id: faculty.id,
         label: faculty.name,
-        universityId: faculty.universityId,
       })),
       institutions: institutionOptions.map((institution) => ({
         id: institution.id,
@@ -490,7 +485,6 @@ async function getAdminCoursesPageData({
       levels: levelOptions.map((level) => ({
         id: level.id,
         label: level.name,
-        universityId: level.universityId,
       })),
     },
     filters: {
@@ -513,9 +507,7 @@ async function getAdminCoursesPageData({
         { key: "all-faculties", label: "All Faculties", value: null },
         ...facultyOptions.map((faculty) => ({
           key: faculty.id,
-          label: faculty.university.shortName
-            ? `${faculty.name} (${faculty.university.shortName})`
-            : faculty.name,
+          label: faculty.name,
           value: faculty.id,
         })),
       ],

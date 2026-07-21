@@ -13,7 +13,7 @@ export const runtime = "nodejs";
 const MAX_CONTEXT_CHARS = 16000;
 
 const requestSchema = z.object({
-  context: z.string().trim().min(20).max(MAX_CONTEXT_CHARS).optional(),
+  context: z.string().trim().max(MAX_CONTEXT_CHARS).optional(),
   sessionId: z.string().trim().min(1).optional(),
   fileName: z.string().trim().max(180).optional(),
   message: z.string().trim().min(2).max(1000),
@@ -79,9 +79,12 @@ export async function POST(request: Request) {
     }
   }
 
-  if (context.length < 20) {
+  if (context.length === 0) {
     return NextResponse.json(
-      { error: "Valid PDF context is required." },
+      {
+        error:
+          "This PDF doesn't have enough readable text to answer from. Try a different page or document.",
+      },
       { status: 400 },
     );
   }
@@ -98,14 +101,20 @@ export async function POST(request: Request) {
       stream: true,
       temperature: 0.25,
       max_completion_tokens: 1600,
+      reasoning_effort: "low",
       messages: [
         {
           role: "system",
           content: [
-            "You are Studora's study assistant for a temporary uploaded PDF.",
+            "You are Sage, Studora's study assistant for a temporary uploaded PDF.",
             "Keep answers centered on the supplied PDF context.",
             "You may explain, simplify, give examples, and help with study planning when it helps the student.",
             "Clearly separate PDF-supported points from general study advice when needed.",
+            "You are the only study tool here -- when asked for a quiz, flashcards, a summary, or assignment help, do it yourself directly in the conversation rather than suggesting a different tool.",
+            "For a quiz: write clear numbered questions from the material, then a separate answer key afterward.",
+            "For flashcards: write a markdown list of front/back pairs (e.g. **Q:** ... / **A:** ...).",
+            "For a summary: give a structured overview with headings and key points.",
+            "For assignment help: read the assignment/rubric text the student gives you, then explain how the supplied PDF context addresses each requirement.",
             "Never answer by repeating only the user's question.",
             "Use readable markdown with short headings, bullets, and numbered steps.",
             "Do not use a table unless the user asks for comparison, differentiation, differences, or a table.",

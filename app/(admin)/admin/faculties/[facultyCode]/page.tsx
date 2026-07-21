@@ -38,7 +38,6 @@ type FacultyDetail = {
   dean: string;
   isActive: boolean;
   status: FacultyStatus;
-  universityId: string;
   departments: string;
   activeDepartments: string;
   courses: string;
@@ -64,7 +63,6 @@ type RecentDepartment = {
   resources: string;
   status: FacultyStatus;
   updated: string;
-  universityId: string;
 };
 
 const dateFormatter = new Intl.DateTimeFormat("en-US", {
@@ -330,9 +328,8 @@ async function getFacultyDetailPageData(facultyCode: string) {
       where: {
         deletedAt: null,
         isActive: true,
-        universityId: faculty.universityId,
       },
-      select: { id: true, name: true, universityId: true },
+      select: { id: true, name: true },
       orderBy: { name: "asc" },
     }),
   ]);
@@ -389,7 +386,6 @@ async function getFacultyDetailPageData(facultyCode: string) {
     dean: "Not assigned",
     isActive: faculty.isActive,
     status: faculty.isActive ? "Active" : "Inactive",
-    universityId: faculty.universityId,
     departments: formatNumber(totalDepartments),
     activeDepartments: formatNumber(activeDepartments),
     courses: formatNumber(totalCourses),
@@ -418,7 +414,6 @@ async function getFacultyDetailPageData(facultyCode: string) {
       resources: formatNumber(resourceCountsByDepartment.get(department.id) ?? 0),
       status: department.isActive ? "Active" : "Inactive",
       updated: dateFormatter.format(department.updatedAt),
-      universityId: department.universityId,
     }),
   );
 
@@ -427,7 +422,6 @@ async function getFacultyDetailPageData(facultyCode: string) {
     facultyOptions: facultyOptions.map((option) => ({
       id: option.id,
       label: option.name,
-      universityId: option.universityId,
     })),
     recentDepartments,
     kpis: [

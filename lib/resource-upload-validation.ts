@@ -14,6 +14,15 @@ function publicTextPolicy(label: string) {
 export const resourceUploadTextSchema = z.object({
   category: z.string().trim().min(1, "Choose a category."),
   courseId: z.string().trim(),
+  // Free-text course label a student can attach alongside (or instead of) a
+  // structured courseId — e.g. quoting the exact course title from their
+  // syllabus without forcing it through the crowdsourcing flow.
+  courseLabel: z
+    .string()
+    .trim()
+    .max(80, "Course label must be 80 characters or fewer.")
+    .superRefine(publicTextPolicy("Course label"))
+    .optional(),
   description: z
     .string()
     .trim()

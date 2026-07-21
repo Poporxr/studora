@@ -1,4 +1,5 @@
 import {
+  ChatRole,
   SubscriptionStatus,
   ToolKey,
   type Plan,
@@ -37,6 +38,16 @@ const defaultFlashcardGeneratorLimits: Required<ToolLimitConfig> = {
   generationsPerDay: 20,
   maxInputChars: 8000,
   maxQuestions: 30,
+};
+// Deliberately generous — Sage is a conversation, not a one-shot generation,
+// so "generations" here means messages sent, not sessions started. This is
+// the enforcement choke-point for future subscription tiers: tightening
+// access later is a matter of setting a lower `PDF_CHAT.generationsPerDay`
+// in a Plan's `toolLimits` JSON, not writing new code.
+const defaultSageLimits: Required<ToolLimitConfig> = {
+  generationsPerDay: 200,
+  maxInputChars: 1000,
+  maxQuestions: 0,
 };
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -214,6 +225,69 @@ export async function checkAiNoteSummarizerAccess({
     return {
       allowed: false,
       error: `Daily summary limit reached. Your plan includes ${limits.generationsPerDay} summaries per day.`,
+      limits,
+    };
+  }
+
+  return {
+    allowed: true,
+    limits,
+  };
+}
+
+export async function checkSageAccess({
+  inputChars,
+  user,
+}: {
+  inputChars: number;
+  user: Pick<User, "id">;
+}): Promise<ToolAccessResult> {
+  const subscription = await prisma.subscription.findFirst({
+    where: {
+      userId: user.id,
+      status: {
+        in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING],
+      },
+    },
+    orderBy: { createdAt: "desc" },
+    select: {
+      plan: {
+        select: {
+          toolLimits: true,
+        },
+      },
+    },
+  });
+  const configuredLimits = getToolLimitsFromPlan(subscription?.plan, ToolKey.PDF_CHAT);
+  const limits: Required<ToolLimitConfig> = {
+    generationsPerDay: configuredLimits.generationsPerDay ?? defaultSageLimits.generationsPerDay,
+    maxInputChars: configuredLimits.maxInputChars ?? defaultSageLimits.maxInputChars,
+    maxQuestions: defaultSageLimits.maxQuestions,
+  };
+
+  if (inputChars > limits.maxInputChars) {
+    return {
+      allowed: false,
+      error: `Messages to Sage are limited to ${limits.maxInputChars.toLocaleString()} characters.`,
+      limits,
+    };
+  }
+
+  const startOfDay = new Date();
+  startOfDay.setHours(0, 0, 0, 0);
+
+  const messagesToday = await prisma.pdfChatMessage.count({
+    where: {
+      role: ChatRole.USER,
+      pdfChatSession: { toolSession: { userId: user.id, deletedAt: null } },
+      createdAt: { gte: startOfDay },
+    },
+  });
+
+  if (messagesToday >= limits.generationsPerDay) {
+    return {
+      allowed: false,
+      error: `Daily Sage message limit reached. Your plan includes ${limits.generationsPerDay} messages per day.`,
       limits,
     };
   }
