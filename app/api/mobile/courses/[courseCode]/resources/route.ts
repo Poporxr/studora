@@ -23,21 +23,23 @@ export async function GET(
 
     const user = await prisma.user.findFirst({
       where: { clerkId: clerkId! },
-      select: { id: true, studentProfile: { select: { universityId: true } } }
+      select: { id: true }
     });
 
-    if (!user || !user.studentProfile?.universityId) {
-      return NextResponse.json({ error: "User not found or onboarding incomplete" }, { status: 404 });
+    if (!user) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
     const courseCode = decodeURIComponent(params.courseCode);
 
+    // Global lookup — see the matching comment in ../route.ts for why this
+    // isn't scoped to the viewer's own university.
     const course = await prisma.course.findFirst({
       where: {
         code: { equals: courseCode, mode: 'insensitive' },
-        universityId: user.studentProfile.universityId,
         deletedAt: null,
       },
+      orderBy: { createdAt: "asc" },
       select: { id: true }
     });
 

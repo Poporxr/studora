@@ -22,21 +22,28 @@ export async function GET(
 
     const user = await prisma.user.findFirst({
       where: { clerkId: clerkId! },
-      select: { id: true, studentProfile: { select: { universityId: true } } }
+      select: { id: true }
     });
 
-    if (!user || !user.studentProfile?.universityId) {
-      return NextResponse.json({ error: "User not found or onboarding incomplete" }, { status: 404 });
+    if (!user) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
     const courseCode = decodeURIComponent(params.courseCode);
 
+    // Course viewing is global, not scoped to the viewer's own university —
+    // search already surfaces courses from any university (see
+    // lib/mobile-search.ts's getCoursePool), so a university-scoped lookup
+    // here 404s on exactly the courses search just showed as real results.
+    // Course.code is only unique per-university, not globally, so a shared
+    // code across two schools resolves to whichever row is oldest — a known,
+    // accepted tradeoff of courses staying per-university records.
     const course = await prisma.course.findFirst({
       where: {
         code: { equals: courseCode, mode: 'insensitive' },
-        universityId: user.studentProfile.universityId,
         deletedAt: null,
       },
+      orderBy: { createdAt: "asc" },
       select: {
         id: true,
         code: true,

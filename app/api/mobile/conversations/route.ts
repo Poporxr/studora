@@ -53,9 +53,13 @@ export async function GET(request: Request) {
       id: row.conversation._id,
       type: row.conversation.type,
       title: row.conversation.title ?? null,
+      description: row.conversation.description ?? null,
       lastMessageAt: row.conversation.lastMessageAt ?? row.conversation.createdAt,
       muted: Boolean(row.membership.mutedUntil && row.membership.mutedUntil > Date.now()),
       unreadCount: row.unreadCount,
+      // The viewer's own role — drives whether admin controls (add/remove
+      // members, edit info, promote/demote, disband) render at all.
+      myRole: row.membership.role,
       lastMessage: row.lastMessage
         ? {
             body: row.lastMessage.body,
@@ -74,6 +78,7 @@ export async function GET(request: Request) {
             username: u.username,
             imageUrl: getResolvedProfileImageUrl({ fallbackUrl: u.imageUrl, latestImageUrls: profileImageUrls, userId: u.id }),
             isVerified: verifiedUserIds.has(u.id),
+            role: m.role,
           };
         })
         .filter((m): m is NonNullable<typeof m> => m !== null),

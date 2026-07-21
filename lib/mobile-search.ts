@@ -287,6 +287,10 @@ async function getPeoplePool({
           // Already-subscribed people don't need discovering again — they
           // surface via the Subscriptions list instead.
           followers: { none: { followerId: viewerId } },
+          // Nor do people who already follow the viewer — showing someone's
+          // own subscribers back to them as a "discover people" suggestion
+          // is redundant, they already know each other.
+          following: { none: { followingId: viewerId } },
           ...(getPeopleSearchWhere(terms) ?? {}),
         },
         select: {

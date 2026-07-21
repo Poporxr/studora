@@ -104,8 +104,11 @@ export default defineSchema({
     .index("by_seed_key", ["seedKey"]),
 
   conversations: defineTable({
+    // "group" is the internal type value (unchanged to avoid a data
+    // migration) — every user-facing surface calls it "Community".
     type: v.union(v.literal("direct"), v.literal("group"), v.literal("support")),
     title: v.optional(v.string()),
+    description: v.optional(v.string()),
     createdByUserId: postgresId,
     universityId: v.optional(postgresId),
     lastMessageAt: v.optional(v.number()),
