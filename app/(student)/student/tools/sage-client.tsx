@@ -446,14 +446,14 @@ export function SageClient({
       {/* ── SAGE HEADER ── */}
       <header className="relative z-10 flex h-14 shrink-0 items-center justify-between border-b border-slate-200/80 bg-white px-4 dark:border-white/[0.06] dark:bg-[#111]">
         <div className="flex w-[40px] items-center justify-start">
-          <button
-            type="button"
-            onClick={handleBack}
+          <Link
+            href="/student/home"
             aria-label="Back to Sage history"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] text-slate-400 transition hover:bg-black/5 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-white/[0.07] dark:hover:text-slate-300"
-        >
-          <ArrowLeft className="h-4 w-4" strokeWidth={2.5} />
-        </Link>
+            className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] text-slate-400 transition hover:bg-black/5 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-white/[0.07] dark:hover:text-slate-300"
+          >
+            <ArrowLeft className="h-4 w-4" strokeWidth={2.5} />
+          </Link>
+        </div>
 
         {/* Title */}
         <div className="mx-3 min-w-0 flex-1 text-center">
