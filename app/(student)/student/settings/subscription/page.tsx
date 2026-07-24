@@ -41,52 +41,52 @@ const DEFAULT_PLANS = [
     priceCents: 0,
     priceFormatted: "₦0",
     interval: "monthly",
-    description: "Essential study tools and course materials for everyday learning.",
+    description: "Essential workspace access and course resources for everyday learning.",
     featured: false,
     features: [
       "Course workspace & dashboard access",
       "Public study resources for your enrolled courses",
-      "Basic GPA calculator & timetable planner",
-      "5 AI note summaries per day",
-      "5 Quiz & Flashcard generations per day",
-      "5 PDF Chat sessions per day",
+      "5 Sage AI Assistant queries per day",
+      "Basic PDF document processing (up to 5 pages)",
+      "Track core study updates in your feed",
     ],
   },
   {
     name: "Studora Pro",
     slug: "pro-monthly",
     tier: PlanTier.PRO,
-    priceCents: 150_000,
-    priceFormatted: "₦1,500",
+    priceCents: 250_000,
+    priceFormatted: "₦2,500",
     interval: "monthly",
-    description: "Expanded limits and AI support for active course revision.",
+    description: "Designed for active students needing daily Sage AI study support and PDF document processing.",
     featured: false,
     features: [
       "Everything in Free",
-      "15 AI note summaries per day (up to 8,000 chars)",
-      "15 Quiz & Flashcard generations per day (up to 20 questions)",
-      "20 PDF Chat sessions per day",
-      "5 Assignment Analyzer runs per day",
+      "50 Sage AI Assistant queries per day",
+      "PDF Chat & Summarization (up to 30 pages)",
+      "AI Practice Quizzes & Flashcard generation via Sage",
+      "Assignment breakdown & study guidance via Sage",
       "Higher saved history capacity for generated work",
+      "Unlimited resource downloads & priority discovery",
     ],
   },
   {
     name: "Studora Premium",
     slug: "premium-monthly",
     tier: PlanTier.PREMIUM,
-    priceCents: 350_000,
-    priceFormatted: "₦3,500",
+    priceCents: 500_000,
+    priceFormatted: "₦5,000",
     interval: "monthly",
-    description: "Maximum AI power, past questions solver, and priority support.",
+    description: "Maximum academic performance with heavy Sage AI access and large document processing.",
     featured: true,
     features: [
       "Everything in Pro",
-      "20 AI note summaries per day (up to 10,000 chars)",
-      "20 Quiz & Flashcard generations per day (up to 30 questions)",
-      "50 PDF Chat sessions per day",
-      "20 Assignment Analyzer runs per day",
-      "Past Questions Solver for exam practice",
-      "Priority resource downloads & priority support",
+      "200 Sage AI Assistant queries per day (Unlimited)",
+      "Large Document PDF Chat & Summarization (up to 100 pages)",
+      "Past Questions Solver & Exam Practice via Sage",
+      "Priority access to verified study materials",
+      "Largest saved history for all generated study work",
+      "Priority support for account & billing inquiries",
     ],
   },
 ];
@@ -434,34 +434,34 @@ export default async function StudentSubscriptionPage({
             </thead>
             <tbody className="divide-y divide-[var(--student-border)] text-[var(--student-text)] font-medium">
               <tr>
-                <td className="px-5 py-4 font-semibold">AI Note Summarizer</td>
-                <td className="px-5 py-4 text-center text-[var(--student-text-muted)]">5 / day (4k chars)</td>
-                <td className="px-5 py-4 text-center text-[var(--student-text-muted)]">15 / day (8k chars)</td>
-                <td className="px-5 py-4 text-center font-bold text-[var(--student-accent)]">20 / day (10k chars)</td>
-              </tr>
-              <tr>
-                <td className="px-5 py-4 font-semibold">Quiz & Flashcard Generator</td>
-                <td className="px-5 py-4 text-center text-[var(--student-text-muted)]">5 / day (10 Qs)</td>
-                <td className="px-5 py-4 text-center text-[var(--student-text-muted)]">15 / day (20 Qs)</td>
-                <td className="px-5 py-4 text-center font-bold text-[var(--student-accent)]">20 / day (30 Qs)</td>
-              </tr>
-              <tr>
-                <td className="px-5 py-4 font-semibold">PDF Chat Sessions</td>
+                <td className="px-5 py-4 font-semibold">Sage AI Assistant queries</td>
                 <td className="px-5 py-4 text-center text-[var(--student-text-muted)]">5 / day</td>
-                <td className="px-5 py-4 text-center text-[var(--student-text-muted)]">20 / day</td>
-                <td className="px-5 py-4 text-center font-bold text-[var(--student-accent)]">50 / day</td>
+                <td className="px-5 py-4 text-center text-[var(--student-text-muted)]">50 / day</td>
+                <td className="px-5 py-4 text-center font-bold text-[var(--student-accent)]">200 / day (Unlimited)</td>
               </tr>
               <tr>
-                <td className="px-5 py-4 font-semibold">Assignment Analyzer</td>
-                <td className="px-5 py-4 text-center text-[var(--student-text-muted)]">Not included</td>
-                <td className="px-5 py-4 text-center text-[var(--student-text-muted)]">5 / day</td>
-                <td className="px-5 py-4 text-center font-bold text-[var(--student-accent)]">20 / day</td>
+                <td className="px-5 py-4 font-semibold">PDF Document Processing</td>
+                <td className="px-5 py-4 text-center text-[var(--student-text-muted)]">Up to 5 pages</td>
+                <td className="px-5 py-4 text-center text-[var(--student-text-muted)]">Up to 30 pages</td>
+                <td className="px-5 py-4 text-center font-bold text-[var(--student-accent)]">Up to 100 pages</td>
               </tr>
               <tr>
-                <td className="px-5 py-4 font-semibold">Past Questions Solver</td>
+                <td className="px-5 py-4 font-semibold">AI Quiz & Flashcard generation</td>
+                <td className="px-5 py-4 text-center text-[var(--student-text-muted)]">Basic via Sage</td>
+                <td className="px-5 py-4 text-center text-[var(--student-text-muted)]">Included in Sage</td>
+                <td className="px-5 py-4 text-center font-bold text-[var(--student-accent)]">Expanded in Sage</td>
+              </tr>
+              <tr>
+                <td className="px-5 py-4 font-semibold">Assignment & Exam Guidance</td>
                 <td className="px-5 py-4 text-center text-[var(--student-text-muted)]">Not included</td>
-                <td className="px-5 py-4 text-center text-[var(--student-text-muted)]">Limited</td>
-                <td className="px-5 py-4 text-center font-bold text-[var(--student-accent)]">Priority Access</td>
+                <td className="px-5 py-4 text-center text-[var(--student-text-muted)]">Included in Sage</td>
+                <td className="px-5 py-4 text-center font-bold text-[var(--student-accent)]">Priority in Sage</td>
+              </tr>
+              <tr>
+                <td className="px-5 py-4 font-semibold">Saved Study History</td>
+                <td className="px-5 py-4 text-center text-[var(--student-text-muted)]">Basic</td>
+                <td className="px-5 py-4 text-center text-[var(--student-text-muted)]">Expanded</td>
+                <td className="px-5 py-4 text-center font-bold text-[var(--student-accent)]">Unlimited History</td>
               </tr>
             </tbody>
           </table>

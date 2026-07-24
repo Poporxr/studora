@@ -1,0 +1,185 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import Groq from "groq-sdk";
+
+import { ChatRole, ToolSessionStatus } from "@/app/generated/prisma/client";
+import { checkApiRateLimit } from "@/lib/api-rate-limit";
+import { STREAM_RESPONSE_HEADERS, streamGroqCompletion } from "@/lib/ai-text-stream";
+import { requireCurrentUser } from "@/lib/auth/current-user";
+import prisma from "@/lib/prisma";
+import { retrieveResourceAiContext } from "@/lib/resource-ai-retrieval";
+import { checkSageAccess } from "@/lib/student-tool-access";
+
+const SAGE_BRAND_INTRO = "You are Sage, Studora's personal AI study assistant.";
+const SAGE_FOLLOW_UP_INSTRUCTION =
+  "End your reply with a short, natural follow-up offer tailored to what was just discussed (e.g. offering to go deeper, generate practice questions, summarize, or clarify) -- keep it to one line.";
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
+const requestSchema = z.object({
+  message: z.string().trim().min(2).max(1000),
+});
+
+export async function POST(
+  request: Request,
+  props: { params: Promise<{ sessionId: string }> },
+) {
+  const user = await requireCurrentUser();
+  const { sessionId } = await props.params;
+
+  const limited = await checkApiRateLimit({
+    key: `studora:ratelimit:web-sage-message:${user.id}`,
+    limit: 40,
+    message: "Too many Sage messages. Try again shortly.",
+    windowSeconds: 60,
+  });
+  if (limited) return limited;
+
+  if (!process.env.PDF_CHAT_GROQ_API_KEY) {
+    return NextResponse.json({ error: "Sage is temporarily unavailable." }, { status: 500 });
+  }
+
+  const payload = requestSchema.safeParse(await request.json().catch(() => null));
+  if (!payload.success) {
+    return NextResponse.json({ error: "Enter a valid question." }, { status: 400 });
+  }
+
+  const session = await prisma.pdfChatSession.findFirst({
+    where: {
+      id: sessionId,
+      toolSession: { deletedAt: null, userId: user.id },
+    },
+    include: {
+      messages: {
+        orderBy: { createdAt: "desc" },
+        select: { content: true, role: true },
+        take: 8,
+      },
+      toolSession: { select: { id: true, title: true, uploadedDocumentId: true } },
+    },
+  });
+
+  if (!session) {
+    return NextResponse.json({ error: "Sage session was not found." }, { status: 404 });
+  }
+
+  const access = await checkSageAccess({ inputChars: payload.data.message.length, user });
+  if (!access.allowed) {
+    return NextResponse.json({ error: access.error }, { status: 429 });
+  }
+
+  const recentMessages = [...session.messages]
+    .reverse()
+    .map((message) => ({
+      role: message.role === ChatRole.USER ? ("user" as const) : ("assistant" as const),
+      content: message.content,
+    }));
+
+  const isGeneral = !session.toolSession.uploadedDocumentId;
+  let systemPrompt: string;
+  let userContextContent: string | null = null;
+  let citations: unknown[] = [];
+
+  if (isGeneral) {
+    systemPrompt = [
+      SAGE_BRAND_INTRO,
+      "You are chatting generally with a student right now.",
+      "Have a helpful, clear, and direct study conversation: explain concepts, break down complex topics, outline revision plans, and provide clear step-by-step guidance.",
+      "You are the primary AI study assistant for Studora -- when asked to create a quiz, flashcards, a note summary, or analyze an assignment, generate it directly in your response using clean Markdown formatting.",
+      "For quizzes: provide numbered questions followed by an answer key.",
+      "For flashcards: format as clean front/back pairs.",
+      "For summaries: use clear headings, bullet points, and key takeaways.",
+      "Use readable Markdown with short headings and concise bullet points.",
+      SAGE_FOLLOW_UP_INSTRUCTION,
+    ].join(" ");
+  } else {
+    const retrieval = await retrieveResourceAiContext({
+      maxChunks: 6,
+      message: payload.data.message,
+      uploadedDocumentId: session.toolSession.uploadedDocumentId!,
+    });
+
+    citations = retrieval.citations;
+    userContextContent = [
+      `Document Title: ${session.toolSession.title ?? "Study Material"}`,
+      retrieval.contextText,
+    ].join("\n\n");
+
+    systemPrompt = [
+      SAGE_BRAND_INTRO,
+      "You are helping a student analyze and study a specific document.",
+      "Keep answers centered on the provided text context.",
+      "If asked to summarize, quiz, or explain, construct your answer using the document context.",
+      "Use readable Markdown with clear headings and bullet points.",
+      SAGE_FOLLOW_UP_INSTRUCTION,
+    ].join(" ");
+  }
+
+  const groq = new Groq({ apiKey: process.env.PDF_CHAT_GROQ_API_KEY });
+  const model = process.env.PDF_CHAT_GROQ_MODEL || "openai/gpt-oss-20b";
+  const groqStream = await groq.chat.completions
+    .create({
+      model,
+      stream: true,
+      temperature: 0.25,
+      max_completion_tokens: 1600,
+      messages: [
+        { role: "system", content: systemPrompt },
+        ...(userContextContent ? [{ role: "user" as const, content: userContextContent }] : []),
+        ...recentMessages.slice(-4),
+        { role: "user", content: payload.data.message },
+      ],
+    })
+    .catch(() => null);
+
+  const userMessage = await prisma.pdfChatMessage.create({
+    data: {
+      content: payload.data.message,
+      pdfChatSessionId: session.id,
+      role: ChatRole.USER,
+    },
+    select: { id: true },
+  });
+
+  const body = streamGroqCompletion({
+    groqStream,
+    fallbackText: () => "I'm here to help -- could you tell me a bit more about what you'd like to work on?",
+    finalize: async (finalText) => {
+      const now = new Date();
+      const assistantMessage = await prisma.pdfChatMessage.create({
+        data: {
+          citations: citations as any,
+          content: finalText,
+          pdfChatSessionId: session.id,
+          role: ChatRole.ASSISTANT,
+        },
+        select: { id: true },
+      });
+
+      await Promise.all([
+        prisma.toolSession.update({
+          where: { id: session.toolSession.id },
+          data: {
+            completedAt: now,
+            output: { lastAnswer: finalText, model },
+            status: ToolSessionStatus.COMPLETED,
+          },
+        }),
+        prisma.pdfChatSession.update({
+          where: { id: session.id },
+          data: { updatedAt: now },
+        }),
+      ]);
+
+      return {
+        assistantMessageId: assistantMessage.id,
+        citations,
+        text: finalText,
+        userMessageId: userMessage.id,
+      };
+    },
+  });
+
+  return new Response(body, { headers: STREAM_RESPONSE_HEADERS });
+}

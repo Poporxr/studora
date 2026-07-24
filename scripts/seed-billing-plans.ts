@@ -4,10 +4,7 @@ import { PlanTier, BillingInterval } from "../app/generated/prisma/client";
 import prisma from "../lib/prisma";
 import { createPaystackPlan, findPaystackPlanByName } from "../lib/paystack";
 
-// Numeric limits below are a starting point matching the qualitative claims
-// already shown on the pricing page (Free: "Limited"/"Not included", Pro:
-// "More"/"Limited", Premium: "Expanded"/"Included"). Tune by editing this
-// file and re-running the script — it's a safe upsert, not a one-shot.
+// Real-world scaled billing plans focused on Sage AI Assistant & platform features.
 const planSeeds = [
   {
     slug: "free-monthly",
@@ -16,39 +13,27 @@ const planSeeds = [
     priceCents: 0,
     paystackInterval: null,
     toolLimits: {
-      QUIZ_GENERATOR: { generationsPerDay: 5, maxInputChars: 4000, maxQuestions: 10 },
-      AI_NOTE_SUMMARIZER: { generationsPerDay: 5, maxInputChars: 4000 },
-      ASSIGNMENT_ANALYZER: { generationsPerDay: 0, maxInputChars: 4000 },
-      FLASHCARD_GENERATOR: { generationsPerDay: 5, maxInputChars: 4000, maxQuestions: 10 },
-      PDF_CHAT: { generationsPerDay: 5 },
+      SAGE_AI: { messagesPerDay: 5, maxInputChars: 2000, maxDocumentPages: 5 },
     },
   },
   {
     slug: "pro-monthly",
     name: "Studora Pro",
     tier: PlanTier.PRO,
-    priceCents: 150_000,
+    priceCents: 250_000, // ₦2,500/month
     paystackInterval: "monthly" as const,
     toolLimits: {
-      QUIZ_GENERATOR: { generationsPerDay: 15, maxInputChars: 8000, maxQuestions: 20 },
-      AI_NOTE_SUMMARIZER: { generationsPerDay: 15, maxInputChars: 8000 },
-      ASSIGNMENT_ANALYZER: { generationsPerDay: 5, maxInputChars: 5000 },
-      FLASHCARD_GENERATOR: { generationsPerDay: 15, maxInputChars: 8000, maxQuestions: 20 },
-      PDF_CHAT: { generationsPerDay: 20 },
+      SAGE_AI: { messagesPerDay: 50, maxInputChars: 6000, maxDocumentPages: 30 },
     },
   },
   {
     slug: "premium-monthly",
     name: "Studora Premium",
     tier: PlanTier.PREMIUM,
-    priceCents: 350_000,
+    priceCents: 500_000, // ₦5,000/month
     paystackInterval: "monthly" as const,
     toolLimits: {
-      QUIZ_GENERATOR: { generationsPerDay: 20, maxInputChars: 8000, maxQuestions: 30 },
-      AI_NOTE_SUMMARIZER: { generationsPerDay: 20, maxInputChars: 10000 },
-      ASSIGNMENT_ANALYZER: { generationsPerDay: 20, maxInputChars: 5000 },
-      FLASHCARD_GENERATOR: { generationsPerDay: 20, maxInputChars: 8000, maxQuestions: 30 },
-      PDF_CHAT: { generationsPerDay: 50 },
+      SAGE_AI: { messagesPerDay: 200, maxInputChars: 10000, maxDocumentPages: 100 },
     },
   },
 ];
@@ -58,18 +43,22 @@ async function main() {
     let providerPriceId: string | null = null;
 
     if (seed.paystackInterval) {
-      const existing = await findPaystackPlanByName(seed.name);
-      const paystackPlan =
-        existing ??
-        (await createPaystackPlan({
-          name: seed.name,
-          amountCents: seed.priceCents,
-          interval: seed.paystackInterval,
-        }));
-      providerPriceId = paystackPlan.plan_code;
-      console.info(
-        `${existing ? "Found" : "Created"} Paystack plan "${seed.name}" → ${providerPriceId}`,
-      );
+      try {
+        const existing = await findPaystackPlanByName(seed.name);
+        const paystackPlan =
+          existing ??
+          (await createPaystackPlan({
+            name: seed.name,
+            amountCents: seed.priceCents,
+            interval: seed.paystackInterval,
+          }));
+        providerPriceId = paystackPlan.plan_code;
+        console.info(
+          `${existing ? "Found" : "Created"} Paystack plan "${seed.name}" → ${providerPriceId}`,
+        );
+      } catch (err) {
+        console.warn(`Paystack API warning for "${seed.name}":`, err instanceof Error ? err.message : err);
+      }
     }
 
     await prisma.plan.upsert({

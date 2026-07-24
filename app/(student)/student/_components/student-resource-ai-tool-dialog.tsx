@@ -199,11 +199,7 @@ export function StudentResourceAiToolDialog({
                 <div className="space-y-2">
                   {payload.tools.map((tool) => {
                     const ToolIcon = getToolIcon(tool.id);
-                    const href = `${tool.href}?resourceId=${encodeURIComponent(
-                      resourceId,
-                    )}&uploadedDocumentId=${encodeURIComponent(
-                      payload.document?.id ?? "",
-                    )}`;
+                    const href = `/student/tools/sage?resourceId=${encodeURIComponent(resourceId)}`;
 
                     return (
                       <Link
