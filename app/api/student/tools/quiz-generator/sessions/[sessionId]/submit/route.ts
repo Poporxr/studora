@@ -13,7 +13,7 @@ const submitSchema = z.object({
 
 async function handlePost(
   request: Request,
-  context: RouteContext<"/api/student/tools/quiz-generator/sessions/[sessionId]/submit">,
+  { params }: { params: Promise<{ sessionId: string }> },
 ) {
   const user = await getCurrentDbUser();
 
@@ -25,7 +25,7 @@ async function handlePost(
     return NextResponse.json({ error: "Students only." }, { status: 403 });
   }
 
-  const { sessionId } = await context.params;
+  const { sessionId } = await params;
   const payload = submitSchema.safeParse(await request.json().catch(() => null));
 
   if (!payload.success) {
@@ -121,10 +121,10 @@ async function handlePost(
 
 export async function POST(
   request: Request,
-  context: RouteContext<"/api/student/tools/quiz-generator/sessions/[sessionId]/submit">,
+  { params }: { params: Promise<{ sessionId: string }> },
 ) {
   try {
-    return await handlePost(request, context);
+    return await handlePost(request, { params });
   } catch (error) {
     console.error("Quiz submission failed", error);
 

@@ -1,6 +1,12 @@
 import { ResourceType } from "@/app/generated/prisma/client";
 
-export type ResourceAiToolId = "sage";
+export type ResourceAiToolId =
+  | "sage"
+  | "pdf-chat"
+  | "note-summarizer"
+  | "quiz-generator"
+  | "flashcard-generator"
+  | "assignment-analyzer";
 
 export type ResourceAiTool = {
   description: string;
