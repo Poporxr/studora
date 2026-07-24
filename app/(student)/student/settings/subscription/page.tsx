@@ -63,7 +63,7 @@ const DEFAULT_PLANS = [
     features: [
       "Everything in Free",
       "50 Sage AI Assistant queries per day",
-      "PDF Chat & Summarization (up to 30 pages)",
+      "Sage Document Analysis (up to 30 pages)",
       "AI Practice Quizzes & Flashcard generation via Sage",
       "Assignment breakdown & study guidance via Sage",
       "Higher saved history capacity for generated work",
@@ -82,7 +82,7 @@ const DEFAULT_PLANS = [
     features: [
       "Everything in Pro",
       "200 Sage AI Assistant queries per day (Unlimited)",
-      "Large Document PDF Chat & Summarization (up to 100 pages)",
+      "Large Document Sage Analysis (up to 100 pages)",
       "Past Questions Solver & Exam Practice via Sage",
       "Priority access to verified study materials",
       "Largest saved history for all generated study work",
@@ -286,7 +286,7 @@ export default async function StudentSubscriptionPage({
 
             <p className="text-[14px] leading-6 text-[var(--student-text-muted)] max-w-xl">
               {currentTier === PlanTier.FREE
-                ? "You are using the free student plan with standard daily tool quotas. Upgrade to unlock higher limits, PDF chat expansions, and past question solutions."
+                ? "You are using the free student plan with standard daily tool quotas. Upgrade to unlock higher limits, Sage expansions, and past question solutions."
                 : `Your ${currentPlanName} membership is active with Paystack recurring billing.`}
             </p>
           </div>

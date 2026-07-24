@@ -16,12 +16,17 @@ import {
   BarChart3,
   BookOpenText,
   Check,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Drone,
   Sparkles,
   SquarePen,
   MessageCircle,
   MoreHorizontal,
   Eye,
   Flag,
+  Info,
   Repeat2,
   TrendingUp,
   UsersRound,
@@ -557,6 +562,7 @@ function FeedAction({
   label,
   accent,
   href,
+  className: customClassName,
   onClick,
   onMouseEnter,
   onTouchStart,
@@ -565,15 +571,18 @@ function FeedAction({
   label?: string;
   accent?: boolean;
   href?: string;
+  className?: string;
   onClick?: (event: ReactMouseEvent<HTMLAnchorElement>) => void;
   onMouseEnter?: () => void;
   onTouchStart?: (event: ReactTouchEvent<HTMLAnchorElement>) => void;
 }) {
-  const className = `group inline-flex min-w-0 items-center gap-1 rounded-full px-2 py-1.5 text-[12px] font-semibold transition-all duration-150 ${
+  const baseClass = `group inline-flex min-w-0 items-center gap-1 rounded-full px-2 py-1.5 text-[12px] font-semibold transition-all duration-150`;
+  const colorClass = customClassName || (
     accent
       ? "text-[var(--student-accent)] hover:bg-[var(--student-accent-soft)] hover:text-[var(--student-accent-strong)]"
       : "text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:text-slate-600 dark:hover:bg-white/[0.06] dark:hover:text-slate-400"
-  }`;
+  );
+  const className = `${baseClass} ${colorClass}`;
   const content = (
     <>
       <Icon
@@ -1315,6 +1324,7 @@ function FeedCard({
                 resourceId={item.id}
                 className="group inline-flex min-w-0 items-center gap-1 rounded-full px-2 py-1.5 text-[12px] font-semibold text-slate-400 transition-all duration-150 hover:bg-slate-100 hover:text-slate-600 disabled:opacity-70 dark:text-slate-600 dark:hover:bg-white/[0.06] dark:hover:text-slate-400"
               />
+              <FeedAction icon={Drone} href={`/student/sage?resourceId=${encodeURIComponent(item.id)}`} className="text-violet-500 hover:text-violet-600 dark:text-violet-400 dark:hover:text-violet-300 hover:bg-violet-50 dark:hover:bg-violet-500/10" />
               <FeedAction icon={ArrowUpFromLine} accent />
             </div>
           </div>

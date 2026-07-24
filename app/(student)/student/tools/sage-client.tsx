@@ -8,6 +8,7 @@ import {
   Check,
   Clock,
   Copy,
+  Drone,
   FileText,
   Globe,
   MapPin,
@@ -19,13 +20,21 @@ import {
   ThumbsDown,
   ThumbsUp,
   X,
-  TextAlignEnd,
-  Sparkles
+  TextAlignEnd
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { useStudentMobileNavVisibility } from "../_components/use-student-mobile-nav-visibility";
 import { StudentPdfChatMarkdown } from "../_components/tools/pdf-chat/student-pdf-chat-markdown";
+import { consumeNdjsonTextStream } from "../_components/tools/shared/consume-text-stream";
+import { extractTemporaryPdfText } from "../_components/tools/shared/temporary-pdf-extraction";
+import { matchCannedSageReply } from "@/lib/sage-canned-responses";
+import dynamic from "next/dynamic";
+
+const FeedPdfThumbnail = dynamic(
+  () => import("../_components/student-feed-pdf-thumbnail").then((mod) => mod.FeedPdfThumbnail),
+  { ssr: false, loading: () => <div className="h-full w-full bg-slate-100 dark:bg-white/[0.05]" /> }
+);
 
 type SageAttachment = {
   id: string;
@@ -153,8 +162,8 @@ export function SageClient({
   const [sessions, setSessions] = useState<SageSessionSummary[]>([]);
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(initialSessionId ?? null);
   const [messages, setMessages] = useState<SageMessage[]>([]);
-  const [sessionTitle, setSessionTitle] = useState("AI PDF Chat");
-  const [documentSubTitle, setDocumentSubTitle] = useState<string | null>("Ask questions from your uploaded PDF");
+  const [sessionTitle, setSessionTitle] = useState("Sage");
+  const [documentSubTitle, setDocumentSubTitle] = useState<string | null>("Ask questions from your uploaded document");
 
   const [inputMessage, setInputMessage] = useState("");
   const [stagedAttachment, setStagedAttachment] = useState<SageAttachment | null>(null);
@@ -164,9 +173,18 @@ export function SageClient({
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
 
+  // Upload state
+  const [temporaryPdfStatus, setTemporaryPdfStatus] = useState<"idle" | "uploading" | "processing" | "preparing" | "ready" | "failed">("idle");
+  const [temporaryPdfProgress, setTemporaryPdfProgress] = useState(0);
+  const [temporaryPdfError, setTemporaryPdfError] = useState<string | null>(null);
+  const [temporaryPdfFileUrl, setTemporaryPdfFileUrl] = useState<string | null>(null);
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const streamAbortControllerRef = useRef<AbortController | null>(null);
+  const preparationRequestRef = useRef(0);
+  const preparationTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     fetchSessions();
@@ -210,8 +228,8 @@ export function SageClient({
       if (res.ok) {
         const data = await res.json();
         setCurrentSessionId(data.session.id);
-        setSessionTitle("AI PDF Chat");
-        setDocumentSubTitle(data.session.isGeneral ? "Ask questions from your uploaded PDF" : (data.session.title || "Resource session"));
+        setSessionTitle("Sage");
+        setDocumentSubTitle(data.session.isGeneral ? "Ask questions from your uploaded document" : (data.session.title || "Resource session"));
         setMessages(data.messages ?? []);
       }
     } catch {
@@ -224,9 +242,11 @@ export function SageClient({
     streamAbortControllerRef.current = null;
     setCurrentSessionId(null);
     setMessages([]);
-    setSessionTitle("AI PDF Chat");
-    setDocumentSubTitle("Ask questions from your uploaded PDF");
+    setSessionTitle("Sage");
+    setDocumentSubTitle("Ask questions from your uploaded document");
     setStagedAttachment(null);
+    setTemporaryPdfStatus("idle");
+    setTemporaryPdfFileUrl(null);
     setMobileDrawerOpen(false);
     setSending(false);
   }
@@ -234,6 +254,57 @@ export function SageClient({
   function selectSessionFromHistory(sessionId: string) {
     handleNewChat();
     loadSession(sessionId);
+  }
+
+  function stopPreparationProgress() {
+    if (preparationTimerRef.current !== null) {
+      clearInterval(preparationTimerRef.current);
+      preparationTimerRef.current = null;
+    }
+  }
+
+  async function prepareTemporaryPdf(file: File) {
+    if (file.type !== "application/pdf") {
+      setTemporaryPdfError("Only PDF files are supported.");
+      return;
+    }
+    const requestId = preparationRequestRef.current + 1;
+    preparationRequestRef.current = requestId;
+    stopPreparationProgress();
+    setTemporaryPdfStatus("uploading");
+    setTemporaryPdfProgress(8);
+    setTemporaryPdfError(null);
+    setStagedAttachment(null);
+    const objectUrl = URL.createObjectURL(file);
+    setTemporaryPdfFileUrl(objectUrl);
+
+    preparationTimerRef.current = window.setInterval(() => {
+      setTemporaryPdfProgress((current) => {
+        const next = Math.min(current + (current < 45 ? 7 : current < 78 ? 4 : 2), 88);
+        if (next >= 76) setTemporaryPdfStatus("preparing");
+        else if (next >= 34) setTemporaryPdfStatus("processing");
+        return next;
+      });
+    }, 650);
+
+    try {
+      const extracted = await extractTemporaryPdfText({ file, source: "sage-upload" });
+      if (preparationRequestRef.current !== requestId) return;
+      setStagedAttachment({
+        id: `local-${Date.now()}`,
+        title: file.name.replace(/\.[^.]+$/, ""),
+        text: extracted.text,
+      });
+      setTemporaryPdfStatus("ready");
+      setTemporaryPdfProgress(100);
+    } catch (error) {
+      if (preparationRequestRef.current !== requestId) return;
+      setTemporaryPdfStatus("failed");
+      setTemporaryPdfProgress(0);
+      setTemporaryPdfError(error instanceof Error ? error.message : "Could not process PDF.");
+    } finally {
+      if (preparationRequestRef.current === requestId) stopPreparationProgress();
+    }
   }
 
   function handleStopStreaming() {
@@ -280,6 +351,19 @@ export function SageClient({
       text: userMsgText,
       attachment: stagedAttachment,
     };
+    const canned = !stagedAttachment ? matchCannedSageReply(userMsgText) : null;
+    if (canned) {
+      setMessages((prev) => [
+        ...prev,
+        userMsg,
+        { id: `ai-${Date.now()}`, role: "ai", text: canned, streaming: false },
+      ]);
+      setInputMessage("");
+      setStagedAttachment(null);
+      setSending(false);
+      return;
+    }
+
     const tempAiId = `ai-${Date.now()}`;
     const aiPlaceholder: SageMessage = { id: tempAiId, role: "ai", text: "", streaming: true };
 
@@ -310,21 +394,13 @@ export function SageClient({
         return;
       }
 
-      const reader = res.body?.getReader();
-      const decoder = new TextDecoder();
       let accumulated = "";
-
-      if (reader) {
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          accumulated += decoder.decode(value, { stream: true });
-
-          setMessages((prev) =>
-            prev.map((m) => (m.id === tempAiId ? { ...m, text: accumulated } : m)),
-          );
-        }
-      }
+      await consumeNdjsonTextStream(res, (delta) => {
+        accumulated += delta;
+        setMessages((prev) =>
+          prev.map((m) => (m.id === tempAiId ? { ...m, text: accumulated } : m)),
+        );
+      });
 
       setMessages((prev) =>
         prev.map((m) => (m.id === tempAiId ? { ...m, streaming: false } : m)),
@@ -367,12 +443,13 @@ export function SageClient({
 
   return (
     <div className="fixed inset-x-0 top-0 z-40 flex h-dvh flex-col overflow-hidden bg-[#f5f5f5] text-[var(--student-text)] dark:bg-[#0d0d0d] md:left-[96px] lg:left-[264px]">
-      {/* ── PDF CHAT HEADER ── */}
-      <header className="z-10 flex h-[52px] shrink-0 items-center justify-between border-b border-slate-200/80 px-4 dark:border-white/[0.06] md:h-[56px]">
-        {/* Back */}
-        <Link
-          href="/student/home"
-          aria-label="Back to PDF chat setup"
+      {/* ── SAGE HEADER ── */}
+      <header className="relative z-10 flex h-14 shrink-0 items-center justify-between border-b border-slate-200/80 bg-white px-4 dark:border-white/[0.06] dark:bg-[#111]">
+        <div className="flex w-[40px] items-center justify-start">
+          <button
+            type="button"
+            onClick={handleBack}
+            aria-label="Back to Sage history"
           className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] text-slate-400 transition hover:bg-black/5 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-white/[0.07] dark:hover:text-slate-300"
         >
           <ArrowLeft className="h-4 w-4" strokeWidth={2.5} />
@@ -445,8 +522,8 @@ export function SageClient({
             {/* Messages Feed */}
             <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-4 sm:px-6">
               <div className="mx-auto flex min-h-full w-full max-w-[760px] flex-col xl:max-w-[820px]">
-                {messages.length === 0 ? (
-                  /* Empty state (Exactly PDF Chat) */
+                {!currentSessionId && messages.length === 0 ? (
+                  /* Empty state (Exactly Sage) */
                   <div className="flex min-h-[calc(100dvh-240px)] flex-col items-start justify-center px-0 py-8">
                     <h1 className="text-[28px] font-black tracking-[-0.02em] text-slate-950 dark:text-slate-50 sm:text-[34px]">
                       What can I help with?
@@ -502,7 +579,7 @@ export function SageClient({
                                   <StudentPdfChatMarkdown text={m.text} />
                                 ) : (
                                   <span className="inline-flex items-center gap-1.5 font-medium text-slate-400 animate-pulse">
-                                    <Sparkles className="h-4 w-4" /> Thinking…
+                                    <Drone className="h-4 w-4" /> Thinking…
                                   </span>
                                 )}
                               </div>
@@ -535,31 +612,74 @@ export function SageClient({
               </div>
             </div>
 
-            {/* Input Composer (Exact PDF Chat UI) */}
+            {/* Input Composer (Exact Sage UI) */}
             <footer className="shrink-0 p-3 bg-[#f5f5f5] dark:bg-[#0d0d0d] px-4 sm:px-6 border-t border-slate-200/80 dark:border-white/[0.06]">
               <div className="mx-auto w-full max-w-[760px] xl:max-w-[820px]">
                 
                 {/* Input card */}
                 <div className="overflow-hidden rounded-[20px] border border-slate-200/80 bg-white shadow-[0_4px_20px_rgba(0,0,0,0.07)] transition-shadow focus-within:shadow-[0_6px_28px_rgba(0,0,0,0.11)] dark:border-white/[0.07] dark:bg-[#1a1a1a] dark:shadow-[0_4px_20px_rgba(0,0,0,0.4)]">
+                  {/* Hidden file input */}
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    className="hidden"
+                    accept="application/pdf"
+                    onChange={(e) => {
+                      if (e.target.files?.[0]) {
+                        prepareTemporaryPdf(e.target.files[0]);
+                      }
+                      e.target.value = "";
+                    }}
+                  />
+
                   {/* Staged Attachment inside Composer */}
-                  {stagedAttachment ? (
-                    <div className="px-4 pt-3 pb-1">
-                      <div className="relative inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[12px] font-bold text-slate-800 dark:border-white/[0.08] dark:bg-white/[0.05] dark:text-white">
-                        <FileText className="h-3.5 w-3.5 text-red-500" />
-                        <span className="max-w-[200px] truncate">{stagedAttachment.title}</span>
+                  {(stagedAttachment || temporaryPdfStatus !== "idle") ? (
+                    <div className="px-4 pt-4 pb-1">
+                      <div className="relative inline-flex flex-col items-center justify-center overflow-hidden rounded-[14px] border border-slate-200/80 bg-slate-100 dark:border-white/[0.06] dark:bg-white/[0.05] h-[92px] w-[72px] shrink-0 shadow-sm">
+                        {temporaryPdfFileUrl ? (
+                           <FeedPdfThumbnail fileUrl={temporaryPdfFileUrl} />
+                        ) : (
+                           <div className="flex h-full w-full items-center justify-center bg-slate-200 dark:bg-slate-800 text-slate-400">
+                             <FileText className="h-6 w-6" />
+                           </div>
+                        )}
+                        {/* Overlay for loading/error states */}
+                        {temporaryPdfStatus !== "idle" && temporaryPdfStatus !== "ready" && (
+                          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/50 backdrop-blur-[2px]">
+                            {temporaryPdfStatus === "failed" ? (
+                               <X className="h-6 w-6 text-red-400" />
+                            ) : (
+                               <>
+                                 <RefreshCw className="h-4 w-4 animate-spin text-white mb-1" />
+                                 <span className="text-[9px] font-bold text-white text-center leading-tight">
+                                   {temporaryPdfStatus === "uploading" ? `Uploading\n${temporaryPdfProgress}%` : "Reading\nPDF..."}
+                                 </span>
+                               </>
+                            )}
+                          </div>
+                        )}
                         <button
                           type="button"
-                          onClick={() => setStagedAttachment(null)}
-                          className="ml-1 flex h-4 w-4 items-center justify-center rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                          onClick={() => {
+                            stopPreparationProgress();
+                            setStagedAttachment(null);
+                            setTemporaryPdfStatus("idle");
+                            setTemporaryPdfFileUrl(null);
+                            setTemporaryPdfError(null);
+                          }}
+                          className="absolute right-1 top-1 z-20 flex h-4 w-4 items-center justify-center rounded-full bg-black/60 text-white shadow-sm transition hover:bg-black"
                         >
-                          <X className="h-3 w-3" />
+                          <X className="h-2.5 w-2.5" />
                         </button>
                       </div>
+                      {temporaryPdfError && (
+                        <p className="mt-1 text-[11px] font-medium text-red-500">{temporaryPdfError}</p>
+                      )}
                     </div>
                   ) : null}
 
                   {/* Textarea */}
-                  <div className={`px-4 ${stagedAttachment ? "pt-1" : "pt-3.5"}`}>
+                  <div className={`px-4 ${(stagedAttachment || temporaryPdfStatus !== "idle") ? "pt-1" : "pt-3.5"}`}>
                     <textarea
                       ref={textareaRef}
                       value={inputMessage}
@@ -580,7 +700,7 @@ export function SageClient({
                   <div className="flex items-center justify-between px-3 pb-3 pt-2">
                     {/* Tool icons */}
                     <div className="flex items-center gap-0.5">
-                      <ToolIconButton aria-label="Attach file">
+                      <ToolIconButton aria-label="Attach file" onClick={() => fileInputRef.current?.click()}>
                         <Paperclip className="h-4 w-4" strokeWidth={1.8} />
                       </ToolIconButton>
                       <ToolIconButton aria-label="Web search">
@@ -601,7 +721,7 @@ export function SageClient({
                         if (sending) { handleStopStreaming(); return; }
                         handleSend();
                       }}
-                      disabled={(!inputMessage.trim() && !stagedAttachment && !sending)}
+                      disabled={(temporaryPdfStatus !== "idle" && temporaryPdfStatus !== "ready") || (!inputMessage.trim() && !stagedAttachment && !sending)}
                       className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-slate-950 text-white shadow-[0_2px_8px_rgba(0,0,0,0.18)] transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-35 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
                     >
                       {sending ? (

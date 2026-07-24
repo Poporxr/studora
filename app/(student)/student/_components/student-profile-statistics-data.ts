@@ -116,7 +116,7 @@ export const studentToolUsageStats: StudentToolUsageStat[] = [
     detail: "generated",
   },
   {
-    label: "PDF chats",
+    label: "Sage sessions",
     value: 4,
     detail: "saved",
   },

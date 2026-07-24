@@ -145,7 +145,7 @@ export function StudentToolsPageClient() {
               Want more powerful tools?
             </h2>
             <p className="mt-1 text-[14px] leading-6 text-slate-500 dark:text-white/40">
-              Unlock AI, PDF Chat, flashcards, and advanced features with Pro.
+              Unlock Sage, flashcards, and advanced features with Pro.
             </p>
           </div>
 
