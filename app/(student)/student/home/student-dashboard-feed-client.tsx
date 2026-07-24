@@ -148,6 +148,7 @@ export type StudentDashboardFeedItem = {
   universityAbbreviation?: string;
   universityName?: string;
   views: string;
+  thumbnailUrl?: string | null;
 };
 
 export type StudentDashboardTrend = {
@@ -662,26 +663,43 @@ function DeptAvatar({
 
 // ── PDF preview card ──────────────────────────────────────────────────────────
 function PdfPreview({ item }: { item: StudentDashboardFeedItem }) {
+  const fileUrl = item.fileUrl;
+  const isPdf = item.isPdf || Boolean(fileUrl?.toLowerCase().endsWith(".pdf"));
+
   return (
-    <div className="mt-3 overflow-hidden rounded-[14px] border border-slate-200/80 bg-slate-50 dark:border-white/[0.06] dark:bg-white/[0.03]">
-      <div className="flex items-stretch">
-        {/* PDF icon / preview */}
-        <div className="relative flex w-12 shrink-0 flex-col items-center justify-center overflow-hidden border-r border-slate-200/80 bg-white py-4 dark:border-white/[0.06] dark:bg-white/[0.04]">
-          <span className="relative flex h-8 w-6 flex-col items-center justify-center rounded-[5px] bg-red-500 text-[8px] font-black leading-none text-white shadow-sm">
-            <span className="absolute -right-0 top-0 h-2 w-2 rounded-bl-[3px] rounded-tr-[5px] bg-red-300" />
-            PDF
-          </span>
-          {item.isPdf && item.fileUrl ? (
-            <FeedPdfThumbnail fileUrl={item.fileUrl} />
-          ) : null}
+    <div className="mt-3 overflow-hidden rounded-[14px] border border-slate-200/80 bg-slate-50 transition-colors hover:border-slate-300 dark:border-white/[0.06] dark:bg-white/[0.03] dark:hover:border-white/[0.12]">
+      <div className="flex items-stretch min-h-[72px]">
+        {/* PDF icon / thumbnail preview */}
+        <div className="relative flex w-16 sm:w-20 shrink-0 flex-col items-center justify-center overflow-hidden border-r border-slate-200/80 bg-slate-100 py-3 dark:border-white/[0.06] dark:bg-white/[0.05]">
+          {item.thumbnailUrl ? (
+            <Image
+              src={item.thumbnailUrl}
+              alt={item.previewTitle || item.title}
+              fill
+              className="object-cover"
+              unoptimized
+            />
+          ) : isPdf && fileUrl ? (
+            <div className="relative h-full w-full overflow-hidden bg-slate-200 dark:bg-slate-800 flex items-center justify-center">
+              <FeedPdfThumbnail fileUrl={fileUrl} />
+              <span className="absolute bottom-1 right-1 z-10 rounded-[4px] bg-red-500/90 px-1 py-0.5 text-[8px] font-black text-white shadow-sm">
+                PDF
+              </span>
+            </div>
+          ) : (
+            <span className="relative flex h-8 w-6 flex-col items-center justify-center rounded-[5px] bg-red-500 text-[8px] font-black leading-none text-white shadow-sm">
+              <span className="absolute -right-0 top-0 h-2 w-2 rounded-bl-[3px] rounded-tr-[5px] bg-red-300" />
+              PDF
+            </span>
+          )}
         </div>
         {/* Content */}
         <div className="min-w-0 flex-1 px-3.5 py-3">
           <p className="truncate text-[12px] font-bold text-slate-800 dark:text-slate-200">
-            {item.previewTitle}
+            {item.previewTitle || item.title}
           </p>
           <p className="mt-1 line-clamp-2 text-[11px] leading-[1.6] text-slate-500 dark:text-slate-500">
-            {item.previewBody}
+            {item.previewBody || item.description}
           </p>
         </div>
         {/* Meta */}
