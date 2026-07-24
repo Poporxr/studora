@@ -25,7 +25,7 @@ export function getResourceAiTools(resourceType: ResourceType): ResourceAiTool[]
       id: "sage",
       label: "Ask Sage AI Assistant",
       description: "Chat with Sage to summarize, generate practice quizzes, explain concepts, or analyze this material.",
-      href: "/student/tools/sage",
+      href: "/student/sage",
     },
   ];
 }

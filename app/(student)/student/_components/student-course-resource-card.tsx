@@ -1,4 +1,5 @@
-import { Eye, FileText } from "lucide-react";
+import { Eye, FileText, Sparkles } from "lucide-react";
+import Link from "next/link";
 
 import type { StudentCourseResource } from "./student-course-data";
 import { ExpandableDescription } from "./expandable-description";
@@ -134,6 +135,15 @@ export function StudentCourseResourceCard({
                 {value}
               </span>
             ))}
+
+            {/* Ask Sage action tag */}
+            <Link
+              href={`/student/sage?resourceId=${encodeURIComponent(resource.id)}`}
+              className="inline-flex items-center gap-1 rounded-md border border-violet-500/20 bg-violet-500/10 px-2 py-0.5 text-[10px] font-bold text-violet-500 transition hover:bg-violet-500/20"
+            >
+              <Sparkles className="h-3 w-3" />
+              Ask Sage
+            </Link>
           </div>
 
           {/* Author + date + views */}

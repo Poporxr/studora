@@ -37,10 +37,10 @@ export const studentNavItems: StudentNavItem[] = [
     ],
   },
   {
-    href: `${STUDENT_BASE_PATH}/tools/sage`,
-    label: "Sage AI",
+    href: `${STUDENT_BASE_PATH}/sage`,
+    label: "Sage",
     icon: Sparkles,
-    match: [`${STUDENT_BASE_PATH}/tools`],
+    match: [`${STUDENT_BASE_PATH}/sage`, `${STUDENT_BASE_PATH}/tools`],
   },
   {
     href: `${STUDENT_BASE_PATH}/bookmarks`,

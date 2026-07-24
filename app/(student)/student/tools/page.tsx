@@ -1,16 +1,5 @@
-import { SageClient } from "./sage-client";
+import { redirect } from "next/navigation";
 
-export default async function StudentToolsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ sessionId?: string; resourceId?: string }>;
-}) {
-  const params = await searchParams;
-
-  return (
-    <SageClient
-      initialSessionId={params.sessionId}
-      initialResourceId={params.resourceId}
-    />
-  );
+export default function StudentToolsPage() {
+  redirect("/student/sage");
 }

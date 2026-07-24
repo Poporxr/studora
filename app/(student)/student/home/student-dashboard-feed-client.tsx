@@ -16,6 +16,7 @@ import {
   BarChart3,
   BookOpenText,
   Check,
+  Sparkles,
   SquarePen,
   MessageCircle,
   MoreHorizontal,
@@ -1226,6 +1227,15 @@ function FeedCard({
                     >
                       <Eye className="h-3.5 w-3.5" strokeWidth={2.2} />
                       Preview resource
+                    </Link>
+                    <Link
+                      href={`/student/sage?resourceId=${encodeURIComponent(item.id)}`}
+                      role="menuitem"
+                      className="flex w-full items-center gap-2 rounded-[9px] px-2.5 py-2 text-left text-[12px] font-semibold text-violet-600 transition hover:bg-violet-50 dark:text-violet-400 dark:hover:bg-violet-500/10"
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      <Sparkles className="h-3.5 w-3.5" strokeWidth={2.2} />
+                      Ask Sage
                     </Link>
                     <div className="my-0.5 h-px bg-slate-100 dark:bg-white/[0.06]" />
                     <button
