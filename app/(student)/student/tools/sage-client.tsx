@@ -1,28 +1,50 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
+import "katex/dist/katex.min.css";
 import {
   ArrowUp,
   Bot,
   Check,
   Clock,
   Copy,
+  Ellipsis,
   FileText,
+  Globe,
   History,
+  Lightbulb,
   Loader2,
-  MessageSquare,
+  Paperclip,
   Plus,
+  RotateCcw,
   Share2,
   Sparkles,
+  ThumbsDown,
+  ThumbsUp,
   User,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+type SageAttachment = {
+  id: string;
+  title: string;
+  category?: string;
+  pages?: string;
+  fileSize?: string;
+  thumbnailUrl?: string | null;
+};
+
 type SageMessage = {
   id: string;
   role: "user" | "ai";
   text: string;
+  attachment?: SageAttachment | null;
 };
 
 type SageSessionSummary = {
@@ -70,10 +92,15 @@ export function SageClient({
   const [isGeneral, setIsGeneral] = useState(true);
 
   const [inputMessage, setInputMessage] = useState("");
+  const [stagedAttachment, setStagedAttachment] = useState<SageAttachment | null>(null);
+  const [webSearchOn, setWebSearchOn] = useState(false);
+  const [thinkOn, setThinkOn] = useState(false);
+
   const [loadingSession, setLoadingSession] = useState(false);
   const [sending, setSending] = useState(false);
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
   const [sharedMessageId, setSharedMessageId] = useState<string | null>(null);
+  const [reactions, setReactions] = useState<Record<string, "up" | "down" | null>>({});
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -143,6 +170,7 @@ export function SageClient({
     setMessages([]);
     setSessionTitle("New Chat");
     setIsGeneral(true);
+    setStagedAttachment(null);
     setMobileDrawerOpen(false);
     startSession({});
   }
@@ -154,7 +182,7 @@ export function SageClient({
 
   async function handleSend(textToSend?: string) {
     const text = (textToSend ?? inputMessage).trim();
-    if (!text || sending) return;
+    if ((!text && !stagedAttachment) || sending) return;
 
     let activeSessionId = currentSessionId;
 
@@ -180,19 +208,26 @@ export function SageClient({
 
     if (!activeSessionId) return;
 
-    const userMsg: SageMessage = { id: `user-${Date.now()}`, role: "user", text };
+    const userMsgText = text || (stagedAttachment ? `Uploaded document: ${stagedAttachment.title}` : "");
+    const userMsg: SageMessage = {
+      id: `user-${Date.now()}`,
+      role: "user",
+      text: userMsgText,
+      attachment: stagedAttachment,
+    };
     const tempAiId = `ai-${Date.now()}`;
     const aiPlaceholder: SageMessage = { id: tempAiId, role: "ai", text: "" };
 
     setMessages((prev) => [...prev, userMsg, aiPlaceholder]);
     setInputMessage("");
+    setStagedAttachment(null);
     setSending(true);
 
     try {
       const res = await fetch(`/api/sage/sessions/${activeSessionId}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text }),
+        body: JSON.stringify({ message: userMsgText }),
       });
 
       if (!res.ok) {
@@ -236,6 +271,22 @@ export function SageClient({
     } finally {
       setSending(false);
     }
+  }
+
+  function handleRegenerate(messageId: string) {
+    const idx = messages.findIndex((m) => m.id === messageId);
+    if (idx === -1) return;
+    const priorUserMsg = [...messages.slice(0, idx)].reverse().find((m) => m.role === "user");
+    if (!priorUserMsg) return;
+
+    handleSend(priorUserMsg.text);
+  }
+
+  function toggleReaction(id: string, type: "up" | "down") {
+    setReactions((prev) => ({
+      ...prev,
+      [id]: prev[id] === type ? null : type,
+    }));
   }
 
   function copyText(id: string, text: string) {
@@ -286,7 +337,7 @@ export function SageClient({
               <span className="hidden sm:inline">New Chat</span>
             </button>
 
-            {/* Mobile Drawer Trigger (Right Sidebar Trigger on Mobile) */}
+            {/* Mobile Right Sidebar Trigger */}
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(true)}
@@ -299,7 +350,7 @@ export function SageClient({
         </header>
 
         {/* Message Feed Area */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        <div className="flex-1 overflow-y-auto p-4 space-y-6">
           {loadingSession ? (
             <div className="flex h-64 items-center justify-center">
               <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
@@ -336,72 +387,117 @@ export function SageClient({
               </div>
             </div>
           ) : (
-            /* Messages Feed */
+            /* Messages Feed with Markdown Rendering */
             messages.map((m) => {
               const isUser = m.role === "user";
+              const react = reactions[m.id];
               return (
-                <div
-                  key={m.id}
-                  className={`flex gap-3 ${isUser ? "justify-end" : "justify-start"}`}
-                >
-                  {!isUser ? (
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 text-violet-500">
-                      <Sparkles className="h-4 w-4" />
-                    </div>
-                  ) : null}
-
-                  <div
-                    className={`group relative max-w-[85%] rounded-[20px] px-4 py-3 text-[14px] leading-6 sm:max-w-[75%] ${
-                      isUser
-                        ? "bg-slate-900 text-white dark:bg-white dark:text-slate-950 shadow-sm"
-                        : "border border-slate-200/80 bg-white text-slate-900 dark:border-white/[0.06] dark:bg-[#141416] dark:text-white"
-                    }`}
-                  >
-                    <div className="whitespace-pre-wrap break-words font-sans">
-                      {m.text || (sending && m.role === "ai" ? "Thinking…" : "")}
-                    </div>
-
-                    {!isUser && m.text ? (
-                      <div className="mt-2.5 flex items-center gap-3 border-t border-slate-100 pt-2 dark:border-white/[0.06]">
-                        <button
-                          type="button"
-                          onClick={() => copyText(m.id, m.text)}
-                          className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-slate-400 transition hover:text-slate-700 dark:text-slate-500 dark:hover:text-slate-300"
-                        >
-                          {copiedMessageId === m.id ? (
-                            <>
-                              <Check className="h-3.5 w-3.5 text-emerald-500" /> Copied
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="h-3.5 w-3.5" /> Copy
-                            </>
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => shareText(m.id, m.text)}
-                          className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-slate-400 transition hover:text-slate-700 dark:text-slate-500 dark:hover:text-slate-300"
-                        >
-                          {sharedMessageId === m.id ? (
-                            <>
-                              <Check className="h-3.5 w-3.5 text-emerald-500" /> Copied
-                            </>
-                          ) : (
-                            <>
-                              <Share2 className="h-3.5 w-3.5" /> Share
-                            </>
-                          )}
-                        </button>
+                <div key={m.id} className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}>
+                  {/* Staged Document Attachment Badge */}
+                  {m.attachment ? (
+                    <div className="mb-2 max-w-[280px] overflow-hidden rounded-[14px] border border-slate-200/80 bg-white p-3 shadow-sm dark:border-white/[0.06] dark:bg-[#141416]">
+                      <div className="flex items-center gap-2.5">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-500/10 text-red-500">
+                          <FileText className="h-4 w-4" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[12px] font-bold text-slate-900 dark:text-white">
+                            {m.attachment.title}
+                          </p>
+                          <p className="text-[10.5px] font-medium text-slate-400 dark:text-slate-500">
+                            {m.attachment.category || "Document"}
+                          </p>
+                        </div>
                       </div>
-                    ) : null}
-                  </div>
-
-                  {isUser ? (
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                      <User className="h-4 w-4" />
                     </div>
                   ) : null}
+
+                  {/* Message Bubble */}
+                  {isUser ? (
+                    <div className="max-w-[85%] sm:max-w-[75%] rounded-3xl rounded-br-md px-4 py-2.5 bg-slate-200/80 dark:bg-white/[0.08] text-slate-900 dark:text-white font-medium text-[15px] leading-relaxed">
+                      {m.text}
+                    </div>
+                  ) : (
+                    /* AI Assistant Markdown Output */
+                    <div className="w-full max-w-full">
+                      <div className="prose dark:prose-invert max-w-none text-[15px] leading-relaxed text-slate-800 dark:text-slate-200 prose-headings:font-bold prose-headings:text-slate-900 dark:prose-headings:text-white prose-p:my-2 prose-pre:my-3 prose-pre:bg-slate-900 prose-pre:text-slate-100 prose-pre:rounded-xl prose-code:rounded prose-code:bg-slate-200/60 dark:prose-code:bg-white/[0.1] prose-code:px-1.5 prose-code:py-0.5 prose-code:text-[13px] prose-code:font-mono">
+                        {m.text ? (
+                          <ReactMarkdown
+                            remarkPlugins={[remarkGfm, remarkMath]}
+                            rehypePlugins={[rehypeKatex]}
+                          >
+                            {m.text}
+                          </ReactMarkdown>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 font-medium text-slate-400 animate-pulse">
+                            <Sparkles className="h-4 w-4" /> Thinking…
+                          </span>
+                        )}
+                      </div>
+
+                      {/* AI Response Actions (Copy, ThumbsUp, ThumbsDown, Regenerate, Share) */}
+                      {m.text ? (
+                        <div className="mt-2.5 flex items-center gap-1 text-slate-400 dark:text-slate-500">
+                          <button
+                            type="button"
+                            onClick={() => copyText(m.id, m.text)}
+                            className="flex h-7 w-7 items-center justify-center rounded-full transition hover:bg-slate-200/60 dark:hover:bg-white/[0.06] hover:text-slate-700 dark:hover:text-slate-300"
+                            title="Copy response"
+                          >
+                            {copiedMessageId === m.id ? (
+                              <Check className="h-3.5 w-3.5 text-emerald-500" />
+                            ) : (
+                              <Copy className="h-3.5 w-3.5" />
+                            )}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => toggleReaction(m.id, "up")}
+                            className={`flex h-7 w-7 items-center justify-center rounded-full transition hover:bg-slate-200/60 dark:hover:bg-white/[0.06] ${
+                              react === "up" ? "text-violet-500" : "hover:text-slate-700 dark:hover:text-slate-300"
+                            }`}
+                            title="Good response"
+                          >
+                            <ThumbsUp className="h-3.5 w-3.5" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => toggleReaction(m.id, "down")}
+                            className={`flex h-7 w-7 items-center justify-center rounded-full transition hover:bg-slate-200/60 dark:hover:bg-white/[0.06] ${
+                              react === "down" ? "text-red-500" : "hover:text-slate-700 dark:hover:text-slate-300"
+                            }`}
+                            title="Bad response"
+                          >
+                            <ThumbsDown className="h-3.5 w-3.5" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleRegenerate(m.id)}
+                            className="flex h-7 w-7 items-center justify-center rounded-full transition hover:bg-slate-200/60 dark:hover:bg-white/[0.06] hover:text-slate-700 dark:hover:text-slate-300"
+                            title="Regenerate answer"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => shareText(m.id, m.text)}
+                            className="flex h-7 w-7 items-center justify-center rounded-full transition hover:bg-slate-200/60 dark:hover:bg-white/[0.06] hover:text-slate-700 dark:hover:text-slate-300"
+                            title="Share"
+                          >
+                            {sharedMessageId === m.id ? (
+                              <Check className="h-3.5 w-3.5 text-emerald-500" />
+                            ) : (
+                              <Share2 className="h-3.5 w-3.5" />
+                            )}
+                          </button>
+                        </div>
+                      ) : null}
+                    </div>
+                  )}
                 </div>
               );
             })
@@ -409,15 +505,31 @@ export function SageClient({
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Input Composer */}
-        <footer className="border-t border-slate-200/80 bg-white p-3 dark:border-white/[0.06] dark:bg-[#111]">
+        {/* Input Composer (Exact UI from Mobile AiComposer) */}
+        <footer className="p-3 bg-[#f5f5f5] dark:bg-[#0d0d0d]">
           <form
             onSubmit={(e) => {
               e.preventDefault();
               handleSend();
             }}
-            className="flex items-end gap-2 rounded-[20px] border border-slate-200 bg-slate-50 p-2 transition focus-within:border-slate-400 focus-within:bg-white dark:border-white/[0.08] dark:bg-white/[0.04] dark:focus-within:border-white/20 dark:focus-within:bg-black"
+            className="rounded-[26px] border border-slate-200/80 bg-white px-4 pb-2.5 pt-3 shadow-sm dark:border-white/[0.08] dark:bg-[#141416] focus-within:border-slate-400 dark:focus-within:border-white/20"
           >
+            {/* Staged Attachment inside Composer */}
+            {stagedAttachment ? (
+              <div className="relative mb-2.5 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[12px] font-bold text-slate-800 dark:border-white/[0.08] dark:bg-white/[0.05] dark:text-white">
+                <FileText className="h-3.5 w-3.5 text-red-500" />
+                <span className="max-w-[200px] truncate">{stagedAttachment.title}</span>
+                <button
+                  type="button"
+                  onClick={() => setStagedAttachment(null)}
+                  className="ml-1 flex h-4 w-4 items-center justify-center rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            ) : null}
+
+            {/* Input Textarea */}
             <textarea
               ref={textareaRef}
               rows={1}
@@ -429,21 +541,83 @@ export function SageClient({
                   handleSend();
                 }
               }}
-              placeholder="Ask Sage anything, generate a quiz, summarize notes…"
-              className="max-h-32 min-h-[42px] flex-1 resize-none bg-transparent px-3 py-2 text-[14px] font-medium text-slate-900 outline-none placeholder:text-slate-400 dark:text-white dark:placeholder:text-slate-500"
+              placeholder={stagedAttachment ? "Add a question, or send as-is" : "Ask anything"}
+              className="max-h-32 min-h-[32px] w-full resize-none bg-transparent text-[15px] font-medium text-slate-900 outline-none placeholder:text-slate-400 dark:text-white dark:placeholder:text-slate-500"
             />
 
-            <button
-              type="submit"
-              disabled={!inputMessage.trim() || sending}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white transition hover:bg-slate-800 disabled:opacity-40 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-200"
-            >
-              {sending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <ArrowUp className="h-4 w-4" strokeWidth={2.6} />
-              )}
-            </button>
+            {/* Bottom Toolbar Row inside Composer */}
+            <div className="mt-2.5 flex items-center justify-between">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const sampleDocName = prompt("Attach document or paste resource title:");
+                    if (sampleDocName) {
+                      setStagedAttachment({
+                        id: `doc-${Date.now()}`,
+                        title: sampleDocName,
+                        category: "PDF",
+                      });
+                    }
+                  }}
+                  className={`flex h-8 w-8 items-center justify-center rounded-full transition ${
+                    stagedAttachment
+                      ? "bg-violet-500/10 text-violet-500"
+                      : "bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-white/[0.05] dark:text-slate-400 dark:hover:bg-white/[0.1]"
+                  }`}
+                  title="Attach document"
+                >
+                  <Paperclip className="h-4 w-4" strokeWidth={2.2} />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setWebSearchOn((v) => !v)}
+                  className={`flex h-8 w-8 items-center justify-center rounded-full transition ${
+                    webSearchOn
+                      ? "bg-violet-500/10 text-violet-500"
+                      : "bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-white/[0.05] dark:text-slate-400 dark:hover:bg-white/[0.1]"
+                  }`}
+                  title="Search Web"
+                >
+                  <Globe className="h-4 w-4" strokeWidth={2.2} />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setThinkOn((v) => !v)}
+                  className={`flex h-8 w-8 items-center justify-center rounded-full transition ${
+                    thinkOn
+                      ? "bg-violet-500/10 text-violet-500"
+                      : "bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-white/[0.05] dark:text-slate-400 dark:hover:bg-white/[0.1]"
+                  }`}
+                  title="Deep Thinking"
+                >
+                  <Lightbulb className="h-4 w-4" strokeWidth={2.2} />
+                </button>
+
+                <button
+                  type="button"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-white/[0.05] dark:text-slate-400 dark:hover:bg-white/[0.1]"
+                  title="More options"
+                >
+                  <Ellipsis className="h-4 w-4" strokeWidth={2.2} />
+                </button>
+              </div>
+
+              {/* Submit Button */}
+              <button
+                type="submit"
+                disabled={(!inputMessage.trim() && !stagedAttachment) || sending}
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-900 text-white transition hover:bg-slate-800 disabled:opacity-30 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-200"
+              >
+                {sending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <ArrowUp className="h-4.5 w-4.5" strokeWidth={2.6} />
+                )}
+              </button>
+            </div>
           </form>
         </footer>
       </main>
