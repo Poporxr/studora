@@ -156,10 +156,10 @@ export default async function SettingsPage() {
 						</p>
 					</div>
 					<Link
-						href="/pricing"
+						href="/student/settings/subscription"
 						className="inline-flex shrink-0 rounded-full bg-[var(--student-accent)] px-5 py-3 text-[14px] font-semibold text-white shadow-[0_10px_22px_rgba(29,155,240,0.22)] transition hover:bg-[var(--student-accent-strong)]"
 					>
-						Upgrade
+						{plan.tier === "FREE" ? "Upgrade" : "Manage"}
 					</Link>
 				</div>
 			</section>

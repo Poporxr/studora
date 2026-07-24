@@ -1,5 +1,6 @@
 import {
   Bell,
+  CreditCard,
   Download,
   FileText,
   GraduationCap,
@@ -22,6 +23,12 @@ export const accountItems = [
     title: "Academic Profile",
     description: "University, faculty, department, level",
     icon: GraduationCap,
+  },
+  {
+    href: "/student/settings/subscription",
+    title: "Subscription & Billing",
+    description: "Manage membership, usage limits, and Paystack payments",
+    icon: CreditCard,
   },
   {
     href: "/student/settings/security",
