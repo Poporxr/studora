@@ -100,12 +100,13 @@ export function isStudentOnboardingComplete(
 ) {
 	const profile = user.studentProfile;
 
+	// levelId and currentTermId are optional in the mobile-mirrored flow —
+	// only require the fields that are always collected: universityId and
+	// departmentId. onboardingDone is the authoritative server-side flag set
+	// by the complete-onboarding endpoint via Clerk metadata + syncClerkUser.
 	return Boolean(
 		user.onboardingDone &&
 			profile?.universityId &&
-			profile.facultyId &&
-			profile.departmentId &&
-			profile.levelId &&
-			profile.currentTermId,
+			profile.departmentId,
 	);
 }
