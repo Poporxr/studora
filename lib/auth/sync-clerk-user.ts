@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import prisma from "@/lib/prisma";
 import { Prisma, UserRole } from "@/app/generated/prisma/client";
 import type { UserJSON } from "@clerk/nextjs/server";
@@ -134,8 +135,10 @@ export async function syncClerkUser(user: ClerkUserLike) {
     imageUrl: undefined,
   };
 
+  let dbUser;
+
   try {
-    return await prisma.user.upsert({
+    dbUser = await prisma.user.upsert({
       where: { clerkId: user.id },
       create: createData,
       update: updateData,
@@ -160,11 +163,45 @@ export async function syncClerkUser(user: ClerkUserLike) {
       );
     }
 
-    return prisma.user.update({
+    dbUser = await prisma.user.update({
       where: { id: existingUser.id },
       data: updateData,
     });
   }
+
+  // Self-heal: If Clerk metadata indicates onboarding is complete or contains academicProfile,
+  // ensure the studentProfile table in Prisma is synced as well.
+  const academicProfile =
+    ((user.publicMetadata?.academicProfile ??
+      user.unsafeMetadata?.academicProfile) as Record<string, unknown> | null) ?? null;
+
+  if (academicProfile && typeof academicProfile.institutionId === "string") {
+    const rawMatricNumber =
+      (typeof user.unsafeMetadata?.matricNumber === "string" && user.unsafeMetadata.matricNumber) ||
+      (typeof user.unsafeMetadata?.matno === "string" && user.unsafeMetadata.matno) ||
+      `STU-${randomUUID().replace(/-/g, "").slice(0, 10).toUpperCase()}`;
+
+    try {
+      await syncStudentProfile({
+        userId: dbUser.id,
+        universityId: academicProfile.institutionId,
+        matricNumber: rawMatricNumber,
+        faculty: typeof academicProfile.faculty === "string" ? academicProfile.faculty : undefined,
+        facultyId: typeof academicProfile.facultyId === "string" ? academicProfile.facultyId : null,
+        department: typeof academicProfile.department === "string" ? academicProfile.department : undefined,
+        departmentId: typeof academicProfile.departmentId === "string" ? academicProfile.departmentId : null,
+        level: typeof academicProfile.level === "string" ? academicProfile.level : undefined,
+        levelId: typeof academicProfile.levelId === "string" ? academicProfile.levelId : null,
+        semester: typeof academicProfile.semester === "string" ? academicProfile.semester : undefined,
+        semesterNumber: typeof academicProfile.semesterNumber === "number" ? academicProfile.semesterNumber : null,
+        currentTermId: typeof academicProfile.currentTermId === "string" ? academicProfile.currentTermId : null,
+      });
+    } catch (err) {
+      console.error("Failed to auto-sync student profile from Clerk metadata:", err);
+    }
+  }
+
+  return dbUser;
 }
 
 export async function syncClerkWebhookUser(user: UserJSON) {

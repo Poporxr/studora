@@ -26,13 +26,33 @@ export const getCurrentDbUser = cache(async function getCurrentDbUser() {
 		return null;
 	}
 
-	const existingUser = await findDbUser(userId);
+	let existingUser = await findDbUser(userId);
 
 	if (existingUser?.deletedAt) {
 		return null;
 	}
 
 	if (existingUser) {
+		const isProfileMissing =
+			!existingUser.onboardingDone ||
+			!existingUser.studentProfile?.universityId ||
+			!existingUser.studentProfile?.departmentId;
+
+		if (isProfileMissing) {
+			const clerkUser = await currentUser();
+			if (clerkUser) {
+				const isClerkOnboarded =
+					clerkUser.publicMetadata?.onboardingComplete === true ||
+					clerkUser.unsafeMetadata?.onboardingComplete === true ||
+					Boolean(clerkUser.publicMetadata?.academicProfile || clerkUser.unsafeMetadata?.academicProfile);
+
+				if (isClerkOnboarded) {
+					await syncClerkUser(clerkUser);
+					existingUser = await findDbUser(userId);
+				}
+			}
+		}
+
 		return existingUser;
 	}
 

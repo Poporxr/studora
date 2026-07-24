@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { clerkClient } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
@@ -158,11 +159,10 @@ export async function POST(request: Request) {
     });
     const dbUser = await syncClerkUser(updatedUser);
     const rawMatricNumber =
-      updatedUser.unsafeMetadata.matricNumber ?? updatedUser.unsafeMetadata.matno;
-    const matricNumberValidation =
-      typeof rawMatricNumber === "string"
-        ? validateMatricNumberPolicy(rawMatricNumber)
-        : null;
+      (typeof updatedUser.unsafeMetadata.matricNumber === "string" && updatedUser.unsafeMetadata.matricNumber) ||
+      (typeof updatedUser.unsafeMetadata.matno === "string" && updatedUser.unsafeMetadata.matno) ||
+      `STU-${randomUUID().replace(/-/g, "").slice(0, 10).toUpperCase()}`;
+    const matricNumberValidation = validateMatricNumberPolicy(rawMatricNumber);
 
     if (matricNumberValidation) {
       if (!matricNumberValidation.ok) {
