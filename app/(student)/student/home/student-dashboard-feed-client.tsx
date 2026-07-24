@@ -70,6 +70,14 @@ const StudentPostPage = dynamic(
   { loading: () => <PostOverlayLoading />, ssr: false },
 );
 
+const FeedPdfThumbnail = dynamic(
+  () =>
+    import("../_components/student-feed-pdf-thumbnail").then(
+      (mod) => mod.FeedPdfThumbnail,
+    ),
+  { loading: () => null, ssr: false },
+);
+
 type FeedTab = {
   id: "my-university" | "across-universities";
   label: string;
@@ -123,7 +131,9 @@ export type StudentDashboardFeedItem = {
   departmentInitials: string;
   departmentTone: "blue" | "emerald" | "amber" | "rose" | "violet";
   fileSize: string;
+  fileUrl: string | null;
   href: string;
+  isPdf: boolean;
   likes: string;
   viewerLiked?: boolean;
   viewerBookmarked?: boolean;
@@ -655,12 +665,15 @@ function PdfPreview({ item }: { item: StudentDashboardFeedItem }) {
   return (
     <div className="mt-3 overflow-hidden rounded-[14px] border border-slate-200/80 bg-slate-50 dark:border-white/[0.06] dark:bg-white/[0.03]">
       <div className="flex items-stretch">
-        {/* PDF icon */}
-        <div className="flex w-12 shrink-0 flex-col items-center justify-center border-r border-slate-200/80 bg-white py-4 dark:border-white/[0.06] dark:bg-white/[0.04]">
+        {/* PDF icon / preview */}
+        <div className="relative flex w-12 shrink-0 flex-col items-center justify-center overflow-hidden border-r border-slate-200/80 bg-white py-4 dark:border-white/[0.06] dark:bg-white/[0.04]">
           <span className="relative flex h-8 w-6 flex-col items-center justify-center rounded-[5px] bg-red-500 text-[8px] font-black leading-none text-white shadow-sm">
             <span className="absolute -right-0 top-0 h-2 w-2 rounded-bl-[3px] rounded-tr-[5px] bg-red-300" />
             PDF
           </span>
+          {item.isPdf && item.fileUrl ? (
+            <FeedPdfThumbnail fileUrl={item.fileUrl} />
+          ) : null}
         </div>
         {/* Content */}
         <div className="min-w-0 flex-1 px-3.5 py-3">

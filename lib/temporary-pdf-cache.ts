@@ -1,11 +1,11 @@
-import { v4 as uuidv4 } from "uuid";
+import { randomUUID } from "crypto";
 
 import redis from "@/lib/redis";
 
 const CACHE_TTL_SECONDS = 7200; // 2 hours
 
 export async function saveTemporaryPdfContext(chunks: unknown[], sections: unknown[], summaries: unknown[]) {
-  const sessionId = uuidv4();
+  const sessionId = randomUUID();
   
   if (!redis) {
     throw new Error("Redis is not available");

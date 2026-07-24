@@ -74,6 +74,8 @@ async function handler(request: Request) {
   }
 }
 
-export const POST = verifySignatureAppRouter(handler, {
-  clockTolerance: 300,
-});
+export async function POST(request: Request) {
+  return verifySignatureAppRouter(handler, {
+    clockTolerance: 300,
+  })(request);
+}

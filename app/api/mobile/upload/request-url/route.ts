@@ -1,7 +1,7 @@
+import { randomUUID } from "crypto";
 import { NextResponse } from "next/server";
 import { requireMobileAuth } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
-import { v4 as uuidv4 } from "uuid";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { createPresignedR2PutUrl, getR2BucketName, getR2PublicUrl } from "@/lib/r2-presigned-upload";
 
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
 
     // Generate unique key for R2
     const fileExtension = fileName.split('.').pop();
-    const fileKey = `uploads/${uuidv4()}.${fileExtension}`;
+    const fileKey = `uploads/${randomUUID()}.${fileExtension}`;
 
     // The public URL is deterministic from the file key alone — no need to
     // wait for background processing to set it. The web upload path
