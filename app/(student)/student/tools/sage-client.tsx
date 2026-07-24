@@ -39,6 +39,7 @@ const FeedPdfThumbnail = dynamic(
 type SageAttachment = {
   id: string;
   title: string;
+  text?: string;
   category?: string;
 };
 
@@ -134,16 +135,19 @@ function ActionIconButton({
 /* Small reusable icon button for the input toolbar */
 function ToolIconButton({
   children,
-  "aria-label": ariaLabel,
+  "aria-label": label,
+  onClick,
 }: {
   children: ReactNode;
   "aria-label": string;
+  onClick?: () => void;
 }) {
   return (
     <button
       type="button"
-      aria-label={ariaLabel}
-      className="inline-flex h-7 w-7 items-center justify-center rounded-[8px] text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:text-slate-500 dark:hover:bg-white/[0.06] dark:hover:text-slate-300"
+      className="flex h-8 w-8 items-center justify-center rounded-[10px] text-slate-500 transition hover:bg-slate-200/60 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-slate-300"
+      aria-label={label}
+      onClick={onClick}
     >
       {children}
     </button>
@@ -789,7 +793,7 @@ export function SageClient({
               </RailSection>
 
               {/* Card 2: Sage Capabilities */}
-              <RailSection icon={Sparkles} title="Sage Tools">
+              <RailSection icon={Drone} title="Sage Tools">
                 <div className="space-y-1.5">
                   {CANNED_PROMPTS.map((prompt) => (
                     <button
