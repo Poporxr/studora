@@ -638,30 +638,36 @@ export function SageClient({
 
                   {/* Staged Attachment inside Composer */}
                   {(stagedAttachment || temporaryPdfStatus !== "idle") ? (
-                    <div className="px-4 pt-4 pb-1">
-                      <div className="relative inline-flex flex-col items-center justify-center overflow-hidden rounded-[14px] border border-slate-200/80 bg-slate-100 dark:border-white/[0.06] dark:bg-white/[0.05] h-[92px] w-[72px] shrink-0 shadow-sm">
-                        {temporaryPdfFileUrl ? (
-                           <FeedPdfThumbnail fileUrl={temporaryPdfFileUrl} />
-                        ) : (
-                           <div className="flex h-full w-full items-center justify-center bg-slate-200 dark:bg-slate-800 text-slate-400">
-                             <FileText className="h-6 w-6" />
-                           </div>
-                        )}
-                        {/* Overlay for loading/error states */}
-                        {temporaryPdfStatus !== "idle" && temporaryPdfStatus !== "ready" && (
-                          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/50 backdrop-blur-[2px]">
-                            {temporaryPdfStatus === "failed" ? (
-                               <X className="h-6 w-6 text-red-400" />
-                            ) : (
-                               <>
-                                 <RefreshCw className="h-4 w-4 animate-spin text-white mb-1" />
-                                 <span className="text-[9px] font-bold text-white text-center leading-tight">
-                                   {temporaryPdfStatus === "uploading" ? `Uploading\n${temporaryPdfProgress}%` : "Reading\nPDF..."}
-                                 </span>
-                               </>
-                            )}
-                          </div>
-                        )}
+                    <div className="px-4 pt-3 pb-1">
+                      <div className="relative inline-flex items-center gap-3 overflow-hidden rounded-[14px] border border-slate-200/80 bg-slate-50 p-1.5 pr-3 dark:border-white/[0.06] dark:bg-white/[0.05] max-w-[280px] shadow-sm">
+                        <div className="relative flex h-[54px] w-[42px] shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-slate-200/60 dark:bg-white/[0.08]">
+                          {temporaryPdfFileUrl ? (
+                             <FeedPdfThumbnail fileUrl={temporaryPdfFileUrl} />
+                          ) : (
+                             <FileText className="h-5 w-5 text-slate-400" />
+                          )}
+                          {temporaryPdfStatus !== "idle" && temporaryPdfStatus !== "ready" && (
+                            <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/40 backdrop-blur-[1px]">
+                              {temporaryPdfStatus === "failed" ? (
+                                <X className="h-5 w-5 text-red-400" />
+                              ) : (
+                                <RefreshCw className="h-4 w-4 animate-spin text-white" />
+                              )}
+                            </div>
+                          )}
+                        </div>
+                        
+                        <div className="flex min-w-0 flex-1 flex-col justify-center pr-6">
+                          <span className="truncate text-[12.5px] font-bold text-slate-700 dark:text-slate-200">
+                            {stagedAttachment ? stagedAttachment.title : "Document"}
+                          </span>
+                          <span className="mt-0.5 truncate text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                            {temporaryPdfStatus !== "idle" && temporaryPdfStatus !== "ready" 
+                              ? temporaryPdfStatus === "uploading" ? `Uploading ${temporaryPdfProgress}%` : "Reading PDF..."
+                              : "PDF Document"}
+                          </span>
+                        </div>
+                        
                         <button
                           type="button"
                           onClick={() => {
@@ -671,9 +677,9 @@ export function SageClient({
                             setTemporaryPdfFileUrl(null);
                             setTemporaryPdfError(null);
                           }}
-                          className="absolute right-1 top-1 z-20 flex h-4 w-4 items-center justify-center rounded-full bg-black/60 text-white shadow-sm transition hover:bg-black"
+                          className="absolute right-1.5 top-1.5 z-20 flex h-5 w-5 items-center justify-center rounded-full bg-slate-200/80 text-slate-500 transition hover:bg-slate-300 dark:bg-white/[0.12] dark:text-slate-300 dark:hover:bg-white/[0.2]"
                         >
-                          <X className="h-2.5 w-2.5" />
+                          <X className="h-3 w-3" />
                         </button>
                       </div>
                       {temporaryPdfError && (

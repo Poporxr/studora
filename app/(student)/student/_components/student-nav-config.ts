@@ -5,7 +5,7 @@ import {
   House,
   Paperclip,
   Search,
-  Sparkles,
+  Drone,
   UserRound,
 } from "lucide-react";
 
@@ -39,7 +39,7 @@ export const studentNavItems: StudentNavItem[] = [
   {
     href: `${STUDENT_BASE_PATH}/sage`,
     label: "Sage",
-    icon: Sparkles,
+    icon: Drone,
     match: [`${STUDENT_BASE_PATH}/sage`, `${STUDENT_BASE_PATH}/tools`],
   },
   {

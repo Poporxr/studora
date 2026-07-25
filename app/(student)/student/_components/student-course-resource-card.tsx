@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { StudentCourseResource } from "./student-course-data";
 import { ExpandableDescription } from "./expandable-description";
 import { StudentResourceQuickActions } from "./student-resource-quick-actions";
+import { StudentDocumentThumbnail } from "./student-document-thumbnail";
 
 const LABEL_STYLES: Record<
   string,
@@ -90,13 +91,19 @@ export function StudentCourseResourceCard({
 
   return (
     <article className="group relative rounded-xl border border-slate-200/80 bg-white shadow-sm transition-all duration-200 hover:border-slate-300 hover:bg-slate-50 dark:border-white/[0.07] dark:bg-[#141416] dark:shadow-none dark:hover:border-white/[0.13] dark:hover:bg-[#1c1c20]">
-      <div className="flex items-start gap-3 px-3.5 py-3">
-        {/* File icon */}
-        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-red-500/20 bg-red-500/[0.1]">
-          <FileText className="h-4 w-4 text-red-400" strokeWidth={2.2} />
-        </div>
+      <div className="flex flex-col p-3">
+        <StudentDocumentThumbnail
+          fileUrl={resource.href} // Adjust if actual file url is different
+          thumbnailUrl={undefined}
+          fileType={resource.label}
+          title={resource.title}
+          fileSize={undefined} // Adjust if available
+          pages={undefined} // Adjust if available
+          variant="course"
+          previewHeight={110}
+        />
 
-        <div className="min-w-0 flex-1">
+        <div className="mt-3 min-w-0 flex-1">
           <div className="flex items-start justify-between gap-1.5">
             <h3 className="line-clamp-1 text-[13px] font-semibold leading-snug tracking-tight text-slate-950 dark:text-white">
               {resource.title}

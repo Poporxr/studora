@@ -6,7 +6,7 @@ import {
   ClipboardCheck,
   ClipboardPen,
   MessageSquareText,
-  Sparkles,
+  Drone,
 } from "lucide-react";
 
 export type StudentToolsQuickPick = {
@@ -32,13 +32,13 @@ export type StudentToolsTool = {
 
 export const quickPicks: StudentToolsQuickPick[] = [
   {
-    href: "/student/tools/pdf-chat",
+    href: "/student/sage",
     label: "Ask Sage",
     sub: "Ask questions from PDFs",
     color:
       "bg-[linear-gradient(180deg,#dbeafe_0%,#bfdbfe_100%)] dark:bg-[linear-gradient(180deg,rgba(59,130,246,0.18)_0%,rgba(59,130,246,0.08)_100%)]",
     iconColor: "text-blue-600 dark:text-sky-300",
-    icon: MessageSquareText,
+    icon: Drone,
   },
   {
     href: "/student/tools/gpa-calculator",
@@ -55,7 +55,7 @@ export const toolFilters = ["All", "Academic", "AI Tools", "Study", "Planner"] a
 
 export const allTools: StudentToolsTool[] = [
   {
-    href: "/student/tools/pdf-chat",
+    href: "/student/sage",
     name: "Sage",
     desc: "Ask questions from PDFs",
     tier: "pro",
@@ -64,7 +64,7 @@ export const allTools: StudentToolsTool[] = [
       "bg-[linear-gradient(180deg,#dbeafe_0%,#bfdbfe_100%)] dark:bg-[linear-gradient(180deg,rgba(59,130,246,0.18)_0%,rgba(59,130,246,0.08)_100%)]",
     iconColor: "text-blue-600 dark:text-sky-300",
     border: "border-blue-100 dark:border-sky-500/15",
-    icon: MessageSquareText,
+    icon: Drone,
   },
   {
     href: "/student/tools/gpa-calculator",

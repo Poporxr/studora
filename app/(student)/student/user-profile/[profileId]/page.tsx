@@ -42,6 +42,8 @@ import { ProfilePostPanelController } from "../../_components/profile-post-panel
 import { ProfilePostCommentsTrigger } from "../../_components/profile-post-comments-trigger";
 import { ProfileImageZoom } from "../../_components/profile-image-zoom";
 import { ProfileTwoColumnLayout } from "../../profile/ProfileLayout";
+import { StudentResourceReportDialog } from "../../_components/student-resource-report-dialog";
+import { StudentDocumentThumbnail } from "../../_components/student-document-thumbnail";
 import { StudentBackButton } from "../../_components/student-back-button";
 import { PublicProfileScrollChrome } from "./public-profile-scroll-chrome";
 
@@ -892,29 +894,16 @@ function ResourceFilePreview({
   resource: StudentPublicProfileResource;
 }) {
   return (
-    <div className="mt-3 overflow-hidden rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface-alt)]">
-      <div className="flex items-stretch">
-        <div className="flex w-14 shrink-0 flex-col items-center justify-center border-r border-[var(--student-border)] bg-[var(--student-surface)] py-4">
-          <span className="relative flex h-9 w-7 flex-col items-center justify-center rounded-[6px] bg-red-500 text-[8px] font-black leading-none text-white">
-            <span className="absolute right-0 top-0 h-2.5 w-2.5 rounded-bl-[4px] rounded-tr-[6px] bg-red-300" />
-            {resource.fileType.slice(0, 4)}
-          </span>
-        </div>
-
-        <div className="min-w-0 flex-1 px-4 py-3">
-          <p className="truncate text-[12px] font-bold text-[var(--student-text)]">
-            {resource.previewTitle}
-          </p>
-          <p className="mt-1 line-clamp-2 text-[11px] leading-[1.6] text-[var(--student-text-muted)]">
-            {resource.previewBody}
-          </p>
-        </div>
-
-        <div className="flex shrink-0 flex-col items-end justify-center gap-1 border-l border-[var(--student-border)] px-4 py-3 text-[11px] font-medium text-[var(--student-text-soft)]">
-          <span>{resource.fileSize}</span>
-          <span>{resource.pages}</span>
-        </div>
-      </div>
+    <div className="mt-3">
+      <StudentDocumentThumbnail
+        fileUrl={resource.href} // Assuming resource.href is or can act as the file URL for thumbnail if available, or we just rely on type.
+        thumbnailUrl={undefined}
+        fileType={resource.fileType}
+        title={`${resource.title}${resource.fileType.toLowerCase().includes('pdf') ? '.pdf' : ''}`}
+        fileSize={resource.fileSize}
+        pages={resource.pages}
+        variant="feed"
+      />
     </div>
   );
 }

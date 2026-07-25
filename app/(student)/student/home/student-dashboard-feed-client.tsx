@@ -20,7 +20,6 @@ import {
   ChevronRight,
   Clock,
   Drone,
-  Sparkles,
   SquarePen,
   MessageCircle,
   MoreHorizontal,
@@ -57,8 +56,8 @@ import type {
   StudentPostComment,
 } from "../_components/student-post-data";
 import { StudoraLogo } from "../_components/studora-logo";
-import { clientRateLimitedFetch } from "@/lib/client-rate-limit";
 import type { StudentResourceUploadCourseOption } from "@/lib/student-resource-upload-options";
+import { StudentDocumentThumbnail } from "../_components/student-document-thumbnail";
 
 const StudentDashboardUploadClient = dynamic(
   () =>
@@ -673,51 +672,17 @@ function DeptAvatar({
 
 // ── PDF preview card ──────────────────────────────────────────────────────────
 function PdfPreview({ item }: { item: StudentDashboardFeedItem }) {
-  const fileUrl = item.fileUrl;
-  const isPdf = item.isPdf || Boolean(fileUrl?.toLowerCase().endsWith(".pdf"));
-
   return (
-    <div className="mt-3 overflow-hidden rounded-[14px] border border-slate-200/80 bg-slate-50 transition-colors hover:border-slate-300 dark:border-white/[0.06] dark:bg-white/[0.03] dark:hover:border-white/[0.12]">
-      <div className="flex items-stretch min-h-[72px]">
-        {/* PDF icon / thumbnail preview */}
-        <div className="relative flex w-16 sm:w-20 shrink-0 flex-col items-center justify-center overflow-hidden border-r border-slate-200/80 bg-slate-100 py-3 dark:border-white/[0.06] dark:bg-white/[0.05]">
-          {item.thumbnailUrl ? (
-            <Image
-              src={item.thumbnailUrl}
-              alt={item.previewTitle || item.title}
-              fill
-              className="object-cover"
-              unoptimized
-            />
-          ) : isPdf && fileUrl ? (
-            <div className="relative h-full w-full overflow-hidden bg-slate-200 dark:bg-slate-800 flex items-center justify-center">
-              <FeedPdfThumbnail fileUrl={fileUrl} />
-              <span className="absolute bottom-1 right-1 z-10 rounded-[4px] bg-red-500/90 px-1 py-0.5 text-[8px] font-black text-white shadow-sm">
-                PDF
-              </span>
-            </div>
-          ) : (
-            <span className="relative flex h-8 w-6 flex-col items-center justify-center rounded-[5px] bg-red-500 text-[8px] font-black leading-none text-white shadow-sm">
-              <span className="absolute -right-0 top-0 h-2 w-2 rounded-bl-[3px] rounded-tr-[5px] bg-red-300" />
-              PDF
-            </span>
-          )}
-        </div>
-        {/* Content */}
-        <div className="min-w-0 flex-1 px-3.5 py-3">
-          <p className="truncate text-[12px] font-bold text-slate-800 dark:text-slate-200">
-            {item.previewTitle || item.title}
-          </p>
-          <p className="mt-1 line-clamp-2 text-[11px] leading-[1.6] text-slate-500 dark:text-slate-500">
-            {item.previewBody || item.description}
-          </p>
-        </div>
-        {/* Meta */}
-        <div className="flex shrink-0 flex-col items-end justify-center gap-1 border-l border-slate-200/80 px-3.5 py-3 text-[11px] font-medium text-slate-400 dark:border-white/[0.06] dark:text-slate-600">
-          <span>{item.fileSize}</span>
-          <span>{item.pages}</span>
-        </div>
-      </div>
+    <div className="mt-3">
+      <StudentDocumentThumbnail
+        fileUrl={item.fileUrl}
+        thumbnailUrl={item.thumbnailUrl}
+        fileType={item.category || (item.isPdf ? "PDF" : "Document")}
+        title={`${item.title}${item.isPdf ? '.pdf' : ''}`}
+        fileSize={item.fileSize}
+        pages={item.pages}
+        variant="feed"
+      />
     </div>
   );
 }
@@ -1243,7 +1208,7 @@ function FeedCard({
                       className="flex w-full items-center gap-2 rounded-[9px] px-2.5 py-2 text-left text-[12px] font-semibold text-violet-600 transition hover:bg-violet-50 dark:text-violet-400 dark:hover:bg-violet-500/10"
                       onClick={() => setMenuOpen(false)}
                     >
-                      <Sparkles className="h-3.5 w-3.5" strokeWidth={2.2} />
+                      <Drone className="h-3.5 w-3.5" strokeWidth={2.2} />
                       Ask Sage
                     </Link>
                     <div className="my-0.5 h-px bg-slate-100 dark:bg-white/[0.06]" />
