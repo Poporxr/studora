@@ -56,6 +56,7 @@ import type {
   StudentPostComment,
 } from "../_components/student-post-data";
 import { StudoraLogo } from "../_components/studora-logo";
+import { clientRateLimitedFetch } from "@/lib/client-rate-limit";
 import type { StudentResourceUploadCourseOption } from "@/lib/student-resource-upload-options";
 import { StudentDocumentThumbnail } from "../_components/student-document-thumbnail";
 

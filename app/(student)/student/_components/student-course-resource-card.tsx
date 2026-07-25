@@ -93,11 +93,11 @@ export function StudentCourseResourceCard({
     <article className="group relative rounded-xl border border-slate-200/80 bg-white shadow-sm transition-all duration-200 hover:border-slate-300 hover:bg-slate-50 dark:border-white/[0.07] dark:bg-[#141416] dark:shadow-none dark:hover:border-white/[0.13] dark:hover:bg-[#1c1c20]">
       <div className="flex flex-col p-3">
         <StudentDocumentThumbnail
-          fileUrl={resource.href} // Adjust if actual file url is different
+          fileUrl={resource.fileUrl} // Fixed from resource.href
           thumbnailUrl={undefined}
           fileType={resource.label}
           title={resource.title}
-          fileSize={undefined} // Adjust if available
+          fileSize={resource.size} // Fixed from undefined
           pages={undefined} // Adjust if available
           variant="course"
           previewHeight={110}
