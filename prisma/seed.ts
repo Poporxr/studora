@@ -503,14 +503,9 @@ const studentSeeds = [
 ] as const;
 
 const toolsSeed = [
-  [ToolKey.AI_NOTE_SUMMARIZER, "AI Note Summarizer", ToolTier.FREE],
-  [ToolKey.PDF_CHAT, "PDF Chat", ToolTier.PRO],
-  [ToolKey.QUIZ_GENERATOR, "Quiz Generator", ToolTier.FREE],
+  [ToolKey.PDF_CHAT, "Sage", ToolTier.PRO],
   [ToolKey.GPA_CALCULATOR, "GPA Calculator", ToolTier.FREE],
   [ToolKey.TIMETABLE_PLANNER, "Timetable Planner", ToolTier.FREE],
-  [ToolKey.FLASHCARD_GENERATOR, "Flashcard Generator", ToolTier.FREE],
-  [ToolKey.ASSIGNMENT_ANALYZER, "Assignment Analyzer", ToolTier.PRO],
-  [ToolKey.PAST_QUESTIONS_SOLVER, "Past Questions Solver", ToolTier.PRO],
 ] as const;
 
 async function clearAllData() {
@@ -1379,48 +1374,13 @@ async function seedTools(context: Awaited<ReturnType<typeof seedAcademicStructur
     );
   }
 
-  const toolTitleTemplates: Record<ToolKey, readonly string[]> = {
-    [ToolKey.AI_NOTE_SUMMARIZER]: [
-      "linked list lecture summary",
-      "independence era reading",
-      "financial statements note",
-      "school leadership chapter",
-      "mechanics revision note",
-    ],
+  const toolTitleTemplates: Record<string, readonly string[]> = {
     [ToolKey.PDF_CHAT]: [
       "practical manual chat",
       "structural analysis PDF",
       "database normalization note",
       "African prose reader",
       "vector space handout",
-    ],
-    [ToolKey.QUIZ_GENERATOR]: [
-      "eigenvalues quiz",
-      "computer basics quiz",
-      "circuit laws quiz",
-      "operations planning quiz",
-      "ledger entries quiz",
-    ],
-    [ToolKey.FLASHCARD_GENERATOR]: [
-      "accounting concepts deck",
-      "algorithms flashcards",
-      "motion equations deck",
-      "policy timeline deck",
-      "signal terms deck",
-    ],
-    [ToolKey.ASSIGNMENT_ANALYZER]: [
-      "operations case analysis",
-      "school policy review",
-      "poetry essay feedback",
-      "bridge load assignment",
-      "audit memo analysis",
-    ],
-    [ToolKey.PAST_QUESTIONS_SOLVER]: [
-      "circuit theory past question",
-      "database exam solution",
-      "calculus past question",
-      "electricity test solution",
-      "operations exam solution",
     ],
     [ToolKey.GPA_CALCULATOR]: [
       "first semester GPA projection",
@@ -1641,54 +1601,79 @@ async function seedStudentUtilities(context: Awaited<ReturnType<typeof seedAcade
 }
 
 async function seedBilling(userContext: Awaited<ReturnType<typeof seedUsers>>) {
-  const planSeeds = Array.from({ length: minimumSeedRows }, (_, index) => {
-    const tier = pick([PlanTier.FREE, PlanTier.PRO, PlanTier.PREMIUM], index);
-    const interval = pick(
-      [
-        BillingInterval.MONTHLY,
-        BillingInterval.TERMLY,
-        BillingInterval.YEARLY,
-        BillingInterval.ONE_TIME,
-      ],
-      index,
-    );
+  const planSeeds = [
+    {
+      slug: "free-monthly",
+      name: "Studora Free",
+      tier: PlanTier.FREE,
+      interval: BillingInterval.MONTHLY,
+      priceCents: 0,
+      features: ["Course workspace access", "GPA Calculator & Timetable Planner", "3 Sage AI queries / day", "Verified study resources"],
+      toolLimits: { sageDailyLimit: 3 },
+      providerPriceId: "paystack_free_monthly",
+    },
+    {
+      slug: "pro-monthly",
+      name: "Studora Pro (Monthly)",
+      tier: PlanTier.PRO,
+      interval: BillingInterval.MONTHLY,
+      priceCents: 150000, // ₦1,500
+      features: ["Everything in Free", "Unlimited Sage AI queries & PDF chat", "Unlimited note & past question downloads", "Priority document processing"],
+      toolLimits: { sageDailyLimit: -1 },
+      providerPriceId: "paystack_pro_monthly",
+    },
+    {
+      slug: "pro-termly",
+      name: "Studora Pro (Semester)",
+      tier: PlanTier.PRO,
+      interval: BillingInterval.TERMLY,
+      priceCents: 450000, // ₦4,500 (save 25%)
+      features: ["Everything in Pro Monthly", "Full 4-month semester pass", "Offline resource downloads", "Unlimited Sage AI history"],
+      toolLimits: { sageDailyLimit: -1 },
+      providerPriceId: "paystack_pro_termly",
+    },
+    {
+      slug: "premium-yearly",
+      name: "Studora Premium (Annual)",
+      tier: PlanTier.PREMIUM,
+      interval: BillingInterval.YEARLY,
+      priceCents: 1000000, // ₦10,000 (save 44%)
+      features: ["Everything in Pro", "Full 12-month academic year access", "Priority Sage AI model response", "Verified student badge"],
+      toolLimits: { sageDailyLimit: -1 },
+      providerPriceId: "paystack_premium_yearly",
+    },
+  ];
 
-    return [
-      `seed-plan-${String(index + 1).padStart(2, "0")}`,
-      `Studora ${tier.toLowerCase()} ${index + 1}`,
-      tier,
-      interval,
-      tier === PlanTier.FREE ? 0 : 150000 + index * 75000,
-    ] as const;
-  });
   const plans: Plan[] = [];
   const students = userContext.students;
   const paymentReferences = Array.from({ length: minimumSeedRows }, (_, index) => `SEED-PAYSTACK-${String(index + 1).padStart(4, "0")}`);
   const subscriptionRefs = Array.from({ length: minimumSeedRows }, (_, index) => `seed_sub_${String(index + 1).padStart(3, "0")}`);
 
-  for (const [slug, name, tier, interval, priceCents] of planSeeds) {
+  for (const p of planSeeds) {
     plans.push(
       await prisma.plan.upsert({
-        where: { slug },
+        where: { slug: p.slug },
         create: {
-          slug,
-          name,
-          tier,
-          interval,
-          priceCents,
+          slug: p.slug,
+          name: p.name,
+          tier: p.tier,
+          interval: p.interval,
+          priceCents: p.priceCents,
           currency: "NGN",
-          features: { seed: true, items: ["Verified resources", "Saved tool sessions", "Priority support"] },
-          toolLimits: { summaries: tier === PlanTier.FREE ? 5 : 100, pdfChats: tier === PlanTier.FREE ? 2 : 50 },
-          providerPriceId: `paystack_seed_${slug}`,
+          features: { seed: true, items: p.features },
+          toolLimits: p.toolLimits,
+          providerPriceId: p.providerPriceId,
         },
         update: {
-          name,
-          tier,
-          interval,
-          priceCents,
+          name: p.name,
+          tier: p.tier,
+          interval: p.interval,
+          priceCents: p.priceCents,
           currency: "NGN",
+          features: { seed: true, items: p.features },
+          toolLimits: p.toolLimits,
           isActive: true,
-          providerPriceId: `paystack_seed_${slug}`,
+          providerPriceId: p.providerPriceId,
         },
       }),
     );
