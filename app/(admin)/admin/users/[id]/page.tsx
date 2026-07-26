@@ -240,12 +240,12 @@ async function getAdminUserDetailData(userId: string) {
       ? recentAuthoredResources.map((resource) => ({
           date: dateFormatter.format(resource.createdAt),
           title: resource.title,
-          type: formatEnumLabel(resource.type),
+          type: resource.type ? formatEnumLabel(resource.type) : "Post",
         }))
       : recentDownloads.map((download) => ({
           date: dateFormatter.format(download.createdAt),
           title: download.resource.title,
-          type: formatEnumLabel(download.resource.type),
+          type: download.resource.type ? formatEnumLabel(download.resource.type) : "Post",
         }));
 
   return {

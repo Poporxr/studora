@@ -36,6 +36,13 @@ function getSavedKindMeta(kind: StudentSavedItem["kind"]) {
         label: "Clipped Read",
         tone: "border-amber-500/15 bg-amber-500/10 text-amber-600 dark:text-amber-300",
       };
+    case "Post":
+    default:
+      return {
+        icon: FileText,
+        label: "Clipped Post",
+        tone: "border-slate-500/15 bg-slate-500/10 text-slate-600 dark:text-slate-300",
+      };
   }
 }
 

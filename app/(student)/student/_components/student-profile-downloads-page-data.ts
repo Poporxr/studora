@@ -158,7 +158,7 @@ export async function getStudentProfileDownloadsPageData(): Promise<StudentDownl
       resourceHref: `/student/resource/${resource.id}`,
       size: formatFileSize(file?.sizeBytes),
       title: file?.fileName ?? resource.title,
-      type: formatResourceType(resource.type),
+      type: resource.type ? formatResourceType(resource.type) : "Post",
       uploadedAt: resource.publishedAt
         ? formatDownloadedAt(resource.publishedAt)
         : "Recently",

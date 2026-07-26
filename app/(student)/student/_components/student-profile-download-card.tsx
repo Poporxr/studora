@@ -61,6 +61,13 @@ function getFileTypeMeta(type: StudentDownloadedResource["type"]) {
         label: "Cheat",
         tone: "border-orange-500/15 bg-orange-500/10 text-orange-600 dark:text-orange-300",
       };
+    case "Post":
+    default:
+      return {
+        icon: FileText,
+        label: "Post",
+        tone: "border-slate-500/15 bg-slate-500/10 text-slate-600 dark:text-slate-300",
+      };
   }
 }
 

@@ -577,7 +577,7 @@ export default async function ReportDetailPage({
                 label="Department"
                 value={report.resource.course?.department?.name ?? "Unassigned"}
               />
-              <DetailTile icon={Tag} label="Type" value={formatEnumLabel(report.resource.type)} />
+              <DetailTile icon={Tag} label="Type" value={report.resource.type ? formatEnumLabel(report.resource.type) : "Post"} />
               <DetailTile
                 icon={ShieldCheck}
                 label="Resource Status"

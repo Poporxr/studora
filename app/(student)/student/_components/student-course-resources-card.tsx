@@ -16,6 +16,7 @@ function ResourceTypeBadge({ type }: { type: StudentCourseResourceType }) {
     Slides: "text-cyan-700",
     "Code Template": "text-amber-700",
     "Cheat Sheet": "text-orange-700",
+    Post: "text-slate-700",
   };
 
   return (
@@ -73,6 +74,12 @@ function ResourceThumb({ type }: { type: StudentCourseResourceType }) {
       tint: "bg-orange-500/10",
       footer: "bg-orange-600 text-white",
       line: "bg-orange-300",
+    },
+    Post: {
+      label: "POST",
+      tint: "bg-slate-500/10",
+      footer: "bg-slate-600 text-white",
+      line: "bg-slate-300",
     },
   };
 

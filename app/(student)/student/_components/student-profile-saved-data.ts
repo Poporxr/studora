@@ -2,7 +2,8 @@ export type StudentSavedItemKind =
   | "Lecture Notes"
   | "Past Questions"
   | "Slides"
-  | "Blog Article";
+  | "Blog Article"
+  | "Post";
 
 export type StudentSavedItem = {
   id: string;

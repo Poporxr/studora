@@ -814,8 +814,8 @@ function mapResources({
       userId: resource.author?.id,
     });
     const firstFile = resource.files[0];
-    const courseCode = resource.course?.code ?? formatResourceType(resource.type);
-    const courseTitle = resource.course?.title ?? formatResourceType(resource.type);
+    const courseCode = resource.course?.code ?? (resource.type ? formatResourceType(resource.type) : "Post");
+    const courseTitle = resource.course?.title ?? (resource.type ? formatResourceType(resource.type) : "Post");
     const levelLabel =
       resource.course?.level?.code ?? resource.course?.level?.name ?? "General";
     const studentUniversityName =
@@ -844,7 +844,7 @@ function mapResources({
       authorVerified: resource.author?.id
         ? verifiedUserIds.has(resource.author.id)
         : false,
-      badge: formatResourceType(resource.type),
+      badge: resource.type ? formatResourceType(resource.type) : "Post",
       category: courseCode,
       code: courseTitle,
       comments: formatCompactNumber(resource.commentCount),
@@ -852,7 +852,7 @@ function mapResources({
       departmentTone: feedTones[index % feedTones.length],
       description:
         resource.description ??
-        `A ${formatResourceType(resource.type).toLowerCase()} resource for ${courseCode}.`,
+        `A ${resource.type ? formatResourceType(resource.type).toLowerCase() : "post"} resource for ${courseCode}.`,
       fileSize: formatFileSize(firstFile?.sizeBytes),
       fileUrl: firstFile?.url ?? null,
       href: `/student/post/${resource.id}`,
@@ -1100,7 +1100,7 @@ async function getStudentHomeRightRailDataFresh(
       title: resource.course?.title ?? resource.title,
       context: resource.course?.department?.name
         ? `Trending in ${resource.course.department.name}`
-        : `Trending in ${formatResourceType(resource.type)}`,
+        : `Trending in ${resource.type ? formatResourceType(resource.type) : "Posts"}`,
       posts: formatCompactNumber(getResourceEngagement(resource)),
       href: `/student/post/${resource.id}`,
     }));

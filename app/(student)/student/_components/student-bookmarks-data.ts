@@ -229,7 +229,7 @@ function mapBookmarkedPost({
 }): StudentBookmarkedPost {
   const firstFile = resource.files[0];
   const author = getAuthorName(resource.author, resource.sourceName);
-  const category = resource.course?.code ?? formatResourceType(resource.type);
+  const category = resource.course?.code ?? (resource.type ? formatResourceType(resource.type) : "Post");
 
   return {
     id: resource.id,
@@ -249,13 +249,13 @@ function mapBookmarkedPost({
     authorVerified: resource.author?.id
       ? verifiedUserIds.has(resource.author.id)
       : false,
-    badge: formatResourceType(resource.type),
+    badge: resource.type ? formatResourceType(resource.type) : "Post",
     bookmarkedAt: formatRelativeTime(bookmarkedAt),
     category,
     comments: formatCompactNumber(resource.commentCount),
     description:
       resource.description ??
-      `A ${formatResourceType(resource.type).toLowerCase()} resource for ${category}.`,
+      `A ${resource.type ? formatResourceType(resource.type).toLowerCase() : "post"} resource for ${category}.`,
     fileSize: formatFileSize(firstFile?.sizeBytes),
     href: `/student/post/${resource.id}`,
     likes: formatCompactNumber(resource.reactionCount),

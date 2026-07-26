@@ -5,7 +5,8 @@ export type StudentCourseResourceType =
   | "PDFs"
   | "Slides"
   | "Code Template"
-  | "Cheat Sheet";
+  | "Cheat Sheet"
+  | "Post";
 
 export type StudentCourseLibraryResource = {
   id: string;

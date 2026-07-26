@@ -93,7 +93,7 @@ export async function getStudentProfileSavedPageData(): Promise<StudentSavedItem
       id: bookmark.id,
       course,
       href: `/student/resource/${resource.id}`,
-      kind: formatResourceType(resource.type),
+      kind: resource.type ? formatResourceType(resource.type) : "Post",
       note:
         bookmark.note ??
         resource.description ??

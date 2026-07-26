@@ -163,7 +163,7 @@ const getCachedStudentCourseResourcesPageData = unstable_cache(
       return {
         id: resource.id,
         title: primaryFile?.fileName ?? resource.title,
-        type: formatResourceType(resource.type),
+        type: resource.type ? formatResourceType(resource.type) : "Post",
         author: authorName,
         uploadedAt: formatRelativeTime(resource.publishedAt ?? resource.createdAt),
         downloads: formatCount(resource.downloadCount, "Download"),

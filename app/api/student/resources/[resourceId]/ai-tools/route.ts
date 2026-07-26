@@ -103,7 +103,7 @@ export async function GET(
   const uploadedDocument = formatDocumentStatus(
     resource.files[0]?.uploadedDocument ?? null,
   );
-  const tools = getResourceAiTools(resource.type);
+  const tools = resource.type ? getResourceAiTools(resource.type) : [];
 
   return NextResponse.json(
     {

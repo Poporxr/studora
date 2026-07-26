@@ -251,10 +251,10 @@ function mapResource(
   profileImageUrls: Map<string, string>,
 ): StudentPublicProfileResource {
   const file = resource.files[0];
-  const courseCode = resource.course?.code ?? formatResourceType(resource.type);
+  const courseCode = resource.course?.code ?? (resource.type ? formatResourceType(resource.type) : "Post");
   const description =
     resource.description ??
-    `A ${formatResourceType(resource.type).toLowerCase()} resource for ${courseCode}.`;
+    `A ${resource.type ? formatResourceType(resource.type).toLowerCase() : "post"} resource for ${courseCode}.`;
   const author =
     [resource.author?.firstName, resource.author?.lastName]
       .filter(Boolean)
@@ -298,7 +298,7 @@ function mapResource(
     comments: formatCompactNumber(resource.commentCount),
     reposts: formatCompactNumber(resource.repostCount),
     uploadedAt: formatRelativeTime(resource.publishedAt ?? resource.createdAt),
-    badge: formatResourceType(resource.type),
+    badge: resource.type ? formatResourceType(resource.type) : "Post",
   };
 }
 
@@ -456,7 +456,7 @@ async function getProfileComments(authorUserId: string): Promise<StudentPublicPr
           resourceMeta:
             resource.course?.code ??
             resource.course?.title ??
-            formatResourceType(resource.type),
+            (resource.type ? formatResourceType(resource.type) : "Post"),
           resourceTitle: resource.title,
         };
       })

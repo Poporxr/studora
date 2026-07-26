@@ -664,7 +664,7 @@ async function getStudentPostFresh(
     0,
   );
   const commentsCount = Math.max(resource.commentCount, loadedCommentsCount);
-  const courseCode = resource.course?.code ?? formatResourceType(resource.type);
+  const courseCode = resource.course?.code ?? (resource.type ? formatResourceType(resource.type) : "Post");
   const level = resource.course?.level?.code ?? resource.course?.level?.name;
   const registeredUniversityName = getRegisteredUniversityName(user);
   const universityName =
@@ -714,7 +714,7 @@ async function getStudentPostFresh(
     authorMeta:
       resource.course?.department?.name ??
       resource.course?.title ??
-      formatResourceType(resource.type),
+      (resource.type ? formatResourceType(resource.type) : "Post"),
     author,
     authorId: resource.author?.id ?? null,
     authorImageUrl,
@@ -724,14 +724,14 @@ async function getStudentPostFresh(
     }),
     authorVerified,
     avatarInitials: getInitials(author),
-    badge: formatResourceType(resource.type),
+    badge: resource.type ? formatResourceType(resource.type) : "Post",
     category: courseCode,
     comments: formatCompactNumber(commentsCount),
     commentCount: commentsCount,
-    courseTitle: resource.course?.title ?? formatResourceType(resource.type),
+    courseTitle: resource.course?.title ?? (resource.type ? formatResourceType(resource.type) : "Post"),
     description:
       resource.description ??
-      `A ${formatResourceType(resource.type).toLowerCase()} resource for ${courseCode}.`,
+      `A ${resource.type ? formatResourceType(resource.type).toLowerCase() : "post"} resource for ${courseCode}.`,
     fileName,
     fileSize: formatFileSize(firstFile?.sizeBytes),
     fileType: firstFile?.mimeType?.includes("pdf")
@@ -762,8 +762,8 @@ async function getStudentPostFresh(
     commentsList,
     relatedResources: relatedResources.map((item) => ({
       id: item.id,
-      badge: formatResourceType(item.type),
-      category: item.course?.code ?? formatResourceType(item.type),
+      badge: item.type ? formatResourceType(item.type) : "Post",
+      category: item.course?.code ?? (item.type ? formatResourceType(item.type) : "Post"),
       href: `/student/post/${item.id}`,
       meta: item.course?.level?.code ?? item.course?.level?.name ?? "General",
       title: item.title,

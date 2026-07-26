@@ -273,7 +273,7 @@ async function getAdminResourceDetailPageData(id: string) {
       "No description has been added for this resource yet.",
     size: formatFileSize(file?.sizeBytes),
     pages: file?.pageCount ? formatNumber(file.pageCount) : "N/A",
-    type: formatEnumLabel(resource.type),
+    type: resource.type ? formatEnumLabel(resource.type) : "Post",
     year: resource.term?.session ?? "Unassigned",
     semester,
     filename: file?.fileName ?? resource.sourceName ?? resource.slug,
@@ -302,7 +302,7 @@ async function getAdminResourceDetailPageData(id: string) {
   const tags: AdminResourceTag[] = [
     ...resource.tags,
     resource.course?.code,
-    formatEnumLabel(resource.type),
+    resource.type ? formatEnumLabel(resource.type) : null,
   ]
     .filter((tag): tag is string => Boolean(tag))
     .map((tag, index) => ({

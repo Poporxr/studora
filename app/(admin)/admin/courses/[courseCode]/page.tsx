@@ -401,8 +401,8 @@ async function getCourseDetailPageData(courseCode: string) {
     latestResources: recentResources.map((resource, index): RecentResource => ({
       id: resource.id,
       title: resource.title,
-      type: formatEnumLabel(resource.type),
-      typeTone: getResourceTypeTone(resource.type),
+      type: resource.type ? formatEnumLabel(resource.type) : "Post",
+      typeTone: resource.type ? getResourceTypeTone(resource.type) : "border-slate-500/18 bg-slate-500/10 text-slate-300",
       status: formatEnumLabel(resource.status),
       statusTone: getResourceStatusTone(resource.status),
       uploadedBy: formatUserName(resource.author),

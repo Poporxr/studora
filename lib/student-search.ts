@@ -468,7 +468,7 @@ async function getStudentSearchDataFresh({
         description:
           resource.description ??
           `Study material for ${resource.course?.code ?? "your department"}.`,
-        type: formatResourceType(resource.type),
+        type: resource.type ? formatResourceType(resource.type) : "Post",
         fileType: getFileType(file?.fileName, file?.mimeType),
         size: formatFileSize(file?.sizeBytes),
         pages: file?.pageCount ? `${file.pageCount} pages` : undefined,
@@ -483,7 +483,7 @@ async function getStudentSearchDataFresh({
         bookmarks: formatCompactNumber(resource.bookmarkCount),
         tags: [
           resource.course?.code,
-          formatResourceType(resource.type),
+          resource.type ? formatResourceType(resource.type) : "Post",
           resource.course?.level?.name,
           ...resource.tags,
         ].filter(Boolean) as string[],

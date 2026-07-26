@@ -225,7 +225,7 @@ const getCachedStudentCourseDetail = unstable_cache(
     });
 
   const filters = Array.from(
-    new Set(course.resources.slice(0, 3).map((resource) => formatResourceType(resource.type))),
+    new Set(course.resources.slice(0, 3).map((resource) => resource.type ? formatResourceType(resource.type) : "Post")),
   );
 
   return {
@@ -249,7 +249,7 @@ const getCachedStudentCourseDetail = unstable_cache(
 
       return {
         id: resource.id,
-        label: formatResourceType(resource.type),
+        label: resource.type ? formatResourceType(resource.type) : "Post",
         title: primaryFile?.fileName ?? resource.title,
         description: resource.description ?? undefined,
         author: authorName,
@@ -271,7 +271,7 @@ const getCachedStudentCourseDetail = unstable_cache(
     }),
     bookmarks: bookmarks.map((bookmark) => ({
       id: bookmark.id,
-      label: formatResourceType(bookmark.resource.type),
+      label: bookmark.resource.type ? formatResourceType(bookmark.resource.type) : "Post",
       title: bookmark.resource.title,
       source: bookmark.resource.sourceName ?? "Course resource",
       savedAt: `Saved ${formatRelativeTime(bookmark.createdAt)}`,

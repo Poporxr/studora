@@ -37,7 +37,7 @@ export type MobileSearchPerson = {
 export type MobileSearchResource = {
   id: string;
   title: string;
-  type: ResourceType;
+  type: ResourceType | null;
   fileType: string;
   fileUrl: string | null;
   mimeType: string | null;

@@ -193,6 +193,10 @@ export async function resolveResourceAiContext(options: ResolveResourceAiContext
     throw new Error("Resource not found.");
   }
 
+  if (!resource.type) {
+    throw new Error("AI tools are not available for non-document posts.");
+  }
+
   const allowedTools = getResourceAiTools(resource.type);
   const toolAllowed = allowedTools.some((tool) => tool.id === toolId);
 

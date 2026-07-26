@@ -321,7 +321,7 @@ const getCachedStudentResourceDetail = unstable_cache(
       description:
         resource.description ??
         "A course resource from the Studora library, ready for preview, download, and later revision.",
-      category: formatResourceType(resource.type),
+      category: resource.type ? formatResourceType(resource.type) : "Post",
       authorId: resource.author?.id ?? null,
       author: authorName,
       authorImageUrl,
@@ -368,7 +368,7 @@ const getCachedStudentResourceDetail = unstable_cache(
           title: relatedFile?.fileName ?? relatedResource.title,
           author: relatedAuthor,
           size: formatFileSize(relatedFile?.sizeBytes),
-          category: formatResourceType(relatedResource.type),
+          category: relatedResource.type ? formatResourceType(relatedResource.type) : "Post",
           fileType: getFileType(relatedFile?.fileName, relatedFile?.mimeType),
           fileUrl: relatedFile
             ? studentResourceFileProxyUrl(relatedResource.id)
