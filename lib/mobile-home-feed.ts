@@ -1,4 +1,5 @@
 import {
+  PostKind,
   ResourceStatus,
   ResourceVisibility,
   type Prisma,
@@ -58,6 +59,19 @@ export const mobileResourceInclude = {
       institutionName: true,
     },
   },
+  pollOptions: {
+    orderBy: { sortOrder: "asc" as const },
+    select: { id: true, text: true, voteCount: true },
+  },
+  // isCorrect is deliberately never selected here — this include backs the
+  // general feed/bookmarks read paths, and leaking the answer key for
+  // options the viewer hasn't answered yet would spoil the quiz. The
+  // viewer's own already-submitted answer (with isCorrect) is merged in
+  // separately by hydrateMobileResources, from a query scoped to their userId.
+  quizOptions: {
+    orderBy: { sortOrder: "asc" as const },
+    select: { id: true, text: true, answerCount: true },
+  },
   files: {
     orderBy: { sortOrder: "asc" as const },
     select: {
@@ -114,6 +128,33 @@ async function getResourceReactionSummaries(resourceIds: string[], userId: strin
   }
 }
 
+/** The viewer's own vote per poll, if any — used to render "you voted for X" instead of the picker. */
+async function getViewerPollVotes(resourceIds: string[], userId: string) {
+  const empty = new Map<string, string>();
+  if (resourceIds.length === 0) return empty;
+  const votes = await prisma.pollVote.findMany({
+    where: { resourceId: { in: resourceIds }, userId },
+    select: { resourceId: true, optionId: true },
+  });
+  return new Map(votes.map((vote) => [vote.resourceId, vote.optionId]));
+}
+
+/**
+ * The viewer's own quiz answer, if any — includes isCorrect since it's
+ * revealing the viewer's own already-submitted result, not the answer key
+ * for options they haven't picked (mobileResourceInclude.quizOptions never
+ * selects isCorrect for that reason).
+ */
+async function getViewerQuizAnswers(resourceIds: string[], userId: string) {
+  const empty = new Map<string, { optionId: string; isCorrect: boolean }>();
+  if (resourceIds.length === 0) return empty;
+  const answers = await prisma.quizPostAnswer.findMany({
+    where: { resourceId: { in: resourceIds }, userId },
+    select: { resourceId: true, optionId: true, isCorrect: true },
+  });
+  return new Map(answers.map((answer) => [answer.resourceId, { optionId: answer.optionId, isCorrect: answer.isCorrect }]));
+}
+
 async function getViewerBookmarkedPostIds(resourceIds: string[], userId: string) {
   if (resourceIds.length === 0) return new Set<string>();
   const postBookmarkDelegate = (
@@ -129,10 +170,19 @@ async function getViewerBookmarkedPostIds(resourceIds: string[], userId: string)
   return new Set(bookmarks.map((bookmark) => bookmark.resourceId));
 }
 
+/**
+ * TEXT/POLL/QUIZ posts are excluded from the general discovery feed for now
+ * — the mobile FeedCard has no rendering support for them yet (no vote UI,
+ * no quiz-option display), so surfacing them here would show a garbled,
+ * effectively-empty card. Drop this filter once FeedCard grows that support;
+ * POST /api/mobile/feed/posts and the vote/answer action routes already
+ * work end-to-end independent of this restriction.
+ */
 function getBaseWhere(now = new Date()): Prisma.ResourceWhereInput {
   return {
     deletedAt: null,
     status: ResourceStatus.APPROVED,
+    kind: PostKind.RESOURCE,
     OR: [{ publishedAt: null }, { publishedAt: { lte: now } }],
   };
 }
@@ -152,9 +202,11 @@ export async function hydrateMobileResources(resources: MobileHomeResource[], us
   ]);
 
   const resourceIds = resources.map((item) => item.id);
-  const [reactionSummaries, bookmarkedResourceIds] = await Promise.all([
+  const [reactionSummaries, bookmarkedResourceIds, viewerPollVotes, viewerQuizAnswers] = await Promise.all([
     getResourceReactionSummaries(resourceIds, userId),
     getViewerBookmarkedPostIds(resourceIds, userId),
+    getViewerPollVotes(resourceIds, userId),
+    getViewerQuizAnswers(resourceIds, userId),
   ]);
 
   return resources.map((resource) => {
@@ -174,6 +226,8 @@ export async function hydrateMobileResources(resources: MobileHomeResource[], us
       } : null,
       viewerLiked: reactionSummary?.viewerLiked ?? false,
       viewerBookmarked: bookmarkedResourceIds.has(resource.id),
+      viewerPollVoteOptionId: viewerPollVotes.get(resource.id) ?? null,
+      viewerQuizAnswer: viewerQuizAnswers.get(resource.id) ?? null,
       stats: {
         likes: reactionSummary?.count ?? resource.reactionCount,
         comments: resource.commentCount,

@@ -235,6 +235,7 @@ enum UploadedDocumentPurpose {
   TOOL_INPUT
   PROFILE_IMAGE
   BLOG_MEDIA
+  POST_IMAGE
   OTHER
 }
 
@@ -831,6 +832,7 @@ model Resource {
   description    String?
   kind           PostKind           @default(RESOURCE)
   type           ResourceType?
+  expiresAt      DateTime?
   status         ResourceStatus     @default(DRAFT)
   visibility     ResourceVisibility @default(STUDENTS_ONLY)
   tags           String[]
