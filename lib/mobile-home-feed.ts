@@ -1,5 +1,4 @@
 import {
-  PostKind,
   ResourceStatus,
   ResourceVisibility,
   type Prisma,
@@ -143,16 +142,34 @@ async function getViewerPollVotes(resourceIds: string[], userId: string) {
  * The viewer's own quiz answer, if any — includes isCorrect since it's
  * revealing the viewer's own already-submitted result, not the answer key
  * for options they haven't picked (mobileResourceInclude.quizOptions never
- * selects isCorrect for that reason).
+ * selects isCorrect for that reason). Also resolves correctOptionId so the
+ * client can highlight the right choice once the viewer has answered —
+ * fetched only for quizzes they've actually answered, never for the ones
+ * they haven't.
  */
 async function getViewerQuizAnswers(resourceIds: string[], userId: string) {
-  const empty = new Map<string, { optionId: string; isCorrect: boolean }>();
+  const empty = new Map<string, { optionId: string; isCorrect: boolean; correctOptionId: string | null }>();
   if (resourceIds.length === 0) return empty;
+
   const answers = await prisma.quizPostAnswer.findMany({
     where: { resourceId: { in: resourceIds }, userId },
     select: { resourceId: true, optionId: true, isCorrect: true },
   });
-  return new Map(answers.map((answer) => [answer.resourceId, { optionId: answer.optionId, isCorrect: answer.isCorrect }]));
+  if (answers.length === 0) return empty;
+
+  const answeredResourceIds = answers.map((answer) => answer.resourceId);
+  const correctOptions = await prisma.quizPostOption.findMany({
+    where: { resourceId: { in: answeredResourceIds }, isCorrect: true },
+    select: { resourceId: true, id: true },
+  });
+  const correctOptionByResource = new Map(correctOptions.map((option) => [option.resourceId, option.id]));
+
+  return new Map(
+    answers.map((answer) => [
+      answer.resourceId,
+      { optionId: answer.optionId, isCorrect: answer.isCorrect, correctOptionId: correctOptionByResource.get(answer.resourceId) ?? null },
+    ])
+  );
 }
 
 async function getViewerBookmarkedPostIds(resourceIds: string[], userId: string) {
@@ -170,21 +187,48 @@ async function getViewerBookmarkedPostIds(resourceIds: string[], userId: string)
   return new Set(bookmarks.map((bookmark) => bookmark.resourceId));
 }
 
-/**
- * TEXT/POLL/QUIZ posts are excluded from the general discovery feed for now
- * — the mobile FeedCard has no rendering support for them yet (no vote UI,
- * no quiz-option display), so surfacing them here would show a garbled,
- * effectively-empty card. Drop this filter once FeedCard grows that support;
- * POST /api/mobile/feed/posts and the vote/answer action routes already
- * work end-to-end independent of this restriction.
- */
 function getBaseWhere(now = new Date()): Prisma.ResourceWhereInput {
   return {
     deletedAt: null,
     status: ResourceStatus.APPROVED,
-    kind: PostKind.RESOURCE,
     OR: [{ publishedAt: null }, { publishedAt: { lte: now } }],
   };
+}
+
+const MAX_CONSECUTIVE_SAME_KIND = 3;
+
+/**
+ * Greedily reorders a fetched page so no more than MAX_CONSECUTIVE_SAME_KIND
+ * items of the same PostKind land back to back — otherwise a run of document
+ * uploads (by far the most common kind) can bury a poll/discussion/quiz post
+ * several screens down, or a page could be nothing but documents. This only
+ * reorders WITHIN one fetched page (not across the whole feed), which is a
+ * deliberate tradeoff: it keeps the existing (createdAt desc, id desc) cursor
+ * fully valid — pagination correctness comes from that raw fetch order,
+ * never from this display reorder, so getMobileHomeFeedPage computes
+ * nextCursor from the page BEFORE calling this.
+ */
+function declusterByKind<T extends { kind: string }>(items: T[]): T[] {
+  const pool = [...items];
+  const result: T[] = [];
+
+  while (pool.length > 0) {
+    let pickIndex = 0;
+
+    if (result.length >= MAX_CONSECUTIVE_SAME_KIND) {
+      const recentKind = result[result.length - 1].kind;
+      const isOnARun = result.slice(-MAX_CONSECUTIVE_SAME_KIND).every((item) => item.kind === recentKind);
+      if (isOnARun) {
+        const differentKindIndex = pool.findIndex((item) => item.kind !== recentKind);
+        if (differentKindIndex !== -1) pickIndex = differentKindIndex;
+      }
+    }
+
+    result.push(pool[pickIndex]);
+    pool.splice(pickIndex, 1);
+  }
+
+  return result;
 }
 
 /**
@@ -329,10 +373,15 @@ export async function getMobileHomeFeedPage({
   });
 
   const pageResources = resources.slice(0, pageSize);
-  const items = await hydrateMobileResources(pageResources, userId);
+  // Cursor is derived from the raw (createdAt desc, id desc) order — BEFORE
+  // declustering reorders the page for display — so pagination stays exact
+  // regardless of how these same pageSize items get shuffled below.
+  const nextCursor = resources.length > pageSize ? pageResources.at(-1)?.id ?? null : null;
 
-  return {
-    items,
-    nextCursor: resources.length > pageSize ? pageResources.at(-1)?.id ?? null : null,
-  };
+  // A user's own post history should read as strictly chronological, not
+  // reshuffled for feed variety — decluster only applies to discovery tabs.
+  const displayResources = tab === "user-posts" ? pageResources : declusterByKind(pageResources);
+  const items = await hydrateMobileResources(displayResources, userId);
+
+  return { items, nextCursor };
 }
