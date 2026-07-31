@@ -127,6 +127,29 @@ async function getResourceReactionSummaries(resourceIds: string[], userId: strin
   }
 }
 
+/**
+ * Same rationale as getResourceReactionSummaries: Resource.commentCount is a
+ * denormalized Postgres column only nudged by specific create/delete code
+ * paths (comment actions route) — it drifts from Convex's actual comment
+ * count (the real source of truth) whenever anything touches comments
+ * without going through that exact path. The comment-thread page already
+ * reads a live Convex count directly for this reason; this brings the feed
+ * card and post header in line with it instead of showing a stale number.
+ */
+async function getCommentCountSummaries(resourceIds: string[]) {
+  const convex = getConvexClient();
+  const empty = new Map<string, number>();
+  if (!convex || resourceIds.length === 0) {
+    return empty;
+  }
+  try {
+    const counts = await convex.query(api.comments.getVisibleCommentCountMany, { resourceIds });
+    return new Map(Object.entries(counts));
+  } catch {
+    return empty;
+  }
+}
+
 /** The viewer's own vote per poll, if any — used to render "you voted for X" instead of the picker. */
 async function getViewerPollVotes(resourceIds: string[], userId: string) {
   const empty = new Map<string, string>();
@@ -187,7 +210,7 @@ async function getViewerBookmarkedPostIds(resourceIds: string[], userId: string)
   return new Set(bookmarks.map((bookmark) => bookmark.resourceId));
 }
 
-function getBaseWhere(now = new Date()): Prisma.ResourceWhereInput {
+export function getBaseWhere(now = new Date()): Prisma.ResourceWhereInput {
   return {
     deletedAt: null,
     status: ResourceStatus.APPROVED,
@@ -246,8 +269,9 @@ export async function hydrateMobileResources(resources: MobileHomeResource[], us
   ]);
 
   const resourceIds = resources.map((item) => item.id);
-  const [reactionSummaries, bookmarkedResourceIds, viewerPollVotes, viewerQuizAnswers] = await Promise.all([
+  const [reactionSummaries, commentCounts, bookmarkedResourceIds, viewerPollVotes, viewerQuizAnswers] = await Promise.all([
     getResourceReactionSummaries(resourceIds, userId),
+    getCommentCountSummaries(resourceIds),
     getViewerBookmarkedPostIds(resourceIds, userId),
     getViewerPollVotes(resourceIds, userId),
     getViewerQuizAnswers(resourceIds, userId),
@@ -274,7 +298,7 @@ export async function hydrateMobileResources(resources: MobileHomeResource[], us
       viewerQuizAnswer: viewerQuizAnswers.get(resource.id) ?? null,
       stats: {
         likes: reactionSummary?.count ?? resource.reactionCount,
-        comments: resource.commentCount,
+        comments: commentCounts.get(resource.id) ?? resource.commentCount,
         bookmarks: resource.bookmarkCount + resource._count.bookmarks,
         views: resource.viewCount + resource._count.views,
         reposts: resource.repostCount

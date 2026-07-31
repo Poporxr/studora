@@ -92,6 +92,29 @@ export const getVisibleCommentCount = query({
   },
 });
 
+/** Batched form of getVisibleCommentCount — same "don't trust the denormalized Postgres counter" rationale, sized for hydrating a whole feed page in one round trip instead of one Convex call per resource. */
+export const getVisibleCommentCountMany = query({
+  args: {
+    resourceIds: v.array(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const uniqueIds = Array.from(new Set(args.resourceIds));
+    const counts: Record<string, number> = {};
+
+    for (const resourceId of uniqueIds) {
+      const comments = await ctx.db
+        .query("comments")
+        .withIndex("by_resource_status_created", (q) =>
+          q.eq("resourceId", resourceId).eq("status", "visible"),
+        )
+        .collect();
+      counts[resourceId] = comments.length;
+    }
+
+    return counts;
+  },
+});
+
 export const getById = query({
   args: {
     commentId: v.id("comments"),

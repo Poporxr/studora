@@ -13,6 +13,9 @@ import { hydrateMobileResources, mobileResourceInclude } from "@/lib/mobile-home
 import prisma from "@/lib/prisma";
 import { createPostSchema } from "@/lib/resource-upload-validation";
 
+/** Must match the literal check in studora-mobile's PostContent.tsx (TextBlock) — that's what hides this placeholder instead of rendering it as a real title. */
+export const UNTITLED_POST_TITLE = "Untitled post";
+
 function slugify(value: string) {
   const slug = value
     .toLowerCase()
@@ -114,7 +117,12 @@ export async function POST(request: Request) {
         });
       }
 
-      const title = data.title?.trim() || data.text.trim().slice(0, 80) || "Untitled post";
+      // Resource.title is a required DB column, but a discussion post's title is
+      // genuinely optional in the compose UI. Falling back to a slice of the body
+      // (the old behavior) made the title just repeat the start of the
+      // description on screen — UNTITLED_POST_TITLE is a sentinel the mobile
+      // client checks for and hides, instead of ever synthesizing fake content.
+      const title = data.title?.trim() || UNTITLED_POST_TITLE;
       const slug = await getUniqueSlug(title);
 
       const resource = await prisma.resource.create({

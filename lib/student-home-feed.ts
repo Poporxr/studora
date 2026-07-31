@@ -14,6 +14,7 @@ import {
   getResolvedProfileImageUrl,
 } from "@/lib/profile-images";
 import { getApprovedVerificationUserIds } from "@/lib/user-verifications";
+import { getBaseWhere as getMobileFeedBaseWhere } from "@/lib/mobile-home-feed";
 import type {
   StudentDashboardContributor,
   StudentDashboardFeedItem,
@@ -734,12 +735,33 @@ function getFeedWhere({
       };
 }
 
+/**
+ * getFeedWhere is shaped for the WEB student-dashboard feed specifically —
+ * it requires the resource's course/department to match the student's own
+ * department, falling back to an impossible filter when there's no
+ * department context. The mobile feed (getMobileHomeFeedPage) has no such
+ * restriction, so validating mobile impressions against getFeedWhere was
+ * silently dropping most cross-department mobile feed items before they
+ * ever reached the "seen" set — they'd never get excluded and would keep
+ * reappearing. This mirrors the mobile feed's own actual eligibility
+ * instead (getBaseWhere + its visibility filter, no department filter).
+ */
+function getMobileFeedValidityWhere(resourceIds: string[]): Prisma.ResourceWhereInput {
+  return {
+    ...getMobileFeedBaseWhere(),
+    id: { in: resourceIds },
+    visibility: { in: [ResourceVisibility.PUBLIC, ResourceVisibility.STUDENTS_ONLY] },
+  };
+}
+
 export async function recordStudentHomeFeedImpressions({
   resourceIds,
   user,
+  source = "web",
 }: {
   resourceIds: string[];
   user?: StudentUser;
+  source?: "web" | "mobile";
 }) {
   const uniqueResourceIds = Array.from(
     new Set(
@@ -755,13 +777,16 @@ export async function recordStudentHomeFeedImpressions({
 
   const context = await getStudentHomeContext({ user });
   const validResources = await prisma.resource.findMany({
-    where: {
-      id: { in: uniqueResourceIds },
-      OR: [
-        getFeedWhere({ context, tab: "my-university" }),
-        getFeedWhere({ context, tab: "across-universities" }),
-      ],
-    },
+    where:
+      source === "mobile"
+        ? getMobileFeedValidityWhere(uniqueResourceIds)
+        : {
+            id: { in: uniqueResourceIds },
+            OR: [
+              getFeedWhere({ context, tab: "my-university" }),
+              getFeedWhere({ context, tab: "across-universities" }),
+            ],
+          },
     select: { id: true },
   });
   const validResourceIds = validResources.map((resource) => resource.id);
@@ -773,16 +798,30 @@ export async function recordStudentHomeFeedImpressions({
   try {
     const now = Date.now();
     const seenKey = getFeedSeenKey(context.userId);
-    const pipeline = redis.pipeline();
 
+    // Only ids that weren't already in the "seen" set count as a fresh
+    // impression for view-count purposes — otherwise scrolling back and
+    // forth over the same card would inflate Resource.viewCount every time
+    // it re-enters the viewport, since the client-side batcher has no
+    // "already sent this session" memory of its own.
+    const existingScores = (await redis.zmscore(seenKey, validResourceIds)) ?? validResourceIds.map(() => null);
+    const newlySeenResourceIds = validResourceIds.filter((_, index) => existingScores[index] === null);
+
+    const pipeline = redis.pipeline();
     for (const resourceId of validResourceIds) {
       pipeline.zadd(seenKey, { member: resourceId, score: now });
     }
-
     await pipeline
       .zremrangebyrank(seenKey, 0, -(FEED_SEEN_MAX_IDS + 1))
       .expire(seenKey, FEED_SEEN_TTL_SECONDS)
       .exec();
+
+    if (newlySeenResourceIds.length > 0) {
+      await prisma.resource.updateMany({
+        where: { id: { in: newlySeenResourceIds } },
+        data: { viewCount: { increment: 1 } },
+      });
+    }
 
     return { accepted: validResourceIds.length, stored: true };
   } catch (error) {

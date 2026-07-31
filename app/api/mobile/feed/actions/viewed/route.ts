@@ -24,7 +24,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "resourceIds array is required" }, { status: 400 });
     }
 
-    await recordStudentHomeFeedImpressions({ resourceIds, user: user as any });
+    await recordStudentHomeFeedImpressions({ resourceIds, user: user as any, source: "mobile" });
 
     return NextResponse.json({ success: true });
   } catch (error: any) {
