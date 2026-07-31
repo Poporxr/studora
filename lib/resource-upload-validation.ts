@@ -48,7 +48,7 @@ const pollLikeOptionsSchema = z
       .superRefine(publicTextPolicy("Option"))
   )
   .min(2, "Add at least 2 options.")
-  .max(4, "You can add up to 4 options.");
+  .max(5, "You can add up to 5 options.");
 
 /** Body shapes for POST /api/mobile/feed/posts — the lightweight compose flow (text/image/poll/quiz), mirrors lib/feed-types.ts's CreatePostPayload on the mobile side. */
 export const createTextPostSchema = z.object({
