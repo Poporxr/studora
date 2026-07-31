@@ -115,6 +115,28 @@ export const getVisibleCommentCountMany = query({
   },
 });
 
+/** Reply count per top-level comment — used by the mobile feed's comment cards, which previously always showed "0" regardless of how many replies actually existed. */
+export const getReplyCountMany = query({
+  args: {
+    parentCommentIds: v.array(v.id("comments")),
+  },
+  handler: async (ctx, args) => {
+    const uniqueIds = Array.from(new Set(args.parentCommentIds));
+    const counts: Record<string, number> = {};
+
+    for (const parentCommentId of uniqueIds) {
+      const replies = await ctx.db
+        .query("comments")
+        .withIndex("by_parent_created", (q) => q.eq("parentCommentId", parentCommentId))
+        .filter((q) => q.eq(q.field("status"), "visible"))
+        .collect();
+      counts[parentCommentId] = replies.length;
+    }
+
+    return counts;
+  },
+});
+
 export const getById = query({
   args: {
     commentId: v.id("comments"),
