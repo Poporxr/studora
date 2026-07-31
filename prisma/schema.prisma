@@ -1513,15 +1513,19 @@ model AiSummary {
 }
 
 model PdfChatSession {
-  id            String   @id @default(uuid()) @db.Uuid
-  toolSessionId String   @unique @db.Uuid
+  id            String    @id @default(uuid()) @db.Uuid
+  toolSessionId String    @unique @db.Uuid
   documentTitle String?
   pageCount     Int?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  /** Free-tier retention: 7 days after creation, null for entitled (paid) users. See lib/sage-retention.ts. */
+  expiresAt     DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   toolSession ToolSession      @relation(fields: [toolSessionId], references: [id], onDelete: Cascade)
   messages    PdfChatMessage[]
+
+  @@index([expiresAt])
 }
 
 model PdfChatMessage {

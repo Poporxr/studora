@@ -10,6 +10,7 @@ import {
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
+import { enforceSageRetentionAndGetExpiry } from "@/lib/sage-retention";
 import { resolveResourceAiContext } from "@/lib/student-resource-ai-context";
 
 export const dynamic = "force-dynamic";
@@ -106,6 +107,7 @@ export async function POST(request: Request) {
         data: {
           documentTitle: context.resource.title,
           pageCount: context.resource.pageCount,
+          expiresAt: await enforceSageRetentionAndGetExpiry(user.id),
           toolSession: {
             create: {
               input: {

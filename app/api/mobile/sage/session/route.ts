@@ -5,6 +5,7 @@ import { ChatRole, ToolKey, ToolSessionStatus, ToolTier } from "@/app/generated/
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { requireMobileStudentUser } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
+import { enforceSageRetentionAndGetExpiry } from "@/lib/sage-retention";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -88,8 +89,11 @@ export async function POST(request: Request) {
       },
     });
 
+    const expiresAt = await enforceSageRetentionAndGetExpiry(user.id);
+
     const session = await prisma.pdfChatSession.create({
       data: {
+        expiresAt,
         toolSession: {
           create: {
             input: {},

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { ToolKey } from "@/app/generated/prisma/client";
 import { requireMobileStudentUser } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
+import { deleteExpiredSageSessionsForUser, notExpiredSagePdfChatFilter } from "@/lib/sage-retention";
 
 const PAGE_SIZE = 30;
 
@@ -22,9 +23,16 @@ export async function GET(request: Request) {
     const cursor = searchParams.get("cursor");
     const limit = Math.min(parseInt(searchParams.get("limit") || String(PAGE_SIZE), 10) || PAGE_SIZE, 50);
 
+    // Free-tier retention: sweep this user's expired conversations before
+    // listing, then filter defensively too (belt-and-suspenders against any
+    // race between the sweep and this query, and correct for paid users who
+    // skip the sweep's writes but still pass expiresAt: null trivially).
+    await deleteExpiredSageSessionsForUser(user.id);
+
     const rows = await prisma.pdfChatSession.findMany({
       where: {
         toolSession: { userId: user.id, deletedAt: null, tool: { key: ToolKey.PDF_CHAT } },
+        ...notExpiredSagePdfChatFilter(),
       },
       include: {
         toolSession: { select: { title: true, uploadedDocumentId: true } },

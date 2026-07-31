@@ -22,6 +22,7 @@ import {
 import { startCheckout } from "@/app/billing/actions";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
+import { ENTITLED_SUBSCRIPTION_STATUSES } from "@/lib/subscription";
 
 export const revalidate = 0;
 
@@ -96,7 +97,7 @@ async function getSubscriptionData(userId: string) {
     prisma.subscription.findFirst({
       where: {
         userId,
-        status: { in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING, SubscriptionStatus.PAST_DUE] },
+        status: { in: ENTITLED_SUBSCRIPTION_STATUSES },
       },
       orderBy: [{ currentPeriodEnd: "desc" }, { startedAt: "desc" }],
       include: {

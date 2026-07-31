@@ -1,11 +1,11 @@
 import {
   ChatRole,
-  SubscriptionStatus,
   ToolKey,
   type Plan,
   type User,
 } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
+import { getEntitledSubscription } from "@/lib/subscription";
 
 type ToolLimitConfig = {
   generationsPerDay?: number;
@@ -93,22 +93,7 @@ export async function checkQuizGeneratorAccess({
   questionCount: number;
   user: Pick<User, "id">;
 }): Promise<ToolAccessResult> {
-  const subscription = await prisma.subscription.findFirst({
-    where: {
-      userId: user.id,
-      status: {
-        in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING],
-      },
-    },
-    orderBy: { createdAt: "desc" },
-    select: {
-      plan: {
-        select: {
-          toolLimits: true,
-        },
-      },
-    },
-  });
+  const subscription = await getEntitledSubscription(user.id);
   const configuredLimits = getToolLimitsFromPlan(
     subscription?.plan,
     ToolKey.QUIZ_GENERATOR,
@@ -172,22 +157,7 @@ export async function checkAiNoteSummarizerAccess({
   inputChars: number;
   user: Pick<User, "id">;
 }): Promise<ToolAccessResult> {
-  const subscription = await prisma.subscription.findFirst({
-    where: {
-      userId: user.id,
-      status: {
-        in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING],
-      },
-    },
-    orderBy: { createdAt: "desc" },
-    select: {
-      plan: {
-        select: {
-          toolLimits: true,
-        },
-      },
-    },
-  });
+  const subscription = await getEntitledSubscription(user.id);
   const configuredLimits = getToolLimitsFromPlan(
     subscription?.plan,
     ToolKey.AI_NOTE_SUMMARIZER,
@@ -242,22 +212,7 @@ export async function checkSageAccess({
   inputChars: number;
   user: Pick<User, "id">;
 }): Promise<ToolAccessResult> {
-  const subscription = await prisma.subscription.findFirst({
-    where: {
-      userId: user.id,
-      status: {
-        in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING],
-      },
-    },
-    orderBy: { createdAt: "desc" },
-    select: {
-      plan: {
-        select: {
-          toolLimits: true,
-        },
-      },
-    },
-  });
+  const subscription = await getEntitledSubscription(user.id);
   const configuredLimits = getToolLimitsFromPlan(subscription?.plan, ToolKey.PDF_CHAT);
   const limits: Required<ToolLimitConfig> = {
     generationsPerDay: configuredLimits.generationsPerDay ?? defaultSageLimits.generationsPerDay,
@@ -305,22 +260,7 @@ export async function checkAssignmentAnalyzerAccess({
   inputChars: number;
   user: Pick<User, "id">;
 }): Promise<ToolAccessResult> {
-  const subscription = await prisma.subscription.findFirst({
-    where: {
-      userId: user.id,
-      status: {
-        in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING],
-      },
-    },
-    orderBy: { createdAt: "desc" },
-    select: {
-      plan: {
-        select: {
-          toolLimits: true,
-        },
-      },
-    },
-  });
+  const subscription = await getEntitledSubscription(user.id);
   const configuredLimits = getToolLimitsFromPlan(
     subscription?.plan,
     ToolKey.ASSIGNMENT_ANALYZER,
@@ -378,22 +318,7 @@ export async function checkFlashcardGeneratorAccess({
   inputChars: number;
   user: Pick<User, "id">;
 }): Promise<ToolAccessResult> {
-  const subscription = await prisma.subscription.findFirst({
-    where: {
-      userId: user.id,
-      status: {
-        in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING],
-      },
-    },
-    orderBy: { createdAt: "desc" },
-    select: {
-      plan: {
-        select: {
-          toolLimits: true,
-        },
-      },
-    },
-  });
+  const subscription = await getEntitledSubscription(user.id);
   const configuredLimits = getToolLimitsFromPlan(
     subscription?.plan,
     ToolKey.FLASHCARD_GENERATOR,

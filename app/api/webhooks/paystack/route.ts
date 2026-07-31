@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { PaymentStatus, SubscriptionStatus } from "@/app/generated/prisma/client";
 import { toInputJson } from "@/lib/auth/sync-clerk-user";
 import prisma from "@/lib/prisma";
+import { SAGE_FREE_RETENTION_DAYS } from "@/lib/sage-retention";
 
 export const runtime = "nodejs";
 
@@ -113,6 +114,31 @@ async function handleSubscriptionCreate(data: PaystackWebhookPayload["data"]) {
   });
 }
 
+/**
+ * Downgrading to free shouldn't instantly expire a user's existing Sage
+ * history the moment their card is disabled — that's a jarring "you just
+ * lost everything" surprise. Instead, every currently-unlimited (expiresAt:
+ * null) session they have gets a fresh 7-day countdown starting from the
+ * downgrade, same length as a brand-new free conversation gets. The 30-cap
+ * only starts applying going forward, at their next new session — nothing
+ * gets deleted here.
+ */
+async function applySageDowngradeGracePeriod(subscriptionCode: string) {
+  const subscription = await prisma.subscription.findFirst({
+    where: { provider: "PAYSTACK", providerSubscriptionId: subscriptionCode },
+    select: { userId: true },
+  });
+  if (!subscription) return;
+
+  const graceExpiry = new Date();
+  graceExpiry.setDate(graceExpiry.getDate() + SAGE_FREE_RETENTION_DAYS);
+
+  await prisma.pdfChatSession.updateMany({
+    where: { expiresAt: null, toolSession: { userId: subscription.userId, deletedAt: null } },
+    data: { expiresAt: graceExpiry },
+  });
+}
+
 async function handleSubscriptionDisable(data: PaystackWebhookPayload["data"]) {
   const subscriptionCode =
     typeof data.subscription_code === "string" ? data.subscription_code : null;
@@ -125,6 +151,8 @@ async function handleSubscriptionDisable(data: PaystackWebhookPayload["data"]) {
       canceledAt: new Date(),
     },
   });
+
+  await applySageDowngradeGracePeriod(subscriptionCode);
 }
 
 async function handleInvoicePaymentFailed(data: PaystackWebhookPayload["data"]) {
