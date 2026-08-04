@@ -1,4 +1,5 @@
 import {
+  PostKind,
   ResourceStatus,
   ResourceType,
   ResourceVisibility,
@@ -432,6 +433,14 @@ const resourceInclude = {
       institutionName: true,
     },
   },
+  pollOptions: {
+    orderBy: { sortOrder: "asc" as const },
+    select: { id: true, text: true, voteCount: true },
+  },
+  quizOptions: {
+    orderBy: { sortOrder: "asc" as const },
+    select: { answerCount: true, id: true, text: true },
+  },
   files: {
     orderBy: { sortOrder: "asc" as const },
     select: {
@@ -540,6 +549,53 @@ async function getViewerBookmarkedPostIds(resourceIds: string[], userId: string)
   });
 
   return new Set(bookmarks.map((bookmark) => bookmark.resourceId));
+}
+
+async function getViewerPollVotes(resourceIds: string[], userId: string) {
+  if (resourceIds.length === 0) return new Map<string, string>();
+
+  const votes = await prisma.pollVote.findMany({
+    where: { resourceId: { in: resourceIds }, userId },
+    select: { optionId: true, resourceId: true },
+  });
+
+  return new Map(votes.map((vote) => [vote.resourceId, vote.optionId]));
+}
+
+async function getViewerQuizAnswers(resourceIds: string[], userId: string) {
+  const empty = new Map<
+    string,
+    { correctOptionId: string | null; isCorrect: boolean; optionId: string }
+  >();
+  if (resourceIds.length === 0) return empty;
+
+  const answers = await prisma.quizPostAnswer.findMany({
+    where: { resourceId: { in: resourceIds }, userId },
+    select: { isCorrect: true, optionId: true, resourceId: true },
+  });
+  if (answers.length === 0) return empty;
+
+  const correctOptions = await prisma.quizPostOption.findMany({
+    where: {
+      isCorrect: true,
+      resourceId: { in: answers.map((answer) => answer.resourceId) },
+    },
+    select: { id: true, resourceId: true },
+  });
+  const correctOptionByResource = new Map(
+    correctOptions.map((option) => [option.resourceId, option.id]),
+  );
+
+  return new Map(
+    answers.map((answer) => [
+      answer.resourceId,
+      {
+        correctOptionId: correctOptionByResource.get(answer.resourceId) ?? null,
+        isCorrect: answer.isCorrect,
+        optionId: answer.optionId,
+      },
+    ]),
+  );
 }
 
 function getBaseWhere(now = new Date()): Prisma.ResourceWhereInput {
@@ -709,9 +765,12 @@ function getFeedWhere({
           in: [ResourceVisibility.PUBLIC, ResourceVisibility.STUDENTS_ONLY],
         },
         AND: [
-          ...(sameDepartmentFilters.length > 0
-            ? [{ OR: sameDepartmentFilters }]
-            : [{ slug: "__no_department_match__" }]),
+          {
+            OR: [
+              ...(sameDepartmentFilters.length > 0 ? sameDepartmentFilters : []),
+              { kind: { in: [PostKind.TEXT, PostKind.POLL, PostKind.QUIZ] } },
+            ],
+          },
           ...(context.studentUniversityId
             ? [{ universityId: { not: context.studentUniversityId } }]
             : []),
@@ -728,9 +787,21 @@ function getFeedWhere({
           ],
         },
         AND: [
-          ...(myUniversityDepartmentFilters.length > 0
-            ? [{ OR: myUniversityDepartmentFilters }]
-            : [{ slug: "__no_department_match__" }]),
+          myUniversityDepartmentFilters.length > 0 || context.studentUniversityId
+            ? {
+                OR: [
+                  ...myUniversityDepartmentFilters,
+                  ...(context.studentUniversityId
+                    ? [
+                        {
+                          kind: { in: [PostKind.TEXT, PostKind.POLL, PostKind.QUIZ] },
+                          universityId: context.studentUniversityId,
+                        },
+                      ]
+                    : []),
+                ],
+              }
+            : { slug: "__no_department_match__" },
         ],
       };
 }
@@ -836,6 +907,8 @@ function mapResources({
   resources,
   profileImageUrls,
   studentUniversity,
+  viewerPollVotes,
+  viewerQuizAnswers,
   verifiedUserIds,
 }: {
   forceUniversity?: boolean;
@@ -843,6 +916,11 @@ function mapResources({
   registeredUniversityName?: string | null;
   resources: HomeResource[];
   studentUniversity?: { name: string; shortName: string | null } | null;
+  viewerPollVotes: Map<string, string>;
+  viewerQuizAnswers: Map<
+    string,
+    { correctOptionId: string | null; isCorrect: boolean; optionId: string }
+  >;
   verifiedUserIds: Set<string>;
 }): StudentDashboardFeedItem[] {
   return resources.map((resource, index): StudentDashboardFeedItem => {
@@ -853,8 +931,19 @@ function mapResources({
       userId: resource.author?.id,
     });
     const firstFile = resource.files[0];
-    const courseCode = resource.course?.code ?? (resource.type ? formatResourceType(resource.type) : "Post");
-    const courseTitle = resource.course?.title ?? (resource.type ? formatResourceType(resource.type) : "Post");
+    const resourceKind = resource.kind ?? PostKind.RESOURCE;
+    const kindLabel =
+      resourceKind === PostKind.TEXT
+        ? "Discussion"
+        : resourceKind === PostKind.POLL
+          ? "Poll"
+          : resourceKind === PostKind.QUIZ
+            ? "Quiz"
+            : resource.type
+              ? formatResourceType(resource.type)
+              : "Resource";
+    const courseCode = resource.course?.code ?? kindLabel;
+    const courseTitle = resource.course?.title ?? kindLabel;
     const levelLabel =
       resource.course?.level?.code ?? resource.course?.level?.name ?? "General";
     const studentUniversityName =
@@ -883,7 +972,7 @@ function mapResources({
       authorVerified: resource.author?.id
         ? verifiedUserIds.has(resource.author.id)
         : false,
-      badge: resource.type ? formatResourceType(resource.type) : "Post",
+      badge: kindLabel,
       category: courseCode,
       code: courseTitle,
       comments: formatCompactNumber(resource.commentCount),
@@ -899,7 +988,10 @@ function mapResources({
       likes: formatCompactNumber(resource.reactionCount),
       meta: levelLabel,
       pages: formatPages(firstFile?.pageCount),
-      previewHref: `/student/resource/${resource.id}`,
+      previewHref:
+        resourceKind === PostKind.RESOURCE
+          ? `/student/resource/${resource.id}`
+          : `/student/post/${resource.id}`,
       previewBody: getPreviewBody(resource.description, resource.tags),
       previewTitle: firstFile?.label || firstFile?.fileName || resource.title,
       reposts: formatCompactNumber(resource.repostCount),
@@ -908,6 +1000,14 @@ function mapResources({
       universityAbbreviation: getUniversityAbbreviation(universityName),
       universityName,
       views: formatCompactNumber(resource.viewCount || resource._count.views),
+      kind: resourceKind,
+      mediaUrl:
+        resourceKind === PostKind.TEXT && firstFile?.url ? firstFile.url : null,
+      pollOptions: resource.pollOptions,
+      quizOptions: resource.quizOptions,
+      thumbnailUrl: resource.thumbnailUrl ?? firstFile?.url ?? null,
+      viewerPollVoteOptionId: viewerPollVotes.get(resource.id) ?? null,
+      viewerQuizAnswer: viewerQuizAnswers.get(resource.id) ?? null,
     };
   });
 }
@@ -966,13 +1066,24 @@ export async function getStudentHomeFeedPage({
           getFresh,
         });
   const pageResourceIds = page.items.map((item) => item.id);
-  const [likedResourceIds, bookmarkedResourceIds] = await Promise.all([
+  const [likedResourceIds, bookmarkedResourceIds, viewerPollVotes, viewerQuizAnswers] = await Promise.all([
     getViewerLikedResourceIds(pageResourceIds, resolvedContext.userId),
     getViewerBookmarkedPostIds(pageResourceIds, resolvedContext.userId),
+    getViewerPollVotes(pageResourceIds, resolvedContext.userId),
+    getViewerQuizAnswers(pageResourceIds, resolvedContext.userId),
   ]);
 
+  const hydratedPage = {
+    ...page,
+    items: page.items.map((item) => ({
+      ...item,
+      viewerPollVoteOptionId: viewerPollVotes.get(item.id) ?? item.viewerPollVoteOptionId,
+      viewerQuizAnswer: viewerQuizAnswers.get(item.id) ?? item.viewerQuizAnswer,
+    })),
+  };
+
   return applyViewerBookmarkedToFeedPage(
-    applyViewerLikedToFeedPage(page, likedResourceIds),
+    applyViewerLikedToFeedPage(hydratedPage, likedResourceIds),
     bookmarkedResourceIds,
   );
 }
@@ -1023,6 +1134,8 @@ async function getStudentHomeFeedPageFresh({
       registeredUniversityName: null,
       resources: pageResources,
       studentUniversity: context.studentUniversity,
+      viewerPollVotes: new Map(),
+      viewerQuizAnswers: new Map(),
       verifiedUserIds,
     }),
     nextCursor: resources.length > pageSize ? pageResources.at(-1)?.id ?? null : null,

@@ -16,16 +16,12 @@ import {
   BarChart3,
   BookOpenText,
   Check,
-  ChevronLeft,
-  ChevronRight,
-  Clock,
   Drone,
   SquarePen,
   MessageCircle,
   MoreHorizontal,
   Eye,
   Flag,
-  Info,
   Repeat2,
   TrendingUp,
   UsersRound,
@@ -37,6 +33,7 @@ import {
   Type,
   CalendarDays,
   X,
+  Copy,
 } from "lucide-react";
 
 import { DefaultImage } from "../_components/default-image";
@@ -74,14 +71,6 @@ const StudentPostPage = dynamic(
       (mod) => mod.StudentPostPage,
     ),
   { loading: () => <PostOverlayLoading />, ssr: false },
-);
-
-const FeedPdfThumbnail = dynamic(
-  () =>
-    import("../_components/student-feed-pdf-thumbnail").then(
-      (mod) => mod.FeedPdfThumbnail,
-    ),
-  { loading: () => null, ssr: false },
 );
 
 type FeedTab = {
@@ -155,6 +144,16 @@ export type StudentDashboardFeedItem = {
   universityName?: string;
   views: string;
   thumbnailUrl?: string | null;
+  kind: "RESOURCE" | "TEXT" | "POLL" | "QUIZ";
+  mediaUrl?: string | null;
+  pollOptions?: { id: string; text: string; voteCount: number }[];
+  quizOptions?: { id: string; text: string; answerCount: number }[];
+  viewerPollVoteOptionId?: string | null;
+  viewerQuizAnswer?: {
+    correctOptionId: string | null;
+    isCorrect: boolean;
+    optionId: string;
+  } | null;
 };
 
 export type StudentDashboardTrend = {
@@ -572,7 +571,9 @@ function FeedAction({
   accent?: boolean;
   href?: string;
   className?: string;
-  onClick?: (event: ReactMouseEvent<HTMLAnchorElement>) => void;
+  onClick?: (
+    event: ReactMouseEvent<HTMLAnchorElement | HTMLButtonElement>,
+  ) => void;
   onMouseEnter?: () => void;
   onTouchStart?: (event: ReactTouchEvent<HTMLAnchorElement>) => void;
 }) {
@@ -609,7 +610,7 @@ function FeedAction({
   }
 
   return (
-    <button type="button" className={className}>
+    <button type="button" className={className} onClick={onClick}>
       {content}
     </button>
   );
@@ -694,6 +695,175 @@ function BadgePill({ label }: { label: string; tone: StudentDashboardFeedItem["d
     <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10.5px] font-bold text-slate-600 dark:bg-white/[0.06] dark:text-slate-400">
       {label}
     </span>
+  );
+}
+
+const untitledPostTitle = "Untitled post";
+
+function buildQuizSagePrompt(item: StudentDashboardFeedItem) {
+  const options = item.quizOptions ?? [];
+  const optionsList = options
+    .map((option, index) => `${index + 1}. ${option.text}`)
+    .join("\n");
+  const answer = item.viewerQuizAnswer;
+
+  if (answer) {
+    const correctOption = options.find((option) => option.id === answer.correctOptionId);
+    const myOption = options.find((option) => option.id === answer.optionId);
+    return [
+      `Explain this quiz question:\n\n"${item.title}"`,
+      `Options:\n${optionsList}`,
+      `The correct answer is: ${correctOption?.text ?? "unknown"}.`,
+      `I answered: ${myOption?.text ?? "unknown"} (${answer.isCorrect ? "correct" : "incorrect"}).`,
+      "Can you explain why?",
+    ].join("\n\n");
+  }
+
+  return [
+    "Help me reason through this quiz question. Do not give away the answer yet.",
+    `"${item.title}"`,
+    `Options:\n${optionsList}`,
+  ].join("\n\n");
+}
+
+function FeedTextPostContent({ item }: { item: StudentDashboardFeedItem }) {
+  const hasVisibleTitle = item.title && item.title !== untitledPostTitle;
+
+  return (
+    <>
+      {hasVisibleTitle ? (
+        <h2 className="mt-2 text-[14px] font-black leading-snug tracking-tight text-slate-900 dark:text-slate-100">
+          {item.title}
+        </h2>
+      ) : null}
+      {item.description ? (
+        <ExpandableDescription
+          text={item.description}
+          className={`${hasVisibleTitle ? "mt-1" : "mt-2"} text-[13px] leading-[1.6] text-slate-700 dark:text-slate-300`}
+        />
+      ) : null}
+      {item.mediaUrl ? (
+        <div className="mt-3 overflow-hidden rounded-[16px] border border-slate-200/80 bg-slate-100 dark:border-white/[0.06] dark:bg-white/[0.04]">
+          <Image
+            src={item.mediaUrl}
+            alt={item.title || "Post media"}
+            width={720}
+            height={420}
+            className="max-h-[360px] w-full object-cover"
+            unoptimized
+          />
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function FeedPollContent({
+  item,
+  onVote,
+}: {
+  item: StudentDashboardFeedItem;
+  onVote: (optionId: string) => void;
+}) {
+  const options = item.pollOptions ?? [];
+  const totalVotes = options.reduce((sum, option) => sum + option.voteCount, 0);
+  const showResults = Boolean(item.viewerPollVoteOptionId);
+
+  return (
+    <div className="mt-2">
+      <h2 className="text-[14px] font-black leading-snug tracking-tight text-slate-900 dark:text-slate-100">
+        {item.title}
+      </h2>
+      <div className="mt-3 space-y-2">
+        {options.map((option) => {
+          const percent = totalVotes > 0 ? Math.round((option.voteCount / totalVotes) * 100) : 0;
+          const mine = item.viewerPollVoteOptionId === option.id;
+
+          return (
+            <button
+              key={option.id}
+              type="button"
+              onClick={() => onVote(option.id)}
+              className={`relative w-full overflow-hidden rounded-[12px] border px-3 py-2.5 text-left transition ${
+                mine
+                  ? "border-[var(--student-accent)] bg-[var(--student-accent-soft)]"
+                  : "border-slate-200 bg-white hover:bg-slate-50 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:bg-white/[0.06]"
+              }`}
+            >
+              {showResults ? (
+                <span
+                  className="absolute inset-y-0 left-0 bg-slate-100 dark:bg-white/[0.06]"
+                  style={{ width: `${percent}%` }}
+                />
+              ) : null}
+              <span className="relative flex items-center justify-between gap-3">
+                <span className="text-[12.5px] font-bold text-slate-800 dark:text-slate-200">
+                  {option.text}
+                </span>
+                {showResults ? (
+                  <span className="text-[12px] font-black text-slate-500 dark:text-slate-400">
+                    {percent}%
+                  </span>
+                ) : null}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-2 text-[11.5px] font-semibold text-slate-400 dark:text-slate-600">
+        {totalVotes} {totalVotes === 1 ? "vote" : "votes"} {showResults ? "- You voted" : "- Tap to vote"}
+      </p>
+    </div>
+  );
+}
+
+function FeedQuizContent({
+  item,
+  onAnswer,
+}: {
+  item: StudentDashboardFeedItem;
+  onAnswer: (optionId: string) => void;
+}) {
+  const options = item.quizOptions ?? [];
+  const answer = item.viewerQuizAnswer;
+
+  return (
+    <div className="mt-2">
+      <h2 className="text-[14px] font-black leading-snug tracking-tight text-slate-900 dark:text-slate-100">
+        {item.title}
+      </h2>
+      <div className="mt-3 space-y-2">
+        {options.map((option) => {
+          const mine = answer?.optionId === option.id;
+          const correct = answer?.correctOptionId === option.id;
+          const answered = Boolean(answer);
+          const stateClass = !answered
+            ? "border-slate-200 bg-white hover:bg-slate-50 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:bg-white/[0.06]"
+            : correct
+              ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-200"
+              : mine
+                ? "border-red-300 bg-red-50 text-red-700 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-200"
+                : "border-slate-200 bg-white dark:border-white/[0.08] dark:bg-white/[0.03]";
+
+          return (
+            <button
+              key={option.id}
+              type="button"
+              onClick={() => onAnswer(option.id)}
+              disabled={answered}
+              className={`flex w-full items-center justify-between gap-3 rounded-[12px] border px-3 py-2.5 text-left transition ${stateClass}`}
+            >
+              <span className="text-[12.5px] font-bold">{option.text}</span>
+              {correct ? <Check className="h-4 w-4 shrink-0" strokeWidth={2.6} /> : null}
+              {mine && !correct ? <X className="h-4 w-4 shrink-0" strokeWidth={2.6} /> : null}
+            </button>
+          );
+        })}
+      </div>
+      <p className={`mt-2 text-[11.5px] font-bold ${answer ? answer.isCorrect ? "text-emerald-600 dark:text-emerald-300" : "text-red-500 dark:text-red-300" : "text-slate-400 dark:text-slate-600"}`}>
+        {answer ? answer.isCorrect ? "Correct." : "Not quite. The right answer is highlighted." : "Tap an option to answer"}
+      </p>
+    </div>
   );
 }
 
@@ -1069,10 +1239,12 @@ function FeedCard({
   showUniversity: boolean;
   viewer: StudentDashboardViewer;
 }) {
+  const [feedItem, setFeedItem] = useState(item);
   const [menuOpen, setMenuOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
-  const getPostSnapshot = () => buildStudentPostSnapshot({ item, viewer });
+  const getPostSnapshot = () => buildStudentPostSnapshot({ item: feedItem, viewer });
 
   const handlePostNavigation = () => {
     writeStudentPostSnapshot(getPostSnapshot());
@@ -1095,6 +1267,72 @@ function FeedCard({
     }
     event.preventDefault();
     onOpenPost(getPostSnapshot(), options);
+  };
+
+  const handlePollVote = async (optionId: string) => {
+    if (feedItem.kind !== "POLL") return;
+    const previous = feedItem;
+    setFeedItem((current) => ({
+      ...current,
+      pollOptions: (current.pollOptions ?? []).map((option) => {
+        if (option.id === optionId) {
+          return {
+            ...option,
+            voteCount: option.voteCount + (current.viewerPollVoteOptionId === optionId ? 0 : 1),
+          };
+        }
+        if (option.id === current.viewerPollVoteOptionId) {
+          return { ...option, voteCount: Math.max(0, option.voteCount - 1) };
+        }
+        return option;
+      }),
+      viewerPollVoteOptionId: optionId,
+    }));
+    try {
+      const response = await clientRateLimitedFetch(
+        "/api/student/feed/actions/poll-vote",
+        {
+          body: JSON.stringify({ optionId, resourceId: feedItem.id }),
+          cache: "no-store",
+          headers: { "Content-Type": "application/json" },
+          method: "POST",
+        },
+        { dedupe: false, key: `student-feed-poll:${feedItem.id}`, limit: 30, minIntervalMs: 150, windowMs: 60_000 },
+      );
+      const payload = (await response.json().catch(() => null)) as {
+        options?: StudentDashboardFeedItem["pollOptions"];
+        viewerPollVoteOptionId?: string;
+      } | null;
+      if (!response.ok || !payload?.options) throw new Error("Poll vote failed.");
+      setFeedItem((current) => ({
+        ...current,
+        pollOptions: payload.options,
+        viewerPollVoteOptionId: payload.viewerPollVoteOptionId ?? optionId,
+      }));
+    } catch {
+      setFeedItem(previous);
+    }
+  };
+
+  const handleQuizAnswer = async (optionId: string) => {
+    if (feedItem.kind !== "QUIZ" || feedItem.viewerQuizAnswer) return;
+    try {
+      const response = await clientRateLimitedFetch(
+        "/api/student/feed/actions/quiz-answer",
+        {
+          body: JSON.stringify({ optionId, resourceId: feedItem.id }),
+          cache: "no-store",
+          headers: { "Content-Type": "application/json" },
+          method: "POST",
+        },
+        { dedupe: false, key: `student-feed-quiz:${feedItem.id}`, limit: 30, minIntervalMs: 150, windowMs: 60_000 },
+      );
+      const payload = (await response.json().catch(() => null)) as StudentDashboardFeedItem["viewerQuizAnswer"] | null;
+      if (!response.ok || !payload) throw new Error("Quiz answer failed.");
+      setFeedItem((current) => ({ ...current, viewerQuizAnswer: payload }));
+    } catch {
+      // Leave the unanswered state in place; a toast would be noise for this compact feed action.
+    }
   };
 
   useEffect(() => {
@@ -1231,32 +1469,42 @@ function FeedCard({
             </div>
 
             {/* Title */}
-            <Link
-              href={item.href}
-              className="mt-2 block"
-              onClick={(event) => handlePostOpen(event)}
-              onMouseEnter={handlePostNavigation}
-              onTouchStart={handlePostNavigation}
-            >
-              <h2 className="text-[14px] font-black leading-snug tracking-tight text-slate-900 transition hover:text-slate-700 dark:text-slate-100 dark:hover:text-slate-300">
-                {item.title}
-              </h2>
-            </Link>
+            {feedItem.kind === "RESOURCE" ? (
+              <>
+                <Link
+                  href={feedItem.href}
+                  className="mt-2 block"
+                  onClick={(event) => handlePostOpen(event)}
+                  onMouseEnter={handlePostNavigation}
+                  onTouchStart={handlePostNavigation}
+                >
+                  <h2 className="text-[14px] font-black leading-snug tracking-tight text-slate-900 transition hover:text-slate-700 dark:text-slate-100 dark:hover:text-slate-300">
+                    {feedItem.title}
+                  </h2>
+                </Link>
 
-            <ExpandableDescription
-              text={item.description}
-              className="mt-1 text-[12.5px] leading-[1.65] text-slate-500 dark:text-slate-500"
-            />
+                <ExpandableDescription
+                  text={feedItem.description}
+                  className="mt-1 text-[12.5px] leading-[1.65] text-slate-500 dark:text-slate-500"
+                />
 
-            <Link
-              href={item.href}
-              className="mt-2.5 block"
-              onClick={(event) => handlePostOpen(event)}
-              onMouseEnter={handlePostNavigation}
-              onTouchStart={handlePostNavigation}
-            >
-              <PdfPreview item={item} />
-            </Link>
+                <Link
+                  href={feedItem.href}
+                  className="mt-2.5 block"
+                  onClick={(event) => handlePostOpen(event)}
+                  onMouseEnter={handlePostNavigation}
+                  onTouchStart={handlePostNavigation}
+                >
+                  <PdfPreview item={feedItem} />
+                </Link>
+              </>
+            ) : feedItem.kind === "POLL" ? (
+              <FeedPollContent item={feedItem} onVote={handlePollVote} />
+            ) : feedItem.kind === "QUIZ" ? (
+              <FeedQuizContent item={feedItem} onAnswer={handleQuizAnswer} />
+            ) : (
+              <FeedTextPostContent item={feedItem} />
+            )}
 
             {/* Badge */}
             <div className="mt-2">
@@ -1269,16 +1517,20 @@ function FeedCard({
                 icon={MessageCircle}
                 label={item.comments}
                 href={item.href}
-                onClick={(event) => handlePostOpen(event, { commentsActive: true })}
+                onClick={(event) =>
+                  handlePostOpen(event as ReactMouseEvent<HTMLAnchorElement>, {
+                    commentsActive: true,
+                  })
+                }
                 onMouseEnter={handlePostNavigation}
                 onTouchStart={handlePostNavigation}
               />
               <FeedAction icon={Repeat2} label={item.reposts} />
               <LocalLikeButton
-                initialLabel={item.likes}
-                initialLiked={Boolean(item.viewerLiked)}
+                initialLabel={feedItem.likes}
+                initialLiked={Boolean(feedItem.viewerLiked)}
                 live={false}
-                resourceId={item.id}
+                resourceId={feedItem.id}
                 viewerUserId={viewer.userId}
                 className="group inline-flex min-w-0 items-center gap-1 rounded-full px-2 py-1.5 text-[12px] font-semibold text-slate-400 transition-all duration-150 hover:bg-slate-100 hover:text-slate-600 dark:text-slate-600 dark:hover:bg-white/[0.06] dark:hover:text-slate-400"
                 iconClassName="h-[15px] w-[15px]"
@@ -1286,16 +1538,27 @@ function FeedCard({
               <FeedAction icon={BarChart3} label={item.views} />
               <span className="flex-1" />
               <PostBookmarkButton
-                initialBookmarked={Boolean(item.viewerBookmarked)}
-                resourceId={item.id}
+                initialBookmarked={Boolean(feedItem.viewerBookmarked)}
+                resourceId={feedItem.id}
                 className="group inline-flex min-w-0 items-center gap-1 rounded-full px-2 py-1.5 text-[12px] font-semibold text-slate-400 transition-all duration-150 hover:bg-slate-100 hover:text-slate-600 disabled:opacity-70 dark:text-slate-600 dark:hover:bg-white/[0.06] dark:hover:text-slate-400"
               />
-              <FeedAction icon={Drone} href={`/student/sage?resourceId=${encodeURIComponent(item.id)}`} className="text-violet-500 hover:text-violet-600 dark:text-violet-400 dark:hover:text-violet-300 hover:bg-violet-50 dark:hover:bg-violet-500/10" />
-              <FeedAction icon={ArrowUpFromLine} accent />
+              {feedItem.kind === "RESOURCE" ? (
+                <FeedAction icon={Drone} href={`/student/sage?resourceId=${encodeURIComponent(feedItem.id)}`} className="text-violet-500 hover:text-violet-600 dark:text-violet-400 dark:hover:text-violet-300 hover:bg-violet-50 dark:hover:bg-violet-500/10" />
+              ) : feedItem.kind === "QUIZ" ? (
+                <FeedAction icon={Drone} href={`/student/sage?prefill=${encodeURIComponent(buildQuizSagePrompt(feedItem))}`} className="text-violet-500 hover:text-violet-600 dark:text-violet-400 dark:hover:text-violet-300 hover:bg-violet-50 dark:hover:bg-violet-500/10" />
+              ) : null}
+              <FeedAction icon={ArrowUpFromLine} accent onClick={() => setShareOpen(true)} />
             </div>
           </div>
         </div>
       </article>
+
+      {shareOpen ? (
+        <FeedShareModal
+          item={feedItem}
+          onClose={() => setShareOpen(false)}
+        />
+      ) : null}
 
       <StudentResourceReportDialog
         open={reportOpen}
@@ -1308,6 +1571,125 @@ function FeedCard({
 }
 
 // ── Empty feed ────────────────────────────────────────────────────────────────
+function FeedShareModal({
+  item,
+  onClose,
+}: {
+  item: StudentDashboardFeedItem;
+  onClose: () => void;
+}) {
+  const [status, setStatus] = useState<"copied" | "idle" | "shared">("idle");
+  const shareUrl =
+    typeof window === "undefined"
+      ? item.href
+      : new URL(item.href, window.location.origin).toString();
+  const canUseNativeShare =
+    typeof navigator !== "undefined" && "share" in navigator;
+
+  const recordShare = () => {
+    void clientRateLimitedFetch(
+      "/api/student/feed/actions/share",
+      {
+        body: JSON.stringify({ resourceId: item.id }),
+        cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        method: "POST",
+      },
+      {
+        dedupe: false,
+        key: `student-feed-share:${item.id}`,
+        limit: 20,
+        minIntervalMs: 300,
+        windowMs: 60_000,
+      },
+    ).catch(() => {});
+  };
+
+  const handleNativeShare = async () => {
+    try {
+      if (!canUseNativeShare) return;
+      await navigator.share({
+        text: item.description,
+        title: item.title,
+        url: shareUrl,
+      });
+      setStatus("shared");
+      recordShare();
+    } catch {
+      // User-cancelled native share dialogs are expected.
+    }
+  };
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setStatus("copied");
+      recordShare();
+    } catch {
+      setStatus("idle");
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/35 px-3 pb-3 pt-10 backdrop-blur-[2px] md:items-center md:p-6">
+      <button
+        type="button"
+        aria-label="Close share modal"
+        className="absolute inset-0 cursor-default"
+        onClick={onClose}
+      />
+      <div className="relative w-full max-w-[420px] overflow-hidden rounded-[18px] border border-slate-200/80 bg-white shadow-[0_18px_44px_rgba(15,23,42,0.18)] dark:border-white/[0.08] dark:bg-[#111]">
+        <div className="flex items-center justify-between border-b border-slate-200/80 px-4 py-3 dark:border-white/[0.06]">
+          <div className="min-w-0">
+            <p className="text-[13px] font-black text-slate-900 dark:text-slate-100">
+              Share post
+            </p>
+            <p className="mt-0.5 truncate text-[11.5px] font-semibold text-slate-400 dark:text-slate-600">
+              {item.title}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-white/[0.06] dark:hover:text-slate-200"
+          >
+            <X className="h-4 w-4" strokeWidth={2.4} />
+          </button>
+        </div>
+        <div className="space-y-2 p-3">
+          {canUseNativeShare ? (
+            <button
+              type="button"
+              onClick={handleNativeShare}
+              className="flex w-full items-center gap-3 rounded-[12px] px-3 py-3 text-left transition hover:bg-slate-50 dark:hover:bg-white/[0.06]"
+            >
+              <ArrowUpFromLine className="h-4 w-4 text-[var(--student-accent)]" strokeWidth={2.4} />
+              <span className="text-[13px] font-bold text-slate-800 dark:text-slate-200">
+                Share with system dialog
+              </span>
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={handleCopy}
+            className="flex w-full items-center gap-3 rounded-[12px] px-3 py-3 text-left transition hover:bg-slate-50 dark:hover:bg-white/[0.06]"
+          >
+            <Copy className="h-4 w-4 text-slate-500 dark:text-slate-400" strokeWidth={2.4} />
+            <span className="text-[13px] font-bold text-slate-800 dark:text-slate-200">
+              Copy post link
+            </span>
+          </button>
+        </div>
+        {status !== "idle" ? (
+          <div className="border-t border-slate-200/80 px-4 py-2.5 text-[11.5px] font-bold text-emerald-600 dark:border-white/[0.06] dark:text-emerald-300">
+            {status === "copied" ? "Link copied." : "Shared."}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 function EmptyFeed({ tab }: { tab: FeedTab["id"] }) {
   const message =
     tab === "across-universities"
@@ -1627,7 +2009,7 @@ function StudentFeedList({
       ) : activeFeedItems.length > 0 ? (
         activeFeedItems.map((item) => (
           <FeedCard
-            key={`${activeFeedTab}-${item.href}`}
+            key={`${activeFeedTab}-${item.href}-${item.viewerPollVoteOptionId ?? ""}-${item.viewerQuizAnswer?.optionId ?? ""}`}
             active={activeFeedItemId === item.id}
             item={item}
             onOpenPost={onOpenPost}
