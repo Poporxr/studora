@@ -171,8 +171,8 @@ export function StudentSidebar({ user: _user }: { user: StudentSession }) {
 	};
 
 	return (
-		<aside className="hidden h-full w-[96px] shrink-0 flex-col border-r border-white/10 bg-[#050505] text-white md:flex lg:w-[264px]">
-			<div className="flex shrink-0 items-center justify-center gap-2.5 border-b border-white/10 px-3 py-4 lg:justify-start lg:px-4">
+		<aside className="hidden h-full w-[96px] shrink-0 flex-col border-r border-slate-200/80 bg-white text-slate-950 shadow-[1px_0_0_rgba(15,23,42,0.03)] transition-colors duration-300 dark:border-white/10 dark:bg-[#050505] dark:text-white dark:shadow-none md:flex lg:w-[264px]">
+			<div className="flex shrink-0 items-center justify-center gap-2.5 border-b border-slate-200/80 px-3 py-4 dark:border-white/10 lg:justify-start lg:px-4">
 				<Link
 					href="/student/home"
 					className="flex min-w-0 items-center justify-center gap-2 lg:justify-start"
@@ -181,11 +181,11 @@ export function StudentSidebar({ user: _user }: { user: StudentSession }) {
 					<StudoraLogo
 						compact
 						symbolOnly
-						className="h-9 w-9 text-white lg:hidden"
+						className="h-9 w-9 text-slate-950 dark:text-white lg:hidden"
 					/>
 					<StudoraLogo
 						compact
-						className="hidden h-8 w-auto text-white lg:block"
+						className="hidden h-8 w-auto text-slate-950 dark:text-white lg:block"
 					/>
 				</Link>
 			</div>
@@ -212,15 +212,15 @@ export function StudentSidebar({ user: _user }: { user: StudentSession }) {
 									href="/student/blog"
 									title="Blog"
 									aria-current={blogActive ? "page" : undefined}
-									className={`group flex min-h-11 flex-col items-center justify-center gap-1 rounded-[8px] px-2 py-2 text-[15px] font-black transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/35 lg:flex-row lg:justify-start lg:gap-3 ${
+									className={`group flex min-h-11 flex-col items-center justify-center gap-1 rounded-[8px] px-2 py-2 text-[15px] font-black transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 dark:focus-visible:ring-white/35 lg:flex-row lg:justify-start lg:gap-3 ${
 										blogActive
-											? "bg-white/10 text-white"
-											: "text-zinc-300 hover:bg-white/7 hover:text-white"
+											? "bg-slate-950 text-white shadow-[0_2px_8px_rgba(15,23,42,0.18)] dark:bg-white/10 dark:text-white dark:shadow-none"
+											: "text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-zinc-300 dark:hover:bg-white/7 dark:hover:text-white"
 									}`}
 								>
 									<span className="relative flex shrink-0 items-center justify-center">
 										<Newspaper
-											className={`h-5 w-5 ${blogActive ? "fill-current text-white" : "fill-none text-zinc-400 group-hover:text-white"}`}
+											className={`h-5 w-5 ${blogActive ? "fill-current text-white" : "fill-none text-slate-400 group-hover:text-slate-700 dark:text-zinc-400 dark:group-hover:text-white"}`}
 											strokeWidth={3}
 										/>
 									</span>
@@ -240,7 +240,7 @@ export function StudentSidebar({ user: _user }: { user: StudentSession }) {
 				</div>
 			</nav>
 
-			<div className="shrink-0 border-t border-white/10 px-3 py-2.5">
+			<div className="shrink-0 border-t border-slate-200/80 px-3 py-2.5 dark:border-white/10">
 				<button
 					type="button"
 					onClick={handleSignOut}

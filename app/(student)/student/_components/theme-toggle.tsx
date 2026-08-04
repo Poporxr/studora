@@ -22,6 +22,10 @@ export function resolveTheme(): Theme {
     return storedTheme;
   }
 
+  if (window.location.pathname.startsWith("/student")) {
+    return "dark";
+  }
+
   return window.matchMedia("(prefers-color-scheme: dark)").matches
     ? "dark"
     : "light";

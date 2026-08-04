@@ -51,6 +51,11 @@ export function StudentShellClient({
     useDashboardChrome || isPostPage || isBookmarksPage || isPublicProfilePage;
 
   useEffect(() => {
+    if (window.localStorage.getItem("studora-theme")) return;
+    window.dispatchEvent(new Event("studora-theme-change"));
+  }, []);
+
+  useEffect(() => {
     mainRef.current?.scrollTo({ top: 0, left: 0, behavior: "auto" });
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
   }, [pathname]);
