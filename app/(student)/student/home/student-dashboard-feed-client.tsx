@@ -54,6 +54,7 @@ import type {
 } from "../_components/student-post-data";
 import { StudoraLogo } from "../_components/studora-logo";
 import { clientRateLimitedFetch } from "@/lib/client-rate-limit";
+import { useToast } from "@/components/providers/toast-provider";
 import type { StudentResourceUploadCourseOption } from "@/lib/student-resource-upload-options";
 import { StudentDocumentThumbnail } from "../_components/student-document-thumbnail";
 
@@ -87,6 +88,8 @@ type SelectedPostState = {
   commentsActive: boolean;
   post: StudentPost;
 };
+
+type CreatePostKind = "TEXT" | "POLL" | "QUIZ";
 
 function PostOverlayLoading() {
   return (
@@ -958,6 +961,317 @@ function DesktopComposer({
 }
 
 // ── Desktop feed tabs ─────────────────────────────────────────────────────────
+function CreateActionChooser({
+  onClose,
+  onCreatePost,
+  onUploadResource,
+}: {
+  onClose: () => void;
+  onCreatePost: () => void;
+  onUploadResource: () => void;
+}) {
+  return (
+    <div className="fixed inset-0 z-[65] flex flex-col justify-end bg-black/25 backdrop-blur-sm md:items-center md:justify-center md:p-6">
+      <div className="w-full animate-[student-post-panel-in_120ms_cubic-bezier(0.2,0.8,0.2,1)] rounded-t-[22px] border border-slate-200/80 bg-white p-4 shadow-[0_-16px_40px_rgba(15,23,42,0.16)] dark:border-white/[0.08] dark:bg-[#111] md:max-w-[420px] md:rounded-[22px] md:shadow-[0_16px_48px_rgba(0,0,0,0.28)]">
+        <div className="mb-3 flex items-center justify-between">
+          <p className="text-[13px] font-black text-slate-900 dark:text-white">
+            Add to Studora
+          </p>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-white/[0.06] dark:hover:text-slate-300"
+          >
+            <X className="h-4 w-4" strokeWidth={2.3} />
+          </button>
+        </div>
+        <div className="grid gap-2">
+          <button
+            type="button"
+            onClick={onCreatePost}
+            className="flex items-center gap-3 rounded-[16px] border border-slate-200/80 bg-slate-50 px-3.5 py-3 text-left transition hover:border-slate-300 hover:bg-slate-100 dark:border-white/[0.08] dark:bg-white/[0.04] dark:hover:border-white/[0.14] dark:hover:bg-white/[0.07]"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-slate-950 text-white dark:bg-white dark:text-slate-950">
+              <SquarePen className="h-5 w-5" strokeWidth={2.4} />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[13px] font-black text-slate-900 dark:text-white">
+                Create post
+              </span>
+              <span className="mt-0.5 block text-[12px] font-semibold text-slate-500 dark:text-slate-500">
+                Discussion, poll, or quiz
+              </span>
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={onUploadResource}
+            className="flex items-center gap-3 rounded-[16px] border border-slate-200/80 bg-slate-50 px-3.5 py-3 text-left transition hover:border-slate-300 hover:bg-slate-100 dark:border-white/[0.08] dark:bg-white/[0.04] dark:hover:border-white/[0.14] dark:hover:bg-white/[0.07]"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[var(--student-accent)] text-white">
+              <ArrowUpFromLine className="h-5 w-5" strokeWidth={2.4} />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[13px] font-black text-slate-900 dark:text-white">
+                Upload resource
+              </span>
+              <span className="mt-0.5 block text-[12px] font-semibold text-slate-500 dark:text-slate-500">
+                Notes, handouts, past questions
+              </span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CreatePostComposer({
+  onClose,
+  onCreated,
+}: {
+  onClose: () => void;
+  onCreated: (item: StudentDashboardFeedItem) => void;
+}) {
+  const { showToast } = useToast();
+  const [kind, setKind] = useState<CreatePostKind>("TEXT");
+  const [text, setText] = useState("");
+  const [question, setQuestion] = useState("");
+  const [options, setOptions] = useState(["", ""]);
+  const [correctIndex, setCorrectIndex] = useState(0);
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const tabs: { icon: LucideIcon; id: CreatePostKind; label: string }[] = [
+    { icon: MessageCircle, id: "TEXT", label: "Discussion" },
+    { icon: BarChart3, id: "POLL", label: "Poll" },
+    { icon: ListChecks, id: "QUIZ", label: "Quiz" },
+  ];
+  const cleanOptions = options.map((option) => option.trim()).filter(Boolean);
+  const canSubmit =
+    kind === "TEXT"
+      ? text.trim().length > 0
+      : question.trim().length > 0 && cleanOptions.length >= 2;
+
+  function updateOption(index: number, value: string) {
+    setOptions((current) =>
+      current.map((option, optionIndex) =>
+        optionIndex === index ? value : option,
+      ),
+    );
+  }
+
+  function addOption() {
+    setOptions((current) => (current.length >= 5 ? current : [...current, ""]));
+  }
+
+  function removeOption(index: number) {
+    setOptions((current) => {
+      const next = current.filter((_, optionIndex) => optionIndex !== index);
+      return next.length >= 2 ? next : current;
+    });
+    setCorrectIndex((current) => Math.max(0, Math.min(current, options.length - 2)));
+  }
+
+  async function submitPost() {
+    if (!canSubmit || submitting) {
+      setError(
+        kind === "TEXT"
+          ? "Write something before posting."
+          : "Add a question and at least two options.",
+      );
+      return;
+    }
+
+    setSubmitting(true);
+    setError("");
+
+    try {
+      const body =
+        kind === "TEXT"
+          ? { kind, text: text.trim() }
+          : kind === "POLL"
+            ? { kind, options: cleanOptions, question: question.trim() }
+            : {
+                correctIndex: Math.max(
+                  0,
+                  cleanOptions.findIndex(
+                    (option) => option === options[correctIndex]?.trim(),
+                  ),
+                ),
+                kind,
+                options: cleanOptions,
+                question: question.trim(),
+              };
+      const response = await clientRateLimitedFetch(
+        "/api/student/feed/posts",
+        {
+          body: JSON.stringify(body),
+          headers: { "Content-Type": "application/json" },
+          method: "POST",
+        },
+        {
+          key: "student-create-post",
+          limit: 8,
+          minIntervalMs: 750,
+          windowMs: 60_000,
+        },
+      );
+      const payload = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        item?: StudentDashboardFeedItem;
+      };
+
+      if (!response.ok || !payload.item) {
+        throw new Error(payload.error ?? "Could not create this post.");
+      }
+
+      onCreated(payload.item);
+      showToast({
+        description: "Your post is now live in the feed.",
+        title: "Post created",
+        variant: "success",
+      });
+      onClose();
+    } catch (submitError) {
+      setError(
+        submitError instanceof Error
+          ? submitError.message
+          : "Could not create this post.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-[66] flex flex-col bg-[#f5f5f5] dark:bg-[#0d0d0d] md:items-center md:justify-center md:bg-black/30 md:p-6 md:backdrop-blur-sm">
+      <div className="flex min-h-0 w-full flex-1 flex-col bg-[#f5f5f5] dark:bg-[#0d0d0d] md:max-h-[min(720px,calc(100vh-3rem))] md:max-w-[560px] md:flex-none md:overflow-hidden md:rounded-[22px] md:border md:border-slate-200/80 md:bg-white md:shadow-[0_16px_48px_rgba(15,23,42,0.16)] dark:md:border-white/[0.08] dark:md:bg-[#111]">
+        <header className="flex h-[52px] shrink-0 items-center justify-between border-b border-slate-200/80 px-4 dark:border-white/[0.06]">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close create post"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-white/[0.06] dark:hover:text-slate-300"
+          >
+            <X className="h-4 w-4" strokeWidth={2.3} />
+          </button>
+          <p className="text-[13px] font-black text-slate-900 dark:text-white">
+            Create post
+          </p>
+          <button
+            type="button"
+            onClick={submitPost}
+            disabled={!canSubmit || submitting}
+            className="inline-flex h-8 items-center justify-center rounded-[10px] bg-slate-950 px-3 text-[12px] font-black text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-45 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
+          >
+            {submitting ? "Posting" : "Post"}
+          </button>
+        </header>
+
+        <div className="grid grid-cols-3 gap-1 border-b border-slate-200/80 p-2 dark:border-white/[0.06]">
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            const active = kind === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setKind(tab.id);
+                  setError("");
+                }}
+                className={`flex h-9 items-center justify-center gap-1.5 rounded-[10px] text-[12px] font-black transition ${
+                  active
+                    ? "bg-slate-950 text-white dark:bg-white dark:text-slate-950"
+                    : "text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-500 dark:hover:bg-white/[0.06] dark:hover:text-slate-200"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" strokeWidth={2.4} />
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <main className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+          {kind === "TEXT" ? (
+            <textarea
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+              placeholder="Start a discussion..."
+              maxLength={1000}
+              className="min-h-[220px] w-full resize-none rounded-[16px] border border-slate-200/80 bg-white px-3.5 py-3 text-[14px] font-semibold leading-6 text-slate-900 outline-none transition placeholder:font-medium placeholder:text-slate-400 focus:border-slate-400 focus:ring-2 focus:ring-slate-200 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-white dark:placeholder:text-slate-600 dark:focus:border-white/20 dark:focus:ring-white/10"
+            />
+          ) : (
+            <div className="space-y-3">
+              <textarea
+                value={question}
+                onChange={(event) => setQuestion(event.target.value)}
+                placeholder={kind === "POLL" ? "Ask a poll question..." : "Ask a quiz question..."}
+                maxLength={150}
+                className="min-h-[96px] w-full resize-none rounded-[16px] border border-slate-200/80 bg-white px-3.5 py-3 text-[14px] font-semibold leading-6 text-slate-900 outline-none transition placeholder:font-medium placeholder:text-slate-400 focus:border-slate-400 focus:ring-2 focus:ring-slate-200 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-white dark:placeholder:text-slate-600 dark:focus:border-white/20 dark:focus:ring-white/10"
+              />
+              <div className="space-y-2">
+                {options.map((option, index) => (
+                  <div key={index} className="flex items-center gap-2">
+                    {kind === "QUIZ" ? (
+                      <button
+                        type="button"
+                        onClick={() => setCorrectIndex(index)}
+                        aria-label={`Mark option ${index + 1} correct`}
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border text-[12px] font-black transition ${
+                          correctIndex === index
+                            ? "border-emerald-400 bg-emerald-50 text-emerald-700 dark:border-emerald-400/40 dark:bg-emerald-400/10 dark:text-emerald-200"
+                            : "border-slate-200 bg-white text-slate-400 hover:bg-slate-50 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-600 dark:hover:bg-white/[0.07]"
+                        }`}
+                      >
+                        <Check className="h-4 w-4" strokeWidth={2.5} />
+                      </button>
+                    ) : null}
+                    <input
+                      value={option}
+                      onChange={(event) => updateOption(index, event.target.value)}
+                      placeholder={`Option ${index + 1}`}
+                      maxLength={60}
+                      className="h-10 min-w-0 flex-1 rounded-[12px] border border-slate-200/80 bg-white px-3 text-[13px] font-semibold text-slate-900 outline-none transition placeholder:font-medium placeholder:text-slate-400 focus:border-slate-400 focus:ring-2 focus:ring-slate-200 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-white dark:placeholder:text-slate-600 dark:focus:border-white/20 dark:focus:ring-white/10"
+                    />
+                    {options.length > 2 ? (
+                      <button
+                        type="button"
+                        onClick={() => removeOption(index)}
+                        aria-label={`Remove option ${index + 1}`}
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-slate-400 transition hover:bg-red-50 hover:text-red-500 dark:text-slate-600 dark:hover:bg-red-400/10 dark:hover:text-red-300"
+                      >
+                        <X className="h-4 w-4" strokeWidth={2.4} />
+                      </button>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={addOption}
+                disabled={options.length >= 5}
+                className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-slate-200/80 bg-white px-3 text-[12px] font-black text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300 dark:hover:bg-white/[0.07]"
+              >
+                <ListChecks className="h-3.5 w-3.5" strokeWidth={2.4} />
+                Add option
+              </button>
+            </div>
+          )}
+
+          {error ? (
+            <p className="mt-3 rounded-[12px] border border-red-200/80 bg-red-50 px-3 py-2 text-[12px] font-bold text-red-600 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-200">
+              {error}
+            </p>
+          ) : null}
+        </main>
+      </div>
+    </div>
+  );
+}
+
 function DesktopFeedTabs({
   activeFeedTab,
   onFeedTabChange,
@@ -2434,6 +2748,8 @@ export function StudentDashboardFeedClient({
   const [activeFeedItemId, setActiveFeedItemId] = useState<string | null>(
     initialFeed?.items[0]?.id ?? null,
   );
+  const [createActionsOpen, setCreateActionsOpen] = useState(false);
+  const [createPostOpen, setCreatePostOpen] = useState(false);
   const [selectedPost, setSelectedPost] = useState<SelectedPostState | null>(null);
   const [pendingRefresh, setPendingRefresh] = useState<FeedApiResponse | null>(null);
 
@@ -2578,6 +2894,60 @@ export function StudentDashboardFeedClient({
   const { closeUpload, openUpload, uploadOpen, uploadOptions } = useStudentUploadOptions({
     activeFeedTab, getFeedScrollTop, lastScrollTopRef, scrollByTabRef, setFeedScrollTop,
   });
+
+  const openCreateActions = useCallback(() => {
+    const currentScrollTop = getFeedScrollTop();
+    scrollByTabRef.current[activeFeedTab] = currentScrollTop;
+    lastScrollTopRef.current = currentScrollTop;
+    setCreateActionsOpen(true);
+  }, [activeFeedTab, getFeedScrollTop]);
+
+  const closeCreateActions = useCallback(() => {
+    const storedScrollTop = scrollByTabRef.current[activeFeedTab] ?? lastScrollTopRef.current;
+    setCreateActionsOpen(false);
+    window.requestAnimationFrame(() => { setFeedScrollTop(storedScrollTop); });
+  }, [activeFeedTab, setFeedScrollTop]);
+
+  const openCreatePost = useCallback(() => {
+    setCreateActionsOpen(false);
+    setCreatePostOpen(true);
+  }, []);
+
+  const closeCreatePost = useCallback(() => {
+    const storedScrollTop = scrollByTabRef.current[activeFeedTab] ?? lastScrollTopRef.current;
+    setCreatePostOpen(false);
+    window.requestAnimationFrame(() => { setFeedScrollTop(storedScrollTop); });
+  }, [activeFeedTab, setFeedScrollTop]);
+
+  const openResourceUpload = useCallback(() => {
+    setCreateActionsOpen(false);
+    openUpload();
+  }, [openUpload]);
+
+  const handlePostCreated = useCallback(
+    (item: StudentDashboardFeedItem) => {
+      setFeedPages((pages) => {
+        const addItem = (tab: FeedTabId): FeedPageState => ({
+          ...pages[tab],
+          error: null,
+          hasFetched: true,
+          items: dedupeFeedItems([item, ...pages[tab].items]),
+          status: "ready",
+        });
+        return {
+          ...pages,
+          "my-university": addItem("my-university"),
+          ...(activeFeedTab === "across-universities"
+            ? { "across-universities": addItem("across-universities") }
+            : {}),
+        };
+      });
+      setPendingRefresh(null);
+      setActiveFeedItemId(item.id);
+      window.requestAnimationFrame(() => { setFeedScrollTop(0); });
+    },
+    [activeFeedTab, setFeedScrollTop],
+  );
 
   const openPost = useCallback(
     (post: StudentPost, options?: { commentsActive?: boolean }) => {
@@ -2746,7 +3116,7 @@ export function StudentDashboardFeedClient({
             onOpenPost={openPost}
             onRefresh={applyPendingRefresh}
             onRetry={(mode) => void loadFeedPage(activeFeedTab, mode)}
-            onUploadOpen={openUpload}
+            onUploadOpen={openCreateActions}
             onViewOlder={handleViewOlderPosts}
             showUniversity={showUniversity}
             viewer={viewer}
@@ -2758,13 +3128,26 @@ export function StudentDashboardFeedClient({
       {/* Mobile FAB */}
       <button
         type="button"
-        onClick={openUpload}
+        onClick={openCreateActions}
         aria-label="Create or upload resource"
         className="fixed bottom-[5.65rem] right-5 z-30 flex h-12 w-12 items-center justify-center rounded-full bg-slate-950 text-white shadow-[0_8px_20px_rgba(15,23,42,0.22)] transition-all duration-200 hover:scale-105 hover:bg-slate-800 active:scale-95 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100 md:hidden"
       >
         <SquarePen className="h-5 w-5" strokeWidth={2.5} />
       </button>
 
+      {createActionsOpen ? (
+        <CreateActionChooser
+          onClose={closeCreateActions}
+          onCreatePost={openCreatePost}
+          onUploadResource={openResourceUpload}
+        />
+      ) : null}
+      {createPostOpen ? (
+        <CreatePostComposer
+          onClose={closeCreatePost}
+          onCreated={handlePostCreated}
+        />
+      ) : null}
       <UploadLayer onClose={closeUpload} onRetry={openUpload} uploadOpen={uploadOpen} uploadOptions={uploadOptions} />
       <PostOverlay onClose={closePost} selectedPost={selectedPost} />
     </div>

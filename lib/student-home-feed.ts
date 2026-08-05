@@ -1012,6 +1012,59 @@ function mapResources({
   });
 }
 
+export async function getStudentHomeFeedItemForResource({
+  context,
+  forceUniversity = false,
+  resourceId,
+}: {
+  context: Awaited<ReturnType<typeof getStudentHomeContext>>;
+  forceUniversity?: boolean;
+  resourceId: string;
+}) {
+  const resource = await prisma.resource.findUnique({
+    where: { id: resourceId },
+    include: resourceInclude,
+  });
+
+  if (!resource) return null;
+
+  const authorIds = resource.author?.id ? [resource.author.id] : [];
+  const [
+    verifiedUserIds,
+    profileImageUrls,
+    likedResourceIds,
+    bookmarkedResourceIds,
+    viewerPollVotes,
+    viewerQuizAnswers,
+  ] = await Promise.all([
+    getApprovedVerificationUserIds(authorIds),
+    getLatestProfileImageUrls(authorIds),
+    getViewerLikedResourceIds([resource.id], context.userId),
+    getViewerBookmarkedPostIds([resource.id], context.userId),
+    getViewerPollVotes([resource.id], context.userId),
+    getViewerQuizAnswers([resource.id], context.userId),
+  ]);
+
+  const [item] = mapResources({
+    forceUniversity,
+    profileImageUrls,
+    registeredUniversityName: null,
+    resources: [resource],
+    studentUniversity: context.studentUniversity,
+    viewerPollVotes,
+    viewerQuizAnswers,
+    verifiedUserIds,
+  });
+
+  return item
+    ? {
+        ...item,
+        viewerBookmarked: bookmarkedResourceIds.has(item.id),
+        viewerLiked: likedResourceIds.has(item.id),
+      }
+    : null;
+}
+
 export async function getStudentHomeFeedPage({
   context,
   cursor,
