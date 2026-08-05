@@ -6,6 +6,7 @@ import { Fira_Code, Geist, Plus_Jakarta_Sans } from "next/font/google";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { ToastProvider } from "@/components/providers/toast-provider";
 import "./globals.css";
+import "@cyntler/react-doc-viewer/dist/index.css";
 import { cn } from "@/lib/utils";
 
 
