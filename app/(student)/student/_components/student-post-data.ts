@@ -1,5 +1,6 @@
 import {
   EnrollmentStatus,
+  PostKind,
   ResourceStatus,
   ResourceType,
   ResourceVisibility,
@@ -269,8 +270,18 @@ export type StudentPost = {
   viewerInitials: string;
   viewerUserId: string;
   commentsList: StudentPostComment[];
+  kind: "RESOURCE" | "TEXT" | "POLL" | "QUIZ";
+  mediaUrl: string | null;
+  pollOptions: { id: string; text: string; voteCount: number }[];
+  quizOptions: { answerCount: number; id: string; text: string }[];
   relatedResources: StudentPostRelatedResource[];
   topContributors: StudentPostContributor[];
+  viewerPollVoteOptionId: string | null;
+  viewerQuizAnswer: {
+    correctOptionId: string | null;
+    isCorrect: boolean;
+    optionId: string;
+  } | null;
 };
 
 type ConvexResourceComment = {
@@ -307,6 +318,35 @@ async function getViewerLikedResource(resourceId: string, userId: string) {
   } catch {
     return false;
   }
+}
+
+async function getViewerPollVote(resourceId: string, userId: string) {
+  const vote = await prisma.pollVote.findUnique({
+    where: { resourceId_userId: { resourceId, userId } },
+    select: { optionId: true },
+  });
+
+  return vote?.optionId ?? null;
+}
+
+async function getViewerQuizAnswer(resourceId: string, userId: string) {
+  const answer = await prisma.quizPostAnswer.findUnique({
+    where: { resourceId_userId: { resourceId, userId } },
+    select: { isCorrect: true, optionId: true },
+  });
+
+  if (!answer) return null;
+
+  const correctOption = await prisma.quizPostOption.findFirst({
+    where: { isCorrect: true, resourceId },
+    select: { id: true },
+  });
+
+  return {
+    correctOptionId: correctOption?.id ?? null,
+    isCorrect: answer.isCorrect,
+    optionId: answer.optionId,
+  };
 }
 
 function getAuthorName(author: {
@@ -425,7 +465,7 @@ export async function getStudentPost(
       user.studentProfile?.departmentId ?? "no-department",
       postId,
       includeComments ? "with-comments" : "no-comments",
-      "author-avatar-v3",
+      "post-kind-v4",
     ].join(":"),
     scope: "student-post",
     ttlSeconds: 60,
@@ -543,8 +583,17 @@ async function getStudentPostFresh(
           mimeType: true,
           pageCount: true,
           sizeBytes: true,
+          url: true,
         },
         take: 1,
+      },
+      pollOptions: {
+        orderBy: { sortOrder: "asc" },
+        select: { id: true, text: true, voteCount: true },
+      },
+      quizOptions: {
+        orderBy: { sortOrder: "asc" },
+        select: { answerCount: true, id: true, text: true },
       },
       _count: {
         select: {
@@ -666,6 +715,17 @@ async function getStudentPostFresh(
   const commentsCount = Math.max(resource.commentCount, loadedCommentsCount);
   const courseCode = resource.course?.code ?? (resource.type ? formatResourceType(resource.type) : "Post");
   const level = resource.course?.level?.code ?? resource.course?.level?.name;
+  const resourceKind = resource.kind ?? PostKind.RESOURCE;
+  const kindLabel =
+    resourceKind === PostKind.TEXT
+      ? "Discussion"
+      : resourceKind === PostKind.POLL
+        ? "Poll"
+        : resourceKind === PostKind.QUIZ
+          ? "Quiz"
+          : resource.type
+            ? formatResourceType(resource.type)
+            : "Resource";
   const registeredUniversityName = getRegisteredUniversityName(user);
   const universityName =
     registeredUniversityName ||
@@ -682,7 +742,15 @@ async function getStudentPostFresh(
     user.id,
     ...topContributors.map((contributor) => contributor.id),
   ]);
-  const viewerLiked = await getViewerLikedResource(resource.id, user.id);
+  const [viewerLiked, viewerPollVoteOptionId, viewerQuizAnswer] = await Promise.all([
+    getViewerLikedResource(resource.id, user.id),
+    resourceKind === PostKind.POLL
+      ? getViewerPollVote(resource.id, user.id)
+      : Promise.resolve(null),
+    resourceKind === PostKind.QUIZ
+      ? getViewerQuizAnswer(resource.id, user.id)
+      : Promise.resolve(null),
+  ]);
   const postBookmarkDelegate = (
     prisma as typeof prisma & {
       postBookmark?: typeof prisma.postBookmark;
@@ -714,7 +782,7 @@ async function getStudentPostFresh(
     authorMeta:
       resource.course?.department?.name ??
       resource.course?.title ??
-      (resource.type ? formatResourceType(resource.type) : "Post"),
+      kindLabel,
     author,
     authorId: resource.author?.id ?? null,
     authorImageUrl,
@@ -724,14 +792,16 @@ async function getStudentPostFresh(
     }),
     authorVerified,
     avatarInitials: getInitials(author),
-    badge: resource.type ? formatResourceType(resource.type) : "Post",
-    category: courseCode,
+    badge: kindLabel,
+    category: resource.course?.code ?? kindLabel,
     comments: formatCompactNumber(commentsCount),
     commentCount: commentsCount,
-    courseTitle: resource.course?.title ?? (resource.type ? formatResourceType(resource.type) : "Post"),
+    courseTitle: resource.course?.title ?? kindLabel,
     description:
       resource.description ??
-      `A ${resource.type ? formatResourceType(resource.type).toLowerCase() : "post"} resource for ${courseCode}.`,
+      (resourceKind === PostKind.RESOURCE
+        ? `A ${kindLabel.toLowerCase()} resource for ${courseCode}.`
+        : ""),
     fileName,
     fileSize: formatFileSize(firstFile?.sizeBytes),
     fileType: firstFile?.mimeType?.includes("pdf")
@@ -743,7 +813,10 @@ async function getStudentPostFresh(
     viewerBookmarked: Boolean(viewerBookmark),
     pages: formatPages(firstFile?.pageCount),
     postedAt: formatRelativeTime(postedDate),
-    previewHref: `/student/resource/${resource.id}`,
+    previewHref:
+      resourceKind === PostKind.RESOURCE
+        ? `/student/resource/${resource.id}`
+        : `/student/post/${resource.id}`,
     reposts: formatCompactNumber(resource.repostCount),
     tags: [courseCode, resource.course?.title, level, ...resource.tags]
       .filter((tag): tag is string => Boolean(tag))
@@ -760,6 +833,11 @@ async function getStudentPostFresh(
     viewerInitials: getInitials(getAuthorName(user)),
     viewerUserId: user.id,
     commentsList,
+    kind: resourceKind,
+    mediaUrl:
+      resourceKind === PostKind.TEXT && firstFile?.url ? firstFile.url : null,
+    pollOptions: resource.pollOptions,
+    quizOptions: resource.quizOptions,
     relatedResources: relatedResources.map((item) => ({
       id: item.id,
       badge: item.type ? formatResourceType(item.type) : "Post",
@@ -787,5 +865,7 @@ async function getStudentPostFresh(
           `${contributor._count.authoredResources} uploads`,
       };
     }),
+    viewerPollVoteOptionId,
+    viewerQuizAnswer,
   };
 }

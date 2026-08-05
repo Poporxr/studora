@@ -171,8 +171,8 @@ export function StudentSidebar({ user: _user }: { user: StudentSession }) {
 	};
 
 	return (
-		<aside className="hidden h-full w-[96px] shrink-0 flex-col border-r border-slate-200/80 bg-white text-slate-950 shadow-[1px_0_0_rgba(15,23,42,0.03)] transition-colors duration-300 dark:border-white/10 dark:bg-[#050505] dark:text-white dark:shadow-none md:flex lg:w-[264px]">
-			<div className="flex shrink-0 items-center justify-center gap-2.5 border-b border-slate-200/80 px-3 py-4 dark:border-white/10 lg:justify-start lg:px-4">
+		<aside className="hidden h-full w-[96px] shrink-0 flex-col border-r border-[var(--student-border)] bg-[var(--student-shell)] text-[var(--student-text)] transition-colors duration-300 md:flex lg:w-[264px]">
+			<div className="flex shrink-0 items-center justify-center gap-2.5 px-3 py-4 lg:justify-start lg:px-4">
 				<Link
 					href="/student/home"
 					className="flex min-w-0 items-center justify-center gap-2 lg:justify-start"
@@ -181,11 +181,11 @@ export function StudentSidebar({ user: _user }: { user: StudentSession }) {
 					<StudoraLogo
 						compact
 						symbolOnly
-						className="h-9 w-9 text-slate-950 dark:text-white lg:hidden"
+						className="h-9 w-9 text-[var(--student-text)] lg:hidden"
 					/>
 					<StudoraLogo
 						compact
-						className="hidden h-8 w-auto text-slate-950 dark:text-white lg:block"
+						className="hidden h-8 w-auto text-[var(--student-text)] lg:block"
 					/>
 				</Link>
 			</div>
@@ -240,7 +240,7 @@ export function StudentSidebar({ user: _user }: { user: StudentSession }) {
 				</div>
 			</nav>
 
-			<div className="shrink-0 border-t border-slate-200/80 px-3 py-2.5 dark:border-white/10">
+			<div className="shrink-0 px-3 py-2.5">
 				<button
 					type="button"
 					onClick={handleSignOut}

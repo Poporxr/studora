@@ -132,6 +132,12 @@ function buildBookmarkedPostSnapshot({
     viewerImageUrl,
     viewerInitials,
     viewerUserId,
+    kind: "RESOURCE",
+    mediaUrl: null,
+    pollOptions: [],
+    quizOptions: [],
+    viewerPollVoteOptionId: null,
+    viewerQuizAnswer: null,
   };
 }
 

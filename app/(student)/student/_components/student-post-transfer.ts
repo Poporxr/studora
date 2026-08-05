@@ -161,6 +161,12 @@ export function buildStudentPostSnapshot({
     viewerImageUrl: viewer.imageUrl,
     viewerInitials: viewer.initials,
     viewerUserId: viewer.userId,
+    kind: item.kind,
+    mediaUrl: item.mediaUrl ?? null,
+    pollOptions: item.pollOptions ?? [],
+    quizOptions: item.quizOptions ?? [],
+    viewerPollVoteOptionId: item.viewerPollVoteOptionId ?? null,
+    viewerQuizAnswer: item.viewerQuizAnswer ?? null,
   };
 }
 
