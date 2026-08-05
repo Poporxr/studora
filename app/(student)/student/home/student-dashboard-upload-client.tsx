@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
@@ -10,19 +11,44 @@ import {
   CloudUpload,
   Globe2,
   Loader2,
+  Plus,
+  Search,
   Shield,
+  ShieldCheck,
   Upload,
+  Users,
   X,
 } from "lucide-react";
 
 import type { StudentResourceUploadCourseOption } from "@/lib/student-resource-upload-options";
 import { useToast } from "@/components/providers/toast-provider";
-import { clampRateLimitedInput } from "@/lib/client-rate-limit";
+import { clampRateLimitedInput, clientRateLimitedFetch } from "@/lib/client-rate-limit";
 import { resourceUploadTextSchema } from "@/lib/resource-upload-validation";
 import { useStudentMobileNavVisibility } from "../_components/use-student-mobile-nav-visibility";
 
 type UploadStep = 1 | 2 | 3;
 type SelectOption = { label: string; value: string };
+type CourseOption = StudentResourceUploadCourseOption;
+type ResolveCourseResult =
+  | {
+      course: {
+        code: string;
+        departmentId: string | null;
+        id: string;
+        isVerified: boolean;
+        levelId: string | null;
+        title: string;
+      };
+      created: boolean;
+      matchType: "crowdsourced" | "existing" | "template";
+      suggestions?: CourseOption[];
+    }
+  | {
+      code: string;
+      matchType: "needs_title";
+      needsTitle: true;
+      suggestions?: CourseOption[];
+    };
 
 const categoryOptions = [
   "Lecture Notes",
@@ -32,6 +58,7 @@ const categoryOptions = [
   "Lab Manual",
 ];
 const semesterOptions = ["1st Semester", "2nd Semester", "General"];
+const looksLikeCourseCode = /^[a-zA-Z]{2,}\s*\d{2,}$/;
 const STEPS = [
   { number: 1, label: "File" },
   { number: 2, label: "Details" },
@@ -47,6 +74,10 @@ function formatSemester(value: number | null | undefined) {
 
 function getErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : "Could not submit this resource.";
+}
+
+function getCourseLabel(course: { code: string; title: string }) {
+  return `${course.code} - ${course.title}`;
 }
 
 type PresignedUploadPayload = {
@@ -109,6 +140,42 @@ async function getPresignedUpload(file: File) {
     method: "POST",
   });
   return parseJsonResponse<PresignedUploadPayload>(response);
+}
+
+async function searchCourses(query: string) {
+  const params = new URLSearchParams();
+  if (query.trim()) params.set("search", query.trim());
+  const response = await clientRateLimitedFetch(
+    `/api/student/courses${params.size > 0 ? `?${params.toString()}` : ""}`,
+    { cache: "no-store" },
+    {
+      dedupe: true,
+      key: `student-courses:${query.trim().toLowerCase() || "initial"}`,
+      limit: 30,
+      minIntervalMs: 250,
+      windowMs: 60_000,
+    },
+  );
+  const payload = await parseJsonResponse<{ courses?: CourseOption[] }>(response);
+  return payload.courses ?? [];
+}
+
+async function resolveCourse(payload: { code: string; title?: string }) {
+  const response = await clientRateLimitedFetch(
+    "/api/student/courses/resolve",
+    {
+      body: JSON.stringify(payload),
+      headers: { "Content-Type": "application/json" },
+      method: "POST",
+    },
+    {
+      key: "student-course-resolve",
+      limit: 15,
+      minIntervalMs: 500,
+      windowMs: 60_000,
+    },
+  );
+  return parseJsonResponse<ResolveCourseResult>(response);
 }
 
 async function getFileChecksum(file: File) {
@@ -226,6 +293,133 @@ function SelectField({
 }
 
 // ── PDF chip ──────────────────────────────────────────────────────────────────
+function CoursePickerField({
+  courseSearchInput,
+  courseSearchLoading,
+  courseSearchOptions,
+  inlineError,
+  onAddCourse,
+  onSearchChange,
+  onSelectCourse,
+  selectedCourseId,
+  selectedCourseLabel,
+}: {
+  courseSearchInput: string;
+  courseSearchLoading: boolean;
+  courseSearchOptions: CourseOption[];
+  inlineError: string;
+  onAddCourse: () => void;
+  onSearchChange: (value: string) => void;
+  onSelectCourse: (course: CourseOption) => void;
+  selectedCourseId: string;
+  selectedCourseLabel: string;
+}) {
+  const trimmedQuery = courseSearchInput.trim();
+  const normalizedQuery = trimmedQuery.replace(/[\s_-]+/g, "").toLowerCase();
+  const hasExactMatch = courseSearchOptions.some(
+    (course) => course.code.toLowerCase() === normalizedQuery,
+  );
+  const canOfferCreate =
+    trimmedQuery.length >= 3 &&
+    looksLikeCourseCode.test(trimmedQuery) &&
+    !hasExactMatch;
+
+  return (
+    <div className="space-y-2 sm:col-span-2">
+      <FieldLabel>Course / Subject</FieldLabel>
+      {selectedCourseLabel ? (
+        <div className="flex items-center gap-2 rounded-[12px] border border-slate-200/80 bg-white px-3 py-2.5 dark:border-white/[0.08] dark:bg-white/[0.04]">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-slate-100 text-slate-500 dark:bg-white/[0.06] dark:text-slate-400">
+            <Check className="h-4 w-4" strokeWidth={2.5} />
+          </span>
+          <p className="min-w-0 flex-1 truncate text-[12.5px] font-black text-slate-900 dark:text-white">
+            {selectedCourseLabel}
+          </p>
+          <button
+            type="button"
+            onClick={() => onSearchChange("")}
+            className="text-[11.5px] font-black text-slate-400 transition hover:text-slate-700 dark:text-slate-600 dark:hover:text-slate-300"
+          >
+            Change
+          </button>
+        </div>
+      ) : null}
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-600" strokeWidth={2.2} />
+        <input
+          value={courseSearchInput}
+          onChange={(event) => onSearchChange(event.target.value)}
+          placeholder="Search courses or type a code..."
+          className="h-10 w-full rounded-[10px] border border-slate-200/80 bg-white px-9 text-[13px] font-semibold text-slate-900 outline-none transition placeholder:font-normal placeholder:text-slate-400 focus:border-slate-400 focus:ring-2 focus:ring-slate-200 dark:border-white/[0.06] dark:bg-white/[0.04] dark:text-slate-100 dark:placeholder:text-slate-600 dark:focus:border-white/20 dark:focus:ring-white/10"
+        />
+        {courseSearchLoading ? (
+          <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-slate-400 dark:text-slate-600" strokeWidth={2.2} />
+        ) : null}
+      </div>
+      {inlineError ? (
+        <p className="rounded-[10px] border border-red-200/80 bg-red-50 px-3 py-2 text-[12px] font-bold text-red-600 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-200">
+          {inlineError}
+        </p>
+      ) : null}
+      <div className="max-h-[232px] overflow-y-auto rounded-[14px] border border-slate-200/80 bg-white p-1 dark:border-white/[0.08] dark:bg-white/[0.03]">
+        {courseSearchOptions.length === 0 && !canOfferCreate ? (
+          <p className="px-3 py-6 text-center text-[12px] font-bold text-slate-400 dark:text-slate-600">
+            {courseSearchLoading
+              ? "Searching..."
+              : trimmedQuery
+                ? "No courses match your search."
+                : "No courses found."}
+          </p>
+        ) : null}
+        {courseSearchOptions.map((course) => {
+          const selected = selectedCourseId === course.id;
+          return (
+            <button
+              key={course.id}
+              type="button"
+              onClick={() => onSelectCourse(course)}
+              className={`flex w-full items-center gap-3 rounded-[12px] px-3 py-2.5 text-left transition ${
+                selected
+                  ? "bg-[var(--student-accent-soft)]"
+                  : "hover:bg-slate-50 dark:hover:bg-white/[0.06]"
+              }`}
+            >
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-slate-100 text-slate-500 dark:bg-white/[0.06] dark:text-slate-500">
+                {course.isVerified ? (
+                  <ShieldCheck className="h-4 w-4" strokeWidth={2.2} />
+                ) : (
+                  <Users className="h-4 w-4" strokeWidth={2.2} />
+                )}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[12.5px] font-black text-slate-900 dark:text-white">
+                  {course.code}
+                </span>
+                <span className="mt-0.5 block truncate text-[11.5px] font-semibold text-slate-500 dark:text-slate-500">
+                  {course.title}
+                </span>
+              </span>
+              {selected ? (
+                <Check className="h-4 w-4 shrink-0 text-[var(--student-accent)]" strokeWidth={2.6} />
+              ) : null}
+            </button>
+          );
+        })}
+        {canOfferCreate ? (
+          <button
+            type="button"
+            onClick={onAddCourse}
+            className="mt-1 flex w-full items-center gap-2 rounded-[12px] border border-dashed border-[var(--student-accent)] bg-[var(--student-accent-soft)] px-3 py-2.5 text-left text-[12.5px] font-black text-[var(--student-accent)] transition hover:brightness-95"
+          >
+            <Plus className="h-4 w-4" strokeWidth={2.5} />
+            Add &quot;{trimmedQuery.replace(/[\s_-]+/g, "").toUpperCase()}&quot; as a new course
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 function PdfChip({ name, size, onRemove }: { name: string; size: string; onRemove?: () => void }) {
   return (
     <div className="flex items-center gap-3 rounded-[12px] border border-slate-200/80 bg-white px-3 py-2.5 shadow-[0_1px_4px_rgba(15,23,42,0.05)] dark:border-white/[0.06] dark:bg-white/[0.04]">
@@ -266,6 +460,15 @@ export function StudentDashboardUploadClient({
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [title, setTitle] = useState("");
   const [courseId, setCourseId] = useState(courses[0]?.id ?? "");
+  const [courseLabel, setCourseLabel] = useState(courses[0] ? getCourseLabel(courses[0]) : "");
+  const [courseSearchInput, setCourseSearchInput] = useState("");
+  const [courseSearchQuery, setCourseSearchQuery] = useState("");
+  const [courseSearchOptions, setCourseSearchOptions] = useState<CourseOption[]>(courses);
+  const [courseSearchLoading, setCourseSearchLoading] = useState(false);
+  const [courseInlineError, setCourseInlineError] = useState("");
+  const [titlePromptCode, setTitlePromptCode] = useState("");
+  const [newCourseTitle, setNewCourseTitle] = useState("");
+  const [resolvingCourse, setResolvingCourse] = useState(false);
   const [category, setCategory] = useState(categoryOptions[0]);
   const [semester, setSemester] = useState(formatSemester(courses[0]?.semester));
   const [description, setDescription] = useState("");
@@ -279,12 +482,42 @@ export function StudentDashboardUploadClient({
 
   useStudentMobileNavVisibility(true);
 
-  const courseOptions = useMemo<SelectOption[]>(() => {
-    if (courses.length === 0) return [{ label: "General resource", value: "" }];
-    return courses.map((course) => ({ label: course.label, value: course.id }));
-  }, [courses]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setCourseSearchQuery(courseSearchInput), 300);
+    return () => window.clearTimeout(timer);
+  }, [courseSearchInput]);
 
-  const selectedCourse = courses.find((course) => course.id === courseId);
+  useEffect(() => {
+    let cancelled = false;
+    searchCourses(courseSearchQuery)
+      .then((nextCourses) => {
+        if (!cancelled) setCourseSearchOptions(nextCourses);
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          setCourseInlineError(
+            error instanceof Error ? error.message : "Could not search courses.",
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setCourseSearchLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [courseSearchQuery]);
+
+  const allCourseOptions = useMemo(() => {
+    const byId = new Map<string, CourseOption>();
+    for (const course of [...courses, ...courseSearchOptions]) {
+      byId.set(course.id, course);
+    }
+    return Array.from(byId.values());
+  }, [courseSearchOptions, courses]);
+
+  const selectedCourse = allCourseOptions.find((course) => course.id === courseId);
   const fileName = selectedFile?.name ?? "No file selected";
   const fileSize = useMemo(() => {
     if (!selectedFile) return "Select a file to continue";
@@ -295,7 +528,7 @@ export function StudentDashboardUploadClient({
   const canContinueFromFile = Boolean(selectedFile);
   const canSubmit =
     Boolean(selectedFile) &&
-    resourceUploadTextSchema.safeParse({ category, courseId, description, semester, title }).success;
+    resourceUploadTextSchema.safeParse({ category, courseId, courseLabel, description, semester, title }).success;
 
   function goNext() { if (step < 3) setStep((step + 1) as UploadStep); }
   function goBack() { if (step > 1) setStep((step - 1) as UploadStep); }
@@ -310,15 +543,64 @@ export function StudentDashboardUploadClient({
     }
   }
 
-  function handleCourseChange(nextCourseId: string) {
-    setCourseId(nextCourseId);
-    const nextCourse = courses.find((course) => course.id === nextCourseId);
-    if (nextCourse) setSemester(formatSemester(nextCourse.semester));
+  function selectCourse(course: CourseOption) {
+    setCourseId(course.id);
+    setCourseLabel(getCourseLabel(course));
+    setCourseInlineError("");
+    setTitlePromptCode("");
+    setNewCourseTitle("");
+    setSemester(formatSemester(course.semester));
+  }
+
+  async function handleAddCourse() {
+    const code = courseSearchInput.trim();
+    setResolvingCourse(true);
+    setCourseInlineError("");
+    try {
+      const result = await resolveCourse({ code });
+      if ("needsTitle" in result) {
+        setTitlePromptCode(result.code);
+        setNewCourseTitle("");
+        return;
+      }
+      const course = {
+        ...result.course,
+        label: getCourseLabel(result.course),
+        semester: null,
+      };
+      setCourseSearchOptions((current) => [course, ...current.filter((item) => item.id !== course.id)]);
+      selectCourse(course);
+    } catch (error) {
+      setCourseInlineError(error instanceof Error ? error.message : "Could not add that course.");
+    } finally {
+      setResolvingCourse(false);
+    }
+  }
+
+  async function handleSubmitCourseTitle() {
+    if (!titlePromptCode || resolvingCourse) return;
+    setResolvingCourse(true);
+    setCourseInlineError("");
+    try {
+      const result = await resolveCourse({ code: titlePromptCode, title: newCourseTitle });
+      if ("needsTitle" in result) return;
+      const course = {
+        ...result.course,
+        label: getCourseLabel(result.course),
+        semester: null,
+      };
+      setCourseSearchOptions((current) => [course, ...current.filter((item) => item.id !== course.id)]);
+      selectCourse(course);
+    } catch (error) {
+      setCourseInlineError(error instanceof Error ? error.message : "Could not add that course.");
+    } finally {
+      setResolvingCourse(false);
+    }
   }
 
   async function submitResource() {
     if (!selectedFile || !canSubmit || isSubmitting) {
-      const parsedFields = resourceUploadTextSchema.safeParse({ category, courseId, description, semester, title });
+      const parsedFields = resourceUploadTextSchema.safeParse({ category, courseId, courseLabel, description, semester, title });
       if (!selectedFile) { setErrorMessage("A file is required."); }
       else if (!parsedFields.success) { setErrorMessage(parsedFields.error.issues[0]?.message ?? "Check your upload details."); }
       return;
@@ -345,6 +627,7 @@ export function StudentDashboardUploadClient({
       const completeResponse = await fetch("/api/student/resource-submissions/complete", {
         body: JSON.stringify({
           category, courseId, description: description.trim(), checksum,
+          courseLabel,
           fileKey: presignedUpload.fileKey, fileName: presignedUpload.fileName,
           fileSize: selectedFile.size, mimeType: selectedFile.type || "application/octet-stream",
           semester, title: title.trim(),
@@ -474,13 +757,59 @@ export function StudentDashboardUploadClient({
                     placeholder="e.g. Data Structures Lecture Notes"
                   />
                 </div>
-                <SelectField
-                  label="Course / Subject"
-                  optional={courses.length === 0}
-                  value={courseId}
-                  onChange={handleCourseChange}
-                  options={courseOptions}
+                <CoursePickerField
+                  courseSearchInput={courseSearchInput}
+                  courseSearchLoading={courseSearchLoading || resolvingCourse}
+                  courseSearchOptions={courseSearchOptions}
+                  inlineError={courseInlineError}
+                  onAddCourse={handleAddCourse}
+                  onSearchChange={(value) => {
+                    setCourseSearchInput(value);
+                    setCourseSearchLoading(true);
+                    setCourseInlineError("");
+                  }}
+                  onSelectCourse={selectCourse}
+                  selectedCourseId={courseId}
+                  selectedCourseLabel={courseLabel}
                 />
+                {titlePromptCode ? (
+                  <div className="space-y-2 rounded-[14px] border border-slate-200/80 bg-white p-3 dark:border-white/[0.08] dark:bg-white/[0.03] sm:col-span-2">
+                    <div>
+                      <p className="text-[12.5px] font-black text-slate-900 dark:text-white">
+                        Name {titlePromptCode}
+                      </p>
+                      <p className="mt-0.5 text-[11.5px] font-semibold text-slate-500 dark:text-slate-500">
+                        This course is not in the catalog yet.
+                      </p>
+                    </div>
+                    <InputBase
+                      value={newCourseTitle}
+                      onChange={(event) => setNewCourseTitle(clampRateLimitedInput(event.target.value, 120))}
+                      placeholder="e.g. Data Structures and Algorithms"
+                    />
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTitlePromptCode("");
+                          setNewCourseTitle("");
+                        }}
+                        className="h-9 flex-1 rounded-[10px] border border-slate-200/80 bg-white text-[12px] font-black text-slate-600 transition hover:bg-slate-50 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300 dark:hover:bg-white/[0.07]"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleSubmitCourseTitle}
+                        disabled={newCourseTitle.trim().length < 3 || resolvingCourse}
+                        className="inline-flex h-9 flex-[1.4] items-center justify-center gap-2 rounded-[10px] bg-slate-950 text-[12px] font-black text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-45 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
+                      >
+                        {resolvingCourse ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                        Add {titlePromptCode}
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
                 <SelectField
                   label="Category"
                   value={category}
@@ -536,7 +865,7 @@ export function StudentDashboardUploadClient({
                   <dl className="divide-y divide-slate-100 dark:divide-white/[0.04]">
                     {[
                       { label: "Title", value: title },
-                      { label: "Course", value: selectedCourse?.label ?? "General resource" },
+                      { label: "Course", value: selectedCourse ? getCourseLabel(selectedCourse) : courseLabel || "General resource" },
                       { label: "Category", value: category },
                       { label: "Semester", value: semester },
                     ].map(({ label, value }) => (

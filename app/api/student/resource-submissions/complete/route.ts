@@ -22,6 +22,7 @@ import { createStudentNotification } from "@/lib/student-notification-delivery";
 export const runtime = "nodejs";
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
+const COURSE_AUTO_VERIFY_USAGE_THRESHOLD = 5;
 const resourceTypeByCategory: Record<string, ResourceType> = {
   Assignment: ResourceType.ASSIGNMENT,
   "Assignment Solution": ResourceType.ASSIGNMENT_SOLUTION,
@@ -100,6 +101,7 @@ export async function POST(request: Request) {
       category?: unknown;
       checksum?: unknown;
       courseId?: unknown;
+      courseLabel?: unknown;
       description?: unknown;
       fileKey?: unknown;
       fileName?: unknown;
@@ -111,6 +113,8 @@ export async function POST(request: Request) {
     const parsedFields = resourceUploadTextSchema.safeParse({
       category: typeof payload?.category === "string" ? payload.category : "",
       courseId: typeof payload?.courseId === "string" ? payload.courseId : "",
+      courseLabel:
+        typeof payload?.courseLabel === "string" ? payload.courseLabel : undefined,
       description:
         typeof payload?.description === "string" ? payload.description : "",
       semester: typeof payload?.semester === "string" ? payload.semester : "",
@@ -195,18 +199,22 @@ export async function POST(request: Request) {
       );
     }
 
-    const { category, courseId, description, semester, title } = parsedFields.data;
+    const { category, courseId, courseLabel, description, semester, title } =
+      parsedFields.data;
     const storageChecksum = objectHead.ETag?.replace(/^"|"$/g, "") ?? null;
     const course = courseId
       ? await prisma.course.findFirst({
           where: {
             id: courseId,
             deletedAt: null,
+            isActive: true,
             universityId,
           },
           select: {
             code: true,
             id: true,
+            isVerified: true,
+            usageCount: true,
           },
         })
       : null;
@@ -240,9 +248,10 @@ export async function POST(request: Request) {
         },
       });
 
-      return tx.resourceSubmission.create({
+      const created = await tx.resourceSubmission.create({
         data: {
           courseId: course?.id ?? null,
+          courseLabel: courseLabel || null,
           description,
           submitterId: user.id,
           tags: [category, semester].filter(Boolean),
@@ -266,6 +275,22 @@ export async function POST(request: Request) {
           status: true,
         },
       });
+
+      if (course) {
+        const nextUsageCount = course.usageCount + 1;
+        await tx.course.update({
+          where: { id: course.id },
+          data: {
+            usageCount: nextUsageCount,
+            ...(!course.isVerified &&
+            nextUsageCount >= COURSE_AUTO_VERIFY_USAGE_THRESHOLD
+              ? { isVerified: true }
+              : {}),
+          },
+        });
+      }
+
+      return created;
     });
 
     await invalidateCacheScopes(["student-home", "student-search"]);
