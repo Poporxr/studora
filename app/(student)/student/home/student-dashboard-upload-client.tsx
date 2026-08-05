@@ -299,6 +299,7 @@ function CoursePickerField({
   courseSearchOptions,
   inlineError,
   onAddCourse,
+  onClearCourse,
   onSearchChange,
   onSelectCourse,
   selectedCourseId,
@@ -309,6 +310,7 @@ function CoursePickerField({
   courseSearchOptions: CourseOption[];
   inlineError: string;
   onAddCourse: () => void;
+  onClearCourse: () => void;
   onSearchChange: (value: string) => void;
   onSelectCourse: (course: CourseOption) => void;
   selectedCourseId: string;
@@ -323,6 +325,10 @@ function CoursePickerField({
     trimmedQuery.length >= 3 &&
     looksLikeCourseCode.test(trimmedQuery) &&
     !hasExactMatch;
+  const showSearchResults = trimmedQuery.length >= 2;
+  const visibleCourses = showSearchResults
+    ? courseSearchOptions.slice(0, 6)
+    : [];
 
   return (
     <div className="space-y-2 sm:col-span-2">
@@ -337,7 +343,7 @@ function CoursePickerField({
           </p>
           <button
             type="button"
-            onClick={() => onSearchChange("")}
+            onClick={onClearCourse}
             className="text-[11.5px] font-black text-slate-400 transition hover:text-slate-700 dark:text-slate-600 dark:hover:text-slate-300"
           >
             Change
@@ -361,8 +367,13 @@ function CoursePickerField({
           {inlineError}
         </p>
       ) : null}
-      <div className="max-h-[232px] overflow-y-auto rounded-[14px] border border-slate-200/80 bg-white p-1 dark:border-white/[0.08] dark:bg-white/[0.03]">
-        {courseSearchOptions.length === 0 && !canOfferCreate ? (
+      <div className="rounded-[14px] border border-slate-200/80 bg-white p-2 dark:border-white/[0.08] dark:bg-white/[0.03]">
+        {!showSearchResults ? (
+          <p className="px-2 py-3 text-[12px] font-semibold leading-5 text-slate-400 dark:text-slate-600">
+            Type at least 2 characters to search by course code or title. This keeps the list usable as your catalog grows.
+          </p>
+        ) : null}
+        {showSearchResults && visibleCourses.length === 0 && !canOfferCreate ? (
           <p className="px-3 py-6 text-center text-[12px] font-bold text-slate-400 dark:text-slate-600">
             {courseSearchLoading
               ? "Searching..."
@@ -371,7 +382,9 @@ function CoursePickerField({
                 : "No courses found."}
           </p>
         ) : null}
-        {courseSearchOptions.map((course) => {
+        {visibleCourses.length > 0 ? (
+          <div className="grid gap-1">
+            {visibleCourses.map((course) => {
           const selected = selectedCourseId === course.id;
           return (
             <button
@@ -405,6 +418,13 @@ function CoursePickerField({
             </button>
           );
         })}
+          </div>
+        ) : null}
+        {showSearchResults && courseSearchOptions.length > visibleCourses.length ? (
+          <p className="px-2 pb-1 pt-2 text-[11px] font-bold text-slate-400 dark:text-slate-600">
+            Showing top {visibleCourses.length} matches. Keep typing to narrow the results.
+          </p>
+        ) : null}
         {canOfferCreate ? (
           <button
             type="button"
@@ -549,7 +569,17 @@ export function StudentDashboardUploadClient({
     setCourseInlineError("");
     setTitlePromptCode("");
     setNewCourseTitle("");
+    setCourseSearchInput("");
+    setCourseSearchQuery("");
     setSemester(formatSemester(course.semester));
+  }
+
+  function clearCourseSelection() {
+    setCourseId("");
+    setCourseLabel("");
+    setCourseSearchInput("");
+    setCourseSearchQuery("");
+    setCourseInlineError("");
   }
 
   async function handleAddCourse() {
@@ -763,6 +793,7 @@ export function StudentDashboardUploadClient({
                   courseSearchOptions={courseSearchOptions}
                   inlineError={courseInlineError}
                   onAddCourse={handleAddCourse}
+                  onClearCourse={clearCourseSelection}
                   onSearchChange={(value) => {
                     setCourseSearchInput(value);
                     setCourseSearchLoading(true);
