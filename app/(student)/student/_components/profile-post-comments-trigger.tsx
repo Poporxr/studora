@@ -77,12 +77,12 @@ function buildProfilePostSnapshot({
     viewerImageUrl,
     viewerInitials,
     viewerUserId,
-    kind: "RESOURCE",
-    mediaUrl: null,
-    pollOptions: [],
-    quizOptions: [],
-    viewerPollVoteOptionId: null,
-    viewerQuizAnswer: null,
+    kind: resource.kind,
+    mediaUrl: resource.mediaUrl,
+    pollOptions: resource.pollOptions,
+    quizOptions: resource.quizOptions,
+    viewerPollVoteOptionId: resource.viewerPollVoteOptionId,
+    viewerQuizAnswer: resource.viewerQuizAnswer,
   };
 }
 

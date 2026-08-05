@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 
 import {
+  PostKind,
   ResourceStatus,
   ResourceVisibility,
 } from "@/app/generated/prisma/client";
@@ -41,8 +42,9 @@ import { LocalLikeButton } from "../../_components/local-like-button";
 import { ProfilePostPanelController } from "../../_components/profile-post-panel-controller";
 import { ProfilePostCommentsTrigger } from "../../_components/profile-post-comments-trigger";
 import { ProfileImageZoom } from "../../_components/profile-image-zoom";
+import { ProfileSocialPostBody } from "../../_components/profile-social-post-body";
+import { ProfileSubscriptionControls } from "../../_components/profile-subscription-controls";
 import { ProfileTwoColumnLayout } from "../../profile/ProfileLayout";
-import { StudentResourceReportDialog } from "../../_components/student-resource-report-dialog";
 import { StudentDocumentThumbnail } from "../../_components/student-document-thumbnail";
 import { StudentBackButton } from "../../_components/student-back-button";
 import { PublicProfileScrollChrome } from "./public-profile-scroll-chrome";
@@ -89,6 +91,12 @@ export type StudentPublicProfileResource = {
   reposts: string;
   uploadedAt: string;
   badge: string;
+  kind: PostKind;
+  mediaUrl: string | null;
+  pollOptions: { id: string; text: string; voteCount: number }[];
+  quizOptions: { answerCount: number; id: string; text: string }[];
+  viewerPollVoteOptionId: string | null;
+  viewerQuizAnswer: { correctOptionId: string | null; isCorrect: boolean; optionId: string } | null;
 };
 
 type StudentPublicProfileComment = {
@@ -117,6 +125,11 @@ export type StudentPublicProfileData = {
     uploads: string;
     downloads: string;
     saved: string;
+  };
+  social: {
+    amISubscribed: boolean;
+    subscribers: number;
+    subscriptions: number;
   };
   badges: string[];
   resources: StudentPublicProfileResource[];
@@ -280,7 +293,7 @@ function mapResource(
     title: resource.title,
     description,
     href: `/student/post/${resource.id}`,
-    previewHref: `/student/resource/${resource.id}`,
+    previewHref: resource.kind === PostKind.RESOURCE ? `/student/resource/${resource.id}` : `/student/post/${resource.id}`,
     previewTitle: file?.label || file?.fileName || resource.title,
     previewBody:
       resource.description ??
@@ -299,13 +312,33 @@ function mapResource(
     reposts: formatCompactNumber(resource.repostCount),
     uploadedAt: formatRelativeTime(resource.publishedAt ?? resource.createdAt),
     badge: resource.type ? formatResourceType(resource.type) : "Post",
+    kind: resource.kind,
+    mediaUrl: resource.thumbnailUrl ?? file?.url ?? null,
+    pollOptions: resource.pollOptions.map((option) => ({
+      id: option.id,
+      text: option.text,
+      voteCount: option.voteCount,
+    })),
+    quizOptions: resource.quizOptions.map((option) => ({
+      answerCount: option.answerCount,
+      id: option.id,
+      text: option.text,
+    })),
+    viewerPollVoteOptionId: resource.pollVotes[0]?.optionId ?? null,
+    viewerQuizAnswer: resource.quizAnswers[0]
+      ? {
+          correctOptionId: resource.quizOptions.find((option) => option.isCorrect)?.id ?? null,
+          isCorrect: resource.quizAnswers[0].isCorrect,
+          optionId: resource.quizAnswers[0].optionId,
+        }
+      : null,
   };
 }
 
 async function getProfileResources(where: {
   authorId?: string;
   departmentId?: string;
-}) {
+}, viewerId?: string) {
   return prisma.resource.findMany({
     where: {
       ...visibleResourceWhere,
@@ -345,9 +378,24 @@ async function getProfileResources(where: {
           mimeType: true,
           pageCount: true,
           sizeBytes: true,
+          url: true,
         },
         take: 1,
       },
+      pollOptions: {
+        orderBy: { sortOrder: "asc" },
+        select: { id: true, text: true, voteCount: true },
+      },
+      pollVotes: viewerId
+        ? { where: { userId: viewerId }, select: { optionId: true }, take: 1 }
+        : false,
+      quizOptions: {
+        orderBy: { sortOrder: "asc" },
+        select: { answerCount: true, id: true, isCorrect: true, text: true },
+      },
+      quizAnswers: viewerId
+        ? { where: { userId: viewerId }, select: { isCorrect: true, optionId: true }, take: 1 }
+        : false,
       _count: {
         select: {
           bookmarks: true,
@@ -528,8 +576,10 @@ async function getPublicProfile(
   profileId: string,
   {
     includeComments = true,
+    viewerId,
   }: {
     includeComments?: boolean;
+    viewerId?: string;
   } = {},
 ): Promise<StudentPublicProfileData | null> {
   const decodedProfileId = decodeURIComponent(profileId);
@@ -550,7 +600,7 @@ async function getPublicProfile(
 
     if (department) {
       const [resources, suggestedPeople] = await Promise.all([
-        getProfileResources({ departmentId: department.id }),
+        getProfileResources({ departmentId: department.id }, viewerId),
         getSuggestedPeople({
           departmentId: department.id,
         }),
@@ -572,6 +622,7 @@ async function getPublicProfile(
         bio: `${department.name} resources and uploads shared across levels.`,
         isVerified: false,
         stats: getStats(resources),
+        social: { amISubscribed: false, subscribers: 0, subscriptions: 0 },
         badges: [`Top Uploader in ${department.code}`],
         resources: await mapProfileResources(resources),
         comments: [],
@@ -593,6 +644,10 @@ async function getPublicProfile(
         imageUrl: true,
         lastName: true,
         username: true,
+        _count: { select: { followers: true, following: true } },
+        followers: viewerId
+          ? { where: { followerId: viewerId }, select: { id: true }, take: 1 }
+          : false,
         studentProfile: {
           select: {
             bio: true,
@@ -623,7 +678,7 @@ async function getPublicProfile(
 
     if (user) {
       const [resources, comments, suggestedPeople] = await Promise.all([
-        getProfileResources({ authorId: user.id }),
+        getProfileResources({ authorId: user.id }, viewerId),
         includeComments ? getProfileComments(user.id) : Promise.resolve([]),
         getSuggestedPeople({
           excludeUserId: user.id,
@@ -666,6 +721,11 @@ async function getPublicProfile(
           "Student contributor on Studora.",
         isVerified,
         stats: getStats(resources),
+        social: {
+          amISubscribed: user.id === viewerId ? false : user.followers.length > 0,
+          subscribers: user._count.followers,
+          subscriptions: user._count.following,
+        },
         badges: [
           ...(isVerified ? ["Verified Contributor"] : []),
           department?.code ? `Top Uploader in ${department.code}` : "Top Uploader",
@@ -1031,24 +1091,39 @@ function ProfileUploadCard({
             </Link>
           </div>
 
-          <Link href={resource.href} className="mt-2.5 block">
-            <h2 className="text-[15px] font-extrabold leading-snug tracking-tight text-[var(--student-text)] sm:text-[17px]">
-              {resource.title}
-            </h2>
-          </Link>
-          <ExpandableDescription
-            text={resource.description}
-            className="mt-1.5 text-[13px] leading-[1.65] text-[var(--student-text-muted)]"
-          />
-          <Link href={resource.href} className="mt-2.5 block">
-            <ResourceFilePreview resource={resource} />
-          </Link>
-
-          <div className="mt-3">
-            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10.5px] font-bold text-slate-600 dark:bg-white/[0.06] dark:text-slate-400">
-              {resource.badge}
-            </span>
-          </div>
+          {resource.kind === PostKind.RESOURCE ? (
+            <>
+              <Link href={resource.href} className="mt-2.5 block">
+                <h2 className="text-[15px] font-extrabold leading-snug tracking-tight text-[var(--student-text)] sm:text-[17px]">
+                  {resource.title}
+                </h2>
+              </Link>
+              <ExpandableDescription
+                text={resource.description}
+                className="mt-1.5 text-[13px] leading-[1.65] text-[var(--student-text-muted)]"
+              />
+              <Link href={resource.href} className="mt-2.5 block">
+                <ResourceFilePreview resource={resource} />
+              </Link>
+              <div className="mt-3">
+                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10.5px] font-bold text-slate-600 dark:bg-white/[0.06] dark:text-slate-400">
+                  {resource.badge}
+                </span>
+              </div>
+            </>
+          ) : (
+            <ProfileSocialPostBody
+              description={resource.description}
+              kind={resource.kind}
+              mediaUrl={resource.mediaUrl}
+              pollOptions={resource.pollOptions}
+              quizOptions={resource.quizOptions}
+              resourceId={resource.id}
+              title={resource.title}
+              viewerPollVoteOptionId={resource.viewerPollVoteOptionId}
+              viewerQuizAnswer={resource.viewerQuizAnswer}
+            />
+          )}
 
           <div className="mt-2 flex items-center gap-0.5">
             <ProfilePostCommentsTrigger
@@ -1207,10 +1282,11 @@ export async function StudentPublicProfileView({
   const query = await searchParams;
   const selectedTab = Array.isArray(query.tab) ? query.tab[0] : query.tab;
   const activeTab = tabs.find((tab) => tab.toLowerCase() === selectedTab) ?? "Uploads";
-  const [viewer, profile] = await Promise.all([
-    providedViewer ? Promise.resolve(providedViewer) : requireStudentUser(),
-    getPublicProfile(profileId, { includeComments: activeTab === "Comments" }),
-  ]);
+  const viewer = providedViewer ?? (await requireStudentUser());
+  const profile = await getPublicProfile(profileId, {
+    includeComments: activeTab === "Comments",
+    viewerId: viewer.id,
+  });
   if (!profile) {
     notFound();
   }
@@ -1333,12 +1409,10 @@ export async function StudentPublicProfileView({
                         >
                           <Mail className="h-4 w-4" strokeWidth={2} />
                         </button>
-                        <button
-                          type="button"
-                          className="h-9 rounded-[10px] bg-slate-950 px-5 text-[13px] font-bold text-white transition hover:opacity-90 dark:bg-white dark:text-slate-950"
-                        >
-                          Follow
-                        </button>
+                        <ProfileSubscriptionControls
+                          initialSubscribed={profile.social.amISubscribed}
+                          userId={profile.id}
+                        />
                       </>
                     )}
                   </div>
@@ -1395,6 +1469,18 @@ export async function StudentPublicProfileView({
                       {profile.stats.saved}
                     </strong>{" "}
                     <span className="text-[var(--student-text-muted)]">saved</span>
+                  </span>
+                  <span>
+                    <strong className="font-extrabold text-[var(--student-text)]">
+                      {profile.social.subscribers}
+                    </strong>{" "}
+                    <span className="text-[var(--student-text-muted)]">subscribers</span>
+                  </span>
+                  <span>
+                    <strong className="font-extrabold text-[var(--student-text)]">
+                      {profile.social.subscriptions}
+                    </strong>{" "}
+                    <span className="text-[var(--student-text-muted)]">subscriptions</span>
                   </span>
                 </div>
 
