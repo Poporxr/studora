@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Newspaper, X } from "lucide-react";
+import { X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
@@ -17,8 +17,6 @@ type StudentDrawerProps = {
 
 export function StudentDrawer({ open, onClose }: StudentDrawerProps) {
   const pathname = usePathname();
-  const blogActive =
-    pathname === "/student/blog" || pathname.startsWith("/student/blog/");
 
   useEffect(() => {
     if (!open) {
@@ -121,27 +119,6 @@ export function StudentDrawer({ open, onClose }: StudentDrawerProps) {
             );
           })}
 
-          <Link
-            href="/student/blog"
-            aria-current={blogActive ? "page" : undefined}
-            onClick={onClose}
-            className={`group flex items-center gap-3 rounded-2xl border px-4 py-3 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)] ${
-              blogActive
-                ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)] text-[var(--student-accent)] shadow-[var(--student-shadow)]"
-                : "border-transparent bg-transparent text-[var(--student-text-muted)] hover:border-[var(--student-border)] hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
-            }`}
-          >
-            <span
-              className={`relative flex h-11 w-11 items-center justify-center rounded-2xl ${
-                blogActive
-                  ? "bg-[var(--student-accent-soft)] text-[var(--student-accent)]"
-                  : "bg-[var(--student-surface-alt)] text-[var(--student-text-muted)]"
-              }`}
-            >
-              <Newspaper className="h-5 w-5" strokeWidth={2.1} />
-            </span>
-            <span className="text-sm font-medium">Blog</span>
-          </Link>
         </nav>
 
         <div className="mt-auto rounded-[22px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] p-4 shadow-[var(--student-shadow)]">

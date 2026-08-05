@@ -43,6 +43,7 @@ import { PostBookmarkButton } from "../_components/post-bookmark-button";
 import { useStudentAccountDrawer } from "../_components/student-account-drawer";
 import { StudentNotificationsTrigger } from "../_components/student-notifications";
 import { StudentResourceReportDialog } from "../_components/student-resource-report-dialog";
+import { useStudentMobileNavVisibility } from "../_components/use-student-mobile-nav-visibility";
 import {
   buildStudentPostSnapshot,
   writeStudentCommentsSnapshot,
@@ -971,7 +972,7 @@ function CreateActionChooser({
   onUploadResource: () => void;
 }) {
   return (
-    <div className="fixed inset-0 z-[95] flex h-dvh flex-col justify-end bg-black/25 px-3 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] pt-4 backdrop-blur-sm md:items-center md:justify-center md:p-6">
+    <div className="fixed inset-0 z-[140] flex h-dvh flex-col justify-end bg-black/25 px-3 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] pt-4 backdrop-blur-sm md:items-center md:justify-center md:p-6">
       <div className="max-h-[calc(100dvh-1.5rem)] w-full animate-[student-post-panel-in_120ms_cubic-bezier(0.2,0.8,0.2,1)] overflow-y-auto rounded-[22px] border border-slate-200/80 bg-white p-4 shadow-[0_-16px_40px_rgba(15,23,42,0.16)] dark:border-white/[0.08] dark:bg-[#111] md:max-w-[420px] md:shadow-[0_16px_48px_rgba(0,0,0,0.28)]">
         <div className="mb-3 flex items-center justify-between">
           <p className="text-[13px] font-black text-slate-900 dark:text-white">
@@ -1145,7 +1146,7 @@ function CreatePostComposer({
   }
 
   return (
-    <div className="fixed inset-0 z-[96] flex h-dvh flex-col bg-[#f5f5f5] dark:bg-[#0d0d0d] md:items-center md:justify-center md:bg-black/30 md:p-6 md:backdrop-blur-sm">
+    <div className="fixed inset-0 z-[141] flex h-dvh flex-col bg-[#f5f5f5] dark:bg-[#0d0d0d] md:items-center md:justify-center md:bg-black/30 md:p-6 md:backdrop-blur-sm">
       <div className="flex min-h-0 w-full flex-1 flex-col bg-[#f5f5f5] pb-[env(safe-area-inset-bottom,0px)] dark:bg-[#0d0d0d] md:max-h-[min(720px,calc(100dvh-3rem))] md:max-w-[560px] md:flex-none md:overflow-hidden md:rounded-[22px] md:border md:border-slate-200/80 md:bg-white md:pb-0 md:shadow-[0_16px_48px_rgba(15,23,42,0.16)] dark:md:border-white/[0.08] dark:md:bg-[#111]">
         <header className="flex h-[52px] shrink-0 items-center justify-between border-b border-slate-200/80 px-4 dark:border-white/[0.06]">
           <button
@@ -2136,7 +2137,7 @@ function UploadOptionsOverlay({
   status: "loading" | "error";
 }) {
   return (
-    <div className="fixed inset-0 z-[95] flex h-dvh flex-col bg-[#f5f5f5] dark:bg-[#0d0d0d] md:items-center md:justify-center md:bg-black/30 md:p-6 md:backdrop-blur-sm">
+    <div className="fixed inset-0 z-[140] flex h-dvh flex-col bg-[#f5f5f5] dark:bg-[#0d0d0d] md:items-center md:justify-center md:bg-black/30 md:p-6 md:backdrop-blur-sm">
       <div className="flex min-h-0 w-full flex-1 flex-col bg-[#f5f5f5] pb-[env(safe-area-inset-bottom,0px)] dark:bg-[#0d0d0d] md:max-h-[min(520px,calc(100dvh-3rem))] md:max-w-[520px] md:flex-none md:overflow-hidden md:rounded-[20px] md:border md:border-slate-200/80 md:bg-white md:pb-0 md:shadow-[0_16px_48px_rgba(15,23,42,0.16)] dark:md:border-white/[0.06] dark:md:bg-[#111]">
         <header className="flex h-[52px] shrink-0 items-center justify-between border-b border-slate-200/80 px-4 dark:border-white/[0.06]">
           <button
@@ -2894,6 +2895,7 @@ export function StudentDashboardFeedClient({
   const { closeUpload, openUpload, uploadOpen, uploadOptions } = useStudentUploadOptions({
     activeFeedTab, getFeedScrollTop, lastScrollTopRef, scrollByTabRef, setFeedScrollTop,
   });
+  useStudentMobileNavVisibility(createActionsOpen || createPostOpen || uploadOpen);
 
   const openCreateActions = useCallback(() => {
     const currentScrollTop = getFeedScrollTop();

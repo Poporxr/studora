@@ -19,6 +19,7 @@ import {
   ShieldCheck,
   Star,
   UserPlus,
+  UsersRound,
 } from "lucide-react";
 
 import {
@@ -779,19 +780,28 @@ function ProfileRightRail({
           <p className="mb-3 text-[13px] font-extrabold text-[var(--student-text)]">
             Activity snapshot
           </p>
-          <div className="rounded-[10px] bg-[var(--student-surface-alt)] px-3 py-4">
-            <div className="flex items-center justify-between gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent-soft)]">
+          <div className="grid grid-cols-2 gap-2">
+            <div className="rounded-[10px] bg-[var(--student-surface-alt)] px-3 py-4">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--student-accent-soft)]">
                 <UserPlus className="h-4 w-4 text-[var(--student-accent)]" strokeWidth={2.2} />
               </span>
-              <div className="min-w-0 text-right">
-                <span className="block text-[18px] font-extrabold tabular-nums text-[var(--student-text)]">
-                  {formatCompactNumber(profile.social.subscriptions)}
-                </span>
-                <span className="text-[11px] font-bold text-[var(--student-text-muted)]">
-                  subscriptions
-                </span>
-              </div>
+              <span className="mt-3 block text-[18px] font-extrabold tabular-nums text-[var(--student-text)]">
+                {formatCompactNumber(profile.social.subscribers)}
+              </span>
+              <span className="text-[11px] font-bold text-[var(--student-text-muted)]">
+                subscribers
+              </span>
+            </div>
+            <div className="rounded-[10px] bg-[var(--student-surface-alt)] px-3 py-4">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--student-accent-soft)]">
+                <UsersRound className="h-4 w-4 text-[var(--student-accent)]" strokeWidth={2.2} />
+              </span>
+              <span className="mt-3 block text-[18px] font-extrabold tabular-nums text-[var(--student-text)]">
+                {formatCompactNumber(profile.social.subscriptions)}
+              </span>
+              <span className="text-[11px] font-bold text-[var(--student-text-muted)]">
+                subscriptions
+              </span>
             </div>
           </div>
         </section>
@@ -1319,7 +1329,7 @@ export async function StudentPublicProfileView({
                 {profile.name}
               </p>
               <p className="truncate text-[12px] leading-tight text-[var(--student-text-muted)]">
-                {formatCompactNumber(profile.social.subscriptions)} subscriptions
+                {formatCompactNumber(profile.social.subscribers)} subscribers
               </p>
             </div>
             {viewingOwnProfile ? (
@@ -1447,6 +1457,12 @@ export async function StudentPublicProfileView({
                 </p>
 
                 <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[13px]">
+                  <span>
+                    <strong className="font-extrabold text-[var(--student-text)]">
+                      {profile.social.subscribers}
+                    </strong>{" "}
+                    <span className="text-[var(--student-text-muted)]">subscribers</span>
+                  </span>
                   <span>
                     <strong className="font-extrabold text-[var(--student-text)]">
                       {profile.social.subscriptions}

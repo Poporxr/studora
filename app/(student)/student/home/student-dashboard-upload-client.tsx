@@ -657,7 +657,7 @@ export function StudentDashboardUploadClient({
   function cancelUpload() { uploadRequestRef.current?.abort(); }
 
   return (
-    <div className="fixed inset-0 z-[96] flex h-dvh flex-col bg-[#f5f5f5] dark:bg-[#0d0d0d] md:items-center md:justify-center md:bg-black/30 md:p-6 md:backdrop-blur-sm">
+    <div className="fixed inset-0 z-[141] flex h-dvh flex-col bg-[#f5f5f5] dark:bg-[#0d0d0d] md:items-center md:justify-center md:bg-black/30 md:p-6 md:backdrop-blur-sm">
       <div className="flex min-h-0 w-full flex-1 flex-col bg-[#f5f5f5] pb-[env(safe-area-inset-bottom,0px)] dark:bg-[#0d0d0d] md:max-h-[min(860px,calc(100dvh-3rem))] md:max-w-[680px] md:flex-none md:overflow-hidden md:rounded-[24px] md:border md:border-slate-200/80 md:bg-white md:pb-0 md:shadow-[0_16px_48px_rgba(15,23,42,0.14)] dark:md:border-white/[0.06] dark:md:bg-[#111]">
 
         {/* Header */}

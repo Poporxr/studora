@@ -279,10 +279,11 @@ function AccountDrawerContent({
               { label: "University", value: user.university },
               { label: "Department", value: user.department },
               { label: "Level", value: user.level },
+              { label: "Subscribers", value: user.subscriberCount.toLocaleString() },
               { label: "Subscriptions", value: user.subscriptionCount.toLocaleString() },
             ].map(({ label, value }) => (
               <div key={label} className="flex min-w-0 items-center gap-2">
-                <span className="w-[72px] shrink-0 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-400 dark:text-slate-600">
+                <span className="w-[92px] shrink-0 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-400 dark:text-slate-600">
                   {label}
                 </span>
                 <span className="min-w-0 truncate text-[12px] font-semibold text-slate-700 dark:text-slate-300">

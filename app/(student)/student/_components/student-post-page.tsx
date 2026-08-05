@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent as ReactMouseEvent } from "react";
 import type { LucideIcon } from "lucide-react";
@@ -45,6 +46,21 @@ import {
   writeStudentCommentsSnapshot,
   writeStudentPostSnapshot,
 } from "./student-post-transfer";
+
+const StudentDocViewerClient = dynamic(
+  () =>
+    import("./student-doc-viewer-client").then(
+      (mod) => mod.StudentDocViewerClient,
+    ),
+  {
+    loading: () => (
+      <div className="flex h-full min-h-[280px] items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-[2.5px] border-slate-200 border-t-slate-950 dark:border-white/10 dark:border-t-white" />
+      </div>
+    ),
+    ssr: false,
+  },
+);
 
 type CommentStatus = "sending" | "sent" | "failed";
 
@@ -377,6 +393,7 @@ function TextPostBody({ post }: { post: StudentPost }) {
     </>
   );
 }
+void FileCard;
 
 function PollPostBody({ post }: { post: StudentPost }) {
   const [options, setOptions] = useState(post.pollOptions);
@@ -547,7 +564,93 @@ function QuizPostBody({ post }: { post: StudentPost }) {
   );
 }
 
+function DocumentPreviewOverlay({
+  onClose,
+  post,
+}: {
+  onClose: () => void;
+  post: StudentPost;
+}) {
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    const previousOverflow = window.document.body.style.overflow;
+    window.document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [onClose]);
+
+  const fileType = (post.fileType || "pdf").replace(/^\./, "").toLowerCase();
+  const viewerDocument = post.mediaUrl
+    ? {
+        fileName: post.fileName || post.title,
+        fileType,
+        uri: post.mediaUrl,
+      }
+    : null;
+
+  return (
+    <div className="fixed inset-0 z-[160] flex h-dvh flex-col bg-[#f5f5f5] dark:bg-[#0d0d0d] md:bg-black/45 md:p-6 md:backdrop-blur-sm">
+      <div className="flex min-h-0 w-full flex-1 flex-col bg-[#f5f5f5] dark:bg-[#0d0d0d] md:mx-auto md:max-w-[980px] md:overflow-hidden md:rounded-[22px] md:border md:border-slate-200/80 md:bg-white md:shadow-[0_18px_60px_rgba(15,23,42,0.22)] dark:md:border-white/[0.08] dark:md:bg-[#111]">
+        <header className="flex h-[54px] shrink-0 items-center justify-between border-b border-slate-200/80 px-4 dark:border-white/[0.06]">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close document preview"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-white/[0.06] dark:hover:text-slate-300"
+          >
+            <X className="h-4 w-4" strokeWidth={2.4} />
+          </button>
+          <div className="min-w-0 flex-1 px-3 text-center">
+            <p className="truncate text-[13px] font-black text-slate-900 dark:text-white">
+              {post.fileName || post.title}
+            </p>
+            <p className="truncate text-[11px] font-semibold text-slate-400 dark:text-slate-600">
+              {post.fileSize} {post.pages ? `- ${post.pages}` : ""}
+            </p>
+          </div>
+          {post.mediaUrl ? (
+            <Link
+              href={post.mediaUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Open document in new tab"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-white/[0.06] dark:hover:text-slate-300"
+            >
+              <Eye className="h-4 w-4" strokeWidth={2.2} />
+            </Link>
+          ) : (
+            <span className="h-9 w-9" />
+          )}
+        </header>
+        <div className="min-h-0 flex-1 overflow-hidden bg-white dark:bg-[#101010]">
+          {viewerDocument ? (
+            <StudentDocViewerClient document={viewerDocument} />
+          ) : (
+            <div className="flex h-full min-h-[320px] items-center justify-center px-6 text-center">
+              <div>
+                <p className="text-[13px] font-black text-slate-900 dark:text-white">
+                  File not available
+                </p>
+                <p className="mt-1.5 max-w-sm text-[12px] font-semibold leading-5 text-slate-500 dark:text-slate-500">
+                  This post does not have a viewable file URL yet.
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function ResourcePostBody({ post }: { post: StudentPost }) {
+  const [viewerOpen, setViewerOpen] = useState(false);
+
   return (
     <>
       <h2 className="mt-3.5 text-[20px] font-black leading-tight tracking-tight text-slate-900 dark:text-white sm:text-[22px]">
@@ -561,7 +664,7 @@ function ResourcePostBody({ post }: { post: StudentPost }) {
         className="mt-2 text-[14px] leading-7 text-slate-500 dark:text-slate-500"
       />
 
-      <Link href={post.previewHref} className="mt-4 block">
+      <div className="mt-4">
         <StudentDocumentThumbnail
           fileSize={post.fileSize}
           fileType={post.fileType}
@@ -572,9 +675,22 @@ function ResourcePostBody({ post }: { post: StudentPost }) {
           title={post.fileName || post.title}
           variant="feed"
         />
-      </Link>
+        <button
+          type="button"
+          onClick={() => setViewerOpen(true)}
+          className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-[16px] border border-slate-200/80 bg-white py-3 text-[13.5px] font-bold text-slate-900 transition hover:bg-slate-50 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-white dark:hover:bg-white/[0.06]"
+        >
+          <FileText className="h-4 w-4" strokeWidth={2.2} />
+          View document
+        </button>
+      </div>
 
-      <FileCard post={post} />
+      {viewerOpen ? (
+        <DocumentPreviewOverlay
+          onClose={() => setViewerOpen(false)}
+          post={post}
+        />
+      ) : null}
     </>
   );
 }

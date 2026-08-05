@@ -22,6 +22,7 @@ export type StudentSession = {
   department: string;
   level: string;
   role: string;
+  subscriberCount: number;
   subscriptionCount: number;
   totalUploads: number;
   university: string;

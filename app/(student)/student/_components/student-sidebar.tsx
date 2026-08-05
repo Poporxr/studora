@@ -3,7 +3,7 @@
 import { useClerk } from "@clerk/nextjs";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Layers3, LogOut, Newspaper } from "lucide-react";
+import { Bell, Layers3, LogOut } from "lucide-react";
 import { useState } from "react";
 
 import { useToast } from "@/components/providers/toast-provider";
@@ -11,19 +11,11 @@ import { Spinner } from "@/components/ui/spinner";
 import type { StudentSession } from "../../student-shell-client";
 import {
 	isStudentNavItemActive,
-	type StudentNavItem,
 	studentNavItems,
 } from "./student-nav-config";
+import type { StudentNavItem } from "./student-nav-config";
 import { useStudentNotifications } from "./student-notifications";
 import { StudoraLogo } from "./studora-logo";
-
-function SectionLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="hidden px-2 pb-1.5 pt-0.5 font-mono text-[9.5px] font-bold uppercase tracking-[0.12em] text-slate-400 lg:block dark:text-slate-600">
-      {children}
-    </p>
-  );
-}
 
 function StudentNavLink({
 	item,
@@ -114,34 +106,6 @@ function SidebarNotificationsButton() {
   );
 }
 
-const sidebarNavGroups = [
-  {
-    label: "Overview",
-    items: studentNavItems.filter((item) =>
-      ["/student/home", "/student/bookmarks", "/student/clipped"].includes(item.href),
-    ),
-  },
-  {
-    label: "Study",
-    items: studentNavItems.filter((item) =>
-      ["/student/courses", "/student/resources", "/student/tools"].includes(item.href),
-    ),
-  },
-  {
-    label: "Communication",
-    items: studentNavItems.filter((item) => item.href === "/student/search"),
-    extraItems: ["blog"] as const,
-  },
-  {
-    label: "Account",
-    items: studentNavItems.filter((item) => item.href === "/student/profile"),
-  },
-] satisfies Array<{
-	label: string;
-	items: StudentNavItem[];
-	extraItems?: readonly ["blog"];
-}>;
-
 export function StudentSidebar({ user: _user }: { user: StudentSession }) {
 	void _user;
 
@@ -149,9 +113,6 @@ export function StudentSidebar({ user: _user }: { user: StudentSession }) {
 	const { showToast } = useToast();
 	const pathname = usePathname();
 	const [isSigningOut, setIsSigningOut] = useState(false);
-
-	const blogActive =
-		pathname === "/student/blog" || pathname.startsWith("/student/blog/");
 
 	const handleSignOut = async () => {
 		if (isSigningOut) return;
@@ -190,54 +151,15 @@ export function StudentSidebar({ user: _user }: { user: StudentSession }) {
 				</Link>
 			</div>
 
-			<nav className="no-scrollbar flex flex-1 flex-col overflow-y-auto px-3 pb-3 pt-3">
-				{sidebarNavGroups.map((group, index) => (
-					<div
-						key={group.label}
-						className={index === 0 ? "" : "mt-2 lg:mt-3.5"}
-					>
-						<SectionLabel>{group.label}</SectionLabel>
-
-						<div className="space-y-1">
-							{group.items.map((item) => (
-								<StudentNavLink
-									key={item.href}
-									item={item}
-									pathname={pathname}
-								/>
-							))}
-
-							{group.extraItems?.includes("blog") ? (
-								<Link
-									href="/student/blog"
-									title="Blog"
-									aria-current={blogActive ? "page" : undefined}
-									className={`group flex min-h-11 flex-col items-center justify-center gap-1 rounded-[8px] px-2 py-2 text-[15px] font-black transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 dark:focus-visible:ring-white/35 lg:flex-row lg:justify-start lg:gap-3 ${
-										blogActive
-											? "bg-transparent text-slate-950 dark:text-white"
-											: "text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-zinc-300 dark:hover:bg-white/7 dark:hover:text-white"
-									}`}
-								>
-									<span className="relative flex shrink-0 items-center justify-center">
-										<Newspaper
-											className={`h-5 w-5 ${blogActive ? "fill-current text-white" : "fill-none text-slate-400 group-hover:text-slate-700 dark:text-zinc-400 dark:group-hover:text-white"}`}
-											strokeWidth={3}
-										/>
-									</span>
-
-									<span className="max-w-full truncate text-[10px] leading-none lg:flex-1 lg:text-[15px] lg:leading-normal">
-										Blog
-									</span>
-								</Link>
-							) : null}
-						</div>
-					</div>
+			<nav className="no-scrollbar flex flex-1 flex-col gap-1 overflow-y-auto px-3 pb-3 pt-3">
+				{studentNavItems.map((item) => (
+					<StudentNavLink
+						key={item.href}
+						item={item}
+						pathname={pathname}
+					/>
 				))}
-
-				<div className="mt-2 lg:mt-3.5">
-					<SectionLabel>Updates</SectionLabel>
-					<SidebarNotificationsButton />
-				</div>
+				<SidebarNotificationsButton />
 			</nav>
 
 			<div className="shrink-0 px-3 py-2.5">
