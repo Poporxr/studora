@@ -779,25 +779,20 @@ function ProfileRightRail({
           <p className="mb-3 text-[13px] font-extrabold text-[var(--student-text)]">
             Activity snapshot
           </p>
-          <div className="grid grid-cols-3 gap-2">
-            {[
-              { label: "Uploads", value: profile.stats.uploads, icon: FileText },
-              { label: "Downloads", value: profile.stats.downloads, icon: Download },
-              { label: "Saved", value: profile.stats.saved, icon: Bookmark },
-            ].map(({ label, value, icon: Icon }) => (
-              <div
-                key={label}
-                className="flex flex-col items-center gap-1 rounded-[10px] bg-[var(--student-surface-alt)] px-2 py-3"
-              >
-                <Icon className="h-4 w-4 text-[var(--student-accent)]" strokeWidth={2} />
-                <span className="text-[15px] font-extrabold tabular-nums text-[var(--student-text)]">
-                  {value}
+          <div className="rounded-[10px] bg-[var(--student-surface-alt)] px-3 py-4">
+            <div className="flex items-center justify-between gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent-soft)]">
+                <UserPlus className="h-4 w-4 text-[var(--student-accent)]" strokeWidth={2.2} />
+              </span>
+              <div className="min-w-0 text-right">
+                <span className="block text-[18px] font-extrabold tabular-nums text-[var(--student-text)]">
+                  {formatCompactNumber(profile.social.subscriptions)}
                 </span>
-                <span className="text-[10px] font-medium text-[var(--student-text-muted)]">
-                  {label}
+                <span className="text-[11px] font-bold text-[var(--student-text-muted)]">
+                  subscriptions
                 </span>
               </div>
-            ))}
+            </div>
           </div>
         </section>
 
@@ -1324,7 +1319,7 @@ export async function StudentPublicProfileView({
                 {profile.name}
               </p>
               <p className="truncate text-[12px] leading-tight text-[var(--student-text-muted)]">
-                {profile.stats.uploads} uploads
+                {formatCompactNumber(profile.social.subscriptions)} subscriptions
               </p>
             </div>
             {viewingOwnProfile ? (
@@ -1452,30 +1447,6 @@ export async function StudentPublicProfileView({
                 </p>
 
                 <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[13px]">
-                  <span>
-                    <strong className="font-extrabold text-[var(--student-text)]">
-                      {profile.stats.uploads}
-                    </strong>{" "}
-                    <span className="text-[var(--student-text-muted)]">uploads</span>
-                  </span>
-                  <span>
-                    <strong className="font-extrabold text-[var(--student-text)]">
-                      {profile.stats.downloads}
-                    </strong>{" "}
-                    <span className="text-[var(--student-text-muted)]">downloads</span>
-                  </span>
-                  <span>
-                    <strong className="font-extrabold text-[var(--student-text)]">
-                      {profile.stats.saved}
-                    </strong>{" "}
-                    <span className="text-[var(--student-text-muted)]">saved</span>
-                  </span>
-                  <span>
-                    <strong className="font-extrabold text-[var(--student-text)]">
-                      {profile.social.subscribers}
-                    </strong>{" "}
-                    <span className="text-[var(--student-text-muted)]">subscribers</span>
-                  </span>
                   <span>
                     <strong className="font-extrabold text-[var(--student-text)]">
                       {profile.social.subscriptions}

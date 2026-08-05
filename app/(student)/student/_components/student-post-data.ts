@@ -264,6 +264,7 @@ export type StudentPost = {
   tags: string[];
   timestamp: string;
   title: string;
+  thumbnailUrl?: string | null;
   universityName: string;
   views: string;
   viewerImageUrl: string | null;
@@ -835,7 +836,10 @@ async function getStudentPostFresh(
     commentsList,
     kind: resourceKind,
     mediaUrl:
-      resourceKind === PostKind.TEXT && firstFile?.url ? firstFile.url : null,
+      (resourceKind === PostKind.TEXT || resourceKind === PostKind.RESOURCE) && firstFile?.url
+        ? firstFile.url
+        : null,
+    thumbnailUrl: resource.thumbnailUrl ?? null,
     pollOptions: resource.pollOptions,
     quizOptions: resource.quizOptions,
     relatedResources: relatedResources.map((item) => ({

@@ -139,14 +139,14 @@ function AccountDrawerLink({
       aria-current={active ? "page" : undefined}
       className={`group flex min-h-[40px] items-center gap-3 rounded-[10px] px-3 text-[13.5px] font-bold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 dark:focus-visible:ring-white/20 ${
         active
-          ? "bg-slate-950 text-white shadow-[0_2px_8px_rgba(15,23,42,0.14)] dark:bg-white dark:text-slate-950"
+          ? "bg-transparent font-black text-slate-950 dark:text-white"
           : "text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-slate-200"
       }`}
     >
       <Icon
         className={`h-[17px] w-[17px] shrink-0 transition-all duration-150 ${
           active
-            ? "fill-current text-white dark:text-slate-950"
+            ? "fill-current text-slate-950 dark:text-white"
             : "fill-none text-slate-400 group-hover:text-slate-700 dark:text-slate-500 dark:group-hover:text-slate-300"
         }`}
         strokeWidth={active ? 2.8 : 2.2}
@@ -279,7 +279,7 @@ function AccountDrawerContent({
               { label: "University", value: user.university },
               { label: "Department", value: user.department },
               { label: "Level", value: user.level },
-              { label: "Uploads", value: user.totalUploads.toLocaleString() },
+              { label: "Subscriptions", value: user.subscriptionCount.toLocaleString() },
             ].map(({ label, value }) => (
               <div key={label} className="flex min-w-0 items-center gap-2">
                 <span className="w-[72px] shrink-0 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-400 dark:text-slate-600">

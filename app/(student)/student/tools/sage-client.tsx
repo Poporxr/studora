@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -60,10 +59,10 @@ type SageSessionSummary = {
 };
 
 const CANNED_PROMPTS = [
-  "Summarize the key concepts and main takeaways from my study material.",
-  "Create a 5-question multiple choice practice quiz with an answer key at the end.",
-  "Generate a list of 8 study flashcards as Q&A pairs for active recall.",
-  "Explain a complex topic in simple terms with step-by-step examples.",
+  "Summarize this",
+  "Make a quiz",
+  "Create flashcards",
+  "Explain simply",
 ];
 
 function formatTimeAgo(isoString: string) {
@@ -175,7 +174,6 @@ export function SageClient({
   const [sending, setSending] = useState(false);
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
-  const [showMenu, setShowMenu] = useState(false);
 
   // Upload state
   const [temporaryPdfStatus, setTemporaryPdfStatus] = useState<"idle" | "uploading" | "processing" | "preparing" | "ready" | "failed">("idle");
@@ -410,8 +408,8 @@ export function SageClient({
         prev.map((m) => (m.id === tempAiId ? { ...m, streaming: false } : m)),
       );
       fetchSessions();
-    } catch (err: any) {
-      if (err.name !== "AbortError") {
+    } catch (err: unknown) {
+      if (!(err instanceof Error) || err.name !== "AbortError") {
         setMessages((prev) =>
           prev.map((m) =>
             m.id === tempAiId
@@ -471,40 +469,6 @@ export function SageClient({
 
         {/* Actions */}
         <div className="flex items-center gap-2">
-          <div className="relative">
-            <button
-              type="button"
-              aria-label="More options"
-              aria-expanded={showMenu}
-              onClick={() => setShowMenu((v) => !v)}
-              className={`inline-flex h-8 w-8 items-center justify-center rounded-[10px] transition ${
-                showMenu
-                  ? "bg-black/8 text-slate-700 dark:bg-white/10 dark:text-slate-200"
-                  : "text-slate-400 hover:bg-black/5 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-white/[0.07] dark:hover:text-slate-300"
-              }`}
-            >
-              <MoreHorizontal className="h-[18px] w-[18px]" strokeWidth={1.8} />
-            </button>
-
-            {showMenu ? (
-              <div className="absolute right-0 top-10 z-30 w-[192px] overflow-hidden rounded-[14px] border border-slate-200/80 bg-white p-1 shadow-[0_16px_40px_rgba(0,0,0,0.12)] dark:border-white/[0.08] dark:bg-[#1a1a1a] dark:shadow-[0_16px_40px_rgba(0,0,0,0.5)]">
-                <button
-                  type="button"
-                  className="flex w-full items-center rounded-[9px] px-3 py-2 text-left text-[12.5px] font-semibold text-slate-800 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.06]"
-                >
-                  Save chat
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { handleNewChat(); setShowMenu(false); }}
-                  className="flex w-full items-center rounded-[9px] px-3 py-2 text-left text-[12.5px] font-semibold text-slate-500 transition hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/[0.06]"
-                >
-                  Clear messages
-                </button>
-              </div>
-            ) : null}
-          </div>
-
           {/* Mobile Right Rail Toggle */}
           <button
             type="button"
@@ -532,13 +496,13 @@ export function SageClient({
                     <h1 className="text-[28px] font-black tracking-[-0.02em] text-slate-950 dark:text-slate-50 sm:text-[34px]">
                       What can I help with?
                     </h1>
-                    <div className="mt-5 flex flex-wrap gap-2">
+                    <div className="mt-5 grid w-full grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                       {CANNED_PROMPTS.map((sq) => (
                         <button
                           key={sq}
                           type="button"
                           onClick={() => handleSend(sq)}
-                          className="inline-flex h-9 items-center justify-center rounded-[10px] border border-slate-200/80 bg-white px-3.5 text-[12.5px] font-bold text-slate-700 transition-colors hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700 dark:border-white/[0.06] dark:bg-[#1a1a1a] dark:text-slate-300 dark:hover:border-violet-500/30 dark:hover:bg-violet-500/10 dark:hover:text-violet-300"
+                          className="inline-flex min-h-9 min-w-0 items-center justify-center rounded-[10px] border border-slate-200/80 bg-white px-3 text-center text-[12px] font-bold text-slate-700 transition-colors hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700 dark:border-white/[0.06] dark:bg-[#1a1a1a] dark:text-slate-300 dark:hover:border-violet-500/30 dark:hover:bg-violet-500/10 dark:hover:text-violet-300 sm:px-3.5 sm:text-[12.5px]"
                         >
                           {sq}
                         </button>

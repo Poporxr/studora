@@ -57,7 +57,7 @@ function StudentNavLink({
       aria-current={active ? "page" : undefined}
       className={`group flex min-h-[40px] flex-col items-center justify-center gap-1 rounded-[10px] px-2 py-2 text-[13.5px] font-bold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 dark:focus-visible:ring-white/20 lg:flex-row lg:justify-start lg:gap-2.5 lg:px-3 ${
         active
-          ? "bg-slate-950 text-white shadow-[0_2px_8px_rgba(15,23,42,0.18)] dark:bg-white dark:text-slate-950"
+          ? "bg-transparent font-black text-slate-950 dark:text-white"
           : "text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-500 dark:hover:bg-white/[0.06] dark:hover:text-slate-200"
       }`}
     >
@@ -65,7 +65,7 @@ function StudentNavLink({
         <Icon
           className={`h-[18px] w-[18px] transition-all duration-150 ${
             active
-              ? "fill-current text-white dark:text-slate-950"
+              ? "fill-current text-slate-950 dark:text-white"
               : "fill-none text-slate-400 group-hover:text-slate-700 dark:text-slate-500 dark:group-hover:text-slate-300"
           }`}
           strokeWidth={active ? 2.8 : 2.2}
@@ -214,7 +214,7 @@ export function StudentSidebar({ user: _user }: { user: StudentSession }) {
 									aria-current={blogActive ? "page" : undefined}
 									className={`group flex min-h-11 flex-col items-center justify-center gap-1 rounded-[8px] px-2 py-2 text-[15px] font-black transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 dark:focus-visible:ring-white/35 lg:flex-row lg:justify-start lg:gap-3 ${
 										blogActive
-											? "bg-slate-950 text-white shadow-[0_2px_8px_rgba(15,23,42,0.18)] dark:bg-white/10 dark:text-white dark:shadow-none"
+											? "bg-transparent text-slate-950 dark:text-white"
 											: "text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-zinc-300 dark:hover:bg-white/7 dark:hover:text-white"
 									}`}
 								>

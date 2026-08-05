@@ -37,6 +37,7 @@ import { PostBookmarkButton } from "./post-bookmark-button";
 import { StudentBackButton } from "./student-back-button";
 import { StudentResourceAiToolDialog } from "./student-resource-ai-tool-dialog";
 import { StudentResourceReportDialog } from "./student-resource-report-dialog";
+import { StudentDocumentThumbnail } from "./student-document-thumbnail";
 import type { StudentPost, StudentPostComment } from "./student-post-data";
 import {
   readStudentCommentsSnapshot,
@@ -559,6 +560,19 @@ function ResourcePostBody({ post }: { post: StudentPost }) {
         collapsedLines={2}
         className="mt-2 text-[14px] leading-7 text-slate-500 dark:text-slate-500"
       />
+
+      <Link href={post.previewHref} className="mt-4 block">
+        <StudentDocumentThumbnail
+          fileSize={post.fileSize}
+          fileType={post.fileType}
+          fileUrl={post.mediaUrl}
+          pages={post.pages}
+          previewHeight={180}
+          thumbnailUrl={post.thumbnailUrl}
+          title={post.fileName || post.title}
+          variant="feed"
+        />
+      </Link>
 
       <FileCard post={post} />
     </>

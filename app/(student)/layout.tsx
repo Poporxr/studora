@@ -25,7 +25,7 @@ export default async function StudentLayout({
     redirect("/student/onboarding");
   }
 
-  const [profileImageUrls, profileContext, totalUploads, verified] =
+  const [profileImageUrls, profileContext, totalUploads, subscriptionCount, verified] =
     await Promise.all([
       getLatestProfileImageUrls([user.id]),
       prisma.studentProfile.findUnique({
@@ -57,6 +57,11 @@ export default async function StudentLayout({
           status: ResourceStatus.APPROVED,
         },
       }),
+      prisma.follow.count({
+        where: {
+          followerId: user.id,
+        },
+      }),
       isUserApprovedVerified(user.id),
     ]);
   const displayName =
@@ -73,6 +78,7 @@ export default async function StudentLayout({
     department: profileContext?.department?.name ?? "Department",
     level: profileContext?.level?.code ?? profileContext?.level?.name ?? "Level",
     role: "Student",
+    subscriptionCount,
     totalUploads,
     university:
       profileContext?.university?.shortName ??
