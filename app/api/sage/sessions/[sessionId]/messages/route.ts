@@ -2,12 +2,13 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import Groq from "groq-sdk";
 
-import { ChatRole, ToolSessionStatus } from "@/app/generated/prisma/client";
+import { ChatRole, Prisma, ToolSessionStatus } from "@/app/generated/prisma/client";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { STREAM_RESPONSE_HEADERS, streamGroqCompletion } from "@/lib/ai-text-stream";
 import { requireCurrentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
 import { retrieveResourceAiContext } from "@/lib/resource-ai-retrieval";
+import { updateSageTitleFromUserMessage } from "@/lib/sage-chat-title";
 import { checkSageAccess } from "@/lib/student-tool-access";
 
 const SAGE_BRAND_INTRO = "You are Sage, Studora's personal AI study assistant.";
@@ -141,6 +142,13 @@ export async function POST(
     },
     select: { id: true },
   });
+  await updateSageTitleFromUserMessage({
+    message: payload.data.message,
+    title: session.toolSession.title,
+    toolSessionId: session.toolSession.id,
+    update: (toolSessionId, title) =>
+      prisma.toolSession.update({ where: { id: toolSessionId }, data: { title } }),
+  });
 
   const body = streamGroqCompletion({
     groqStream,
@@ -149,7 +157,7 @@ export async function POST(
       const now = new Date();
       const assistantMessage = await prisma.pdfChatMessage.create({
         data: {
-          citations: citations as any,
+          citations: citations as Prisma.InputJsonValue,
           content: finalText,
           pdfChatSessionId: session.id,
           role: ChatRole.ASSISTANT,

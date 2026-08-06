@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 
+import { ChatRole } from "@/app/generated/prisma/client";
 import { requireCurrentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
+import { getHistoryTitle, sanitizeSageHistoryText } from "@/lib/sage-chat-title";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -35,17 +37,35 @@ export async function GET(request: Request) {
         },
       },
     });
+    const sessionIds = pdfSessions.map((session) => session.id);
+    const firstUserMessages = sessionIds.length > 0
+      ? await prisma.pdfChatMessage.findMany({
+          orderBy: { createdAt: "asc" },
+          select: { content: true, pdfChatSessionId: true },
+          where: { pdfChatSessionId: { in: sessionIds }, role: ChatRole.USER },
+        })
+      : [];
+    const firstUserMessageBySessionId = new Map<string, string>();
+    for (const message of firstUserMessages) {
+      if (!firstUserMessageBySessionId.has(message.pdfChatSessionId)) {
+        firstUserMessageBySessionId.set(message.pdfChatSessionId, message.content);
+      }
+    }
 
     const sessions = pdfSessions.map((s) => ({
       id: s.id,
-      title: s.toolSession.title ?? "Study Chat",
+      title: getHistoryTitle({
+        firstUserMessage: firstUserMessageBySessionId.get(s.id),
+        lastMessage: s.messages[0]?.content ?? null,
+        title: s.toolSession.title,
+      }),
       isGeneral: !s.toolSession.uploadedDocumentId,
-      lastMessage: s.messages[0]?.content ?? null,
+      lastMessage: sanitizeSageHistoryText(s.messages[0]?.content ?? null),
       updatedAt: s.updatedAt.toISOString(),
     }));
 
     return NextResponse.json({ sessions }, { headers: { "Cache-Control": "private, no-store" } });
-  } catch (error) {
+  } catch {
     return NextResponse.json(
       { error: "Could not fetch Sage chat history." },
       { status: 500 },

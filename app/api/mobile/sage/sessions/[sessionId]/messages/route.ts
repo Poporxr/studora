@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { ChatRole, ToolSessionStatus } from "@/app/generated/prisma/client";
+import { ChatRole, Prisma, ToolSessionStatus } from "@/app/generated/prisma/client";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import Groq from "groq-sdk";
 import { requireMobileStudentUser } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
 import { retrieveResourceAiContext } from "@/lib/resource-ai-retrieval";
+import { updateSageTitleFromUserMessage } from "@/lib/sage-chat-title";
 import { STREAM_RESPONSE_HEADERS, streamGroqCompletion } from "@/lib/ai-text-stream";
 import { checkSageAccess } from "@/lib/student-tool-access";
 
@@ -247,6 +248,13 @@ export async function POST(
     },
     select: { id: true },
   });
+  await updateSageTitleFromUserMessage({
+    message: payload.data.message,
+    title: session.toolSession.title,
+    toolSessionId: session.toolSession.id,
+    update: (toolSessionId, title) =>
+      prisma.toolSession.update({ where: { id: toolSessionId }, data: { title } }),
+  });
 
   const body = streamGroqCompletion({
     groqStream,
@@ -258,7 +266,7 @@ export async function POST(
       const now = new Date();
       const assistantMessage = await prisma.pdfChatMessage.create({
         data: {
-          citations: citations as any,
+          citations: citations as Prisma.InputJsonValue,
           content: finalText,
           pdfChatSessionId: session.id,
           role: ChatRole.ASSISTANT,

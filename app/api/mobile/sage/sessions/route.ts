@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
-import { ToolKey } from "@/app/generated/prisma/client";
+import { ChatRole, ToolKey } from "@/app/generated/prisma/client";
 import { requireMobileStudentUser } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
+import { getHistoryTitle, sanitizeSageHistoryText } from "@/lib/sage-chat-title";
 import { deleteExpiredSageSessionsForUser, notExpiredSagePdfChatFilter } from "@/lib/sage-retention";
 
 const PAGE_SIZE = 30;
@@ -45,6 +46,21 @@ export async function GET(request: Request) {
 
     const hasMore = rows.length > limit;
     const page = hasMore ? rows.slice(0, limit) : rows;
+    const sessionIds = page.map((session) => session.id);
+
+    const firstUserMessages = sessionIds.length > 0
+      ? await prisma.pdfChatMessage.findMany({
+          orderBy: { createdAt: "asc" },
+          select: { content: true, pdfChatSessionId: true },
+          where: { pdfChatSessionId: { in: sessionIds }, role: ChatRole.USER },
+        })
+      : [];
+    const firstUserMessageBySessionId = new Map<string, string>();
+    for (const message of firstUserMessages) {
+      if (!firstUserMessageBySessionId.has(message.pdfChatSessionId)) {
+        firstUserMessageBySessionId.set(message.pdfChatSessionId, message.content);
+      }
+    }
 
     const documentIds = page
       .map((session) => session.toolSession.uploadedDocumentId)
@@ -69,8 +85,11 @@ export async function GET(request: Request) {
 
     const sessions = page.map((session) => {
       const lastMessage = session.messages[0]?.content ?? null;
-      const rawTitle = session.toolSession.title;
-      const title = rawTitle && rawTitle !== "New chat" ? rawTitle : (lastMessage ? lastMessage.slice(0, 60) : "New chat");
+      const title = getHistoryTitle({
+        firstUserMessage: firstUserMessageBySessionId.get(session.id),
+        lastMessage,
+        title: session.toolSession.title,
+      });
       const resource = session.toolSession.uploadedDocumentId
         ? resourceByDocumentId.get(session.toolSession.uploadedDocumentId) ?? null
         : null;
@@ -80,7 +99,7 @@ export async function GET(request: Request) {
         title,
         isGeneral: !session.toolSession.uploadedDocumentId,
         resource,
-        lastMessage,
+        lastMessage: sanitizeSageHistoryText(lastMessage),
         updatedAt: session.updatedAt.toISOString(),
       };
     });
@@ -89,7 +108,7 @@ export async function GET(request: Request) {
       { sessions, nextCursor: hasMore ? page[page.length - 1].id : null },
       { headers: { "Cache-Control": "private, no-store" } },
     );
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[mobile-sage-sessions-list]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
