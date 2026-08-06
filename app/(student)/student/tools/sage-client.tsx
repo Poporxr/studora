@@ -40,7 +40,11 @@ type SageAttachment = {
   title: string;
   text?: string;
   category?: string;
+  fileUrl?: string | null;
+  mimeType?: string | null;
+  pages?: string;
   persistedSessionId?: string | null;
+  size?: string;
   thumbnailUrl?: string | null;
   temporarySessionId?: string | null;
 };
@@ -206,29 +210,53 @@ export function SageClient({
     if (!initialResourceId || initialSessionId) return;
 
     let cancelled = false;
+    const loadingTimer = window.setTimeout(() => {
+      if (cancelled) return;
+      setStagedAttachment({
+        category: "Opening resource...",
+        id: initialResourceId,
+        title: "Opening resource",
+      });
+    }, 0);
 
-    async function stageInitialResource() {
+    async function loadInitialResourceSession() {
       try {
-        const res = await fetch(`/api/student/resources/${initialResourceId}/ai-context?tool=sage`);
+        const res = await fetch("/api/sage/session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ resourceId: initialResourceId }),
+        });
         if (!res.ok) return;
         const data = await res.json();
-        if (cancelled || !data.resource) return;
-        setStagedAttachment({
-          category: data.resource.type,
-          id: data.resource.id,
-          thumbnailUrl: data.resource.thumbnailUrl ?? null,
-          title: data.resource.title,
-        });
-        setDocumentSubTitle(data.resource.title);
+        if (cancelled) return;
+        setCurrentSessionId(data.session.id);
+        setCurrentTemporarySessionId(data.session.temporaryContextId ?? null);
+        setMessages(data.messages ?? []);
+        setDocumentSubTitle(data.session.title || data.resource?.title || "Resource session");
+        setStagedAttachment(
+          (data.messages ?? []).length === 0 && data.resource
+            ? {
+                category: data.resource.category,
+                fileUrl: data.resource.fileUrl,
+                id: data.resource.id,
+                mimeType: data.resource.mimeType,
+                pages: data.resource.pages,
+                size: data.resource.size,
+                thumbnailUrl: data.resource.thumbnailUrl ?? null,
+                title: data.resource.title,
+              }
+            : null,
+        );
       } catch {
         // The session creation path will surface any real resource error on send.
       }
     }
 
-    stageInitialResource();
+    loadInitialResourceSession();
 
     return () => {
       cancelled = true;
+      window.clearTimeout(loadingTimer);
     };
   }, [initialResourceId, initialSessionId]);
 
@@ -580,7 +608,10 @@ export function SageClient({
                         <div key={m.id} className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}>
                           {/* Staged Document Attachment Card */}
                           {m.attachment ? (
-                            <div className="mb-2 max-w-[280px] overflow-hidden rounded-[14px] border border-slate-200/80 bg-white p-3 shadow-sm dark:border-white/[0.06] dark:bg-[#141416]">
+                            <Link
+                              href={`/student/resource/${m.attachment.id}`}
+                              className="mb-2 block max-w-[280px] overflow-hidden rounded-[14px] border border-slate-200/80 bg-white p-3 shadow-sm transition hover:border-violet-300 hover:bg-violet-50/40 dark:border-white/[0.06] dark:bg-[#141416] dark:hover:border-violet-500/30 dark:hover:bg-violet-500/10"
+                            >
                               <div className="flex items-center gap-2.5">
                                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-500/10 text-red-500">
                                   <FileText className="h-4 w-4" />
@@ -594,7 +625,7 @@ export function SageClient({
                                   </p>
                                 </div>
                               </div>
-                            </div>
+                            </Link>
                           ) : null}
 
                           {/* Message Content */}
@@ -665,7 +696,26 @@ export function SageClient({
                   {/* Staged Attachment inside Composer */}
                   {(stagedAttachment || temporaryPdfStatus !== "idle") ? (
                     <div className="px-4 pt-3 pb-1">
-                      <div className="relative inline-flex items-center gap-3 overflow-hidden rounded-[14px] border border-slate-200/80 bg-slate-50 p-1.5 pr-3 dark:border-white/[0.06] dark:bg-white/[0.05] max-w-[280px] shadow-sm">
+                      <div
+                        role={stagedAttachment?.id && !stagedAttachment.temporarySessionId ? "button" : undefined}
+                        tabIndex={stagedAttachment?.id && !stagedAttachment.temporarySessionId ? 0 : undefined}
+                        onClick={() => {
+                          if (stagedAttachment?.id && !stagedAttachment.temporarySessionId) {
+                            window.location.href = `/student/resource/${stagedAttachment.id}`;
+                          }
+                        }}
+                        onKeyDown={(event) => {
+                          if (
+                            stagedAttachment?.id &&
+                            !stagedAttachment.temporarySessionId &&
+                            (event.key === "Enter" || event.key === " ")
+                          ) {
+                            event.preventDefault();
+                            window.location.href = `/student/resource/${stagedAttachment.id}`;
+                          }
+                        }}
+                        className="relative inline-flex max-w-[280px] items-center gap-3 overflow-hidden rounded-[14px] border border-slate-200/80 bg-slate-50 p-1.5 pr-3 shadow-sm transition hover:border-violet-300 hover:bg-violet-50/50 dark:border-white/[0.06] dark:bg-white/[0.05] dark:hover:border-violet-500/30 dark:hover:bg-violet-500/10"
+                      >
                         <div className="relative flex h-[54px] w-[42px] shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-slate-200/60 dark:bg-white/[0.08]">
                           {temporaryPdfFileUrl ? (
                              <FeedPdfThumbnail fileUrl={temporaryPdfFileUrl} />
@@ -690,13 +740,14 @@ export function SageClient({
                           <span className="mt-0.5 truncate text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                             {temporaryPdfStatus !== "idle" && temporaryPdfStatus !== "ready" 
                               ? temporaryPdfStatus === "uploading" ? `Uploading ${temporaryPdfProgress}%` : "Reading PDF..."
-                              : "PDF Document"}
+                              : stagedAttachment?.pages || stagedAttachment?.size || stagedAttachment?.category || "PDF Document"}
                           </span>
                         </div>
                         
                         <button
                           type="button"
-                          onClick={() => {
+                          onClick={(event) => {
+                            event.stopPropagation();
                             stopPreparationProgress();
                             setStagedAttachment(null);
                             setTemporaryPdfStatus("idle");

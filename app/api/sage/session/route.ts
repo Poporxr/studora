@@ -18,6 +18,50 @@ function toClientRole(role: ChatRole) {
   return role === ChatRole.USER ? "user" : "ai";
 }
 
+function formatBytes(bytes: number | null | undefined) {
+  if (!bytes || bytes <= 0) return undefined;
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+async function getAttachmentForDocument(uploadedDocumentId: string | null | undefined) {
+  if (!uploadedDocumentId) return null;
+  const resource = await prisma.resource.findFirst({
+    where: {
+      deletedAt: null,
+      files: { some: { uploadedDocumentId } },
+    },
+    select: {
+      id: true,
+      thumbnailUrl: true,
+      title: true,
+      type: true,
+      files: {
+        where: { uploadedDocumentId },
+        take: 1,
+        select: {
+          mimeType: true,
+          pageCount: true,
+          sizeBytes: true,
+          url: true,
+        },
+      },
+    },
+  });
+  const file = resource?.files[0];
+  if (!resource || !file) return null;
+  return {
+    category: resource.type ?? undefined,
+    fileUrl: file.url,
+    id: resource.id,
+    mimeType: file.mimeType,
+    pages: file.pageCount ? `${file.pageCount} pages` : undefined,
+    size: formatBytes(file.sizeBytes),
+    thumbnailUrl: resource.thumbnailUrl,
+    title: resource.title,
+  };
+}
+
 const sessionInclude = {
   messages: {
     orderBy: { createdAt: "asc" as const },
@@ -64,10 +108,16 @@ export async function POST(request: Request) {
       if (!existing) {
         return NextResponse.json({ error: "Sage session was not found." }, { status: 404 });
       }
+      const attachment = await getAttachmentForDocument(existing.toolSession.uploadedDocumentId);
 
       return NextResponse.json(
         {
-          messages: existing.messages.map((m) => ({ id: m.id, role: toClientRole(m.role), text: m.content })),
+          messages: existing.messages.map((m, index) => ({
+            attachment: index === 0 && m.role === ChatRole.USER ? attachment : null,
+            id: m.id,
+            role: toClientRole(m.role),
+            text: m.content,
+          })),
           session: {
             id: existing.id,
             title: existing.toolSession.title ?? "New chat",
@@ -85,11 +135,13 @@ export async function POST(request: Request) {
         where: { id: payload.data.resourceId, deletedAt: null },
         select: {
           id: true,
+          thumbnailUrl: true,
           title: true,
+          type: true,
           files: {
             where: { uploadedDocumentId: { not: null } },
             take: 1,
-            select: { uploadedDocumentId: true, fileName: true },
+            select: { fileName: true, mimeType: true, pageCount: true, sizeBytes: true, uploadedDocumentId: true, url: true },
           },
         },
       });
@@ -143,10 +195,26 @@ export async function POST(request: Request) {
           include: sessionInclude,
         });
       }
+      const attachment = {
+        category: resource.type ?? undefined,
+        fileUrl: resource.files[0]?.url ?? null,
+        id: resource.id,
+        mimeType: resource.files[0]?.mimeType ?? null,
+        pages: resource.files[0]?.pageCount ? `${resource.files[0].pageCount} pages` : undefined,
+        size: formatBytes(resource.files[0]?.sizeBytes),
+        thumbnailUrl: resource.thumbnailUrl,
+        title: resource.title,
+      };
 
       return NextResponse.json(
         {
-          messages: existingSession.messages.map((m) => ({ id: m.id, role: toClientRole(m.role), text: m.content })),
+          messages: existingSession.messages.map((m, index) => ({
+            attachment: index === 0 && m.role === ChatRole.USER ? attachment : null,
+            id: m.id,
+            role: toClientRole(m.role),
+            text: m.content,
+          })),
+          resource: attachment,
           session: {
             id: existingSession.id,
             title: existingSession.toolSession.title ?? resource.title,

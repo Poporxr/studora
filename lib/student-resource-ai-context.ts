@@ -27,8 +27,11 @@ export type ResolvedResourceAiContext = {
 	};
 	resource: {
 		fileName: string;
+		fileUrl: string | null;
 		id: string;
+		mimeType: string | null;
 		pageCount: number | null;
+		sizeBytes: number | null;
 		thumbnailUrl: string | null;
 		title: string;
 		type: string;
@@ -147,7 +150,10 @@ export async function resolveResourceAiContext(options: ResolveResourceAiContext
         where: { uploadedDocumentId: { not: null } },
         select: {
           fileName: true,
+          mimeType: true,
           pageCount: true,
+          sizeBytes: true,
+          url: true,
           uploadedDocument: {
             select: {
               _count: {
@@ -269,8 +275,11 @@ export async function resolveResourceAiContext(options: ResolveResourceAiContext
     },
     resource: {
       fileName: file.fileName,
+      fileUrl: file.url,
       id: resource.id,
+      mimeType: file.mimeType,
       pageCount: file.pageCount,
+      sizeBytes: file.sizeBytes,
       thumbnailUrl: resource.thumbnailUrl,
       title: resource.title,
       type: resource.type,

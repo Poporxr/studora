@@ -24,6 +24,12 @@ function toClientRole(role: ChatRole) {
   return role === ChatRole.USER ? "user" : "ai";
 }
 
+function formatBytes(bytes: number | null) {
+  if (!bytes || bytes <= 0) return undefined;
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
 /** Creates or resumes a Sage chat session for a resource -- mirrors the
  * website's /api/student/tools/pdf-chat/sessions route, same DB models. */
 export async function POST(
@@ -108,8 +114,12 @@ export async function POST(
               input: {
                 resource: {
                   fileName: context.resource.fileName,
+                  fileUrl: context.resource.fileUrl,
                   id: context.resource.id,
+                  mimeType: context.resource.mimeType,
                   pageCount: context.resource.pageCount,
+                  sizeBytes: context.resource.sizeBytes,
+                  thumbnailUrl: context.resource.thumbnailUrl,
                   title: context.resource.title,
                   type: context.resource.type,
                 },
@@ -135,7 +145,19 @@ export async function POST(
     return NextResponse.json(
       {
         document: context.document,
-        messages: session.messages.map((message) => ({
+        messages: session.messages.map((message, index) => ({
+          attachment: index === 0 && message.role === ChatRole.USER
+            ? {
+                category: context.resource.type,
+                fileUrl: context.resource.fileUrl,
+                id: context.resource.id,
+                mimeType: context.resource.mimeType,
+                pages: context.resource.pageCount ? `${context.resource.pageCount} pages` : undefined,
+                size: formatBytes(context.resource.sizeBytes),
+                thumbnailUri: context.resource.thumbnailUrl,
+                title: context.resource.title,
+              }
+            : null,
           id: message.id,
           role: toClientRole(message.role),
           text: message.content,
