@@ -10,7 +10,10 @@ import {
   UpdateType,
 } from "@/app/generated/prisma/client";
 import { requireAdminUser } from "@/lib/auth/current-user";
-import { enqueueUploadedDocumentProcessing } from "@/lib/document-processing-jobs";
+import {
+  enqueueUploadedDocumentEmbeddings,
+  enqueueUploadedDocumentProcessing,
+} from "@/lib/document-processing-jobs";
 import prisma from "@/lib/prisma";
 import { invalidateCacheScopes } from "@/lib/redis";
 import { createStudentNotification } from "@/lib/student-notification-delivery";
@@ -48,6 +51,14 @@ async function getSubmissionForReview(submissionId: string) {
           mimeType: true,
           sizeBytes: true,
           sortOrder: true,
+          uploadedDocument: {
+            select: {
+              _count: { select: { chunks: true } },
+              id: true,
+              processingError: true,
+              processingStatus: true,
+            },
+          },
           uploadedDocumentId: true,
           url: true,
         },
@@ -214,25 +225,35 @@ export async function retrySubmissionAiProcessing(
 ): Promise<SubmissionAiProcessingResult> {
   await requireAdminUser();
   const submission = await getSubmissionForReview(submissionId);
-  const uploadedDocumentId = submission.files[0]?.uploadedDocumentId;
+  const document = submission.files[0]?.uploadedDocument;
+  const uploadedDocumentId = document?.id;
 
   if (!uploadedDocumentId) {
     throw new Error("This submission has no uploaded document to process.");
   }
 
-  const job = await enqueueUploadedDocumentProcessing(
-    uploadedDocumentId,
-    "admin-submission-retry",
-  );
+  const shouldRetryEmbeddings =
+    document._count.chunks > 0 &&
+    Boolean(
+      document.processingError?.toLowerCase().includes("embedding") ||
+        document.processingError?.toLowerCase().includes("timed out"),
+    );
 
-  const document = await prisma.uploadedDocument.findUnique({
+  const job = shouldRetryEmbeddings
+    ? await enqueueUploadedDocumentEmbeddings(uploadedDocumentId)
+    : await enqueueUploadedDocumentProcessing(
+        uploadedDocumentId,
+        "admin-submission-retry",
+      );
+
+  const refreshedDocument = await prisma.uploadedDocument.findUnique({
     where: { id: uploadedDocumentId },
     select: {
       processingStatus: true,
     },
   });
 
-  if (!document) {
+  if (!refreshedDocument) {
     throw new Error("Uploaded document was not found.");
   }
 
@@ -240,14 +261,16 @@ export async function retrySubmissionAiProcessing(
 
   if (job.queued) {
     return {
-      message: "AI preparation was queued in the background.",
+      message: shouldRetryEmbeddings
+        ? "Embedding retry was queued in the background."
+        : "AI preparation was queued in the background.",
       status: "PENDING",
     };
   }
 
   return {
-    message: job.reason,
-    status: document.processingStatus,
+    message: "reason" in job ? job.reason : job.error || "Could not queue AI preparation.",
+    status: refreshedDocument.processingStatus,
   };
 }
 

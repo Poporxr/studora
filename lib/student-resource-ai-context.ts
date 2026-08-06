@@ -143,6 +143,7 @@ export async function resolveResourceAiContext(options: ResolveResourceAiContext
     select: {
       files: {
         orderBy: { sortOrder: "asc" },
+        where: { uploadedDocumentId: { not: null } },
         select: {
           fileName: true,
           pageCount: true,

@@ -9,6 +9,7 @@ import {
   createPresignedR2GetUrl,
   getR2BucketName,
 } from "@/lib/r2-presigned-upload";
+import { createTemporarySageSession } from "@/lib/sage-temporary-sessions";
 import { saveTemporaryPdfContext } from "@/lib/temporary-pdf-cache";
 
 export const runtime = "nodejs";
@@ -82,9 +83,16 @@ export async function POST(request: Request) {
       result.sections || [],
       result.summaries || [],
     );
+    const persistedSession = await createTemporarySageSession({
+      fileName: decodeURIComponent(fileKey.split("/").pop() || "Uploaded PDF"),
+      pageCount: result.pageCount ?? null,
+      temporaryContextId: sessionId,
+      userId: user.id,
+    });
 
     return NextResponse.json({
       sessionId,
+      persistedSessionId: persistedSession.id,
       pageCount: result.pageCount,
       status: result.status,
       warnings: result.warnings,

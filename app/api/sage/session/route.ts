@@ -23,8 +23,16 @@ const sessionInclude = {
     orderBy: { createdAt: "asc" as const },
     select: { content: true, id: true, role: true },
   },
-  toolSession: { select: { id: true, title: true, uploadedDocumentId: true } },
+  toolSession: { select: { id: true, input: true, title: true, uploadedDocumentId: true } },
 };
+
+function getTemporaryContextId(input: unknown) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return null;
+  const temporaryPdf = (input as Record<string, unknown>).temporaryPdf;
+  if (!temporaryPdf || typeof temporaryPdf !== "object" || Array.isArray(temporaryPdf)) return null;
+  const contextId = (temporaryPdf as Record<string, unknown>).contextId;
+  return typeof contextId === "string" ? contextId : null;
+}
 
 export async function POST(request: Request) {
   const user = await requireCurrentUser();
@@ -64,6 +72,7 @@ export async function POST(request: Request) {
             id: existing.id,
             title: existing.toolSession.title ?? "New chat",
             isGeneral: !existing.toolSession.uploadedDocumentId,
+            temporaryContextId: getTemporaryContextId(existing.toolSession.input),
           },
         },
         { headers: { "Cache-Control": "private, no-store" } },
@@ -142,6 +151,7 @@ export async function POST(request: Request) {
             id: existingSession.id,
             title: existingSession.toolSession.title ?? resource.title,
             isGeneral: !uploadedDocId,
+            temporaryContextId: getTemporaryContextId(existingSession.toolSession.input),
           },
         },
         { headers: { "Cache-Control": "private, no-store" } },
@@ -179,7 +189,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         messages: [],
-        session: { id: session.id, title: session.toolSession.title ?? "New chat", isGeneral: true },
+        session: { id: session.id, title: session.toolSession.title ?? "New chat", isGeneral: true, temporaryContextId: null },
       },
       { headers: { "Cache-Control": "private, no-store" } },
     );

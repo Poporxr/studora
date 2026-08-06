@@ -24,6 +24,7 @@ type TemporaryPdfExtractionResponse = {
   status?: string;
   warnings?: string[];
   sessionId?: string;
+  persistedSessionId?: string;
 };
 
 function getChunkText(chunk: TemporaryPdfChunk) {
@@ -96,6 +97,7 @@ export async function extractTemporaryPdfText({
     status: payload.status ?? "READY",
     text,
     sessionId: payload.sessionId ?? null,
+    persistedSessionId: payload.persistedSessionId ?? null,
     warnings: payload.warnings ?? [],
   };
 }
@@ -114,6 +116,7 @@ export function useTemporaryPdfPreparation(source: string) {
   const [file, setFile] = useState<File | null>(null);
   const [text, setText] = useState("");
   const [sessionId, setSessionId] = useState<string | null>(null);
+  const [persistedSessionId, setPersistedSessionId] = useState<string | null>(null);
   const [status, setStatus] = useState<TemporaryPdfStatus>("idle");
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -137,6 +140,7 @@ export function useTemporaryPdfPreparation(source: string) {
     setFile(null);
     setText("");
     setSessionId(null);
+    setPersistedSessionId(null);
     setStatus("idle");
     setProgress(0);
     setError(null);
@@ -160,6 +164,7 @@ export function useTemporaryPdfPreparation(source: string) {
     setFile(nextFile);
     setText("");
     setSessionId(null);
+    setPersistedSessionId(null);
     setStatus("uploading");
     setProgress(8);
     setError(null);
@@ -188,6 +193,7 @@ export function useTemporaryPdfPreparation(source: string) {
 
       setText(extracted.text);
       setSessionId(extracted.sessionId);
+      setPersistedSessionId(extracted.persistedSessionId);
       setStatus("ready");
       setProgress(100);
     } catch (caughtError) {
@@ -195,6 +201,7 @@ export function useTemporaryPdfPreparation(source: string) {
 
       setText("");
       setSessionId(null);
+      setPersistedSessionId(null);
       setStatus("failed");
       setProgress(0);
       setError(
@@ -222,5 +229,6 @@ export function useTemporaryPdfPreparation(source: string) {
     status,
     text,
     sessionId,
+    persistedSessionId,
   };
 }

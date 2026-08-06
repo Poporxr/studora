@@ -1,5 +1,6 @@
 import { embedTexts, EMBEDDING_MODEL } from "@/lib/pdf-service-embeddings";
 import prisma from "@/lib/prisma";
+import { UploadedDocumentProcessingStatus } from "@/app/generated/prisma/client";
 
 const EMBEDDING_VERSION = "1";
 
@@ -13,7 +14,10 @@ export async function processDocumentEmbeddings(uploadedDocumentId: string) {
     ORDER BY "chunkIndex" ASC
   `) as Array<{ id: string; chunkHash: string | null; text: string }>;
 
-  if (chunks.length === 0) return;
+  if (chunks.length === 0) {
+    await markEmbeddingsComplete(uploadedDocumentId);
+    return;
+  }
 
   const chunksToEmbed: Array<{ id: string; text: string }> = [];
 
@@ -43,7 +47,10 @@ export async function processDocumentEmbeddings(uploadedDocumentId: string) {
     chunksToEmbed.push(chunk);
   }
 
-  if (chunksToEmbed.length === 0) return;
+  if (chunksToEmbed.length === 0) {
+    await markEmbeddingsComplete(uploadedDocumentId);
+    return;
+  }
 
   // 3. Generate new embeddings via the self-hosted pdf-service model
   // (embedTexts paces its own batches against the model's single instance)
@@ -62,4 +69,52 @@ export async function processDocumentEmbeddings(uploadedDocumentId: string) {
       WHERE id = ${chunk.id}::uuid
     `;
   }
+
+  await markEmbeddingsComplete(uploadedDocumentId);
+}
+
+async function markEmbeddingsComplete(uploadedDocumentId: string) {
+  const remaining = (await prisma.$queryRaw`
+    SELECT COUNT(*)::int AS count
+    FROM "UploadedDocumentChunk"
+    WHERE "uploadedDocumentId" = ${uploadedDocumentId}::uuid
+      AND embedding IS NULL
+  `) as Array<{ count: number }>;
+
+  if ((remaining[0]?.count ?? 0) === 0) {
+    const document = await prisma.uploadedDocument.findUnique({
+      where: { id: uploadedDocumentId },
+      select: { metadata: true, processingError: true, processingStatus: true },
+    });
+    const warnings = getPdfProcessingWarnings(document?.metadata);
+    const hadEmbeddingFailure =
+      document?.processingError?.toLowerCase().includes("embedding service") ||
+      document?.processingError?.toLowerCase().includes("embedding") ||
+      document?.processingError?.toLowerCase().includes("timed out");
+
+    await prisma.uploadedDocument.update({
+      where: { id: uploadedDocumentId },
+      data: {
+        processingError: hadEmbeddingFailure ? null : document?.processingError,
+        processingStatus:
+          warnings.length > 0
+            ? UploadedDocumentProcessingStatus.READY_WITH_WARNINGS
+            : UploadedDocumentProcessingStatus.READY,
+      },
+    });
+  }
+}
+
+function getPdfProcessingWarnings(metadata: unknown) {
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) {
+    return [];
+  }
+
+  const pdfProcessing = (metadata as Record<string, unknown>).pdfProcessing;
+  if (!pdfProcessing || typeof pdfProcessing !== "object" || Array.isArray(pdfProcessing)) {
+    return [];
+  }
+
+  const warnings = (pdfProcessing as Record<string, unknown>).warnings;
+  return Array.isArray(warnings) ? warnings.filter((item): item is string => typeof item === "string") : [];
 }

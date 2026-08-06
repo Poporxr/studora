@@ -40,6 +40,8 @@ type SageAttachment = {
   title: string;
   text?: string;
   category?: string;
+  persistedSessionId?: string | null;
+  temporarySessionId?: string | null;
 };
 
 type SageMessage = {
@@ -164,6 +166,7 @@ export function SageClient({
 
   const [sessions, setSessions] = useState<SageSessionSummary[]>([]);
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(initialSessionId ?? null);
+  const [currentTemporarySessionId, setCurrentTemporarySessionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<SageMessage[]>([]);
   const [sessionTitle, setSessionTitle] = useState("Sage");
   const [documentSubTitle, setDocumentSubTitle] = useState<string | null>("Ask questions from your uploaded document");
@@ -230,6 +233,7 @@ export function SageClient({
       if (res.ok) {
         const data = await res.json();
         setCurrentSessionId(data.session.id);
+        setCurrentTemporarySessionId(data.session.temporaryContextId ?? null);
         setSessionTitle("Sage");
         setDocumentSubTitle(data.session.isGeneral ? "Ask questions from your uploaded document" : (data.session.title || "Resource session"));
         setMessages(data.messages ?? []);
@@ -243,6 +247,7 @@ export function SageClient({
     streamAbortControllerRef.current?.abort();
     streamAbortControllerRef.current = null;
     setCurrentSessionId(null);
+    setCurrentTemporarySessionId(null);
     setMessages([]);
     setSessionTitle("Sage");
     setDocumentSubTitle("Ask questions from your uploaded document");
@@ -294,6 +299,8 @@ export function SageClient({
       if (preparationRequestRef.current !== requestId) return;
       setStagedAttachment({
         id: `local-${Date.now()}`,
+        persistedSessionId: extracted.persistedSessionId,
+        temporarySessionId: extracted.sessionId,
         title: file.name.replace(/\.[^.]+$/, ""),
         text: extracted.text,
       });
@@ -323,9 +330,17 @@ export function SageClient({
     if ((!text && !stagedAttachment) || sending) return;
 
     let activeSessionId = currentSessionId;
+    let activeTemporarySessionId = currentTemporarySessionId;
 
-    // Only start a session when the first message is sent
-    if (!activeSessionId) {
+    if (stagedAttachment?.temporarySessionId && stagedAttachment.persistedSessionId) {
+      activeSessionId = stagedAttachment.persistedSessionId;
+      activeTemporarySessionId = stagedAttachment.temporarySessionId;
+      setCurrentSessionId(stagedAttachment.persistedSessionId);
+      setCurrentTemporarySessionId(stagedAttachment.temporarySessionId);
+    }
+
+    // Only start a general/resource session when the first non-temporary message is sent
+    if (!activeSessionId && !activeTemporarySessionId) {
       try {
         const res = await fetch("/api/sage/session", {
           method: "POST",
@@ -377,7 +392,23 @@ export function SageClient({
     streamAbortControllerRef.current = new AbortController();
 
     try {
-      const res = await fetch(`/api/sage/sessions/${activeSessionId}/messages`, {
+      const res = activeTemporarySessionId
+        ? await fetch("/api/student/tools/pdf-chat/temporary-messages", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              fileName: stagedAttachment?.title ?? sessionTitle,
+              message: userMsgText,
+              persistedSessionId: activeSessionId,
+              recentMessages: messages.slice(-6).map((message) => ({
+                role: message.role,
+                text: message.text,
+              })),
+              sessionId: activeTemporarySessionId,
+            }),
+            signal: streamAbortControllerRef.current.signal,
+          })
+        : await fetch(`/api/sage/sessions/${activeSessionId}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: userMsgText }),

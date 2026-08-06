@@ -55,6 +55,7 @@ export function AdminSubmissionAiProcessingPanel({
     status === "FAILED" ||
     status === "NOT_STARTED" ||
     status === "PENDING" ||
+    (status === "READY_WITH_WARNINGS" && Boolean(error)) ||
     status === "UNSUPPORTED";
 
   useEffect(() => {

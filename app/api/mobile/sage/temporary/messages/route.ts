@@ -5,6 +5,7 @@ import { z } from "zod";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { requireMobileStudentUser } from "@/lib/mobile-auth";
 import { checkSageAccess } from "@/lib/student-tool-access";
+import { persistTemporarySageTurn } from "@/lib/sage-temporary-sessions";
 import { getTemporaryPdfContext } from "@/lib/temporary-pdf-cache";
 import { STREAM_RESPONSE_HEADERS, streamGroqCompletion } from "@/lib/ai-text-stream";
 
@@ -16,9 +17,15 @@ export const runtime = "nodejs";
 
 const MAX_CONTEXT_CHARS = 16000;
 
+type TemporaryPdfChunk = {
+  content?: unknown;
+  text?: unknown;
+};
+
 const requestSchema = z.object({
   fileName: z.string().trim().max(180).optional(),
   message: z.string().trim().min(2).max(1000),
+  persistedSessionId: z.string().uuid().optional(),
   recentMessages: z
     .array(
       z.object({
@@ -41,6 +48,12 @@ function wantsComparisonTable(message: string) {
     normalized.includes("difference between") ||
     normalized.includes("differences between")
   );
+}
+
+function getTemporaryChunkText(chunk: TemporaryPdfChunk) {
+  if (typeof chunk.text === "string") return chunk.text;
+  if (typeof chunk.content === "string") return chunk.content;
+  return "";
 }
 
 /** Chat about an ad-hoc uploaded PDF (no persisted session/history) --
@@ -77,7 +90,7 @@ export async function POST(request: Request) {
   const context =
     tempContext && Array.isArray(tempContext.chunks)
       ? tempContext.chunks
-          .map((c: any) => c.text || c.content || "")
+          .map((chunk: TemporaryPdfChunk) => getTemporaryChunkText(chunk))
           .filter(Boolean)
           .join("\n\n")
           .slice(0, MAX_CONTEXT_CHARS)
@@ -149,7 +162,24 @@ export async function POST(request: Request) {
   const body = streamGroqCompletion({
     groqStream,
     fallbackText: () => "Sage could not answer right now.",
-    finalize: (finalText) => ({ model, text: finalText }),
+    finalize: async (finalText) => {
+      const persisted = payload.data.persistedSessionId
+        ? await persistTemporarySageTurn({
+            assistantText: finalText,
+            message: payload.data.message,
+            model,
+            sessionId: payload.data.persistedSessionId,
+            userId: user.id,
+          })
+        : null;
+
+      return {
+        assistantMessageId: persisted?.assistantMessageId ?? "",
+        model,
+        text: finalText,
+        userMessageId: persisted?.userMessageId ?? "",
+      };
+    },
   });
 
   return new Response(body, { headers: STREAM_RESPONSE_HEADERS });

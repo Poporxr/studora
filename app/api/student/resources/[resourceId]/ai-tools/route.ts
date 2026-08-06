@@ -30,6 +30,7 @@ async function getResourceForAi(resourceId: string) {
     select: {
       files: {
         orderBy: { sortOrder: "asc" },
+        where: { uploadedDocumentId: { not: null } },
         select: {
           uploadedDocument: {
             select: {
