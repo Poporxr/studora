@@ -41,6 +41,7 @@ type SageAttachment = {
   text?: string;
   category?: string;
   persistedSessionId?: string | null;
+  thumbnailUrl?: string | null;
   temporarySessionId?: string | null;
 };
 
@@ -200,6 +201,36 @@ export function SageClient({
       loadSession(initialSessionId);
     }
   }, [initialSessionId]);
+
+  useEffect(() => {
+    if (!initialResourceId || initialSessionId) return;
+
+    let cancelled = false;
+
+    async function stageInitialResource() {
+      try {
+        const res = await fetch(`/api/student/resources/${initialResourceId}/ai-context?tool=sage`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (cancelled || !data.resource) return;
+        setStagedAttachment({
+          category: data.resource.type,
+          id: data.resource.id,
+          thumbnailUrl: data.resource.thumbnailUrl ?? null,
+          title: data.resource.title,
+        });
+        setDocumentSubTitle(data.resource.title);
+      } catch {
+        // The session creation path will surface any real resource error on send.
+      }
+    }
+
+    stageInitialResource();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [initialResourceId, initialSessionId]);
 
   useEffect(() => {
     return () => {

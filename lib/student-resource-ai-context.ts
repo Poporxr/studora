@@ -29,6 +29,7 @@ export type ResolvedResourceAiContext = {
 		fileName: string;
 		id: string;
 		pageCount: number | null;
+		thumbnailUrl: string | null;
 		title: string;
 		type: string;
 	};
@@ -185,6 +186,7 @@ export async function resolveResourceAiContext(options: ResolveResourceAiContext
         take: 1,
       },
       id: true,
+      thumbnailUrl: true,
       title: true,
       type: true,
     },
@@ -269,6 +271,7 @@ export async function resolveResourceAiContext(options: ResolveResourceAiContext
       fileName: file.fileName,
       id: resource.id,
       pageCount: file.pageCount,
+      thumbnailUrl: resource.thumbnailUrl,
       title: resource.title,
       type: resource.type,
     },

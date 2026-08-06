@@ -53,7 +53,7 @@ export async function POST(
     const context = await resolveResourceAiContext({
       includeContent: false,
       resourceId,
-      toolId: "pdf-chat",
+      toolId: "sage",
       user,
     });
 

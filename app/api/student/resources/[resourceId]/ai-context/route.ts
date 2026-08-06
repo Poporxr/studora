@@ -14,7 +14,8 @@ function isResourceAiToolId(value: string | null): value is ResourceAiToolId {
     value === "flashcard-generator" ||
     value === "note-summarizer" ||
     value === "pdf-chat" ||
-    value === "quiz-generator"
+    value === "quiz-generator" ||
+    value === "sage"
   );
 }
 
