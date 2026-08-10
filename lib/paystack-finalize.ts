@@ -236,7 +236,37 @@ export async function completePaystackSubscriptionPayment(
     typeof transaction.subscription === "string" ? transaction.subscription : null;
   const currentPeriodEnd = periodEndFromInterval(payment.plan.interval, paidAt);
 
-  const subscriptionId = await prisma.$transaction(async (tx) => {
+  const finalization = await prisma.$transaction(async (tx) => {
+    const claimedPayment = await tx.payment.updateMany({
+      where: {
+        id: payment.id,
+        status: { not: PaymentStatus.SUCCESSFUL },
+      },
+      data: {
+        channel: transaction.channel ?? undefined,
+        failureReason: null,
+        gatewayResponse: transaction.gateway_response ?? undefined,
+        method: getPaymentMethod(transaction.channel),
+        paidAt,
+        providerPayload: toInputJson(transaction),
+        providerRef: getProviderRef(transaction) ?? undefined,
+        status: PaymentStatus.SUCCESSFUL,
+        verifiedAt: new Date(),
+      },
+    });
+
+    if (claimedPayment.count === 0) {
+      const existingPayment = await tx.payment.findUnique({
+        where: { id: payment.id },
+        select: { subscriptionId: true },
+      });
+
+      return {
+        didFinalize: false,
+        subscriptionId: existingPayment?.subscriptionId ?? null,
+      };
+    }
+
     const existingSubscription = providerSubscriptionId
       ? await tx.subscription.findFirst({
           where: {
@@ -326,8 +356,28 @@ export async function completePaystackSubscriptionPayment(
       },
     });
 
-    return subscription.id;
+    return {
+      didFinalize: true,
+      subscriptionId: subscription.id,
+    };
   });
+
+  if (!finalization.didFinalize) {
+    return {
+      status: "already_successful",
+      paymentId: payment.id,
+      subscriptionId: finalization.subscriptionId,
+    };
+  }
+
+  const { subscriptionId } = finalization;
+  if (!subscriptionId) {
+    return {
+      status: "failed",
+      paymentId: payment.id,
+      reason: "Subscription was not created.",
+    };
+  }
 
   try {
     const recipientName =
