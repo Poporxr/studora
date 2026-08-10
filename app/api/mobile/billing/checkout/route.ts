@@ -7,7 +7,6 @@ import {
   PlanTier,
   SubscriptionStatus,
 } from "@/app/generated/prisma/client";
-import { getPublicAppBaseUrl } from "@/lib/app-url";
 import { toInputJson } from "@/lib/auth/sync-clerk-user";
 import { requireMobileStudentUser } from "@/lib/mobile-auth";
 import { assertPaystackPlanMatches, initializeTransaction } from "@/lib/paystack";
@@ -16,6 +15,10 @@ import { rateLimit } from "@/lib/redis";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
+
+function getMobileCheckoutCallbackUrl() {
+  return process.env.MOBILE_PAYSTACK_CALLBACK_URL || "studoramobile://billing/paystack-return";
+}
 
 export async function POST(request: Request) {
   try {
@@ -84,9 +87,11 @@ export async function POST(request: Request) {
         planCode: plan.providerPriceId,
       });
 
+      const callbackUrl = getMobileCheckoutCallbackUrl();
+
       result = await initializeTransaction({
         amountCents: plan.priceCents,
-        callbackUrl: `${getPublicAppBaseUrl()}/billing/callback`,
+        callbackUrl,
         email: user.email,
         metadata: { channel: "mobile", planId: plan.id, userId: user.id },
         planCode: plan.providerPriceId,
@@ -116,7 +121,7 @@ export async function POST(request: Request) {
       {
         accessCode: result.access_code,
         authorizationUrl: result.authorization_url,
-        callbackUrl: `${getPublicAppBaseUrl()}/billing/callback`,
+        callbackUrl: getMobileCheckoutCallbackUrl(),
         plan: {
           amountCents: plan.priceCents,
           currency: plan.currency,
