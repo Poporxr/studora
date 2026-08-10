@@ -5,6 +5,8 @@ import { ChatRole, ToolKey, ToolSessionStatus, ToolTier } from "@/app/generated/
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { requireCurrentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
+import { enforceSageRetentionAndGetExpiry } from "@/lib/sage-retention";
+import { checkSageFeatureAccess } from "@/lib/student-tool-access";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -131,6 +133,11 @@ export async function POST(request: Request) {
 
     // 2. Find or create a session linked to a specific Resource
     if (payload.data.resourceId) {
+      const featureAccess = await checkSageFeatureAccess({ feature: "document", user });
+      if (!featureAccess.allowed) {
+        return NextResponse.json({ error: featureAccess.error }, { status: 403 });
+      }
+
       const resource = await prisma.resource.findFirst({
         where: { id: payload.data.resourceId, deletedAt: null },
         select: {
@@ -180,6 +187,7 @@ export async function POST(request: Request) {
 
         existingSession = await prisma.pdfChatSession.create({
           data: {
+            expiresAt: await enforceSageRetentionAndGetExpiry(user.id),
             toolSession: {
               create: {
                 input: { resourceId: resource.id },
@@ -240,6 +248,7 @@ export async function POST(request: Request) {
 
     const session = await prisma.pdfChatSession.create({
       data: {
+        expiresAt: await enforceSageRetentionAndGetExpiry(user.id),
         toolSession: {
           create: {
             input: {},

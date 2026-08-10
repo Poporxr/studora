@@ -65,7 +65,11 @@ export async function POST(
     return NextResponse.json({ error: "Sage session was not found." }, { status: 404 });
   }
 
-  const access = await checkSageAccess({ inputChars: payload.data.message.length, user });
+  const access = await checkSageAccess({
+    feature: session.toolSession.uploadedDocumentId ? "document" : "general",
+    inputChars: payload.data.message.length,
+    user,
+  });
   if (!access.allowed) {
     return NextResponse.json({ error: access.error }, { status: 429 });
   }

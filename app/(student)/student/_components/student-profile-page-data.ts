@@ -26,8 +26,14 @@ export const accountItems = [
   },
   {
     href: "/student/settings/subscription",
-    title: "Subscription & Billing",
-    description: "Manage membership, usage limits, and Paystack payments",
+    title: "Subscription",
+    description: "Manage Sage plan, limits, and verification access",
+    icon: CreditCard,
+  },
+  {
+    href: "/student/settings/billing",
+    title: "Billing",
+    description: "View Paystack payments, invoices, and renewal dates",
     icon: CreditCard,
   },
   {

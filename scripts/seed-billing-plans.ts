@@ -1,39 +1,64 @@
 import "dotenv/config";
 
-import { PlanTier, BillingInterval } from "../app/generated/prisma/client";
+import { BillingInterval, PlanTier } from "../app/generated/prisma/client";
 import prisma from "../lib/prisma";
 import { createPaystackPlan, findPaystackPlanByName } from "../lib/paystack";
 
-// Real-world scaled billing plans focused on Sage AI Assistant & platform features.
+const shouldSyncPaystack = process.env.SYNC_PAYSTACK_PLANS === "1";
+
 const planSeeds = [
   {
-    slug: "free-monthly",
     name: "Studora Free",
-    tier: PlanTier.FREE,
-    priceCents: 0,
     paystackInterval: null,
+    priceCents: 0,
+    sageBookmarkContextEnabled: false,
+    sageChatRetentionDays: 3,
+    sageDailyMessageLimit: 10,
+    sageDocumentUploadsEnabled: false,
+    sageMaxInputChars: 1000,
+    sageMonthlyCredits: 300,
+    sagePostContextEnabled: false,
+    slug: "free-monthly",
+    subscriptionBadgeEnabled: false,
+    tier: PlanTier.FREE,
     toolLimits: {
-      SAGE_AI: { messagesPerDay: 5, maxInputChars: 2000, maxDocumentPages: 5 },
+      PDF_CHAT: { generationsPerDay: 10, maxInputChars: 1000, monthlyCredits: 300 },
     },
   },
   {
+    name: "Studora Plus",
+    paystackInterval: "monthly" as const,
+    priceCents: 250_000,
+    sageBookmarkContextEnabled: true,
+    sageChatRetentionDays: 90,
+    sageDailyMessageLimit: 50,
+    sageDocumentUploadsEnabled: true,
+    sageMaxInputChars: 6000,
+    sageMonthlyCredits: 1500,
+    sagePostContextEnabled: true,
     slug: "pro-monthly",
-    name: "Studora Pro",
+    subscriptionBadgeEnabled: true,
     tier: PlanTier.PRO,
-    priceCents: 250_000, // ₦2,500/month
-    paystackInterval: "monthly" as const,
     toolLimits: {
-      SAGE_AI: { messagesPerDay: 50, maxInputChars: 6000, maxDocumentPages: 30 },
+      PDF_CHAT: { generationsPerDay: 50, maxInputChars: 6000, monthlyCredits: 1500 },
     },
   },
   {
-    slug: "premium-monthly",
-    name: "Studora Premium",
-    tier: PlanTier.PREMIUM,
-    priceCents: 500_000, // ₦5,000/month
+    name: "Studora Pro",
     paystackInterval: "monthly" as const,
+    priceCents: 500_000,
+    sageBookmarkContextEnabled: true,
+    sageChatRetentionDays: null,
+    sageDailyMessageLimit: 150,
+    sageDocumentUploadsEnabled: true,
+    sageMaxInputChars: 10000,
+    sageMonthlyCredits: 4500,
+    sagePostContextEnabled: true,
+    slug: "premium-monthly",
+    subscriptionBadgeEnabled: true,
+    tier: PlanTier.PREMIUM,
     toolLimits: {
-      SAGE_AI: { messagesPerDay: 200, maxInputChars: 10000, maxDocumentPages: 100 },
+      PDF_CHAT: { generationsPerDay: 150, maxInputChars: 10000, monthlyCredits: 4500 },
     },
   },
 ];
@@ -42,20 +67,18 @@ async function main() {
   for (const seed of planSeeds) {
     let providerPriceId: string | null = null;
 
-    if (seed.paystackInterval) {
+    if (shouldSyncPaystack && seed.paystackInterval) {
       try {
         const existing = await findPaystackPlanByName(seed.name);
         const paystackPlan =
           existing ??
           (await createPaystackPlan({
-            name: seed.name,
             amountCents: seed.priceCents,
             interval: seed.paystackInterval,
+            name: seed.name,
           }));
         providerPriceId = paystackPlan.plan_code;
-        console.info(
-          `${existing ? "Found" : "Created"} Paystack plan "${seed.name}" → ${providerPriceId}`,
-        );
+        console.info(`${existing ? "Found" : "Created"} Paystack plan "${seed.name}" -> ${providerPriceId}`);
       } catch (err) {
         console.warn(`Paystack API warning for "${seed.name}":`, err instanceof Error ? err.message : err);
       }
@@ -64,23 +87,39 @@ async function main() {
     await prisma.plan.upsert({
       where: { slug: seed.slug },
       create: {
-        slug: seed.slug,
-        name: seed.name,
-        tier: seed.tier,
-        interval: BillingInterval.MONTHLY,
-        priceCents: seed.priceCents,
         currency: "NGN",
-        toolLimits: seed.toolLimits,
-        providerPriceId,
+        interval: BillingInterval.MONTHLY,
         isActive: true,
+        name: seed.name,
+        priceCents: seed.priceCents,
+        providerPriceId,
+        sageBookmarkContextEnabled: seed.sageBookmarkContextEnabled,
+        sageChatRetentionDays: seed.sageChatRetentionDays,
+        sageDailyMessageLimit: seed.sageDailyMessageLimit,
+        sageDocumentUploadsEnabled: seed.sageDocumentUploadsEnabled,
+        sageMaxInputChars: seed.sageMaxInputChars,
+        sageMonthlyCredits: seed.sageMonthlyCredits,
+        sagePostContextEnabled: seed.sagePostContextEnabled,
+        slug: seed.slug,
+        subscriptionBadgeEnabled: seed.subscriptionBadgeEnabled,
+        tier: seed.tier,
+        toolLimits: seed.toolLimits,
       },
       update: {
-        name: seed.name,
-        tier: seed.tier,
-        priceCents: seed.priceCents,
-        toolLimits: seed.toolLimits,
-        providerPriceId,
         isActive: true,
+        name: seed.name,
+        priceCents: seed.priceCents,
+        ...(providerPriceId ? { providerPriceId } : {}),
+        sageBookmarkContextEnabled: seed.sageBookmarkContextEnabled,
+        sageChatRetentionDays: seed.sageChatRetentionDays,
+        sageDailyMessageLimit: seed.sageDailyMessageLimit,
+        sageDocumentUploadsEnabled: seed.sageDocumentUploadsEnabled,
+        sageMaxInputChars: seed.sageMaxInputChars,
+        sageMonthlyCredits: seed.sageMonthlyCredits,
+        sagePostContextEnabled: seed.sagePostContextEnabled,
+        subscriptionBadgeEnabled: seed.subscriptionBadgeEnabled,
+        tier: seed.tier,
+        toolLimits: seed.toolLimits,
       },
     });
     console.info(`Upserted Plan row "${seed.slug}".`);

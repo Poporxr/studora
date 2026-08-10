@@ -5,6 +5,7 @@ import { z } from "zod";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import { persistTemporarySageTurn } from "@/lib/sage-temporary-sessions";
+import { checkSageAccess } from "@/lib/student-tool-access";
 import { getTemporaryPdfContext } from "@/lib/temporary-pdf-cache";
 import { STREAM_RESPONSE_HEADERS, streamGroqCompletion } from "@/lib/ai-text-stream";
 
@@ -78,6 +79,15 @@ export async function POST(request: Request) {
       { error: "Enter a valid question and PDF context." },
       { status: 400 },
     );
+  }
+
+  const access = await checkSageAccess({
+    feature: "document",
+    inputChars: payload.data.message.length,
+    user,
+  });
+  if (!access.allowed) {
+    return NextResponse.json({ error: access.error }, { status: 429 });
   }
 
   let context = payload.data.context ?? "";

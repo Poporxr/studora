@@ -1,7 +1,7 @@
 import prisma from "@/lib/prisma";
 import { isPaidUser } from "@/lib/subscription";
 
-export const SAGE_FREE_RETENTION_DAYS = 7;
+export const SAGE_FREE_RETENTION_DAYS = 3;
 export const SAGE_FREE_MAX_SESSIONS = 30;
 
 function addDays(date: Date, days: number) {

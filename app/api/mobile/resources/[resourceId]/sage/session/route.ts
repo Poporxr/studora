@@ -11,6 +11,7 @@ import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { requireMobileStudentUser } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
 import { enforceSageRetentionAndGetExpiry } from "@/lib/sage-retention";
+import { checkSageFeatureAccess } from "@/lib/student-tool-access";
 import { resolveResourceAiContext } from "@/lib/student-resource-ai-context";
 
 export const dynamic = "force-dynamic";
@@ -48,6 +49,11 @@ export async function POST(
   });
 
   if (limited) return limited;
+
+  const featureAccess = await checkSageFeatureAccess({ feature: "document", user });
+  if (!featureAccess.allowed) {
+    return NextResponse.json({ error: featureAccess.error }, { status: 403 });
+  }
 
   const payload = bodySchema.safeParse(await request.json().catch(() => ({})));
 

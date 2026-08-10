@@ -315,6 +315,12 @@ enum PaymentMethod {
   OTHER
 }
 
+enum SageCreditEventType {
+  GRANT
+  CONSUME
+  ADJUSTMENT
+}
+
 enum AuditAction {
   CREATE
   UPDATE
@@ -411,6 +417,8 @@ model User {
   timetables             Timetable[]
   subscriptions          Subscription[]
   payments               Payment[]
+  sageCreditBalance      SageCreditBalance?
+  sageCreditEvents       SageCreditEvent[]
   auditLogs              AuditLog[]              @relation("AuditActor")
   following              Follow[]                @relation("FollowFollower")
   followers              Follow[]                @relation("FollowFollowing")
@@ -1517,7 +1525,9 @@ model PdfChatSession {
   toolSessionId String    @unique @db.Uuid
   documentTitle String?
   pageCount     Int?
-  /** Free-tier retention: 7 days after creation, null for entitled (paid) users. See lib/sage-retention.ts. */
+  /**
+   * Free-tier retention: 3 days after creation, null for entitled (paid) users. See lib/sage-retention.ts.
+   */
   expiresAt     DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
@@ -1725,24 +1735,63 @@ model TimetableEntry {
 }
 
 model Plan {
-  id              String          @id @default(uuid()) @db.Uuid
-  slug            String          @unique
-  name            String
-  tier            PlanTier        @default(FREE)
-  interval        BillingInterval @default(MONTHLY)
-  priceCents      Int             @default(0)
-  currency        String          @default("NGN")
-  features        Json?
-  toolLimits      Json?
-  isActive        Boolean         @default(true)
-  providerPriceId String?
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime        @updatedAt
+  id                         String          @id @default(uuid()) @db.Uuid
+  slug                       String          @unique
+  name                       String
+  tier                       PlanTier        @default(FREE)
+  interval                   BillingInterval @default(MONTHLY)
+  priceCents                 Int             @default(0)
+  currency                   String          @default("NGN")
+  features                   Json?
+  toolLimits                 Json?
+  sageDailyMessageLimit      Int             @default(10)
+  sageMonthlyCredits         Int             @default(300)
+  sageMaxInputChars          Int             @default(1000)
+  sageChatRetentionDays      Int?
+  sageDocumentUploadsEnabled Boolean         @default(false)
+  sagePostContextEnabled     Boolean         @default(false)
+  sageBookmarkContextEnabled Boolean         @default(false)
+  subscriptionBadgeEnabled   Boolean         @default(false)
+  isActive                   Boolean         @default(true)
+  providerPriceId            String?
+  createdAt                  DateTime        @default(now())
+  updatedAt                  DateTime        @updatedAt
 
   subscriptions Subscription[]
   payments      Payment[]
 
   @@index([tier, isActive])
+}
+
+model SageCreditBalance {
+  userId         String   @id @db.Uuid
+  periodKey      String
+  monthlyCredits Int
+  usedCredits    Int      @default(0)
+  resetAt        DateTime
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([periodKey])
+  @@index([resetAt])
+}
+
+model SageCreditEvent {
+  id        String              @id @default(uuid()) @db.Uuid
+  userId    String              @db.Uuid
+  type      SageCreditEventType
+  credits   Int
+  feature   String
+  periodKey String
+  metadata  Json?
+  createdAt DateTime            @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, periodKey, createdAt])
+  @@index([type, createdAt])
 }
 
 model Subscription {

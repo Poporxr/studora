@@ -10,6 +10,7 @@ import {
   getR2BucketName,
 } from "@/lib/r2-presigned-upload";
 import { createTemporarySageSession } from "@/lib/sage-temporary-sessions";
+import { checkSageFeatureAccess } from "@/lib/student-tool-access";
 import { saveTemporaryPdfContext } from "@/lib/temporary-pdf-cache";
 
 export const runtime = "nodejs";
@@ -49,6 +50,11 @@ export async function POST(request: Request) {
   });
 
   if (limited) return limited;
+
+  const featureAccess = await checkSageFeatureAccess({ feature: "document", user });
+  if (!featureAccess.allowed) {
+    return NextResponse.json({ error: featureAccess.error }, { status: 403 });
+  }
 
   const payload = (await request.json().catch(() => null)) as {
     fileKey?: unknown;

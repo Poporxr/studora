@@ -81,7 +81,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Enter a valid question." }, { status: 400 });
   }
 
-  const access = await checkSageAccess({ inputChars: payload.data.message.length, user });
+  const access = await checkSageAccess({
+    feature: "document",
+    inputChars: payload.data.message.length,
+    user,
+  });
   if (!access.allowed) {
     return NextResponse.json({ error: access.error }, { status: 429 });
   }

@@ -152,8 +152,8 @@ export default async function SettingsPage() {
 						</h2>
 						<p className="mt-1 text-[13px] leading-6 text-[var(--student-text-muted)]">
 							{plan.tier === "FREE"
-								? "Upgrade to Pro for unlimited access and advanced features."
-								: "Your study workspace has access to the features included in this plan."}
+								? "Upgrade for more Sage messages, document context, and verification."
+								: "Your Sage access follows the limits included in this plan."}
 						</p>
 					</div>
 					<Link
