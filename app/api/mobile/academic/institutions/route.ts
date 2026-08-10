@@ -22,22 +22,42 @@ export async function GET(request: Request) {
 
   const { searchParams } = new URL(request.url);
   const query = (searchParams.get("query") ?? "").trim();
+  const cursor = (searchParams.get("cursor") ?? "").trim();
+  const limit = 30;
+
+  const cursorInstitution = cursor
+    ? await prisma.institution.findUnique({
+        where: { id: cursor },
+        select: { id: true, name: true },
+      })
+    : null;
+  const andFilters = [
+    query
+      ? {
+          OR: [
+            { name: { contains: query, mode: "insensitive" as const } },
+            { shortName: { contains: query, mode: "insensitive" as const } },
+            { state: { contains: query, mode: "insensitive" as const } },
+          ],
+        }
+      : null,
+    cursorInstitution
+      ? {
+          OR: [
+            { name: { gt: cursorInstitution.name } },
+            { name: cursorInstitution.name, id: { gt: cursorInstitution.id } },
+          ],
+        }
+      : null,
+  ].filter((filter) => filter !== null);
 
   const institutions = await prisma.institution.findMany({
     where: {
       deletedAt: null,
       isActive: true,
-      ...(query
-        ? {
-            OR: [
-              { name: { contains: query, mode: "insensitive" } },
-              { shortName: { contains: query, mode: "insensitive" } },
-              { state: { contains: query, mode: "insensitive" } },
-            ],
-          }
-        : {}),
+      ...(andFilters.length > 0 ? { AND: andFilters } : {}),
     },
-    orderBy: { name: "asc" },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
     select: {
       city: true,
       id: true,
@@ -46,8 +66,11 @@ export async function GET(request: Request) {
       state: true,
       type: true,
     },
-    take: 80,
+    take: limit + 1,
   });
 
-  return NextResponse.json({ institutions });
+  const page = institutions.slice(0, limit);
+  const nextCursor = institutions.length > limit ? page.at(-1)?.id ?? null : null;
+
+  return NextResponse.json({ institutions: page, nextCursor });
 }

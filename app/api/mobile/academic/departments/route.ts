@@ -23,6 +23,33 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const institutionId = (searchParams.get("institutionId") ?? "").trim();
   const query = (searchParams.get("query") ?? "").trim();
+  const cursor = (searchParams.get("cursor") ?? "").trim();
+  const limit = 35;
+
+  const cursorDepartment = cursor
+    ? await prisma.department.findUnique({
+        where: { id: cursor },
+        select: { id: true, name: true },
+      })
+    : null;
+  const andFilters = [
+    query
+      ? {
+          OR: [
+            { name: { contains: query, mode: "insensitive" as const } },
+            { code: { contains: query, mode: "insensitive" as const } },
+          ],
+        }
+      : null,
+    cursorDepartment
+      ? {
+          OR: [
+            { name: { gt: cursorDepartment.name } },
+            { name: cursorDepartment.name, id: { gt: cursorDepartment.id } },
+          ],
+        }
+      : null,
+  ].filter((filter) => filter !== null);
 
   const offeredDepartmentIds = institutionId
     ? (
@@ -38,16 +65,9 @@ export async function GET(request: Request) {
       deletedAt: null,
       isActive: true,
       ...(offeredDepartmentIds.length > 0 ? { id: { in: offeredDepartmentIds } } : {}),
-      ...(query
-        ? {
-            OR: [
-              { name: { contains: query, mode: "insensitive" } },
-              { code: { contains: query, mode: "insensitive" } },
-            ],
-          }
-        : {}),
+      ...(andFilters.length > 0 ? { AND: andFilters } : {}),
     },
-    orderBy: { name: "asc" },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
     select: {
       code: true,
       faculty: { select: { name: true } },
@@ -55,8 +75,11 @@ export async function GET(request: Request) {
       id: true,
       name: true,
     },
-    take: 100,
+    take: limit + 1,
   });
 
-  return NextResponse.json({ departments });
+  const page = departments.slice(0, limit);
+  const nextCursor = departments.length > limit ? page.at(-1)?.id ?? null : null;
+
+  return NextResponse.json({ departments: page, nextCursor });
 }
