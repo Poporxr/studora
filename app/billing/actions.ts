@@ -20,8 +20,24 @@ function getAppBaseUrl() {
   return baseUrl?.replace(/\/+$/, "") ?? "http://localhost:3000";
 }
 
-export async function startCheckout(planSlug: string) {
+function getCheckoutErrorPath(returnPathOrFormData?: string | FormData) {
+  const fallback = "/pricing";
+  const returnPath = typeof returnPathOrFormData === "string" ? returnPathOrFormData : fallback;
+  const safeReturnPath =
+    returnPath.startsWith("/") && !returnPath.startsWith("//") ? returnPath : fallback;
+
+  return (error: string) => {
+    const separator = safeReturnPath.includes("?") ? "&" : "?";
+    return `${safeReturnPath}${separator}checkoutError=${encodeURIComponent(error)}`;
+  };
+}
+
+export async function startCheckout(
+  planSlug: string,
+  returnPathOrFormData?: string | FormData,
+) {
   const user = await requireStudentUser();
+  const checkoutErrorPath = getCheckoutErrorPath(returnPathOrFormData);
 
   const limit = await rateLimit({
     key: `studora:ratelimit:billing-checkout:${user.id}`,
@@ -30,13 +46,13 @@ export async function startCheckout(planSlug: string) {
   });
 
   if (!limit.allowed) {
-    redirect("/pricing?checkoutError=rate-limited");
+    redirect(checkoutErrorPath("rate-limited"));
   }
 
   const plan = await prisma.plan.findUnique({ where: { slug: planSlug } });
 
   if (!plan || !plan.isActive || plan.tier === PlanTier.FREE || !plan.providerPriceId) {
-    redirect("/pricing?checkoutError=invalid-plan");
+    redirect(checkoutErrorPath("invalid-plan"));
   }
 
   const existingSubscription = await prisma.subscription.findFirst({
@@ -49,7 +65,7 @@ export async function startCheckout(planSlug: string) {
   });
 
   if (existingSubscription) {
-    redirect("/pricing?checkoutError=already-subscribed");
+    redirect(checkoutErrorPath("already-subscribed"));
   }
 
   const reference = `studora_${randomUUID()}`;
@@ -86,7 +102,7 @@ export async function startCheckout(planSlug: string) {
     authorizationUrl = result.authorization_url;
   } catch (error) {
     console.error("[billing] checkout initialization failed", error);
-    redirect("/pricing?checkoutError=init-failed");
+    redirect(checkoutErrorPath("init-failed"));
   }
 
   redirect(authorizationUrl);

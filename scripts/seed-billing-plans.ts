@@ -37,7 +37,7 @@ const planSeeds = [
     sageMonthlyCredits: 1500,
     sagePostContextEnabled: true,
     slug: "pro-monthly",
-    subscriptionBadgeEnabled: true,
+    subscriptionBadgeEnabled: false,
     tier: PlanTier.PRO,
     toolLimits: {
       SAGE: { generationsPerDay: 50, maxInputChars: 6000, monthlyCredits: 1500 },

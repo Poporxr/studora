@@ -70,13 +70,13 @@ export const DEFAULT_SAGE_PLANS: SagePlanDisplay[] = [
     canUploadDocuments: true,
     canAskAboutPosts: true,
     canOpenBookmarks: true,
-    subscriptionBadge: true,
+    subscriptionBadge: false,
     features: [
       "50 Sage messages per day",
       "Sage document uploads and analysis",
       "Ask Sage about posts and saved items",
       "90-day Sage chat history",
-      "Subscriber badge included",
+      "Higher Sage limits for regular study",
     ],
   },
   {

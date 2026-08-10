@@ -172,7 +172,7 @@ function PlanCard({
             Continue free
           </Link>
         ) : (
-          <form action={startCheckout.bind(null, plan.slug)}>
+          <form action={startCheckout.bind(null, plan.slug, "/student/settings/subscription")}>
             <button
               type="submit"
               className="inline-flex w-full items-center justify-center gap-2 rounded-[14px] bg-[var(--student-accent)] px-4 py-3 text-[14px] font-bold text-white shadow-[0_10px_22px_rgba(29,155,240,0.22)] transition hover:bg-[var(--student-accent-strong)]"
@@ -267,7 +267,7 @@ export default async function StudentSubscriptionPage({
             <p className="max-w-[42rem] text-[14px] leading-6 text-[var(--student-text-muted)]">
               Free users get basic Sage chat with short history. Paid plans unlock
               document uploads, post explanations, bookmark context, longer history,
-              and a subscriber badge.
+              while Studora Pro adds the subscriber badge.
             </p>
           </div>
 
@@ -330,7 +330,7 @@ export default async function StudentSubscriptionPage({
             Subscriber badge
           </p>
           <p className="mt-1 text-[13px] leading-5 text-[var(--student-text-muted)]">
-            Paid plans can show a subscriber badge that is separate from admin-awarded contributor badges.
+            Studora Pro can show a subscriber badge that is separate from admin-awarded contributor badges.
           </p>
         </div>
       </section>
