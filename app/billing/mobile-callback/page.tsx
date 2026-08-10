@@ -7,11 +7,17 @@ function getFirstParam(value: string | string[] | undefined) {
 export default async function MobileBillingCallbackPage({
   searchParams,
 }: {
-  searchParams: Promise<{ reference?: string | string[]; trxref?: string | string[] }>;
+  searchParams: Promise<{
+    reference?: string | string[];
+    returnUrl?: string | string[];
+    trxref?: string | string[];
+  }>;
 }) {
   const query = await searchParams;
   const reference = getFirstParam(query.reference) || getFirstParam(query.trxref) || "";
-  const deepLink = `studoramobile://billing/paystack-return?reference=${encodeURIComponent(reference)}`;
+  const returnUrl = getFirstParam(query.returnUrl) || "studoramobile://billing/paystack-return";
+  const separator = returnUrl.includes("?") ? "&" : "?";
+  const deepLink = `${returnUrl}${separator}reference=${encodeURIComponent(reference)}`;
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-white px-5 py-12 text-[#0F1419]">

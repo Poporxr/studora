@@ -21,6 +21,21 @@ function getMobileCheckoutCallbackUrl() {
   return process.env.MOBILE_PAYSTACK_CALLBACK_URL || `${getPublicAppBaseUrl()}/billing/mobile-callback`;
 }
 
+function getSafeMobileReturnUrl(value: unknown) {
+  if (typeof value !== "string") return "studoramobile://billing/paystack-return";
+
+  const trimmed = value.trim();
+  if (
+    trimmed.startsWith("studoramobile://") ||
+    trimmed.startsWith("exp://") ||
+    trimmed.startsWith("exps://")
+  ) {
+    return trimmed;
+  }
+
+  return "studoramobile://billing/paystack-return";
+}
+
 export async function POST(request: Request) {
   try {
     const { user, errorResponse } = await requireMobileStudentUser(request);
@@ -39,8 +54,12 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = (await request.json().catch(() => null)) as { planSlug?: unknown } | null;
+    const body = (await request.json().catch(() => null)) as {
+      mobileReturnUrl?: unknown;
+      planSlug?: unknown;
+    } | null;
     const planSlug = typeof body?.planSlug === "string" ? body.planSlug.trim() : "";
+    const mobileReturnUrl = getSafeMobileReturnUrl(body?.mobileReturnUrl);
     if (!planSlug) {
       return NextResponse.json({ error: "planSlug is required." }, { status: 400 });
     }
@@ -88,7 +107,7 @@ export async function POST(request: Request) {
         planCode: plan.providerPriceId,
       });
 
-      const callbackUrl = getMobileCheckoutCallbackUrl();
+      const callbackUrl = `${getMobileCheckoutCallbackUrl()}?returnUrl=${encodeURIComponent(mobileReturnUrl)}`;
 
       result = await initializeTransaction({
         amountCents: plan.priceCents,
