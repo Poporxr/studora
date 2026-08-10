@@ -1,10 +1,35 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { ArrowRight, Loader2 } from "lucide-react";
 
+const CHECKOUT_LOADING_LABELS = [
+  "Preparing checkout",
+  "Spelunking the details",
+  "Chunking the request",
+  "Securing your session",
+  "Almost ready",
+];
+
 export function CheckoutSubmitButton({ label }: { label: string }) {
   const { pending } = useFormStatus();
+  const [labelIndex, setLabelIndex] = useState(0);
+
+  useEffect(() => {
+    if (!pending) {
+      return;
+    }
+
+    const intervalId = window.setInterval(() => {
+      setLabelIndex((current) => (current + 1) % CHECKOUT_LOADING_LABELS.length);
+    }, 1200);
+
+    return () => window.clearInterval(intervalId);
+  }, [pending]);
+
+  const loadingLabel =
+    CHECKOUT_LOADING_LABELS[pending ? labelIndex : 0] ?? CHECKOUT_LOADING_LABELS[0];
 
   return (
     <button
@@ -15,7 +40,7 @@ export function CheckoutSubmitButton({ label }: { label: string }) {
       {pending ? (
         <>
           <Loader2 className="h-4 w-4 animate-spin" />
-          Opening Paystack
+          {loadingLabel}
         </>
       ) : (
         <>
