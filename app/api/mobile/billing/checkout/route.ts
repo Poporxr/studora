@@ -79,6 +79,7 @@ export async function POST(request: Request) {
     });
 
     const result = await initializeTransaction({
+      amountCents: plan.priceCents,
       callbackUrl: `${getAppBaseUrl()}/billing/callback`,
       email: user.email,
       metadata: { channel: "mobile", planId: plan.id, userId: user.id },

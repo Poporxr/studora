@@ -86,6 +86,7 @@ export async function startCheckout(
 
   try {
     const result = await initializeTransaction({
+      amountCents: plan.priceCents,
       email: user.email,
       planCode: plan.providerPriceId,
       reference,

@@ -45,6 +45,15 @@ async function paystackRequest<T>(
   return json.data;
 }
 
+function toPaystackSubunitAmount(priceCents: number) {
+  if (!Number.isInteger(priceCents) || priceCents <= 0) {
+    throw new PaystackApiError("Invalid Paystack amount.");
+  }
+
+  // Studora stores plan prices in minor units (`priceCents`); Paystack expects NGN kobo.
+  return priceCents;
+}
+
 export type PaystackPlan = {
   id: number;
   plan_code: string;
@@ -77,7 +86,7 @@ export async function createPaystackPlan({
     method: "POST",
     body: {
       name,
-      amount: amountCents,
+      amount: toPaystackSubunitAmount(amountCents),
       interval,
       currency,
     },
@@ -91,12 +100,14 @@ export type PaystackInitializeTransactionResult = {
 };
 
 export async function initializeTransaction({
+  amountCents,
   email,
   planCode,
   reference,
   callbackUrl,
   metadata,
 }: {
+  amountCents: number;
   email: string;
   planCode: string;
   reference: string;
@@ -108,6 +119,7 @@ export async function initializeTransaction({
     {
       method: "POST",
       body: {
+        amount: toPaystackSubunitAmount(amountCents),
         email,
         plan: planCode,
         reference,

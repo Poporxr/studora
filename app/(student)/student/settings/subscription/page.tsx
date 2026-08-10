@@ -2,8 +2,6 @@ import Link from "next/link";
 import {
   ArrowLeft,
   ArrowRight,
-  BadgeCheck,
-  BookOpenCheck,
   Check,
   CheckCircle2,
   Clock,
@@ -24,6 +22,7 @@ import {
   getStudentBillingData,
   type SagePlanDisplay,
 } from "@/lib/student-billing-data";
+import { CheckoutSubmitButton } from "./checkout-submit-button";
 
 export const revalidate = 0;
 
@@ -58,20 +57,6 @@ function StatusBadge({ status }: { status: SubscriptionStatus | "FREE" }) {
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-1 text-[12px] font-semibold text-[var(--student-text-muted)]">
       Free Plan
-    </span>
-  );
-}
-
-function YesNo({ enabled }: { enabled: boolean }) {
-  return (
-    <span
-      className={
-        enabled
-          ? "font-semibold text-[var(--student-text)]"
-          : "text-[var(--student-text-muted)]"
-      }
-    >
-      {enabled ? "Included" : "Not included"}
     </span>
   );
 }
@@ -173,13 +158,7 @@ function PlanCard({
           </Link>
         ) : (
           <form action={startCheckout.bind(null, plan.slug, "/student/settings/subscription")}>
-            <button
-              type="submit"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-[14px] bg-[var(--student-accent)] px-4 py-3 text-[14px] font-bold text-white shadow-[0_10px_22px_rgba(29,155,240,0.22)] transition hover:bg-[var(--student-accent-strong)]"
-            >
-              Upgrade to {plan.name.replace("Studora ", "")}
-              <ArrowRight className="h-4 w-4" />
-            </button>
+            <CheckoutSubmitButton label={`Upgrade to ${plan.name.replace("Studora ", "")}`} />
           </form>
         )}
       </div>
@@ -194,17 +173,13 @@ export default async function StudentSubscriptionPage({
 }) {
   const user = await requireStudentUser();
   const params = await searchParams;
-  const { activeSubscription, creditBalance, plans } = await getStudentBillingData(user.id);
+  const { activeSubscription, plans } = await getStudentBillingData(user.id);
 
   const currentTier = activeSubscription?.plan.tier ?? PlanTier.FREE;
   const currentPlanName =
     plans.find((plan) => plan.tier === currentTier)?.name ??
     activeSubscription?.plan.name ??
     "Studora Free";
-  const currentPlan = plans.find((plan) => plan.tier === currentTier) ?? plans[0];
-  const monthlyCredits = creditBalance?.monthlyCredits ?? currentPlan?.monthlyCredits ?? 0;
-  const usedCredits = creditBalance?.usedCredits ?? 0;
-  const remainingCredits = Math.max(0, monthlyCredits - usedCredits);
 
   return (
     <div className="space-y-7 pb-10 sm:space-y-8">
@@ -224,8 +199,7 @@ export default async function StudentSubscriptionPage({
           Sage subscription
         </h1>
         <p className="max-w-[46rem] text-[14px] leading-6 text-[var(--student-text-muted)]">
-          Choose how much Sage access your study workflow needs. Billing details, invoices,
-          and payment history now live on the Billing page.
+          Pick a Sage plan and continue through Paystack checkout.
         </p>
       </section>
 
@@ -244,9 +218,9 @@ export default async function StudentSubscriptionPage({
         </div>
       ) : null}
 
-      <section className="overflow-hidden rounded-[24px] border border-[var(--student-accent-border)] bg-[linear-gradient(135deg,var(--student-accent-soft)_0%,var(--student-surface)_56%)] p-5 shadow-[0_16px_34px_rgba(29,155,240,0.08)] sm:p-6">
-        <div className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
-          <div className="space-y-4">
+      <section className="overflow-hidden rounded-[22px] border border-[var(--student-accent-border)] bg-[linear-gradient(135deg,var(--student-accent-soft)_0%,var(--student-surface)_56%)] p-5 shadow-[0_16px_34px_rgba(29,155,240,0.08)] sm:p-6">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-4 lg:max-w-[46rem]">
             <div className="flex items-center gap-3">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[16px] bg-[var(--student-accent)] text-white shadow-[0_8px_18px_rgba(29,155,240,0.24)]">
                 {currentTier === PlanTier.PREMIUM ? (
@@ -265,13 +239,12 @@ export default async function StudentSubscriptionPage({
               </div>
             </div>
             <p className="max-w-[42rem] text-[14px] leading-6 text-[var(--student-text-muted)]">
-              Free users get basic Sage chat with short history. Paid plans unlock
-              document uploads, post explanations, bookmark context, longer history,
-              while Studora Pro adds the subscriber badge.
+              Free users get basic Sage chat with short history. Paid plans unlock richer
+              Sage context for documents, posts, bookmarks, and longer study sessions.
             </p>
           </div>
 
-          <div className="rounded-[20px] border border-[var(--student-border)] bg-[var(--student-surface)] p-4">
+          <div className="rounded-[18px] border border-[var(--student-border)] bg-[var(--student-surface)] p-4 lg:min-w-[260px]">
             <div className="flex items-center justify-between gap-3">
               <StatusBadge status={activeSubscription?.status ?? "FREE"} />
               <Link
@@ -293,45 +266,7 @@ export default async function StudentSubscriptionPage({
                 "No paid renewal is active on this account."
               )}
             </p>
-            <div className="mt-4 rounded-[14px] bg-[var(--student-surface-alt)] px-3 py-2">
-              <p className="text-[12px] font-semibold text-[var(--student-text)]">
-                {remainingCredits.toLocaleString("en-NG")} of {monthlyCredits.toLocaleString("en-NG")} Sage credits left
-              </p>
-              <p className="mt-0.5 text-[12px] text-[var(--student-text-muted)]">
-                Credits reset monthly and are used in the background.
-              </p>
-            </div>
           </div>
-        </div>
-      </section>
-
-      <section className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-[20px] border border-[var(--student-border)] bg-[var(--student-surface)] p-4 shadow-[var(--student-shadow)]">
-          <MessageSquareText className="h-5 w-5 text-[var(--student-accent)]" />
-          <p className="mt-3 text-[14px] font-semibold text-[var(--student-text)]">
-            More Sage answers each day
-          </p>
-          <p className="mt-1 text-[13px] leading-5 text-[var(--student-text-muted)]">
-            Paid plans give you higher daily Sage messages for revision, assignments, and exam prep.
-          </p>
-        </div>
-        <div className="rounded-[20px] border border-[var(--student-border)] bg-[var(--student-surface)] p-4 shadow-[var(--student-shadow)]">
-          <BookOpenCheck className="h-5 w-5 text-[var(--student-accent)]" />
-          <p className="mt-3 text-[14px] font-semibold text-[var(--student-text)]">
-            Ask Sage about your materials
-          </p>
-          <p className="mt-1 text-[13px] leading-5 text-[var(--student-text-muted)]">
-            Upload documents, open saved materials, and ask Sage to explain posts or bookmarks.
-          </p>
-        </div>
-        <div className="rounded-[20px] border border-[var(--student-border)] bg-[var(--student-surface)] p-4 shadow-[var(--student-shadow)]">
-          <BadgeCheck className="h-5 w-5 text-[var(--student-accent)]" />
-          <p className="mt-3 text-[14px] font-semibold text-[var(--student-text)]">
-            Subscriber badge
-          </p>
-          <p className="mt-1 text-[13px] leading-5 text-[var(--student-text-muted)]">
-            Studora Pro can show a subscriber badge that is separate from admin-awarded contributor badges.
-          </p>
         </div>
       </section>
 
@@ -341,8 +276,7 @@ export default async function StudentSubscriptionPage({
             Plans
           </h2>
           <p className="text-[14px] leading-6 text-[var(--student-text-muted)]">
-            Choose the plan that matches how often you use Sage. Credits are tracked
-            quietly in the background for fair usage.
+            Choose the plan that matches how often you use Sage.
           </p>
         </div>
 
@@ -350,104 +284,6 @@ export default async function StudentSubscriptionPage({
           {plans.map((plan) => (
             <PlanCard key={plan.slug} currentTier={currentTier} plan={plan} />
           ))}
-        </div>
-      </section>
-
-      <section className="space-y-4">
-        <div>
-          <h2 className="text-[20px] font-semibold tracking-tight text-[var(--student-text)]">
-            Sage access matrix
-          </h2>
-          <p className="text-[14px] leading-6 text-[var(--student-text-muted)]">
-            This is the source of truth the mobile app can mirror.
-          </p>
-        </div>
-
-        <div className="overflow-x-auto rounded-[22px] border border-[var(--student-border)] bg-[var(--student-surface)] shadow-[var(--student-shadow)] dark:border-[var(--student-border-strong)]">
-          <table className="w-full min-w-[720px] text-left text-[14px]">
-            <thead>
-              <tr className="border-b border-[var(--student-border)] bg-[var(--student-surface-alt)] text-[12px] font-bold uppercase tracking-[0.06em] text-[var(--student-text-muted)]">
-                <th className="px-5 py-3.5">Sage capability</th>
-                {plans.map((plan) => (
-                  <th key={plan.slug} className="px-5 py-3.5 text-center">
-                    {plan.name.replace("Studora ", "")}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--student-border)]">
-              <tr>
-                <td className="px-5 py-4 font-semibold text-[var(--student-text)]">
-                  Daily messages
-                </td>
-                {plans.map((plan) => (
-                  <td key={plan.slug} className="px-5 py-4 text-center text-[var(--student-text-muted)]">
-                    {plan.dailyMessages}
-                  </td>
-                ))}
-              </tr>
-              <tr>
-                <td className="px-5 py-4 font-semibold text-[var(--student-text)]">
-                  Internal monthly credits
-                </td>
-                {plans.map((plan) => (
-                  <td key={plan.slug} className="px-5 py-4 text-center text-[var(--student-text-muted)]">
-                    {plan.monthlyCredits.toLocaleString("en-NG")}
-                  </td>
-                ))}
-              </tr>
-              <tr>
-                <td className="px-5 py-4 font-semibold text-[var(--student-text)]">
-                  Chat history
-                </td>
-                {plans.map((plan) => (
-                  <td key={plan.slug} className="px-5 py-4 text-center text-[var(--student-text-muted)]">
-                    {plan.chatRetentionDays ? `${plan.chatRetentionDays} days` : "Long-term"}
-                  </td>
-                ))}
-              </tr>
-              <tr>
-                <td className="px-5 py-4 font-semibold text-[var(--student-text)]">
-                  Document uploads
-                </td>
-                {plans.map((plan) => (
-                  <td key={plan.slug} className="px-5 py-4 text-center">
-                    <YesNo enabled={plan.canUploadDocuments} />
-                  </td>
-                ))}
-              </tr>
-              <tr>
-                <td className="px-5 py-4 font-semibold text-[var(--student-text)]">
-                  Ask Sage about posts
-                </td>
-                {plans.map((plan) => (
-                  <td key={plan.slug} className="px-5 py-4 text-center">
-                    <YesNo enabled={plan.canAskAboutPosts} />
-                  </td>
-                ))}
-              </tr>
-              <tr>
-                <td className="px-5 py-4 font-semibold text-[var(--student-text)]">
-                  Open bookmarks in Sage
-                </td>
-                {plans.map((plan) => (
-                  <td key={plan.slug} className="px-5 py-4 text-center">
-                    <YesNo enabled={plan.canOpenBookmarks} />
-                  </td>
-                ))}
-              </tr>
-              <tr>
-                <td className="px-5 py-4 font-semibold text-[var(--student-text)]">
-                  Subscriber badge
-                </td>
-                {plans.map((plan) => (
-                  <td key={plan.slug} className="px-5 py-4 text-center">
-                    <YesNo enabled={plan.subscriptionBadge} />
-                  </td>
-                ))}
-              </tr>
-            </tbody>
-          </table>
         </div>
       </section>
 
