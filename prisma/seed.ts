@@ -1532,33 +1532,43 @@ async function seedBilling(userContext: Awaited<ReturnType<typeof seedUsers>>) {
     },
     {
       slug: "pro-monthly",
-      name: "Studora Pro (Monthly)",
+      name: "Studora Plus Monthly",
       tier: PlanTier.PRO,
       interval: BillingInterval.MONTHLY,
-      priceCents: 150000, // ₦1,500
-      features: ["Everything in Free", "Unlimited Sage AI queries & Sage", "Unlimited note & past question downloads", "Priority document processing"],
-      toolLimits: { sageDailyLimit: -1 },
-      providerPriceId: "paystack_pro_monthly",
+      priceCents: 250000, // NGN 2,500
+      features: ["50 Sage messages per day", "Sage document uploads and analysis", "Ask Sage about posts and saved items", "90-day Sage chat history"],
+      toolLimits: { SAGE: { generationsPerDay: 50, maxInputChars: 6000, monthlyCredits: 1500 } },
+      providerPriceId: null,
     },
     {
-      slug: "pro-termly",
-      name: "Studora Pro (Semester)",
+      slug: "pro-yearly",
+      name: "Studora Plus Yearly",
       tier: PlanTier.PRO,
-      interval: BillingInterval.TERMLY,
-      priceCents: 450000, // ₦4,500 (save 25%)
-      features: ["Everything in Pro Monthly", "Full 4-month semester pass", "Offline resource downloads", "Unlimited Sage AI history"],
-      toolLimits: { sageDailyLimit: -1 },
-      providerPriceId: "paystack_pro_termly",
+      interval: BillingInterval.YEARLY,
+      priceCents: 2500000, // NGN 25,000
+      features: ["Everything in Plus monthly", "12 months of Sage document uploads", "Ask Sage about posts and saved items", "90-day Sage chat history"],
+      toolLimits: { SAGE: { generationsPerDay: 50, maxInputChars: 6000, monthlyCredits: 1500 } },
+      providerPriceId: null,
+    },
+    {
+      slug: "premium-monthly",
+      name: "Studora Pro Monthly",
+      tier: PlanTier.PREMIUM,
+      interval: BillingInterval.MONTHLY,
+      priceCents: 500000, // NGN 5,000
+      features: ["150 Sage messages per day", "Larger Sage document and resource context", "Long-term Sage chat history", "Priority Sage capacity", "Subscriber badge included"],
+      toolLimits: { SAGE: { generationsPerDay: 150, maxInputChars: 10000, monthlyCredits: 4500 } },
+      providerPriceId: null,
     },
     {
       slug: "premium-yearly",
-      name: "Studora Premium (Annual)",
+      name: "Studora Pro Yearly",
       tier: PlanTier.PREMIUM,
       interval: BillingInterval.YEARLY,
-      priceCents: 1000000, // ₦10,000 (save 44%)
-      features: ["Everything in Pro", "Full 12-month academic year access", "Priority Sage AI model response", "Verified student badge"],
-      toolLimits: { sageDailyLimit: -1 },
-      providerPriceId: "paystack_premium_yearly",
+      priceCents: 5000000, // NGN 50,000
+      features: ["150 Sage messages per day", "Larger Sage document and resource context", "Long-term Sage chat history", "Priority Sage capacity", "Subscriber badge included"],
+      toolLimits: { SAGE: { generationsPerDay: 150, maxInputChars: 10000, monthlyCredits: 4500 } },
+      providerPriceId: null,
     },
   ];
 
@@ -1580,7 +1590,7 @@ async function seedBilling(userContext: Awaited<ReturnType<typeof seedUsers>>) {
           currency: "NGN",
           features: { seed: true, items: p.features },
           toolLimits: p.toolLimits,
-          providerPriceId: p.providerPriceId,
+          ...(p.providerPriceId ? { providerPriceId: p.providerPriceId } : {}),
         },
         update: {
           name: p.name,
@@ -1591,7 +1601,7 @@ async function seedBilling(userContext: Awaited<ReturnType<typeof seedUsers>>) {
           features: { seed: true, items: p.features },
           toolLimits: p.toolLimits,
           isActive: true,
-          providerPriceId: p.providerPriceId,
+          ...(p.providerPriceId ? { providerPriceId: p.providerPriceId } : {}),
         },
       }),
     );

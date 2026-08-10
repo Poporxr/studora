@@ -326,10 +326,12 @@ export function toMobileBillingPayload(data: StudentBillingData) {
         }
       : null,
     plans: data.plans.map((plan) => ({
+      id: plan.id,
       slug: plan.slug,
       name: plan.name,
       tier: plan.tier,
       priceCents: plan.priceCents,
+      currency: "NGN",
       priceFormatted: plan.priceFormatted,
       interval: plan.interval,
       description: plan.description,
