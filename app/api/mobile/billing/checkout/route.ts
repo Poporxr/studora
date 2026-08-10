@@ -7,6 +7,7 @@ import {
   PlanTier,
   SubscriptionStatus,
 } from "@/app/generated/prisma/client";
+import { getPublicAppBaseUrl } from "@/lib/app-url";
 import { toInputJson } from "@/lib/auth/sync-clerk-user";
 import { requireMobileStudentUser } from "@/lib/mobile-auth";
 import { initializeTransaction } from "@/lib/paystack";
@@ -15,11 +16,6 @@ import { rateLimit } from "@/lib/redis";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
-
-function getAppBaseUrl() {
-  const baseUrl = process.env.APP_BASE_URL ?? process.env.NEXT_PUBLIC_APP_URL;
-  return baseUrl?.replace(/\/+$/, "") ?? "http://localhost:3000";
-}
 
 export async function POST(request: Request) {
   try {
@@ -80,7 +76,7 @@ export async function POST(request: Request) {
 
     const result = await initializeTransaction({
       amountCents: plan.priceCents,
-      callbackUrl: `${getAppBaseUrl()}/billing/callback`,
+      callbackUrl: `${getPublicAppBaseUrl()}/billing/callback`,
       email: user.email,
       metadata: { channel: "mobile", planId: plan.id, userId: user.id },
       planCode: plan.providerPriceId,
@@ -99,7 +95,7 @@ export async function POST(request: Request) {
       {
         accessCode: result.access_code,
         authorizationUrl: result.authorization_url,
-        callbackUrl: `${getAppBaseUrl()}/billing/callback`,
+        callbackUrl: `${getPublicAppBaseUrl()}/billing/callback`,
         plan: {
           amountCents: plan.priceCents,
           currency: plan.currency,

@@ -9,16 +9,12 @@ import {
   PlanTier,
   SubscriptionStatus,
 } from "@/app/generated/prisma/client";
+import { getPublicAppBaseUrl } from "@/lib/app-url";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import { toInputJson } from "@/lib/auth/sync-clerk-user";
 import { initializeTransaction } from "@/lib/paystack";
 import prisma from "@/lib/prisma";
 import { rateLimit } from "@/lib/redis";
-
-function getAppBaseUrl() {
-  const baseUrl = process.env.APP_BASE_URL ?? process.env.NEXT_PUBLIC_APP_URL;
-  return baseUrl?.replace(/\/+$/, "") ?? "http://localhost:3000";
-}
 
 function getCheckoutErrorPath(returnPathOrFormData?: string | FormData) {
   const fallback = "/pricing";
@@ -90,7 +86,7 @@ export async function startCheckout(
       email: user.email,
       planCode: plan.providerPriceId,
       reference,
-      callbackUrl: `${getAppBaseUrl()}/billing/callback`,
+      callbackUrl: `${getPublicAppBaseUrl()}/billing/callback`,
       metadata: { userId: user.id, planId: plan.id },
     });
     await prisma.payment.update({

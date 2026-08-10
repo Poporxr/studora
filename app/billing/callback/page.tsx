@@ -58,11 +58,12 @@ async function getCallbackState(reference: string | undefined, userId: string) {
 export default async function BillingCallbackPage({
   searchParams,
 }: {
-  searchParams: Promise<{ reference?: string | string[] }>;
+  searchParams: Promise<{ reference?: string | string[]; trxref?: string | string[] }>;
 }) {
   const user = await requireStudentUser();
   const query = await searchParams;
-  const reference = Array.isArray(query.reference) ? query.reference[0] : query.reference;
+  const referenceParam = query.reference ?? query.trxref;
+  const reference = Array.isArray(referenceParam) ? referenceParam[0] : referenceParam;
   const state = await getCallbackState(reference, user.id);
 
   const icon =
