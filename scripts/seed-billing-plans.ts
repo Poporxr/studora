@@ -2,7 +2,7 @@ import "dotenv/config";
 
 import { BillingInterval, PlanTier } from "../app/generated/prisma/client";
 import prisma from "../lib/prisma";
-import { createPaystackPlan, findPaystackPlanByName } from "../lib/paystack";
+import { createPaystackPlan, findPaystackPlanByName, updatePaystackPlan } from "../lib/paystack";
 
 const shouldSyncPaystack = process.env.SYNC_PAYSTACK_PLANS === "1";
 
@@ -69,16 +69,42 @@ async function main() {
 
     if (shouldSyncPaystack && seed.paystackInterval) {
       try {
-        const existing = await findPaystackPlanByName(seed.name);
-        const paystackPlan =
-          existing ??
-          (await createPaystackPlan({
+        const existingDbPlan = await prisma.plan.findUnique({
+          where: { slug: seed.slug },
+          select: { providerPriceId: true },
+        });
+
+        if (existingDbPlan?.providerPriceId) {
+          await updatePaystackPlan({
             amountCents: seed.priceCents,
             interval: seed.paystackInterval,
             name: seed.name,
-          }));
-        providerPriceId = paystackPlan.plan_code;
-        console.info(`${existing ? "Found" : "Created"} Paystack plan "${seed.name}" -> ${providerPriceId}`);
+            planCode: existingDbPlan.providerPriceId,
+          });
+          providerPriceId = existingDbPlan.providerPriceId;
+          console.info(`Updated Paystack plan "${seed.name}" -> ${providerPriceId}`);
+        } else {
+          const existing = await findPaystackPlanByName(seed.name);
+          const paystackPlan =
+            existing ??
+            (await createPaystackPlan({
+              amountCents: seed.priceCents,
+              interval: seed.paystackInterval,
+              name: seed.name,
+            }));
+          providerPriceId = paystackPlan.plan_code;
+
+          if (existing) {
+            await updatePaystackPlan({
+              amountCents: seed.priceCents,
+              interval: seed.paystackInterval,
+              name: seed.name,
+              planCode: providerPriceId,
+            });
+          }
+
+          console.info(`${existing ? "Found and updated" : "Created"} Paystack plan "${seed.name}" -> ${providerPriceId}`);
+        }
       } catch (err) {
         console.warn(`Paystack API warning for "${seed.name}":`, err instanceof Error ? err.message : err);
       }

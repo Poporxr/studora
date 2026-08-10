@@ -19,7 +19,7 @@ function getSecretKey() {
 
 async function paystackRequest<T>(
   path: string,
-  init: { method?: "GET" | "POST"; body?: Record<string, unknown> } = {},
+  init: { method?: "GET" | "POST" | "PUT"; body?: Record<string, unknown> } = {},
 ): Promise<T> {
   const response = await fetch(`${PAYSTACK_API_BASE_URL}${path}`, {
     method: init.method ?? "GET",
@@ -61,6 +61,8 @@ export type PaystackPlan = {
   amount: number;
   interval: string;
   currency: string;
+  send_invoices?: boolean;
+  send_sms?: boolean;
 };
 
 export async function findPaystackPlanByName(name: string) {
@@ -69,6 +71,66 @@ export async function findPaystackPlanByName(name: string) {
   );
 
   return plans.find((plan) => plan.name === name) ?? null;
+}
+
+export async function fetchPaystackPlan(planCode: string) {
+  return paystackRequest<PaystackPlan>(`/plan/${encodeURIComponent(planCode)}`);
+}
+
+export async function updatePaystackPlan({
+  planCode,
+  name,
+  amountCents,
+  interval,
+  currency = "NGN",
+  updateExistingSubscriptions = false,
+}: {
+  planCode: string;
+  name: string;
+  amountCents: number;
+  interval: "monthly" | "quarterly" | "annually";
+  currency?: string;
+  updateExistingSubscriptions?: boolean;
+}) {
+  return paystackRequest<PaystackPlan>(`/plan/${encodeURIComponent(planCode)}`, {
+    method: "PUT",
+    body: {
+      name,
+      amount: toPaystackSubunitAmount(amountCents),
+      interval,
+      currency,
+      send_invoices: false,
+      send_sms: false,
+      update_existing_subscriptions: updateExistingSubscriptions,
+    },
+  });
+}
+
+export async function assertPaystackPlanMatches({
+  planCode,
+  name,
+  amountCents,
+  currency,
+}: {
+  planCode: string;
+  name: string;
+  amountCents: number;
+  currency: string;
+}) {
+  const paystackPlan = await fetchPaystackPlan(planCode);
+  const expectedAmount = toPaystackSubunitAmount(amountCents);
+
+  if (
+    paystackPlan.amount !== expectedAmount ||
+    paystackPlan.currency !== currency ||
+    paystackPlan.name !== name
+  ) {
+    throw new PaystackApiError(
+      `Paystack plan mismatch for ${planCode}. Expected ${name} ${currency} ${expectedAmount}, got ${paystackPlan.name} ${paystackPlan.currency} ${paystackPlan.amount}.`,
+    );
+  }
+
+  return paystackPlan;
 }
 
 export async function createPaystackPlan({
@@ -89,6 +151,8 @@ export async function createPaystackPlan({
       amount: toPaystackSubunitAmount(amountCents),
       interval,
       currency,
+      send_invoices: false,
+      send_sms: false,
     },
   });
 }
@@ -140,7 +204,7 @@ export type PaystackTransaction = {
   gateway_response?: string | null;
   paid_at: string | null;
   customer: { email: string; customer_code: string };
-  plan?: { plan_code: string } | null;
+  plan?: string | { plan_code: string } | null;
   plan_object?: { plan_code: string } | null;
   subscription?: string | null;
   metadata: Record<string, unknown> | null;

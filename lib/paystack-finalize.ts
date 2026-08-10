@@ -4,10 +4,13 @@ import {
   PaymentProvider,
   PaymentStatus,
   SubscriptionStatus,
+  UpdateType,
 } from "@/app/generated/prisma/client";
 import { toInputJson } from "@/lib/auth/sync-clerk-user";
+import { sendSubscriptionPaymentEmail } from "@/lib/email/send-subscription-payment-email";
 import { verifyTransaction, type PaystackTransaction as VerifiedPaystackTransaction } from "@/lib/paystack";
 import prisma from "@/lib/prisma";
+import { createStudentNotification } from "@/lib/student-notification-delivery";
 
 export type PaystackFinalizeResult =
   | { status: "success"; paymentId: string; subscriptionId: string }
@@ -33,6 +36,10 @@ function periodEndFromInterval(interval: BillingInterval, startedAt: Date) {
 }
 
 function getTransactionPlanCode(transaction: VerifiedPaystackTransaction) {
+  if (typeof transaction.plan === "string") {
+    return transaction.plan;
+  }
+
   return transaction.plan?.plan_code ?? transaction.plan_object?.plan_code ?? null;
 }
 
@@ -124,7 +131,7 @@ export async function completePaystackSubscriptionPayment(
     include: {
       plan: true,
       subscription: { select: { id: true } },
-      user: { select: { email: true, id: true } },
+      user: { select: { email: true, firstName: true, id: true, lastName: true, username: true } },
     },
   });
 
@@ -321,6 +328,45 @@ export async function completePaystackSubscriptionPayment(
 
     return subscription.id;
   });
+
+  try {
+    const recipientName =
+      [payment.user.firstName, payment.user.lastName].filter(Boolean).join(" ") ||
+      payment.user.username ||
+      "there";
+
+    await sendSubscriptionPaymentEmail({
+      amountCents: payment.amountCents,
+      currency: payment.currency,
+      currentPeriodEnd,
+      planName: payment.plan.name,
+      recipientEmail: payment.user.email,
+      recipientName,
+    });
+  } catch (error) {
+    console.error("[billing] subscription email failed", error);
+  }
+
+  try {
+    await createStudentNotification({
+      actionUrl: "/student/settings/billing",
+      body: `${payment.plan.name} is active until ${currentPeriodEnd.toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      })}.`,
+      metadata: toInputJson({
+        paymentId: payment.id,
+        planId: payment.plan.id,
+        subscriptionId,
+      }),
+      title: "Your Sage subscription is active",
+      type: UpdateType.GENERAL,
+      userId: payment.userId,
+    });
+  } catch (error) {
+    console.error("[billing] subscription notification failed", error);
+  }
 
   return { status: "success", paymentId: payment.id, subscriptionId };
 }

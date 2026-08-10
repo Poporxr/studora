@@ -12,7 +12,7 @@ import {
 import { getPublicAppBaseUrl } from "@/lib/app-url";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import { toInputJson } from "@/lib/auth/sync-clerk-user";
-import { initializeTransaction } from "@/lib/paystack";
+import { assertPaystackPlanMatches, initializeTransaction } from "@/lib/paystack";
 import prisma from "@/lib/prisma";
 import { rateLimit } from "@/lib/redis";
 
@@ -81,6 +81,13 @@ export async function startCheckout(
   let authorizationUrl: string;
 
   try {
+    await assertPaystackPlanMatches({
+      amountCents: plan.priceCents,
+      currency: plan.currency,
+      name: plan.name,
+      planCode: plan.providerPriceId,
+    });
+
     const result = await initializeTransaction({
       amountCents: plan.priceCents,
       email: user.email,
@@ -98,6 +105,13 @@ export async function startCheckout(
     });
     authorizationUrl = result.authorization_url;
   } catch (error) {
+    await prisma.payment.update({
+      where: { reference },
+      data: {
+        failureReason: error instanceof Error ? error.message : "Checkout initialization failed.",
+        status: PaymentStatus.FAILED,
+      },
+    });
     console.error("[billing] checkout initialization failed", error);
     redirect(checkoutErrorPath("init-failed"));
   }

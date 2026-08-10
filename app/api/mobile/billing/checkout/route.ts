@@ -10,7 +10,7 @@ import {
 import { getPublicAppBaseUrl } from "@/lib/app-url";
 import { toInputJson } from "@/lib/auth/sync-clerk-user";
 import { requireMobileStudentUser } from "@/lib/mobile-auth";
-import { initializeTransaction } from "@/lib/paystack";
+import { assertPaystackPlanMatches, initializeTransaction } from "@/lib/paystack";
 import prisma from "@/lib/prisma";
 import { rateLimit } from "@/lib/redis";
 
@@ -74,14 +74,35 @@ export async function POST(request: Request) {
       },
     });
 
-    const result = await initializeTransaction({
-      amountCents: plan.priceCents,
-      callbackUrl: `${getPublicAppBaseUrl()}/billing/callback`,
-      email: user.email,
-      metadata: { channel: "mobile", planId: plan.id, userId: user.id },
-      planCode: plan.providerPriceId,
-      reference,
-    });
+    let result;
+
+    try {
+      await assertPaystackPlanMatches({
+        amountCents: plan.priceCents,
+        currency: plan.currency,
+        name: plan.name,
+        planCode: plan.providerPriceId,
+      });
+
+      result = await initializeTransaction({
+        amountCents: plan.priceCents,
+        callbackUrl: `${getPublicAppBaseUrl()}/billing/callback`,
+        email: user.email,
+        metadata: { channel: "mobile", planId: plan.id, userId: user.id },
+        planCode: plan.providerPriceId,
+        reference,
+      });
+    } catch (error) {
+      await prisma.payment.update({
+        where: { reference },
+        data: {
+          failureReason: error instanceof Error ? error.message : "Checkout initialization failed.",
+          status: PaymentStatus.FAILED,
+        },
+      });
+
+      throw error;
+    }
 
     await prisma.payment.update({
       where: { reference },
