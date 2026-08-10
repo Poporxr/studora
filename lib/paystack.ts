@@ -119,10 +119,13 @@ export async function initializeTransaction({
 }
 
 export type PaystackTransaction = {
+  id?: number | string;
   status: string;
   reference: string;
   amount: number;
   currency: string;
+  channel?: string | null;
+  gateway_response?: string | null;
   paid_at: string | null;
   customer: { email: string; customer_code: string };
   plan?: { plan_code: string } | null;

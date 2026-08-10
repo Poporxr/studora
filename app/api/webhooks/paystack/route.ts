@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { PaymentStatus, SubscriptionStatus } from "@/app/generated/prisma/client";
 import { toInputJson } from "@/lib/auth/sync-clerk-user";
+import { completePaystackSubscriptionPayment } from "@/lib/paystack-finalize";
 import prisma from "@/lib/prisma";
 import { SAGE_FREE_RETENTION_DAYS } from "@/lib/sage-retention";
 
@@ -46,14 +47,7 @@ async function handleChargeSuccess(data: PaystackWebhookPayload["data"]) {
   const reference = typeof data.reference === "string" ? data.reference : null;
   if (!reference) return;
 
-  await prisma.payment.updateMany({
-    where: { reference, status: PaymentStatus.PENDING },
-    data: {
-      status: PaymentStatus.SUCCESSFUL,
-      providerRef: data.id != null ? String(data.id) : undefined,
-      paidAt: new Date(),
-    },
-  });
+  await completePaystackSubscriptionPayment(reference);
 }
 
 async function handleSubscriptionCreate(data: PaystackWebhookPayload["data"]) {
@@ -75,7 +69,18 @@ async function handleSubscriptionCreate(data: PaystackWebhookPayload["data"]) {
     typeof data.next_payment_date === "string" ? new Date(data.next_payment_date) : null;
 
   const existing = await prisma.subscription.findFirst({
-    where: { provider: "PAYSTACK", providerSubscriptionId: subscriptionCode },
+    where: {
+      OR: [
+        { provider: "PAYSTACK", providerSubscriptionId: subscriptionCode },
+        {
+          planId: plan.id,
+          provider: "PAYSTACK",
+          providerSubscriptionId: null,
+          status: { in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING, SubscriptionStatus.PAST_DUE] },
+          userId: user.id,
+        },
+      ],
+    },
     select: { id: true },
   });
 
@@ -86,6 +91,7 @@ async function handleSubscriptionCreate(data: PaystackWebhookPayload["data"]) {
         status: SubscriptionStatus.ACTIVE,
         currentPeriodEnd: nextPaymentDate,
         canceledAt: null,
+        providerSubscriptionId: subscriptionCode,
       },
     });
     return;
@@ -169,6 +175,13 @@ async function handleInvoicePaymentFailed(data: PaystackWebhookPayload["data"]) 
   });
 }
 
+async function handleInvoicePaymentSuccess(data: PaystackWebhookPayload["data"]) {
+  const reference = typeof data.reference === "string" ? data.reference : null;
+  if (reference) {
+    await completePaystackSubscriptionPayment(reference);
+  }
+}
+
 export async function POST(request: NextRequest) {
   const rawBody = await request.text();
   const signature = request.headers.get("x-paystack-signature");
@@ -189,6 +202,24 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true, duplicate: true });
   }
 
+  await prisma.webhookEvent.upsert({
+    where: { provider_externalId: { provider: "paystack", externalId } },
+    create: {
+      attemptCount: 1,
+      eventType: payload.event,
+      externalId,
+      lastAttemptAt: new Date(),
+      payload: toInputJson(payload),
+      provider: "paystack",
+    },
+    update: {
+      attemptCount: { increment: 1 },
+      eventType: payload.event,
+      lastAttemptAt: new Date(),
+      payload: toInputJson(payload),
+    },
+  });
+
   try {
     switch (payload.event) {
       case "charge.success":
@@ -202,6 +233,10 @@ export async function POST(request: NextRequest) {
         break;
       case "invoice.payment_failed":
         await handleInvoicePaymentFailed(payload.data);
+        break;
+      case "invoice.update":
+      case "invoice.payment_success":
+        await handleInvoicePaymentSuccess(payload.data);
         break;
       default:
         break;
@@ -221,6 +256,7 @@ export async function POST(request: NextRequest) {
         payload: toInputJson(payload),
         processedAt: new Date(),
         error: null,
+        lastAttemptAt: new Date(),
       },
     });
 
@@ -237,6 +273,7 @@ export async function POST(request: NextRequest) {
       },
       update: {
         error: error instanceof Error ? error.message : "Unknown webhook error.",
+        lastAttemptAt: new Date(),
       },
     });
 

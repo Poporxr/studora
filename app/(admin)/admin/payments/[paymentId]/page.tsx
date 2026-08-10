@@ -239,11 +239,13 @@ async function getPayment(paymentId: string) {
       },
     ],
     matricNo: payment.user.studentProfile?.matricNumber ?? "Not available",
+    gatewayResponse: payment.gatewayResponse ?? "Not recorded",
     method: payment.method ? formatEnumLabel(payment.method) : "Unknown",
     paidAt: payment.paidAt,
     paymentDate: formatPaymentDate(payment),
     plan: payment.plan?.name ?? "No plan",
     providerReference: payment.providerRef ?? payment.reference,
+    reference: payment.reference,
     refundCount: payment.refunds.length,
     refundedCents,
     renewalDate,
@@ -252,6 +254,10 @@ async function getPayment(paymentId: string) {
     subscriptionStatus: formatSubscriptionStatus(payment.subscription?.status),
     university: "University of Lagos",
     user: userName,
+    verification: payment.verifiedAt
+      ? dateTimeFormatter.format(payment.verifiedAt)
+      : "Not verified",
+    failureReason: payment.failureReason ?? null,
   };
 }
 
@@ -600,6 +606,20 @@ export default async function AdminPaymentDetailPage({
               { label: "Plan", value: payment.plan },
               { label: "Billing Cycle", value: payment.billingCycle },
               { label: "Created At", value: payment.createdAt },
+              { label: "Verified At", value: payment.verification },
+            ]}
+          />
+
+          <SummaryCard
+            title="Paystack"
+            icon={CreditCard}
+            rows={[
+              { label: "Reference", value: payment.reference },
+              { label: "Provider Ref", value: payment.providerReference },
+              { label: "Gateway", value: payment.gatewayResponse },
+              ...(payment.failureReason
+                ? [{ label: "Failure", value: payment.failureReason }]
+                : []),
             ]}
           />
 

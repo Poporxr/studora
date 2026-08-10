@@ -197,7 +197,14 @@ export default async function StudentBillingPage() {
                     </td>
                     <td className="px-5 py-4">{formatNaira(payment.amountCents)}</td>
                     <td className="px-5 py-4">
-                      <PaymentStatusBadge status={payment.status} />
+                      <div className="space-y-1">
+                        <PaymentStatusBadge status={payment.status} />
+                        {payment.failureReason || payment.gatewayResponse ? (
+                          <p className="max-w-[220px] text-[11px] leading-4 text-[var(--student-text-muted)]">
+                            {payment.failureReason ?? payment.gatewayResponse}
+                          </p>
+                        ) : null}
+                      </div>
                     </td>
                     <td className="px-5 py-4 text-[13px] text-[var(--student-text-muted)]">
                       {formatDate(payment.paidAt ?? payment.createdAt)}

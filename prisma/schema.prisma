@@ -1815,22 +1815,28 @@ model Subscription {
 }
 
 model Payment {
-  id             String          @id @default(uuid()) @db.Uuid
-  userId         String          @db.Uuid
-  planId         String?         @db.Uuid
-  subscriptionId String?         @db.Uuid
-  provider       PaymentProvider
-  method         PaymentMethod?
-  status         PaymentStatus   @default(PENDING)
-  amountCents    Int
-  currency       String          @default("NGN")
-  reference      String          @unique
-  providerRef    String?
-  description    String?
-  metadata       Json?
-  paidAt         DateTime?
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
+  id              String          @id @default(uuid()) @db.Uuid
+  userId          String          @db.Uuid
+  planId          String?         @db.Uuid
+  subscriptionId  String?         @db.Uuid
+  provider        PaymentProvider
+  method          PaymentMethod?
+  status          PaymentStatus   @default(PENDING)
+  amountCents     Int
+  currency        String          @default("NGN")
+  reference       String          @unique
+  providerRef     String?
+  accessCode      String?
+  channel         String?
+  gatewayResponse String?
+  description     String?
+  metadata        Json?
+  providerPayload Json?
+  verifiedAt      DateTime?
+  failureReason   String?
+  paidAt          DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
 
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   plan         Plan?         @relation(fields: [planId], references: [id], onDelete: SetNull)
@@ -1840,6 +1846,7 @@ model Payment {
 
   @@index([userId, status, createdAt])
   @@index([provider, providerRef])
+  @@index([status, createdAt])
 }
 
 model Invoice {
@@ -1899,14 +1906,16 @@ model SystemSetting {
 }
 
 model WebhookEvent {
-  id          String    @id @default(uuid()) @db.Uuid
-  provider    String
-  eventType   String
-  externalId  String?
-  payload     Json
-  processedAt DateTime?
-  error       String?
-  createdAt   DateTime  @default(now())
+  id            String    @id @default(uuid()) @db.Uuid
+  provider      String
+  eventType     String
+  externalId    String?
+  payload       Json
+  processedAt   DateTime?
+  error         String?
+  attemptCount  Int       @default(0)
+  lastAttemptAt DateTime?
+  createdAt     DateTime  @default(now())
 
   @@unique([provider, externalId])
   @@index([provider, eventType, createdAt])

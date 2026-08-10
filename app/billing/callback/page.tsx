@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CheckCircle2, Clock, XCircle } from "lucide-react";
 
 import { requireStudentUser } from "@/lib/auth/current-user";
-import { verifyTransaction } from "@/lib/paystack";
+import { completePaystackSubscriptionPayment } from "@/lib/paystack-finalize";
 import prisma from "@/lib/prisma";
 
 async function getCallbackState(reference: string | undefined, userId: string) {
@@ -22,24 +22,30 @@ async function getCallbackState(reference: string | undefined, userId: string) {
   if (payment.status === "SUCCESSFUL") {
     return {
       kind: "success" as const,
-      message: "Your plan is now active.",
+      message: "Your Sage plan is now active.",
     };
   }
 
   try {
-    const transaction = await verifyTransaction(reference);
+    const result = await completePaystackSubscriptionPayment(reference);
 
-    if (transaction.status === "success") {
+    if (result.status === "success" || result.status === "already_successful") {
+      return {
+        kind: "success" as const,
+        message: "Your Sage plan is now active.",
+      };
+    }
+
+    if (result.status === "pending") {
       return {
         kind: "processing" as const,
-        message:
-          "Payment received — we're finishing activation. This usually takes a few seconds.",
+        message: "We're confirming your payment. This usually takes a few seconds.",
       };
     }
 
     return {
       kind: "failed" as const,
-      message: "This payment was not completed.",
+      message: result.reason,
     };
   } catch {
     return {

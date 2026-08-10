@@ -113,7 +113,11 @@ export type BillingPaymentRow = {
   currency: string;
   status: PaymentStatus;
   method: string | null;
+  channel: string | null;
+  failureReason: string | null;
+  gatewayResponse: string | null;
   paidAt: Date | null;
+  verifiedAt: Date | null;
   createdAt: Date;
   plan: { name: string; tier: PlanTier } | null;
   invoice: { invoiceNo: string; pdfUrl: string | null } | null;
@@ -288,7 +292,11 @@ export async function getStudentBillingData(userId: string): Promise<StudentBill
         currency: true,
         status: true,
         method: true,
+        channel: true,
+        failureReason: true,
+        gatewayResponse: true,
         paidAt: true,
+        verifiedAt: true,
         createdAt: true,
         plan: { select: { name: true, tier: true } },
         invoice: { select: { invoiceNo: true, pdfUrl: true } },
@@ -353,7 +361,11 @@ export function toMobileBillingPayload(data: StudentBillingData) {
       currency: payment.currency,
       status: payment.status,
       method: payment.method,
+      channel: payment.channel,
+      failureReason: payment.failureReason,
+      gatewayResponse: payment.gatewayResponse,
       paidAt: payment.paidAt?.toISOString() ?? null,
+      verifiedAt: payment.verifiedAt?.toISOString() ?? null,
       createdAt: payment.createdAt.toISOString(),
       plan: payment.plan,
       invoice: payment.invoice,

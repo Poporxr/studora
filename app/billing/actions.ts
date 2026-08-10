@@ -10,6 +10,7 @@ import {
   SubscriptionStatus,
 } from "@/app/generated/prisma/client";
 import { requireStudentUser } from "@/lib/auth/current-user";
+import { toInputJson } from "@/lib/auth/sync-clerk-user";
 import { initializeTransaction } from "@/lib/paystack";
 import prisma from "@/lib/prisma";
 import { rateLimit } from "@/lib/redis";
@@ -74,6 +75,13 @@ export async function startCheckout(planSlug: string) {
       reference,
       callbackUrl: `${getAppBaseUrl()}/billing/callback`,
       metadata: { userId: user.id, planId: plan.id },
+    });
+    await prisma.payment.update({
+      where: { reference },
+      data: {
+        accessCode: result.access_code,
+        providerPayload: toInputJson({ initialize: result }),
+      },
     });
     authorizationUrl = result.authorization_url;
   } catch (error) {
