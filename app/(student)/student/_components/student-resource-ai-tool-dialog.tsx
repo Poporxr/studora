@@ -4,10 +4,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  BookOpenText,
-  ClipboardCheck,
-  ClipboardPen,
-  FileText,
   Loader2,
   MessageSquareText,
   X,
@@ -49,13 +45,9 @@ type ResourceAiToolsPayload = {
 };
 
 function getToolIcon(toolId: string): LucideIcon {
-  if (toolId === "pdf-chat") return MessageSquareText;
-  if (toolId === "note-summarizer") return FileText;
-  if (toolId === "quiz-generator") return ClipboardCheck;
-  if (toolId === "flashcard-generator") return BookOpenText;
-  if (toolId === "assignment-analyzer") return ClipboardPen;
+  if (toolId === "sage") return MessageSquareText;
 
-  return FileText;
+  return MessageSquareText;
 }
 
 export function StudentResourceAiToolDialog({
@@ -106,7 +98,7 @@ export function StudentResourceAiToolDialog({
           | null;
 
         if (!response.ok || !data) {
-          throw new Error(data?.error ?? "Could not load AI tools.");
+          throw new Error(data?.error ?? "Could not load Sage.");
         }
 
         if (!cancelled) {
@@ -117,7 +109,7 @@ export function StudentResourceAiToolDialog({
           setError(
             loadError instanceof Error
               ? loadError.message
-              : "Could not load AI tools.",
+              : "Could not load Sage.",
           );
         }
       } finally {
@@ -161,7 +153,7 @@ export function StudentResourceAiToolDialog({
         <div className="flex items-start justify-between gap-3 border-b border-[var(--student-border)] bg-[var(--student-shell)] px-4 py-3 backdrop-blur-xl">
           <div className="min-w-0">
             <p className="text-[13px] font-black text-[var(--student-text)]">
-              Open with AI
+              Open with Sage
             </p>
             <p className="mt-0.5 truncate text-[12px] font-medium text-[var(--student-text-muted)]">
               {title}
@@ -170,7 +162,7 @@ export function StudentResourceAiToolDialog({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close AI tools"
+            aria-label="Close Sage options"
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
           >
             <X className="h-4 w-4" strokeWidth={2.3} />
@@ -182,7 +174,7 @@ export function StudentResourceAiToolDialog({
             <div className="flex items-center gap-3 rounded-[12px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-3">
               <Loader2 className="h-4 w-4 animate-spin text-[var(--student-accent)]" />
               <p className="text-[12.5px] font-semibold text-[var(--student-text-muted)]">
-                Checking available AI tools...
+                Checking Sage availability...
               </p>
             </div>
           ) : null}
@@ -228,7 +220,7 @@ export function StudentResourceAiToolDialog({
               {ready && payload.tools.length === 0 ? (
                 <div className="rounded-[12px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-3">
                   <p className="text-[12.5px] font-bold text-[var(--student-text)]">
-                    No AI tool is available for this resource type yet.
+                    Sage is not available for this resource type yet.
                   </p>
                 </div>
               ) : null}
@@ -273,7 +265,7 @@ export function StudentResourceAiToolDialog({
               {status === "NOT_STARTED" ? (
                 <div className="rounded-[12px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-3">
                   <p className="text-[12.5px] font-bold text-[var(--student-text)]">
-                    AI tools are not ready for this resource yet.
+                    Sage is not ready for this resource yet.
                   </p>
                   <p className="mt-1 text-[12px] font-medium leading-5 text-[var(--student-text-muted)]">
                     Upload the file manually inside the tool for now.
@@ -284,7 +276,7 @@ export function StudentResourceAiToolDialog({
               {status === "UNSUPPORTED" ? (
                 <div className="rounded-[12px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-3">
                   <p className="text-[12.5px] font-bold text-[var(--student-text)]">
-                    This file type is not supported for AI yet.
+                    This file type is not supported for Sage yet.
                   </p>
                 </div>
               ) : null}
@@ -292,7 +284,7 @@ export function StudentResourceAiToolDialog({
               {status === "FAILED" ? (
                 <div className="rounded-xl border border-rose-500/20 bg-rose-500/10 px-3 py-3">
                   <p className="text-[12.5px] font-bold text-rose-500">
-                    AI tools are unavailable for this resource right now.
+                    Sage is unavailable for this resource right now.
                   </p>
                   <p className="mt-1 text-[12px] font-medium leading-5 text-[var(--student-text-muted)]">
                     Upload the file manually inside the tool for now.
@@ -303,7 +295,7 @@ export function StudentResourceAiToolDialog({
               {!payload.document ? (
                 <div className="rounded-[12px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-3">
                   <p className="text-[12.5px] font-bold text-[var(--student-text)]">
-                    This resource does not have an uploaded file for AI yet.
+                    This resource does not have an uploaded file for Sage yet.
                   </p>
                 </div>
               ) : null}

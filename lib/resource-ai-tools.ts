@@ -1,12 +1,7 @@
 import { ResourceType } from "@/app/generated/prisma/client";
 
 export type ResourceAiToolId =
-  | "sage"
-  | "pdf-chat"
-  | "note-summarizer"
-  | "quiz-generator"
-  | "flashcard-generator"
-  | "assignment-analyzer";
+  | "sage";
 
 export type ResourceAiTool = {
   description: string;
@@ -23,8 +18,8 @@ export function getResourceAiTools(resourceType: ResourceType): ResourceAiTool[]
   return [
     {
       id: "sage",
-      label: "Ask Sage AI Assistant",
-      description: "Chat with Sage to summarize, generate practice quizzes, explain concepts, or analyze this material.",
+      label: "Ask Sage",
+      description: "Chat with Sage about this material, pull out the key ideas, and ask follow-up study questions.",
       href: "/student/sage",
     },
   ];

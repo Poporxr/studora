@@ -55,7 +55,7 @@ async function embedBatch(texts: string[]): Promise<number[][]> {
 }
 
 // Pause between successive batches of the *same* embedTexts call. A live
-// pdf-chat query is always a single text (one batch, no delay ever applies);
+// sage query is always a single text (one batch, no delay ever applies);
 // this only paces bulk chunk-embedding jobs, which are what actually hammered
 // the single memory-constrained instance with back-to-back batches.
 const DELAY_BETWEEN_BATCHES_MS = 750;

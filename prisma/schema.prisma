@@ -205,14 +205,9 @@ enum VerificationStatus {
 }
 
 enum ToolKey {
-  AI_NOTE_SUMMARIZER
-  PDF_CHAT
-  QUIZ_GENERATOR
+  SAGE
   GPA_CALCULATOR
   TIMETABLE_PLANNER
-  FLASHCARD_GENERATOR
-  ASSIGNMENT_ANALYZER
-  PAST_QUESTIONS_SOLVER
 }
 
 enum ToolTier {
@@ -1494,7 +1489,7 @@ model ToolSession {
   tool             Tool                       @relation(fields: [toolId], references: [id], onDelete: Restrict)
   uploadedDocument UploadedDocument?          @relation(fields: [uploadedDocumentId], references: [id], onDelete: SetNull)
   aiSummary        AiSummary?
-  pdfChat          PdfChatSession?
+  sageChat         SageChatSession?
   quiz             QuizSession?
   flashcardDeck    FlashcardDeck?
   assignment       AssignmentAnalysis?
@@ -1520,7 +1515,7 @@ model AiSummary {
   toolSession ToolSession @relation(fields: [toolSessionId], references: [id], onDelete: Cascade)
 }
 
-model PdfChatSession {
+model SageChatSession {
   id            String    @id @default(uuid()) @db.Uuid
   toolSessionId String    @unique @db.Uuid
   documentTitle String?
@@ -1532,23 +1527,25 @@ model PdfChatSession {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  toolSession ToolSession      @relation(fields: [toolSessionId], references: [id], onDelete: Cascade)
-  messages    PdfChatMessage[]
+  toolSession ToolSession       @relation(fields: [toolSessionId], references: [id], onDelete: Cascade)
+  messages    SageChatMessage[]
 
   @@index([expiresAt])
+  @@map("SageChatSession")
 }
 
-model PdfChatMessage {
-  id               String   @id @default(uuid()) @db.Uuid
-  pdfChatSessionId String   @db.Uuid
-  role             ChatRole
-  content          String
-  citations        Json?
-  createdAt        DateTime @default(now())
+model SageChatMessage {
+  id                String   @id @default(uuid()) @db.Uuid
+  sageChatSessionId String   @map("sageChatSessionId") @db.Uuid
+  role              ChatRole
+  content           String
+  citations         Json?
+  createdAt         DateTime @default(now())
 
-  pdfChatSession PdfChatSession @relation(fields: [pdfChatSessionId], references: [id], onDelete: Cascade)
+  sageChatSession SageChatSession @relation(fields: [sageChatSessionId], references: [id], onDelete: Cascade)
 
-  @@index([pdfChatSessionId, createdAt])
+  @@index([sageChatSessionId, createdAt], map: "SageChatMessage_sageChatSessionId_createdAt_idx")
+  @@map("SageChatMessage")
 }
 
 model QuizSession {

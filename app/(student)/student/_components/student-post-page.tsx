@@ -310,7 +310,7 @@ function PostMenu({ post }: { post: StudentPost }) {
                 className="flex w-full items-center gap-2 rounded-[9px] px-2.5 py-2 text-left text-[12px] font-semibold text-slate-700 transition hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-white/[0.06]"
               >
                 <Sparkles className="h-3.5 w-3.5" strokeWidth={2.2} />
-                Open with AI
+                Open with Sage
               </button>
               <div className="my-0.5 h-px bg-slate-100 dark:bg-white/[0.05]" />
             </>

@@ -9,14 +9,15 @@ import {
 import prisma from "@/lib/prisma";
 import { getEntitledSubscription } from "@/lib/subscription";
 
-type ToolLimitConfig = {
-  generationsPerDay?: number;
-  maxInputChars?: number;
-  maxQuestions?: number;
-  monthlyCredits?: number;
+type SageFeature = "general" | "document" | "post" | "bookmark";
+
+type SageLimits = {
+  generationsPerDay: number;
+  maxInputChars: number;
+  monthlyCredits: number;
 };
 
-type ToolAccessResult = {
+type SageAccessResult = {
   allowed: boolean;
   credits?: {
     cost: number;
@@ -25,45 +26,13 @@ type ToolAccessResult = {
     used: number;
   };
   error?: string;
-  limits: Required<ToolLimitConfig>;
+  limits: SageLimits;
 };
 
-type SageFeature = "general" | "document" | "post" | "bookmark";
-
-const defaultQuizGeneratorLimits: Required<ToolLimitConfig> = {
-  generationsPerDay: 20,
-  maxInputChars: 8000,
-  monthlyCredits: 0,
-  maxQuestions: 30,
-};
-const defaultAiSummarizerLimits: Required<ToolLimitConfig> = {
-  generationsPerDay: 20,
-  maxInputChars: 10000,
-  monthlyCredits: 0,
-  maxQuestions: 0,
-};
-const defaultAssignmentAnalyzerLimits: Required<ToolLimitConfig> = {
-  generationsPerDay: 20,
-  maxInputChars: 5000,
-  monthlyCredits: 0,
-  maxQuestions: 0,
-};
-const defaultFlashcardGeneratorLimits: Required<ToolLimitConfig> = {
-  generationsPerDay: 20,
-  maxInputChars: 8000,
-  monthlyCredits: 0,
-  maxQuestions: 30,
-};
-// Deliberately generous — Sage is a conversation, not a one-shot generation,
-// so "generations" here means messages sent, not sessions started. This is
-// the enforcement choke-point for future subscription tiers: tightening
-// access later is a matter of setting a lower `PDF_CHAT.generationsPerDay`
-// in a Plan's `toolLimits` JSON, not writing new code.
-const defaultSageLimits: Required<ToolLimitConfig> = {
+const defaultSageLimits: SageLimits = {
   generationsPerDay: 10,
   maxInputChars: 1000,
   monthlyCredits: 300,
-  maxQuestions: 0,
 };
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -76,24 +45,15 @@ function readPositiveInt(value: unknown) {
     : null;
 }
 
-function getToolLimitsFromPlan(
-  plan: Pick<Plan, "toolLimits"> | null | undefined,
-  toolKey: ToolKey,
-) {
-  if (!isObject(plan?.toolLimits)) {
-    return {};
-  }
+function getSageToolLimitsFromPlan(plan: Pick<Plan, "toolLimits"> | null | undefined) {
+  if (!isObject(plan?.toolLimits)) return {};
 
   const toolLimits =
-    plan.toolLimits[toolKey] ??
-    plan.toolLimits[toolKey.toLowerCase()] ??
-    plan.toolLimits.SAGE_AI ??
+    plan.toolLimits[ToolKey.SAGE] ??
     plan.toolLimits.sage ??
-    plan.toolLimits.quizGenerator;
+    plan.toolLimits.SAGE_AI;
 
-  if (!isObject(toolLimits)) {
-    return {};
-  }
+  if (!isObject(toolLimits)) return {};
 
   return {
     generationsPerDay:
@@ -102,7 +62,6 @@ function getToolLimitsFromPlan(
       undefined,
     maxInputChars: readPositiveInt(toolLimits.maxInputChars) ?? undefined,
     monthlyCredits: readPositiveInt(toolLimits.monthlyCredits) ?? undefined,
-    maxQuestions: readPositiveInt(toolLimits.maxQuestions) ?? undefined,
   };
 }
 
@@ -123,16 +82,14 @@ async function getSagePlan(userId: string) {
   const subscription = await getEntitledSubscription(userId);
   if (subscription?.plan) return subscription.plan;
 
-  const freePlan = await prisma.plan.findFirst({
+  return prisma.plan.findFirst({
     where: { isActive: true, tier: PlanTier.FREE },
     orderBy: { priceCents: "asc" },
   });
-
-  return freePlan;
 }
 
-function getSageLimitsFromPlan(plan: Plan | null | undefined) {
-  const configuredLimits = getToolLimitsFromPlan(plan, ToolKey.PDF_CHAT);
+function getSageLimitsFromPlan(plan: Plan | null | undefined): SageLimits {
+  const configuredLimits = getSageToolLimitsFromPlan(plan);
 
   return {
     generationsPerDay:
@@ -147,7 +104,6 @@ function getSageLimitsFromPlan(plan: Plan | null | undefined) {
       plan?.sageMonthlyCredits ??
       configuredLimits.monthlyCredits ??
       defaultSageLimits.monthlyCredits,
-    maxQuestions: defaultSageLimits.maxQuestions,
   };
 }
 
@@ -240,129 +196,6 @@ async function consumeSageCredits({
   });
 }
 
-export async function checkQuizGeneratorAccess({
-  inputChars,
-  questionCount,
-  user,
-}: {
-  inputChars: number;
-  questionCount: number;
-  user: Pick<User, "id">;
-}): Promise<ToolAccessResult> {
-  const subscription = await getEntitledSubscription(user.id);
-  const configuredLimits = getToolLimitsFromPlan(
-    subscription?.plan,
-    ToolKey.QUIZ_GENERATOR,
-  );
-  const limits: Required<ToolLimitConfig> = {
-    generationsPerDay:
-      configuredLimits.generationsPerDay ??
-      defaultQuizGeneratorLimits.generationsPerDay,
-    maxInputChars:
-      configuredLimits.maxInputChars ?? defaultQuizGeneratorLimits.maxInputChars,
-    monthlyCredits: defaultQuizGeneratorLimits.monthlyCredits,
-    maxQuestions:
-      configuredLimits.maxQuestions ?? defaultQuizGeneratorLimits.maxQuestions,
-  };
-
-  if (inputChars > limits.maxInputChars) {
-    return {
-      allowed: false,
-      error: `This plan supports up to ${limits.maxInputChars.toLocaleString()} characters per quiz.`,
-      limits,
-    };
-  }
-
-  if (questionCount > limits.maxQuestions) {
-    return {
-      allowed: false,
-      error: `This plan supports up to ${limits.maxQuestions} questions per quiz.`,
-      limits,
-    };
-  }
-
-  const startOfDay = new Date();
-  startOfDay.setHours(0, 0, 0, 0);
-
-  const generationsToday = await prisma.toolSession.count({
-    where: {
-      userId: user.id,
-      tool: { key: ToolKey.QUIZ_GENERATOR },
-      createdAt: { gte: startOfDay },
-      deletedAt: null,
-    },
-  });
-
-  if (generationsToday >= limits.generationsPerDay) {
-    return {
-      allowed: false,
-      error: `Daily quiz generation limit reached. Your plan includes ${limits.generationsPerDay} generations per day.`,
-      limits,
-    };
-  }
-
-  return {
-    allowed: true,
-    limits,
-  };
-}
-
-export async function checkAiNoteSummarizerAccess({
-  inputChars,
-  user,
-}: {
-  inputChars: number;
-  user: Pick<User, "id">;
-}): Promise<ToolAccessResult> {
-  const subscription = await getEntitledSubscription(user.id);
-  const configuredLimits = getToolLimitsFromPlan(
-    subscription?.plan,
-    ToolKey.AI_NOTE_SUMMARIZER,
-  );
-  const limits: Required<ToolLimitConfig> = {
-    generationsPerDay:
-      configuredLimits.generationsPerDay ??
-      defaultAiSummarizerLimits.generationsPerDay,
-    maxInputChars:
-      configuredLimits.maxInputChars ?? defaultAiSummarizerLimits.maxInputChars,
-    monthlyCredits: defaultAiSummarizerLimits.monthlyCredits,
-    maxQuestions: defaultAiSummarizerLimits.maxQuestions,
-  };
-
-  if (inputChars > limits.maxInputChars) {
-    return {
-      allowed: false,
-      error: `This plan supports up to ${limits.maxInputChars.toLocaleString()} characters per summary.`,
-      limits,
-    };
-  }
-
-  const startOfDay = new Date();
-  startOfDay.setHours(0, 0, 0, 0);
-
-  const generationsToday = await prisma.toolSession.count({
-    where: {
-      userId: user.id,
-      tool: { key: ToolKey.AI_NOTE_SUMMARIZER },
-      createdAt: { gte: startOfDay },
-      deletedAt: null,
-    },
-  });
-
-  if (generationsToday >= limits.generationsPerDay) {
-    return {
-      allowed: false,
-      error: `Daily summary limit reached. Your plan includes ${limits.generationsPerDay} summaries per day.`,
-      limits,
-    };
-  }
-
-  return {
-    allowed: true,
-    limits,
-  };
-}
-
 export async function checkSageAccess({
   feature = "general",
   inputChars,
@@ -371,7 +204,7 @@ export async function checkSageAccess({
   feature?: SageFeature;
   inputChars: number;
   user: Pick<User, "id">;
-}): Promise<ToolAccessResult> {
+}): Promise<SageAccessResult> {
   const plan = await getSagePlan(user.id);
   const limits = getSageLimitsFromPlan(plan);
 
@@ -408,11 +241,13 @@ export async function checkSageAccess({
   const startOfDay = new Date();
   startOfDay.setHours(0, 0, 0, 0);
 
-  const messagesToday = await prisma.pdfChatMessage.count({
+  const messagesToday = await prisma.sageChatMessage.count({
     where: {
-      role: ChatRole.USER,
-      pdfChatSession: { toolSession: { userId: user.id, deletedAt: null } },
       createdAt: { gte: startOfDay },
+      role: ChatRole.USER,
+      sageChatSession: {
+        toolSession: { deletedAt: null, userId: user.id },
+      },
     },
   });
 
@@ -474,130 +309,4 @@ export async function checkSageFeatureAccess({
   }
 
   return { allowed: true, limits };
-}
-
-export async function checkAssignmentAnalyzerAccess({
-  inputChars,
-  user,
-}: {
-  inputChars: number;
-  user: Pick<User, "id">;
-}): Promise<ToolAccessResult> {
-  const subscription = await getEntitledSubscription(user.id);
-  const configuredLimits = getToolLimitsFromPlan(
-    subscription?.plan,
-    ToolKey.ASSIGNMENT_ANALYZER,
-  );
-  const limits: Required<ToolLimitConfig> = {
-    generationsPerDay:
-      configuredLimits.generationsPerDay ??
-      defaultAssignmentAnalyzerLimits.generationsPerDay,
-    maxInputChars:
-      configuredLimits.maxInputChars ??
-      defaultAssignmentAnalyzerLimits.maxInputChars,
-    monthlyCredits: defaultAssignmentAnalyzerLimits.monthlyCredits,
-    maxQuestions: defaultAssignmentAnalyzerLimits.maxQuestions,
-  };
-
-  if (inputChars > limits.maxInputChars) {
-    return {
-      allowed: false,
-      error: `This plan supports up to ${limits.maxInputChars.toLocaleString()} characters per assignment analysis.`,
-      limits,
-    };
-  }
-
-  const startOfDay = new Date();
-  startOfDay.setHours(0, 0, 0, 0);
-
-  const generationsToday = await prisma.toolSession.count({
-    where: {
-      userId: user.id,
-      tool: { key: ToolKey.ASSIGNMENT_ANALYZER },
-      createdAt: { gte: startOfDay },
-      deletedAt: null,
-    },
-  });
-
-  if (generationsToday >= limits.generationsPerDay) {
-    return {
-      allowed: false,
-      error: `Daily assignment analysis limit reached. Your plan includes ${limits.generationsPerDay} analyses per day.`,
-      limits,
-    };
-  }
-
-  return {
-    allowed: true,
-    limits,
-  };
-}
-
-export async function checkFlashcardGeneratorAccess({
-  cardCount,
-  inputChars,
-  user,
-}: {
-  cardCount: number;
-  inputChars: number;
-  user: Pick<User, "id">;
-}): Promise<ToolAccessResult> {
-  const subscription = await getEntitledSubscription(user.id);
-  const configuredLimits = getToolLimitsFromPlan(
-    subscription?.plan,
-    ToolKey.FLASHCARD_GENERATOR,
-  );
-  const limits: Required<ToolLimitConfig> = {
-    generationsPerDay:
-      configuredLimits.generationsPerDay ??
-      defaultFlashcardGeneratorLimits.generationsPerDay,
-    maxInputChars:
-      configuredLimits.maxInputChars ??
-      defaultFlashcardGeneratorLimits.maxInputChars,
-    monthlyCredits: defaultFlashcardGeneratorLimits.monthlyCredits,
-    maxQuestions:
-      configuredLimits.maxQuestions ??
-      defaultFlashcardGeneratorLimits.maxQuestions,
-  };
-
-  if (inputChars > limits.maxInputChars) {
-    return {
-      allowed: false,
-      error: `This plan supports up to ${limits.maxInputChars.toLocaleString()} characters per flashcard deck.`,
-      limits,
-    };
-  }
-
-  if (cardCount > limits.maxQuestions) {
-    return {
-      allowed: false,
-      error: `This plan supports up to ${limits.maxQuestions} flashcards per deck.`,
-      limits,
-    };
-  }
-
-  const startOfDay = new Date();
-  startOfDay.setHours(0, 0, 0, 0);
-
-  const generationsToday = await prisma.toolSession.count({
-    where: {
-      userId: user.id,
-      tool: { key: ToolKey.FLASHCARD_GENERATOR },
-      createdAt: { gte: startOfDay },
-      deletedAt: null,
-    },
-  });
-
-  if (generationsToday >= limits.generationsPerDay) {
-    return {
-      allowed: false,
-      error: `Daily flashcard generation limit reached. Your plan includes ${limits.generationsPerDay} decks per day.`,
-      limits,
-    };
-  }
-
-  return {
-    allowed: true,
-    limits,
-  };
 }

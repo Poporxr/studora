@@ -22,7 +22,7 @@ function addDays(date: Date, days: number) {
  */
 export async function deleteExpiredSageSessionsForUser(userId: string, now: Date = new Date()): Promise<void> {
   const expiredSessions = await prisma.toolSession.findMany({
-    where: { userId, deletedAt: null, pdfChat: { expiresAt: { lt: now } } },
+    where: { userId, deletedAt: null, sageChat: { expiresAt: { lt: now } } },
     select: { id: true },
   });
   if (expiredSessions.length === 0) return;
@@ -40,7 +40,7 @@ export async function deleteExpiredSageSessionsForUser(userId: string, now: Date
  *    there's room for the one about to be created.
  * No-op for paid users — they have no cap and no expiry.
  *
- * Returns the `expiresAt` to stamp on the new PdfChatSession (null means
+ * Returns the `expiresAt` to stamp on the new SageChatSession (null means
  * "never expires").
  */
 export async function enforceSageRetentionAndGetExpiry(userId: string): Promise<Date | null> {
@@ -51,14 +51,14 @@ export async function enforceSageRetentionAndGetExpiry(userId: string): Promise<
   await deleteExpiredSageSessionsForUser(userId, now);
 
   const remainingCount = await prisma.toolSession.count({
-    where: { userId, deletedAt: null, pdfChat: { isNot: null } },
+    where: { userId, deletedAt: null, sageChat: { isNot: null } },
   });
 
   // Leave room for the one about to be created.
   if (remainingCount >= SAGE_FREE_MAX_SESSIONS) {
     const overBy = remainingCount - SAGE_FREE_MAX_SESSIONS + 1;
     const oldest = await prisma.toolSession.findMany({
-      where: { userId, deletedAt: null, pdfChat: { isNot: null } },
+      where: { userId, deletedAt: null, sageChat: { isNot: null } },
       orderBy: { createdAt: "asc" },
       take: overBy,
       select: { id: true },
@@ -75,6 +75,6 @@ export async function enforceSageRetentionAndGetExpiry(userId: string): Promise<
 }
 
 /** Prisma where-clause fragment for "not expired" — spread into any query listing a user's Sage sessions. */
-export function notExpiredSagePdfChatFilter(now: Date = new Date()) {
+export function notExpiredSageChatFilter(now: Date = new Date()) {
   return { OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] };
 }

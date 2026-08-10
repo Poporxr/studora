@@ -24,7 +24,7 @@ import {
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { useStudentMobileNavVisibility } from "../_components/use-student-mobile-nav-visibility";
-import { StudentPdfChatMarkdown } from "../_components/tools/pdf-chat/student-pdf-chat-markdown";
+import { StudentSageChatMarkdown } from "../_components/tools/sage/student-sage-markdown";
 import { consumeNdjsonTextStream } from "../_components/tools/shared/consume-text-stream";
 import { extractTemporaryPdfText } from "../_components/tools/shared/temporary-pdf-extraction";
 import { matchCannedSageReply } from "@/lib/sage-canned-responses";
@@ -452,7 +452,7 @@ export function SageClient({
 
     try {
       const res = activeTemporarySessionId
-        ? await fetch("/api/student/tools/pdf-chat/temporary-messages", {
+        ? await fetch("/api/student/tools/sage/temporary-messages", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -637,7 +637,7 @@ export function SageClient({
                             <div className="w-full max-w-full">
                               <div className="text-[15px] leading-relaxed text-[var(--student-text)]">
                                 {m.text ? (
-                                  <StudentPdfChatMarkdown text={m.text} />
+                                  <StudentSageChatMarkdown text={m.text} />
                                 ) : (
                                   <span className="inline-flex items-center gap-1.5 font-medium text-slate-400 animate-pulse">
                                     <Drone className="h-4 w-4" /> Thinking…

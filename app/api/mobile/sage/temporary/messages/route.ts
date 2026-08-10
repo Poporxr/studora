@@ -57,7 +57,7 @@ function getTemporaryChunkText(chunk: TemporaryPdfChunk) {
 }
 
 /** Chat about an ad-hoc uploaded PDF (no persisted session/history) --
- * mirrors the website's /api/student/tools/pdf-chat/temporary-messages route. */
+ * mirrors the website's /api/student/tools/sage/temporary-messages route. */
 export async function POST(request: Request) {
   const { user, errorResponse } = await requireMobileStudentUser(request);
   if (errorResponse) return errorResponse;
@@ -71,7 +71,7 @@ export async function POST(request: Request) {
 
   if (limited) return limited;
 
-  if (!process.env.PDF_CHAT_GROQ_API_KEY) {
+  if (!process.env.SAGE_GROQ_API_KEY) {
     return NextResponse.json({ error: "Sage is temporarily unavailable." }, { status: 500 });
   }
 
@@ -110,8 +110,8 @@ export async function POST(request: Request) {
     );
   }
 
-  const groq = new Groq({ apiKey: process.env.PDF_CHAT_GROQ_API_KEY });
-  const model = process.env.PDF_CHAT_GROQ_MODEL || "openai/gpt-oss-20b";
+  const groq = new Groq({ apiKey: process.env.SAGE_GROQ_API_KEY });
+  const model = process.env.SAGE_GROQ_MODEL || "openai/gpt-oss-20b";
   const recentMessages = (payload.data.recentMessages ?? []).map((message) => ({
     content: message.text,
     role: message.role === "user" ? ("user" as const) : ("assistant" as const),

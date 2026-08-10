@@ -4,7 +4,7 @@ import prisma from "../lib/prisma";
 import { processDocumentEmbeddings } from "../lib/embeddings-service";
 
 // The embedding model runs on a single, memory-constrained instance shared
-// with live PDF processing and pdf-chat traffic. Pausing between documents
+// with live PDF processing and sage traffic. Pausing between documents
 // keeps this one-off backfill from hammering it back-to-back.
 const DELAY_BETWEEN_DOCUMENTS_MS = 1500;
 

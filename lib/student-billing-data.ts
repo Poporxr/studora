@@ -182,7 +182,7 @@ function mergePlanWithFallback(plan: {
     DEFAULT_SAGE_PLANS.find((defaultPlan) => defaultPlan.tier === plan.tier) ??
     DEFAULT_SAGE_PLANS[0];
   const limits = isObject(plan.toolLimits)
-    ? plan.toolLimits.PDF_CHAT ?? plan.toolLimits.SAGE_AI ?? plan.toolLimits.sage
+    ? plan.toolLimits.SAGE ?? plan.toolLimits.SAGE_AI ?? plan.toolLimits.sage
     : null;
   const limitObject = isObject(limits) ? limits : {};
 

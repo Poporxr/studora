@@ -2,7 +2,7 @@ import {
   Calculator,
   ClipboardList,
   FolderOpen,
-  Sparkles,
+  MessageSquareText,
 } from "lucide-react";
 
 import { studentBlogArticles } from "./student-blog-data";
@@ -29,11 +29,11 @@ export const quickActions = [
     iconCore: "bg-[var(--student-text)]",
   },
   {
-    key: "summarizer",
-    href: "/student/tools/ai-note-summarizer",
-    label: "Summarizer",
-    description: "Summarize notes",
-    icon: Sparkles,
+    key: "sage",
+    href: "/student/sage",
+    label: "Sage",
+    description: "Ask about notes",
+    icon: MessageSquareText,
     iconWrap:
       "bg-[var(--student-accent-soft)] text-[var(--student-accent)] ring-[var(--student-accent-border)]",
     iconCore: "bg-[var(--student-accent)]",

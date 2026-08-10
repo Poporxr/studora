@@ -16,7 +16,7 @@ export async function cleanupExpiredSageSessions({ batchSize = DEFAULT_BATCH_SIZ
 
   while (true) {
     const expired = await prisma.toolSession.findMany({
-      where: { deletedAt: null, pdfChat: { expiresAt: { lt: now } } },
+      where: { deletedAt: null, sageChat: { expiresAt: { lt: now } } },
       select: { id: true },
       take: batchSize,
     });

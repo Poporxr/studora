@@ -32,7 +32,7 @@ function formatBytes(bytes: number | null) {
 }
 
 /** Creates or resumes a Sage chat session for a resource -- mirrors the
- * website's /api/student/tools/pdf-chat/sessions route, same DB models. */
+ * website's /api/student/tools/sage/sessions route, same DB models. */
 export async function POST(
   request: Request,
   props: { params: Promise<{ resourceId: string }> },
@@ -80,17 +80,17 @@ export async function POST(
     }
 
     const tool = await prisma.tool.upsert({
-      where: { key: ToolKey.PDF_CHAT },
+      where: { key: ToolKey.SAGE },
       update: { isEnabled: true },
       create: {
-        key: ToolKey.PDF_CHAT,
+        key: ToolKey.SAGE,
         name: "Sage",
         description: "Chat, get quizzed, or get a summary from prepared resources.",
         tier: ToolTier.PRO,
       },
     });
 
-    const existingSession = await prisma.pdfChatSession.findFirst({
+    const existingSession = await prisma.sageChatSession.findFirst({
       where: {
         toolSession: {
           deletedAt: null,
@@ -110,7 +110,7 @@ export async function POST(
 
     const session =
       existingSession ??
-      (await prisma.pdfChatSession.create({
+      (await prisma.sageChatSession.create({
         data: {
           documentTitle: context.resource.title,
           pageCount: context.resource.pageCount,

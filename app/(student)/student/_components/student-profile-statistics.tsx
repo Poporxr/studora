@@ -276,7 +276,7 @@ export function StudentProfileStatistics() {
       </SectionCard>
 
       <Link
-        href="/student/tools/quiz-generator"
+        href="/student/sage"
         className="flex items-center justify-between gap-4 rounded-[20px] border border-[var(--student-accent-border)] bg-[linear-gradient(135deg,var(--student-accent-soft),var(--student-surface))] px-4 py-3.5 shadow-[var(--student-shadow)] transition hover:border-[var(--student-accent)]"
       >
         <div className="min-w-0">
@@ -285,7 +285,7 @@ export function StudentProfileStatistics() {
             Next step
           </p>
           <p className="mt-1 text-[14px] font-medium text-[var(--student-text)]">
-            Improve your weekly quiz average
+            Continue studying with Sage
           </p>
         </div>
 

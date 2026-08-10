@@ -109,7 +109,7 @@ export async function POST(
 
   if (limited) return limited;
 
-  if (!process.env.PDF_CHAT_GROQ_API_KEY) {
+  if (!process.env.SAGE_GROQ_API_KEY) {
     return NextResponse.json({ error: "Sage is temporarily unavailable." }, { status: 500 });
   }
 
@@ -119,7 +119,7 @@ export async function POST(
     return NextResponse.json({ error: "Enter a valid question." }, { status: 400 });
   }
 
-  const session = await prisma.pdfChatSession.findFirst({
+  const session = await prisma.sageChatSession.findFirst({
     where: {
       id: sessionId,
       toolSession: { deletedAt: null, userId: user.id },
@@ -221,8 +221,8 @@ export async function POST(
     ].join(" ");
   }
 
-  const groq = new Groq({ apiKey: process.env.PDF_CHAT_GROQ_API_KEY });
-  const model = process.env.PDF_CHAT_GROQ_MODEL || "openai/gpt-oss-20b";
+  const groq = new Groq({ apiKey: process.env.SAGE_GROQ_API_KEY });
+  const model = process.env.SAGE_GROQ_MODEL || "openai/gpt-oss-20b";
   const groqStream = await groq.chat.completions
     .create({
       model,
@@ -244,10 +244,10 @@ export async function POST(
     })
     .catch(() => null);
 
-  const userMessage = await prisma.pdfChatMessage.create({
+  const userMessage = await prisma.sageChatMessage.create({
     data: {
       content: payload.data.message,
-      pdfChatSessionId: session.id,
+      sageChatSessionId: session.id,
       role: ChatRole.USER,
     },
     select: { id: true },
@@ -268,11 +268,11 @@ export async function POST(
         : buildFallbackAnswer(payload.data.message, chunksForFallback),
     finalize: async (finalText) => {
       const now = new Date();
-      const assistantMessage = await prisma.pdfChatMessage.create({
+      const assistantMessage = await prisma.sageChatMessage.create({
         data: {
           citations: citations as Prisma.InputJsonValue,
           content: finalText,
-          pdfChatSessionId: session.id,
+          sageChatSessionId: session.id,
           role: ChatRole.ASSISTANT,
         },
         select: { id: true },
@@ -287,7 +287,7 @@ export async function POST(
             status: ToolSessionStatus.COMPLETED,
           },
         }),
-        prisma.pdfChatSession.update({
+        prisma.sageChatSession.update({
           where: { id: session.id },
           data: { updatedAt: now },
         }),

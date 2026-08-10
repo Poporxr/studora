@@ -88,7 +88,7 @@ export async function GET(
   const limited = await checkApiRateLimit({
     key: `studora:ratelimit:resource-ai-tools:${user.id}`,
     limit: 120,
-    message: "Too many AI tool checks. Try again shortly.",
+    message: "Too many Sage checks. Try again shortly.",
     windowSeconds: 60,
   });
 

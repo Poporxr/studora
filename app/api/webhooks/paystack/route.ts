@@ -133,7 +133,7 @@ async function applySageDowngradeGracePeriod(subscriptionCode: string) {
   const graceExpiry = new Date();
   graceExpiry.setDate(graceExpiry.getDate() + SAGE_FREE_RETENTION_DAYS);
 
-  await prisma.pdfChatSession.updateMany({
+  await prisma.sageChatSession.updateMany({
     where: { expiresAt: null, toolSession: { userId: subscription.userId, deletedAt: null } },
     data: { expiresAt: graceExpiry },
   });

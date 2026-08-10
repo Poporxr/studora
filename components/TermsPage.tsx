@@ -26,7 +26,7 @@ const sections = [
     title: "Student Content and Tool Output",
     body: [
       "Students remain responsible for the notes, files, prompts, documents, and other content they upload or submit through the platform.",
-      "Tool-generated summaries, quizzes, flashcards, or other outputs are meant to support study activity, but students should still review important academic work carefully rather than relying on generated output without checking it.",
+      "Sage-generated summaries, practice questions, flashcards, or other outputs are meant to support study activity, but students should still review important academic work carefully rather than relying on generated output without checking it.",
     ],
   },
   {

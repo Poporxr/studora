@@ -22,8 +22,8 @@ export const updateItems = [
   {
     id: "event-1",
     tag: "Event",
-    title: "AI Study Workshop",
-    body: "Learn how to study smarter with AI tools this Friday at 4:00 PM.",
+    title: "Sage Study Workshop",
+    body: "Learn how to study smarter with Sage this Friday at 4:00 PM.",
     time: "Mar 28, 2024",
     unread: false,
     tone: "event" as const,

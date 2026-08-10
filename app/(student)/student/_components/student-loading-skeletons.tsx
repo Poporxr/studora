@@ -738,7 +738,7 @@ type StudentToolSkeletonVariant =
   | "flashcards"
   | "gpa"
   | "past-questions"
-  | "pdf-chat"
+  | "sage"
   | "quiz"
   | "summarizer"
   | "timetable";
@@ -799,7 +799,7 @@ function StudentToolWorkspaceBodySkeleton({
     );
   }
 
-  if (variant === "pdf-chat") {
+  if (variant === "sage") {
     return (
       <>
         <StudentToolStepSkeleton

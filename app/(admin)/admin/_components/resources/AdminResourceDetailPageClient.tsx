@@ -424,8 +424,8 @@ export function AdminResourceDetailPageClient({
       <Panel className="rounded-[14px] p-5">
         <SectionHeader
           icon={Sparkles}
-          title="AI Preparation"
-          description="Manage reusable text chunks for AI tools on this resource."
+          title="Sage Preparation"
+          description="Manage reusable text chunks for Sage on this resource."
         />
 
         <div className="mt-5">

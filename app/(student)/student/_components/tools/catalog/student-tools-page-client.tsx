@@ -142,10 +142,10 @@ export function StudentToolsPageClient() {
               Pro
             </p>
             <h2 className="mt-2 text-[22px] font-black tracking-tight text-slate-950 dark:text-white">
-              Want more powerful tools?
+              Want more Sage access?
             </h2>
             <p className="mt-1 text-[14px] leading-6 text-slate-500 dark:text-white/40">
-              Unlock Sage, flashcards, and advanced features with Pro.
+              Unlock longer Sage history, document context, post context, bookmarks, and higher limits with Pro.
             </p>
           </div>
 

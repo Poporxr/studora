@@ -99,9 +99,9 @@ const initialNotifications: StudentNotification[] = [
     category: "Progress",
   },
   {
-    id: "ai-tools",
-    title: "AI note summarizer has a new prompt mode",
-    body: "Use the concise revision preset for faster summaries.",
+    id: "sage",
+    title: "Sage has a focused revision mode",
+    body: "Ask Sage for a concise revision pass when you need faster summaries.",
     time: "Yesterday",
     category: "Tools",
   },

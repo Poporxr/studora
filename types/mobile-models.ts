@@ -190,14 +190,9 @@ export enum VerificationStatus {
 }
 
 export enum ToolKey {
-  AI_NOTE_SUMMARIZER = "AI_NOTE_SUMMARIZER",
-  PDF_CHAT = "PDF_CHAT",
-  QUIZ_GENERATOR = "QUIZ_GENERATOR",
+  SAGE = "SAGE",
   GPA_CALCULATOR = "GPA_CALCULATOR",
-  TIMETABLE_PLANNER = "TIMETABLE_PLANNER",
-  FLASHCARD_GENERATOR = "FLASHCARD_GENERATOR",
-  ASSIGNMENT_ANALYZER = "ASSIGNMENT_ANALYZER",
-  PAST_QUESTIONS_SOLVER = "PAST_QUESTIONS_SOLVER"
+  TIMETABLE_PLANNER = "TIMETABLE_PLANNER"
 }
 
 export enum ToolTier {
@@ -1130,7 +1125,7 @@ export interface ToolSession {
   tool: Tool;
   uploadedDocument?: UploadedDocument;
   aiSummary?: AiSummary;
-  pdfChat?: PdfChatSession;
+  sageChat?: SageChatSession;
   quiz?: QuizSession;
   flashcardDeck?: FlashcardDeck;
   assignment?: AssignmentAnalysis;
@@ -1151,7 +1146,7 @@ export interface AiSummary {
   toolSession: ToolSession;
 }
 
-export interface PdfChatSession {
+export interface SageChatSession {
   id: String;
   toolSessionId: String;
   documentTitle?: String;
@@ -1159,17 +1154,17 @@ export interface PdfChatSession {
   createdAt: Date | string;
   updatedAt: Date | string;
   toolSession: ToolSession;
-  messages: PdfChatMessage[];
+  messages: SageChatMessage[];
 }
 
-export interface PdfChatMessage {
+export interface SageChatMessage {
   id: String;
-  pdfChatSessionId: String;
+  sageChatSessionId: String;
   role: ChatRole;
   content: String;
   citations?: any;
   createdAt: Date | string;
-  pdfChatSession: PdfChatSession;
+  SageChatSession: SageChatSession;
 }
 
 export interface QuizSession {
@@ -1447,4 +1442,3 @@ export interface WebhookEvent {
   error?: String;
   createdAt: Date | string;
 }
-

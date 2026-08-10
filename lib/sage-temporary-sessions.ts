@@ -22,17 +22,17 @@ export async function createTemporarySageSession({
   userId,
 }: CreateTemporarySageSessionOptions) {
   const tool = await prisma.tool.upsert({
-    where: { key: ToolKey.PDF_CHAT },
+    where: { key: ToolKey.SAGE },
     update: { isEnabled: true },
     create: {
-      key: ToolKey.PDF_CHAT,
+      key: ToolKey.SAGE,
       name: "Sage",
       description: "Chat, get quizzed, or get a summary from prepared resources.",
       tier: ToolTier.PRO,
     },
   });
 
-  return prisma.pdfChatSession.create({
+  return prisma.sageChatSession.create({
     data: {
       documentTitle: fileName,
       expiresAt: await enforceSageRetentionAndGetExpiry(userId),
@@ -73,7 +73,7 @@ export async function persistTemporarySageTurn({
   sessionId: string;
   userId: string;
 }) {
-  const session = await prisma.pdfChatSession.findFirst({
+  const session = await prisma.sageChatSession.findFirst({
     where: {
       id: sessionId,
       toolSession: { deletedAt: null, userId },
@@ -85,20 +85,20 @@ export async function persistTemporarySageTurn({
     return null;
   }
 
-  const userMessage = await prisma.pdfChatMessage.create({
+  const userMessage = await prisma.sageChatMessage.create({
     data: {
       content: message,
-      pdfChatSessionId: session.id,
+      sageChatSessionId: session.id,
       role: ChatRole.USER,
     },
     select: { id: true },
   });
 
-  const assistantMessage = await prisma.pdfChatMessage.create({
+  const assistantMessage = await prisma.sageChatMessage.create({
     data: {
       citations: citations as Prisma.InputJsonValue,
       content: assistantText,
-      pdfChatSessionId: session.id,
+      sageChatSessionId: session.id,
       role: ChatRole.ASSISTANT,
     },
     select: { id: true },
@@ -114,7 +114,7 @@ export async function persistTemporarySageTurn({
         status: ToolSessionStatus.COMPLETED,
       },
     }),
-    prisma.pdfChatSession.update({
+    prisma.sageChatSession.update({
       where: { id: session.id },
       data: { updatedAt: now },
     }),

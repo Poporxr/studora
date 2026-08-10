@@ -61,7 +61,7 @@ export async function POST(request: Request) {
 
   try {
     if (payload.data.sessionId) {
-      const existing = await prisma.pdfChatSession.findFirst({
+      const existing = await prisma.sageChatSession.findFirst({
         where: {
           id: payload.data.sessionId,
           toolSession: { deletedAt: null, userId: user.id },
@@ -88,10 +88,10 @@ export async function POST(request: Request) {
     }
 
     const tool = await prisma.tool.upsert({
-      where: { key: ToolKey.PDF_CHAT },
+      where: { key: ToolKey.SAGE },
       update: { isEnabled: true },
       create: {
-        key: ToolKey.PDF_CHAT,
+        key: ToolKey.SAGE,
         name: "Sage",
         description: "Chat, get quizzed, or get a summary from prepared resources.",
         tier: ToolTier.PRO,
@@ -100,7 +100,7 @@ export async function POST(request: Request) {
 
     const expiresAt = await enforceSageRetentionAndGetExpiry(user.id);
 
-    const session = await prisma.pdfChatSession.create({
+    const session = await prisma.sageChatSession.create({
       data: {
         expiresAt,
         toolSession: {

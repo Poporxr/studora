@@ -14,7 +14,6 @@ import {
   ContentStatus,
   Course,
   Department,
-  Difficulty,
   EnrollmentStatus,
   ExamType,
   Faculty,
@@ -30,7 +29,6 @@ import {
   Plan,
   PlanTier,
   PrismaClient,
-  QuizQuestionType,
   ResourceStatus,
   ResourceType,
   ResourceVisibility,
@@ -503,7 +501,7 @@ const studentSeeds = [
 ] as const;
 
 const toolsSeed = [
-  [ToolKey.PDF_CHAT, "Sage", ToolTier.PRO],
+  [ToolKey.SAGE, "Sage", ToolTier.PRO],
   [ToolKey.GPA_CALCULATOR, "GPA Calculator", ToolTier.FREE],
   [ToolKey.TIMETABLE_PLANNER, "Timetable Planner", ToolTier.FREE],
 ] as const;
@@ -516,8 +514,8 @@ async function clearAllData() {
   await prisma.flashcardDeck.deleteMany();
   await prisma.quizQuestion.deleteMany();
   await prisma.quizSession.deleteMany();
-  await prisma.pdfChatMessage.deleteMany();
-  await prisma.pdfChatSession.deleteMany();
+  await prisma.sageChatMessage.deleteMany();
+  await prisma.sageChatSession.deleteMany();
   await prisma.aiSummary.deleteMany();
   await prisma.toolSession.deleteMany();
   await prisma.timetableEntry.deleteMany();
@@ -1375,7 +1373,7 @@ async function seedTools(context: Awaited<ReturnType<typeof seedAcademicStructur
   }
 
   const toolTitleTemplates: Record<string, readonly string[]> = {
-    [ToolKey.PDF_CHAT]: [
+    [ToolKey.SAGE]: [
       "practical manual chat",
       "structural analysis PDF",
       "database normalization note",
@@ -1436,95 +1434,15 @@ async function seedTools(context: Awaited<ReturnType<typeof seedAcademicStructur
     });
     toolSessions.push(session);
 
-    if (toolKey === ToolKey.AI_NOTE_SUMMARIZER) {
-      await prisma.aiSummary.create({
-        data: {
-          toolSessionId: session.id,
-          sourceTitle: title,
-          summary: "The material explains the core concepts, common exam angles, and recommended revision sequence.",
-          keyPoints: ["Understand definitions first", "Practice department past questions", "Review lecturer examples"],
-          actionItems: ["Revise examples", "Attempt two past questions", "Discuss unclear parts with study group"],
-          readingMinutes: 6,
-        },
-      });
-    }
-    if (toolKey === ToolKey.PDF_CHAT) {
-      const chat = await prisma.pdfChatSession.create({
+    if (toolKey === ToolKey.SAGE) {
+      const chat = await prisma.sageChatSession.create({
         data: { toolSessionId: session.id, documentTitle: title, pageCount: 32 + index },
       });
-      await prisma.pdfChatMessage.createMany({
+      await prisma.sageChatMessage.createMany({
         data: [
-          { pdfChatSessionId: chat.id, role: ChatRole.USER, content: "What are the most examinable sections?", citations: { pages: [3, 7] } },
-          { pdfChatSessionId: chat.id, role: ChatRole.ASSISTANT, content: "Focus on the definitions, worked examples, and the summary tables.", citations: { pages: [4, 8, 12] } },
+          { sageChatSessionId: chat.id, role: ChatRole.USER, content: "What are the most examinable sections?", citations: { pages: [3, 7] } },
+          { sageChatSessionId: chat.id, role: ChatRole.ASSISTANT, content: "Focus on the definitions, worked examples, and the summary tables.", citations: { pages: [4, 8, 12] } },
         ],
-      });
-    }
-    if (toolKey === ToolKey.QUIZ_GENERATOR) {
-      const quiz = await prisma.quizSession.create({
-        data: { toolSessionId: session.id, title, difficulty: Difficulty.MEDIUM, totalQuestions: 5, score: 4, maxScore: 5, completedAt: daysFromBase(-2) },
-      });
-      await prisma.quizQuestion.createMany({
-        data: Array.from({ length: 5 }, (_, questionIndex) => ({
-          quizSessionId: quiz.id,
-          type: pick([QuizQuestionType.OBJECTIVE, QuizQuestionType.TRUE_FALSE, QuizQuestionType.THEORY], questionIndex),
-          prompt: `Seed quiz question ${questionIndex + 1} for ${title}?`,
-          options: { choices: ["A", "B", "C", "D"] },
-          correctAnswer: questionIndex % 2 === 0 ? "A" : "B",
-          explanation: "The answer follows from the lecture note definitions and examples.",
-          userAnswer: questionIndex === 3 ? "C" : questionIndex % 2 === 0 ? "A" : "B",
-          isCorrect: questionIndex !== 3,
-          sortOrder: questionIndex + 1,
-        })),
-      });
-    }
-    if (toolKey === ToolKey.FLASHCARD_GENERATOR) {
-      const deck = await prisma.flashcardDeck.create({
-        data: { toolSessionId: session.id, title, description: "Core terms for quick revision." },
-      });
-      await prisma.flashcard.createMany({
-        data: Array.from({ length: 6 }, (_, cardIndex) => ({
-          deckId: deck.id,
-          front: `Key concept ${cardIndex + 1}`,
-          back: `Concise explanation for key concept ${cardIndex + 1}.`,
-          hint: "Check the class note example.",
-          sortOrder: cardIndex + 1,
-        })),
-      });
-    }
-    if (toolKey === ToolKey.ASSIGNMENT_ANALYZER) {
-      await prisma.assignmentAnalysis.create({
-        data: {
-          toolSessionId: session.id,
-          title,
-          rubric: { clarity: 20, evidence: 30, structure: 20, originality: 30 },
-          feedback: "The submission has a clear structure but needs stronger evidence from local case studies.",
-          strengths: ["Clear introduction", "Relevant course terminology", "Good conclusion"],
-          improvements: ["Add Nigerian company examples", "Cite class readings", "Tighten recommendations"],
-          estimatedGrade: "B+",
-        },
-      });
-    }
-    if (toolKey === ToolKey.PAST_QUESTIONS_SOLVER) {
-      const solver = await prisma.pastQuestionSolverSession.create({
-        data: {
-          toolSessionId: session.id,
-          courseCode: "EEE201",
-          examYear: 2024,
-          examType: ExamType.EXAM,
-          detectedQuestions: 5,
-          confidence: "88.50",
-        },
-      });
-      await prisma.pastQuestionAnswer.createMany({
-        data: Array.from({ length: 5 }, (_, answerIndex) => ({
-          solverSessionId: solver.id,
-          type: pick([QuizQuestionType.THEORY, QuizQuestionType.OBJECTIVE], answerIndex),
-          question: `Solve circuit theory question ${answerIndex + 1}.`,
-          answer: `Worked answer for question ${answerIndex + 1} with formulas and final result.`,
-          explanation: "Apply Ohm's law, Kirchhoff's laws, and simplify the network step by step.",
-          confidence: "86.25",
-          sortOrder: answerIndex + 1,
-        })),
       });
     }
   }
@@ -1618,7 +1536,7 @@ async function seedBilling(userContext: Awaited<ReturnType<typeof seedUsers>>) {
       tier: PlanTier.PRO,
       interval: BillingInterval.MONTHLY,
       priceCents: 150000, // ₦1,500
-      features: ["Everything in Free", "Unlimited Sage AI queries & PDF chat", "Unlimited note & past question downloads", "Priority document processing"],
+      features: ["Everything in Free", "Unlimited Sage AI queries & Sage", "Unlimited note & past question downloads", "Priority document processing"],
       toolLimits: { sageDailyLimit: -1 },
       providerPriceId: "paystack_pro_monthly",
     },
@@ -1780,7 +1698,7 @@ async function seedOperations(userContext: Awaited<ReturnType<typeof seedUsers>>
     ["resources.minimum_reviewers", 1, "Number of reviewers needed before publishing a resource."],
     ["resources.max_upload_mb", 50, "Maximum resource upload size for student submissions."],
     ["tools.quiz_free_limit", 10, "Daily quiz generator sessions for free students."],
-    ["tools.pdf_chat_free_limit", 3, "Daily PDF chat sessions for free students."],
+    ["tools.SAGE_free_limit", 3, "Daily Sage sessions for free students."],
     ["billing.invoice_prefix", "STD", "Invoice prefix for student billing records."],
     ["billing.allow_bank_transfer", true, "Allows bank transfer checkout option."],
     ["notifications.enable_push", true, "Controls push notification eligibility."],

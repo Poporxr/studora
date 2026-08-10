@@ -22,7 +22,7 @@ const planSeeds = [
     subscriptionBadgeEnabled: false,
     tier: PlanTier.FREE,
     toolLimits: {
-      PDF_CHAT: { generationsPerDay: 10, maxInputChars: 1000, monthlyCredits: 300 },
+      SAGE: { generationsPerDay: 10, maxInputChars: 1000, monthlyCredits: 300 },
     },
   },
   {
@@ -40,7 +40,7 @@ const planSeeds = [
     subscriptionBadgeEnabled: true,
     tier: PlanTier.PRO,
     toolLimits: {
-      PDF_CHAT: { generationsPerDay: 50, maxInputChars: 6000, monthlyCredits: 1500 },
+      SAGE: { generationsPerDay: 50, maxInputChars: 6000, monthlyCredits: 1500 },
     },
   },
   {
@@ -58,7 +58,7 @@ const planSeeds = [
     subscriptionBadgeEnabled: true,
     tier: PlanTier.PREMIUM,
     toolLimits: {
-      PDF_CHAT: { generationsPerDay: 150, maxInputChars: 10000, monthlyCredits: 4500 },
+      SAGE: { generationsPerDay: 150, maxInputChars: 10000, monthlyCredits: 4500 },
     },
   },
 ];

@@ -231,7 +231,7 @@ export function StudentResourceQuickActions({
             className={menuItemClass}
           >
             <Sparkles className="h-3.5 w-3.5" strokeWidth={2} />
-            Open with AI
+            Open with Sage
           </button>
 
           <div className="my-1 h-px bg-[var(--student-border)]" />

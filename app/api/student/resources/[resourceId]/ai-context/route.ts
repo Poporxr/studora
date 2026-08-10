@@ -9,14 +9,7 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 function isResourceAiToolId(value: string | null): value is ResourceAiToolId {
-  return (
-    value === "assignment-analyzer" ||
-    value === "flashcard-generator" ||
-    value === "note-summarizer" ||
-    value === "pdf-chat" ||
-    value === "quiz-generator" ||
-    value === "sage"
-  );
+  return value === "sage";
 }
 
 export async function GET(
@@ -38,7 +31,7 @@ export async function GET(
 
   if (!isResourceAiToolId(toolId)) {
     return NextResponse.json(
-      { error: "A valid AI tool is required." },
+      { error: "A valid Sage context is required." },
       { status: 400 },
     );
   }

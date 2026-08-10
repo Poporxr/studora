@@ -143,7 +143,7 @@ export const studentStatisticHighlights = [
   {
     label: "Strongest course",
     value: "GST 101",
-    detail: "90% progress and perfect quiz score",
+    detail: "90% progress and strong Sage revision",
     icon: BookOpen,
   },
   {
@@ -154,8 +154,8 @@ export const studentStatisticHighlights = [
   },
   {
     label: "Next target",
-    value: "3 quizzes",
-    detail: "complete this week to raise average",
+    value: "3 Sage reviews",
+    detail: "complete this week to improve recall",
     icon: CheckSquare,
   },
 ];

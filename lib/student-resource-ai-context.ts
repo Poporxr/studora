@@ -203,21 +203,21 @@ export async function resolveResourceAiContext(options: ResolveResourceAiContext
   }
 
   if (!resource.type) {
-    throw new Error("AI tools are not available for non-document posts.");
+    throw new Error("Sage is not available for non-document posts.");
   }
 
   const allowedTools = getResourceAiTools(resource.type);
   const toolAllowed = allowedTools.some((tool) => tool.id === toolId);
 
   if (!toolAllowed) {
-    throw new Error("This AI tool is not available for this resource type.");
+    throw new Error("Sage is not available for this resource type.");
   }
 
   const file = resource.files[0];
   const document = file?.uploadedDocument;
 
   if (!file || !document) {
-    throw new Error("This resource does not have an uploaded file for AI yet.");
+    throw new Error("This resource does not have an uploaded file for Sage yet.");
   }
 
   const processingStatus =
@@ -229,7 +229,7 @@ export async function resolveResourceAiContext(options: ResolveResourceAiContext
   if (processingStatus !== UploadedDocumentProcessingStatus.READY) {
     throw new Error(
       document.processingError ||
-        "AI tools are not ready for this resource yet.",
+        "Sage is not ready for this resource yet.",
     );
   }
 

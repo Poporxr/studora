@@ -1,12 +1,8 @@
 import type { LucideIcon } from "lucide-react";
 import {
-  BookOpenText,
   CalendarDays,
   Calculator,
-  ClipboardCheck,
-  ClipboardPen,
   MessageSquareText,
-  Drone,
 } from "lucide-react";
 
 export type StudentToolsQuickPick = {
@@ -34,11 +30,11 @@ export const quickPicks: StudentToolsQuickPick[] = [
   {
     href: "/student/sage",
     label: "Ask Sage",
-    sub: "Ask questions from PDFs",
+    sub: "Ask notes and posts",
     color:
       "bg-[linear-gradient(180deg,#dbeafe_0%,#bfdbfe_100%)] dark:bg-[linear-gradient(180deg,rgba(59,130,246,0.18)_0%,rgba(59,130,246,0.08)_100%)]",
     iconColor: "text-blue-600 dark:text-sky-300",
-    icon: Drone,
+    icon: MessageSquareText,
   },
   {
     href: "/student/tools/gpa-calculator",
@@ -51,20 +47,20 @@ export const quickPicks: StudentToolsQuickPick[] = [
   },
 ];
 
-export const toolFilters = ["All", "Academic", "AI Tools", "Study", "Planner"] as const;
+export const toolFilters = ["All", "Academic", "Sage", "Study", "Planner"] as const;
 
 export const allTools: StudentToolsTool[] = [
   {
     href: "/student/sage",
     name: "Sage",
-    desc: "Ask questions from PDFs",
+    desc: "Ask questions from notes, posts, bookmarks, and documents",
     tier: "pro",
-    categories: ["AI Tools", "Study"],
+    categories: ["Sage", "Study"],
     accent:
       "bg-[linear-gradient(180deg,#dbeafe_0%,#bfdbfe_100%)] dark:bg-[linear-gradient(180deg,rgba(59,130,246,0.18)_0%,rgba(59,130,246,0.08)_100%)]",
     iconColor: "text-blue-600 dark:text-sky-300",
     border: "border-blue-100 dark:border-sky-500/15",
-    icon: Drone,
+    icon: MessageSquareText,
   },
   {
     href: "/student/tools/gpa-calculator",

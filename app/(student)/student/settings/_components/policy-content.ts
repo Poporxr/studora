@@ -66,7 +66,7 @@ export const termsPolicy = {
       title: "Student Content",
       body: [
         "Students remain responsible for the notes, files, prompts, documents, and other content they upload or submit through the platform.",
-        "Tool-generated summaries, quizzes, flashcards, or other outputs are meant to support study activity, but students should still review important academic work carefully.",
+        "Sage-generated summaries, practice questions, flashcards, or other outputs are meant to support study activity, but students should still review important academic work carefully.",
       ],
     },
   ],

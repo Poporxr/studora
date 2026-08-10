@@ -14,7 +14,7 @@ export async function GET(request: Request) {
   const limit = Math.min(Math.max(parseInt(searchParams.get("limit") ?? "30", 10), 1), 50);
 
   try {
-    const pdfSessions = await prisma.pdfChatSession.findMany({
+    const sageSessions = await prisma.sageChatSession.findMany({
       where: {
         toolSession: {
           userId: user.id,
@@ -37,22 +37,22 @@ export async function GET(request: Request) {
         },
       },
     });
-    const sessionIds = pdfSessions.map((session) => session.id);
+    const sessionIds = sageSessions.map((session) => session.id);
     const firstUserMessages = sessionIds.length > 0
-      ? await prisma.pdfChatMessage.findMany({
+      ? await prisma.sageChatMessage.findMany({
           orderBy: { createdAt: "asc" },
-          select: { content: true, pdfChatSessionId: true },
-          where: { pdfChatSessionId: { in: sessionIds }, role: ChatRole.USER },
+          select: { content: true, sageChatSessionId: true },
+          where: { sageChatSessionId: { in: sessionIds }, role: ChatRole.USER },
         })
       : [];
     const firstUserMessageBySessionId = new Map<string, string>();
     for (const message of firstUserMessages) {
-      if (!firstUserMessageBySessionId.has(message.pdfChatSessionId)) {
-        firstUserMessageBySessionId.set(message.pdfChatSessionId, message.content);
+      if (!firstUserMessageBySessionId.has(message.sageChatSessionId)) {
+        firstUserMessageBySessionId.set(message.sageChatSessionId, message.content);
       }
     }
 
-    const sessions = pdfSessions.map((s) => ({
+    const sessions = sageSessions.map((s) => ({
       id: s.id,
       title: getHistoryTitle({
         firstUserMessage: firstUserMessageBySessionId.get(s.id),

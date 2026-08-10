@@ -3,7 +3,7 @@ import { ChatRole, ToolKey } from "@/app/generated/prisma/client";
 import { requireMobileStudentUser } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
 import { getHistoryTitle, sanitizeSageHistoryText } from "@/lib/sage-chat-title";
-import { deleteExpiredSageSessionsForUser, notExpiredSagePdfChatFilter } from "@/lib/sage-retention";
+import { deleteExpiredSageSessionsForUser, notExpiredSageChatFilter } from "@/lib/sage-retention";
 
 const PAGE_SIZE = 30;
 
@@ -30,10 +30,10 @@ export async function GET(request: Request) {
     // skip the sweep's writes but still pass expiresAt: null trivially).
     await deleteExpiredSageSessionsForUser(user.id);
 
-    const rows = await prisma.pdfChatSession.findMany({
+    const rows = await prisma.sageChatSession.findMany({
       where: {
-        toolSession: { userId: user.id, deletedAt: null, tool: { key: ToolKey.PDF_CHAT } },
-        ...notExpiredSagePdfChatFilter(),
+        toolSession: { userId: user.id, deletedAt: null, tool: { key: ToolKey.SAGE } },
+        ...notExpiredSageChatFilter(),
       },
       include: {
         toolSession: { select: { title: true, uploadedDocumentId: true } },
@@ -49,16 +49,16 @@ export async function GET(request: Request) {
     const sessionIds = page.map((session) => session.id);
 
     const firstUserMessages = sessionIds.length > 0
-      ? await prisma.pdfChatMessage.findMany({
+      ? await prisma.sageChatMessage.findMany({
           orderBy: { createdAt: "asc" },
-          select: { content: true, pdfChatSessionId: true },
-          where: { pdfChatSessionId: { in: sessionIds }, role: ChatRole.USER },
+          select: { content: true, sageChatSessionId: true },
+          where: { sageChatSessionId: { in: sessionIds }, role: ChatRole.USER },
         })
       : [];
     const firstUserMessageBySessionId = new Map<string, string>();
     for (const message of firstUserMessages) {
-      if (!firstUserMessageBySessionId.has(message.pdfChatSessionId)) {
-        firstUserMessageBySessionId.set(message.pdfChatSessionId, message.content);
+      if (!firstUserMessageBySessionId.has(message.sageChatSessionId)) {
+        firstUserMessageBySessionId.set(message.sageChatSessionId, message.content);
       }
     }
 

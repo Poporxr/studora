@@ -53,7 +53,7 @@ const faqSections = [
       {
         question: "Where do study tools fit?",
         answer:
-          "Tools support what happens after resource discovery. Students can summarize notes, solve past questions, generate quizzes, create flashcards, chat with PDFs, calculate GPA, and plan study time.",
+          "Sage supports the AI study work after resource discovery. Students can ask questions, summarize notes, create practice questions, and use document context from one assistant, while GPA and timetable stay as simple utilities.",
       },
       {
         question: "Do saved sessions and history matter?",

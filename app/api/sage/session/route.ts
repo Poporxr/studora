@@ -99,7 +99,7 @@ export async function POST(request: Request) {
   try {
     // 1. Resume an existing general or document session by id
     if (payload.data.sessionId) {
-      const existing = await prisma.pdfChatSession.findFirst({
+      const existing = await prisma.sageChatSession.findFirst({
         where: {
           id: payload.data.sessionId,
           toolSession: { deletedAt: null, userId: user.id },
@@ -161,7 +161,7 @@ export async function POST(request: Request) {
 
       // Find existing chat session for this user & uploaded document
       let existingSession = uploadedDocId
-        ? await prisma.pdfChatSession.findFirst({
+        ? await prisma.sageChatSession.findFirst({
             where: {
               toolSession: {
                 deletedAt: null,
@@ -175,17 +175,17 @@ export async function POST(request: Request) {
 
       if (!existingSession) {
         const tool = await prisma.tool.upsert({
-          where: { key: ToolKey.PDF_CHAT },
+          where: { key: ToolKey.SAGE },
           update: { isEnabled: true },
           create: {
-            key: ToolKey.PDF_CHAT,
+            key: ToolKey.SAGE,
             name: "Sage",
             description: "Chat, get quizzed, or get a summary from prepared resources.",
             tier: ToolTier.PRO,
           },
         });
 
-        existingSession = await prisma.pdfChatSession.create({
+        existingSession = await prisma.sageChatSession.create({
           data: {
             expiresAt: await enforceSageRetentionAndGetExpiry(user.id),
             toolSession: {
@@ -236,17 +236,17 @@ export async function POST(request: Request) {
 
     // 3. Start a fresh general (no-document) Sage session
     const tool = await prisma.tool.upsert({
-      where: { key: ToolKey.PDF_CHAT },
+      where: { key: ToolKey.SAGE },
       update: { isEnabled: true },
       create: {
-        key: ToolKey.PDF_CHAT,
+        key: ToolKey.SAGE,
         name: "Sage",
         description: "Chat, get quizzed, or get a summary from prepared resources.",
         tier: ToolTier.PRO,
       },
     });
 
-    const session = await prisma.pdfChatSession.create({
+    const session = await prisma.sageChatSession.create({
       data: {
         expiresAt: await enforceSageRetentionAndGetExpiry(user.id),
         toolSession: {

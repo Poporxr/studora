@@ -10,7 +10,7 @@ import { getPrimaryCta, marketingConfig } from "@/lib/marketing-config";
 const toolGroups = [
   "Use them after finding a note, PDF, handout, or past question",
   "Save useful sessions so revision work does not disappear",
-  "Keep tools connected to the broader resource workflow",
+  "Keep Sage connected to the broader resource workflow",
 ] as const;
 
 export default function ToolsPage() {
@@ -30,10 +30,9 @@ export default function ToolsPage() {
               Tools for what happens after you find a resource.
             </h1>
             <p className="mt-5 max-w-[62ch] text-[15px] leading-8 text-[var(--student-text-muted)] sm:text-[16px]">
-              Studora is resource-first. The tools support the next step:
-              solving past questions, summarizing notes, chatting with PDFs,
-              practicing with quizzes, building flashcards, tracking GPA, and
-              planning study time.
+              Studora is resource-first. Sage supports the AI study work after
+              discovery, while GPA tracking and timetable planning stay as
+              simple academic utilities.
             </p>
 
             <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">

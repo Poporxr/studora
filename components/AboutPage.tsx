@@ -66,9 +66,9 @@ const productAreas = [
     icon: MessageCircle,
   },
   {
-    title: "Study tools",
+    title: "Sage and study utilities",
     description:
-      "AI tools, PDF chat, quizzes, flashcards, GPA tracking, and planning support the work after discovery.",
+      "Sage, GPA tracking, and planning support the work after discovery without splitting students across extra AI tools.",
     icon: FileText,
   },
 ] as const;
