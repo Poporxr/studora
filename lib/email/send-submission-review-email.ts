@@ -100,7 +100,7 @@ async function sendSubmissionReviewEmail({
                     </div>`
               }
               <p style="margin:24px 0 0;font-size:13px;line-height:1.7;color:#64748b;">
-                You can check your Studora dashboard for updates.
+                You can check Studora for updates.
               </p>
             </div>
           </div>

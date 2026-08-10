@@ -88,7 +88,7 @@ export default async function StudentBillingPage() {
         </h1>
         <p className="max-w-[46rem] text-[14px] leading-6 text-[var(--student-text-muted)]">
           Review Paystack payments, invoices, renewal dates, and billing status for your
-          Sage subscription.
+          Studora subscription.
         </p>
       </section>
 
@@ -108,8 +108,8 @@ export default async function StudentBillingPage() {
                 </h2>
                 <p className="mt-2 max-w-[34rem] text-[14px] leading-6 text-[var(--student-text-muted)]">
                   {activeSubscription
-                    ? "Your Sage plan is managed through Paystack. Payment records and invoice links appear below after checkout."
-                    : "You are currently on the free Sage allowance. Upgrade from Subscription when you are ready."}
+                    ? "Your Studora plan is managed through Paystack. Payment records and invoice links appear below after checkout."
+                    : "You are currently on the free Studora plan. Upgrade from Subscription when you are ready."}
                 </p>
               </div>
             </div>
@@ -169,7 +169,7 @@ export default async function StudentBillingPage() {
               No payments yet
             </p>
             <p className="mx-auto mt-1 max-w-[28rem] text-[13px] leading-5 text-[var(--student-text-muted)]">
-              When you upgrade Sage through Paystack, your payment reference, status,
+              When you upgrade through Paystack, your payment reference, status,
               and invoice details will appear here.
             </p>
           </div>
@@ -241,7 +241,7 @@ export default async function StudentBillingPage() {
             </h2>
             <p className="mt-1 text-[13px] leading-5 text-[var(--student-text-muted)]">
               This page uses the same shared billing data as the mobile billing endpoint, so
-              plan names, Sage limits, renewal dates, and payment history can stay consistent.
+              plan names, renewal dates, and payment history can stay consistent.
             </p>
           </div>
         </div>

@@ -196,10 +196,10 @@ export default async function StudentSubscriptionPage({
           <span className="text-[var(--student-text)]">Subscription</span>
         </div>
         <h1 className="text-[28px] font-medium leading-tight tracking-tight text-[var(--student-text)] sm:text-[34px]">
-          Sage subscription
+          Studora subscription
         </h1>
         <p className="max-w-[46rem] text-[14px] leading-6 text-[var(--student-text-muted)]">
-          Pick a Sage plan and continue through Paystack checkout.
+          Pick a Studora plan and continue through Paystack checkout.
         </p>
       </section>
 
@@ -239,7 +239,7 @@ export default async function StudentSubscriptionPage({
               </div>
             </div>
             <p className="max-w-[42rem] text-[14px] leading-6 text-[var(--student-text-muted)]">
-              Free users get basic Sage chat with short history. Paid plans unlock richer
+              Free users get basic Sage chat with short history. Paid Studora plans unlock richer
               Sage context for documents, posts, bookmarks, and longer study sessions.
             </p>
           </div>
@@ -276,7 +276,7 @@ export default async function StudentSubscriptionPage({
             Plans
           </h2>
           <p className="text-[14px] leading-6 text-[var(--student-text-muted)]">
-            Choose the plan that matches how often you use Sage.
+            Choose the Studora plan that matches how often you study.
           </p>
         </div>
 

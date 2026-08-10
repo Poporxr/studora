@@ -15,7 +15,7 @@ export async function GET() {
   const limited = await checkApiRateLimit({
     key: `studora:ratelimit:home-right-rail:${user.id}`,
     limit: 40,
-    message: "Too many dashboard requests. Try again shortly.",
+    message: "Too many home requests. Try again shortly.",
     windowSeconds: 60,
   });
 

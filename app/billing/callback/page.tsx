@@ -22,7 +22,7 @@ async function getCallbackState(reference: string | undefined, userId: string) {
   if (payment.status === "SUCCESSFUL") {
     return {
       kind: "success" as const,
-      message: "Your Sage plan is now active.",
+      message: "Your Studora plan is now active.",
     };
   }
 
@@ -32,7 +32,7 @@ async function getCallbackState(reference: string | undefined, userId: string) {
     if (result.status === "success" || result.status === "already_successful") {
       return {
         kind: "success" as const,
-        message: "Your Sage plan is now active.",
+        message: "Your Studora plan is now active.",
       };
     }
 
@@ -83,22 +83,24 @@ export default async function BillingCallbackPage({
         : "Payment not completed";
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-[var(--student-app-bg)] px-4">
-      <div className="w-full max-w-sm rounded-[20px] border border-[var(--student-border)] bg-[var(--student-surface)] p-8 text-center shadow-[var(--student-shadow-lg)]">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--student-surface-alt)]">
+    <main className="flex min-h-dvh items-center justify-center bg-[var(--student-app-bg)] px-5 py-12">
+      <section className="w-full max-w-xl text-center">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--student-surface-alt)] shadow-[var(--student-shadow)]">
           {icon}
         </div>
-        <h1 className="mt-5 text-lg font-bold text-[var(--student-text)]">{title}</h1>
-        <p className="mt-2 text-[14px] leading-6 text-[var(--student-text-muted)]">
+        <h1 className="mt-6 text-[28px] font-semibold leading-tight tracking-tight text-[var(--student-text)] sm:text-[36px]">
+          {title}
+        </h1>
+        <p className="mx-auto mt-3 max-w-md text-[15px] leading-7 text-[var(--student-text-muted)]">
           {state.message}
         </p>
         <Link
           href="/student/home"
-          className="mt-6 inline-flex w-full items-center justify-center rounded-[12px] bg-[var(--student-accent)] px-5 py-3 text-[14px] font-semibold text-white transition hover:bg-[var(--student-accent-strong)]"
+          className="mt-8 inline-flex items-center justify-center rounded-[14px] bg-[var(--student-accent)] px-5 py-3 text-[14px] font-bold text-white shadow-[0_10px_22px_rgba(29,155,240,0.22)] transition hover:bg-[var(--student-accent-strong)]"
         >
-          Go to dashboard
+          Go home
         </Link>
-      </div>
+      </section>
     </main>
   );
 }

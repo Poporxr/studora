@@ -192,6 +192,11 @@ export type StudentDashboardRightRailData = {
 };
 
 export type StudentDashboardViewer = {
+  academic?: {
+    department: string;
+    level: string;
+    university: string;
+  };
   imageUrl: string | null;
   initials: string;
   userId: string;
@@ -1560,6 +1565,7 @@ function FeedCard({
   const [shareOpen, setShareOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const getPostSnapshot = () => buildStudentPostSnapshot({ item: feedItem, viewer });
+  const showMetadataChips = feedItem.kind === "RESOURCE" || feedItem.kind === "QUIZ";
 
   const handlePostNavigation = () => {
     writeStudentPostSnapshot(getPostSnapshot());
@@ -1710,24 +1716,6 @@ function FeedCard({
                   </span>
                 </div>
 
-                {showUniversity && item.universityName ? (
-                  <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11.5px] font-semibold text-slate-400 dark:text-slate-600">
-                    <School className="h-3 w-3 shrink-0" strokeWidth={2} />
-                    <span className="min-w-0 truncate">{item.universityName}</span>
-                  </div>
-                ) : null}
-
-                {/* Course tags */}
-                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                  {[item.category, item.meta].map((tag, index) => (
-                    <span
-                      key={`${tag}-${index}`}
-                      className="rounded-full bg-slate-100 px-2.5 py-1 text-[10.5px] font-bold text-slate-600 dark:bg-white/[0.06] dark:text-slate-400"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
               </div>
 
               {/* Menu */}
@@ -1821,10 +1809,23 @@ function FeedCard({
               <FeedTextPostContent item={feedItem} />
             )}
 
-            {/* Badge */}
-            <div className="mt-2">
-              <BadgePill label={item.badge} tone={item.departmentTone} />
-            </div>
+            {showMetadataChips ? (
+              <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                {showUniversity && item.universityName ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[10.5px] font-bold text-slate-600 dark:bg-white/[0.06] dark:text-slate-400">
+                    <School className="h-3 w-3" strokeWidth={2.2} />
+                    {item.universityName}
+                  </span>
+                ) : null}
+                {[item.category, item.meta, item.badge].filter(Boolean).map((tag, index) => (
+                  <BadgePill
+                    key={`${tag}-${index}`}
+                    label={tag}
+                    tone={item.departmentTone}
+                  />
+                ))}
+              </div>
+            ) : null}
 
             {/* Actions */}
             <div className="mt-1 flex items-center gap-1">
@@ -2234,6 +2235,19 @@ function MobileFeedHeader({
           dotClassName="absolute right-1 top-1 h-2 w-2 rounded-full border-2 border-[#f5f5f5] bg-emerald-400 dark:border-[#0d0d0d]"
         />
       </div>
+
+      {viewer.academic ? (
+        <div className="flex min-h-9 items-center gap-1.5 overflow-x-auto border-t border-slate-200/70 px-3 pb-2 pt-1.5 dark:border-white/[0.05]">
+          {[viewer.academic.university, viewer.academic.department, viewer.academic.level].map((item) => (
+            <span
+              key={item}
+              className="shrink-0 rounded-full border border-slate-200/80 bg-white px-2.5 py-1 text-[10.5px] font-black text-slate-600 shadow-[0_1px_3px_rgba(15,23,42,0.04)] dark:border-white/[0.06] dark:bg-white/[0.04] dark:text-slate-300"
+            >
+              {item}
+            </span>
+          ))}
+        </div>
+      ) : null}
 
       {/* Tab bar */}
       <nav
@@ -3104,7 +3118,7 @@ export function StudentDashboardFeedClient({
       />
 
       {/* Body */}
-      <div className="pt-[96px] md:flex md:min-h-0 md:flex-1 md:overflow-hidden md:pt-0">
+      <div className="pt-[128px] md:flex md:min-h-0 md:flex-1 md:overflow-hidden md:pt-0">
         <div className="md:mx-auto md:flex md:h-full md:w-full md:max-w-[1180px] xl:max-w-[1280px]">
           <StudentFeedColumn
             activeFeedItemId={activeFeedItemId}

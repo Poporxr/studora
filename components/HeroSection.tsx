@@ -12,7 +12,7 @@ function HeroImage() {
           <div className="relative overflow-hidden rounded-[18px] border border-[var(--student-border)] bg-white/84 p-2">
             <Image
               src="/hero/ChatGPT Image Apr 22, 2026, 11_58_47 AM.png"
-              alt="Studora dashboard preview"
+              alt="Studora home preview"
               width={1536}
               height={1024}
               priority

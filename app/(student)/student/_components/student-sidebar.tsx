@@ -3,7 +3,7 @@
 import { useClerk } from "@clerk/nextjs";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Layers3, LogOut } from "lucide-react";
+import { Bell, BarChart3, CircleHelp, Layers3, LogOut, Settings } from "lucide-react";
 import { useState } from "react";
 
 import { useToast } from "@/components/providers/toast-provider";
@@ -113,6 +113,9 @@ export function StudentSidebar({ user: _user }: { user: StudentSession }) {
 	const { showToast } = useToast();
 	const pathname = usePathname();
 	const [isSigningOut, setIsSigningOut] = useState(false);
+	const settingsActive =
+		(pathname === "/student/settings" || pathname.startsWith("/student/settings/")) &&
+		!pathname.startsWith("/student/settings/statistics");
 
 	const handleSignOut = async () => {
 		if (isSigningOut) return;
@@ -132,7 +135,7 @@ export function StudentSidebar({ user: _user }: { user: StudentSession }) {
 	};
 
 	return (
-		<aside className="hidden h-full w-[96px] shrink-0 flex-col border-r border-[var(--student-border)] bg-[var(--student-shell)] text-[var(--student-text)] transition-colors duration-300 md:flex lg:w-[264px]">
+		<aside className="hidden h-full w-[96px] shrink-0 flex-col border-r border-slate-200/80 bg-[#f5f5f5] text-slate-950 transition-colors duration-300 md:flex lg:w-[264px] dark:border-white/[0.06] dark:bg-[#0d0d0d] dark:text-white">
 			<div className="flex shrink-0 items-center justify-center gap-2.5 px-3 py-4 lg:justify-start lg:px-4">
 				<Link
 					href="/student/home"
@@ -151,16 +154,69 @@ export function StudentSidebar({ user: _user }: { user: StudentSession }) {
 				</Link>
 			</div>
 
-			<nav className="no-scrollbar flex flex-1 flex-col gap-1 overflow-y-auto px-3 pb-3 pt-3">
-				{studentNavItems.map((item) => (
-					<StudentNavLink
-						key={item.href}
-						item={item}
-						pathname={pathname}
-					/>
-				))}
-				<SidebarNotificationsButton />
-			</nav>
+			<div className="no-scrollbar flex flex-1 flex-col gap-4 overflow-y-auto px-3 pb-3 pt-2">
+				<nav aria-label="Student navigation" className="space-y-0.5">
+					{studentNavItems.map((item) => (
+						<StudentNavLink
+							key={item.href}
+							item={item}
+							pathname={pathname}
+						/>
+					))}
+					<SidebarNotificationsButton />
+				</nav>
+
+				<nav aria-label="Activity" className="border-t border-slate-200/80 pt-3 dark:border-white/[0.06]">
+					<p className="hidden px-3 pb-1.5 text-[10.5px] font-black uppercase tracking-[0.12em] text-slate-400 dark:text-slate-600 lg:block">
+						Activity
+					</p>
+					<Link
+						href="/student/settings/statistics"
+						aria-current={pathname.startsWith("/student/settings/statistics") ? "page" : undefined}
+						className={`group flex min-h-[40px] flex-col items-center justify-center gap-1 rounded-[10px] px-2 py-2 text-[13.5px] font-bold transition-all duration-150 lg:flex-row lg:justify-start lg:gap-2.5 lg:px-3 ${
+							pathname.startsWith("/student/settings/statistics")
+								? "text-slate-950 dark:text-white"
+								: "text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-500 dark:hover:bg-white/[0.06] dark:hover:text-slate-200"
+						}`}
+					>
+						<BarChart3 className="h-[18px] w-[18px]" strokeWidth={2.4} />
+						<span className="max-w-full truncate text-[9.5px] leading-none lg:flex-1 lg:text-[13.5px] lg:leading-normal">
+							Activity
+						</span>
+					</Link>
+				</nav>
+
+				<nav aria-label="Settings" className="border-t border-slate-200/80 pt-3 dark:border-white/[0.06]">
+					<p className="hidden px-3 pb-1.5 text-[10.5px] font-black uppercase tracking-[0.12em] text-slate-400 dark:text-slate-600 lg:block">
+						Settings
+					</p>
+					<div className="space-y-0.5">
+						<Link
+							href="/student/settings"
+							aria-current={settingsActive ? "page" : undefined}
+							className={`group flex min-h-[40px] flex-col items-center justify-center gap-1 rounded-[10px] px-2 py-2 text-[13.5px] font-bold transition-all duration-150 lg:flex-row lg:justify-start lg:gap-2.5 lg:px-3 ${
+								settingsActive
+									? "text-slate-950 dark:text-white"
+									: "text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-500 dark:hover:bg-white/[0.06] dark:hover:text-slate-200"
+							}`}
+						>
+							<Settings className="h-[18px] w-[18px]" strokeWidth={2.4} />
+							<span className="max-w-full truncate text-[9.5px] leading-none lg:flex-1 lg:text-[13.5px] lg:leading-normal">
+								Settings
+							</span>
+						</Link>
+						<Link
+							href="/contact"
+							className="group flex min-h-[40px] flex-col items-center justify-center gap-1 rounded-[10px] px-2 py-2 text-[13.5px] font-bold text-slate-500 transition-all duration-150 hover:bg-slate-100 hover:text-slate-800 lg:flex-row lg:justify-start lg:gap-2.5 lg:px-3 dark:text-slate-500 dark:hover:bg-white/[0.06] dark:hover:text-slate-200"
+						>
+							<CircleHelp className="h-[18px] w-[18px]" strokeWidth={2.4} />
+							<span className="max-w-full truncate text-[9.5px] leading-none lg:flex-1 lg:text-[13.5px] lg:leading-normal">
+								Help
+							</span>
+						</Link>
+					</div>
+				</nav>
+			</div>
 
 			<div className="shrink-0 px-3 py-2.5">
 				<button

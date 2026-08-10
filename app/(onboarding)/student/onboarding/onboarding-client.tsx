@@ -667,7 +667,7 @@ export function StudentOnboardingClient({
           <h1 className="mt-5 text-2xl font-black tracking-tight text-slate-950">
             {firstName ? `You're all set, ${firstName}` : "You're all set"}
           </h1>
-          <p className="mt-2 text-sm text-slate-500">Redirecting you to your dashboard…</p>
+          <p className="mt-2 text-sm text-slate-500">Redirecting you home...</p>
           <div className="mt-5 flex items-center gap-2 text-sm text-indigo-600">
             <Loader2 className="h-4 w-4 animate-spin" />
             <span className="font-semibold">Loading…</span>

@@ -97,7 +97,7 @@ export async function sendSubscriptionPaymentEmail({
                 Subscription active
               </div>
               <h1 style="margin:18px 0 0;font-size:26px;line-height:1.2;letter-spacing:-0.04em;color:#0f172a;">
-                Your Sage access has been upgraded.
+                Your Studora plan is active.
               </h1>
               <p style="margin:16px 0 0;font-size:15px;line-height:1.75;color:#475569;">
                 Hi ${safeName}, your ${safePlanName} subscription is now active on Studora.

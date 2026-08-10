@@ -71,7 +71,7 @@ export function StudentDrawer({ open, onClose }: StudentDrawerProps) {
               Student navigation
             </h2>
             <p className="mt-2 text-sm leading-6 text-[var(--student-text-muted)]">
-              Switch between your dashboard, courses, tools, updates, and profile.
+              Switch between Home, courses, tools, updates, and profile.
             </p>
           </div>
 

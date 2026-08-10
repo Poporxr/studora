@@ -276,9 +276,6 @@ function AccountDrawerContent({
           {/* Meta info */}
           <div className="mt-4 space-y-1 rounded-[12px] bg-white px-3 py-3 shadow-[0_1px_4px_rgba(15,23,42,0.06)] dark:bg-white/[0.04] dark:shadow-none">
             {[
-              { label: "University", value: user.university },
-              { label: "Department", value: user.department },
-              { label: "Level", value: user.level },
               { label: "Subscribers", value: user.subscriberCount.toLocaleString() },
               { label: "Subscriptions", value: user.subscriptionCount.toLocaleString() },
             ].map(({ label, value }) => (
@@ -325,11 +322,33 @@ function AccountDrawerContent({
           </nav>
 
           <nav
-            aria-label="More account links"
-            className="mt-2 border-t border-slate-200/80 pt-2 dark:border-white/[0.06]"
+            aria-label="Activity links"
+            className="mt-3 border-t border-slate-200/80 pt-3 dark:border-white/[0.06]"
           >
+            <p className="px-3 pb-1.5 text-[10.5px] font-black uppercase tracking-[0.12em] text-slate-400 dark:text-slate-600">
+              Activity
+            </p>
             <div className="space-y-0.5">
-              {secondaryAccountItems.map((item) => (
+              {secondaryAccountItems.slice(0, 1).map((item) => (
+                <AccountDrawerLink
+                  key={item.href}
+                  item={item}
+                  onClick={onClose}
+                  pathname={pathname}
+                />
+              ))}
+            </div>
+          </nav>
+
+          <nav
+            aria-label="Settings links"
+            className="mt-3 border-t border-slate-200/80 pt-3 dark:border-white/[0.06]"
+          >
+            <p className="px-3 pb-1.5 text-[10.5px] font-black uppercase tracking-[0.12em] text-slate-400 dark:text-slate-600">
+              Settings
+            </p>
+            <div className="space-y-0.5">
+              {secondaryAccountItems.slice(1).map((item) => (
                 <AccountDrawerLink
                   key={item.href}
                   item={item}

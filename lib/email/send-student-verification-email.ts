@@ -76,7 +76,7 @@ export async function sendStudentVerificationApprovedEmail({
                 Hi ${safeName}, an admin has verified your student profile. Your verified badge can now appear across your Studora profile, feed posts, and search results.
               </p>
               <p style="margin:24px 0 0;font-size:13px;line-height:1.7;color:#64748b;">
-                You can visit your Studora dashboard to see the update.
+                You can visit Studora to see the update.
               </p>
             </div>
           </div>

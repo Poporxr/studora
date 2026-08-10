@@ -19,7 +19,7 @@ const plans = [
 		ctaLabel: "Start free",
 		featured: false,
 		features: [
-			"Course workspace & dashboard access",
+			"Course workspace & home feed access",
 			"Save courses, materials, and feed posts",
 			"Public study resources & past questions for your enrolled courses",
 			"3 Sage AI Assistant queries / day",
@@ -141,7 +141,7 @@ function PlanCta({
 
 	return (
 		<Link href={user ? "/student/home" : "/signup"} className={className}>
-			{user ? "Go to dashboard" : plan.ctaLabel}
+			{user ? "Go home" : plan.ctaLabel}
 			<ArrowRight className="h-4 w-4" strokeWidth={2.2} />
 		</Link>
 	);

@@ -2,6 +2,7 @@ import {
   getLatestProfileImageUrls,
   getResolvedProfileImageUrl,
 } from "@/lib/profile-images";
+import prisma from "@/lib/prisma";
 import { getStudentHomePageData } from "@/lib/student-home-feed";
 
 import { StudentDashboardFeedClient } from "./student-dashboard-feed-client";
@@ -20,7 +21,12 @@ function getInitials(value: string) {
 
 export default async function HomePage() {
   const { initialFeed, user } = await getStudentHomePageData();
-  const profileImageUrls = await getLatestProfileImageUrls([user.id]);
+  const [profileImageUrls, academicProfile] = await Promise.all([
+    getLatestProfileImageUrls([user.id]),
+    user.studentProfile
+      ? getStudentAcademicLabels(user.id)
+      : Promise.resolve(null),
+  ]);
   const name =
     [user.firstName, user.lastName].filter(Boolean).join(" ") ||
     user.username ||
@@ -35,9 +41,31 @@ export default async function HomePage() {
           latestImageUrls: profileImageUrls,
           userId: user.id,
         }),
+        academic: {
+          department: academicProfile?.department ?? "Department",
+          level: academicProfile?.level ?? "Level",
+          university: academicProfile?.university ?? "University",
+        },
         initials: getInitials(name),
         userId: user.id,
       }}
     />
   );
+}
+
+async function getStudentAcademicLabels(userId: string) {
+  const profile = await prisma.studentProfile.findUnique({
+    where: { userId },
+    select: {
+      department: { select: { name: true } },
+      level: { select: { code: true, name: true } },
+      university: { select: { name: true, shortName: true } },
+    },
+  });
+
+  return {
+    department: profile?.department?.name ?? null,
+    level: profile?.level?.code ?? profile?.level?.name ?? null,
+    university: profile?.university?.shortName ?? profile?.university?.name ?? null,
+  };
 }

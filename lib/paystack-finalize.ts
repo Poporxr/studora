@@ -360,7 +360,7 @@ export async function completePaystackSubscriptionPayment(
         planId: payment.plan.id,
         subscriptionId,
       }),
-      title: "Your Sage subscription is active",
+      title: "Your Studora plan is active",
       type: UpdateType.GENERAL,
       userId: payment.userId,
     });

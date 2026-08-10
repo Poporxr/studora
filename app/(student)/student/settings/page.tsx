@@ -152,8 +152,8 @@ export default async function SettingsPage() {
 						</h2>
 						<p className="mt-1 text-[13px] leading-6 text-[var(--student-text-muted)]">
 							{plan.tier === "FREE"
-								? "Upgrade for more Sage messages, document context, and verification."
-								: "Your Sage access follows the limits included in this plan."}
+								? "Upgrade your Studora plan for more Sage messages, document context, and verification."
+								: "Your Studora plan includes the current Sage limits."}
 						</p>
 					</div>
 					<Link
