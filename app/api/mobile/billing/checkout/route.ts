@@ -7,6 +7,7 @@ import {
   PlanTier,
   SubscriptionStatus,
 } from "@/app/generated/prisma/client";
+import { getPublicAppBaseUrl } from "@/lib/app-url";
 import { toInputJson } from "@/lib/auth/sync-clerk-user";
 import { requireMobileStudentUser } from "@/lib/mobile-auth";
 import { assertPaystackPlanMatches, initializeTransaction } from "@/lib/paystack";
@@ -17,7 +18,7 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 function getMobileCheckoutCallbackUrl() {
-  return process.env.MOBILE_PAYSTACK_CALLBACK_URL || "studoramobile://billing/paystack-return";
+  return process.env.MOBILE_PAYSTACK_CALLBACK_URL || `${getPublicAppBaseUrl()}/billing/mobile-callback`;
 }
 
 export async function POST(request: Request) {
