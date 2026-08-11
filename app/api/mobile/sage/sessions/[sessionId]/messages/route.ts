@@ -32,7 +32,7 @@ const requestSchema = z.object({
 
 type ResearchSource = {
   title: string;
-  url: string;
+  url?: string;
 };
 
 function isVagueFollowUp(message: string) {
@@ -105,7 +105,8 @@ function wantsComparisonTable(message: string) {
   );
 }
 
-function getHostname(url: string) {
+function getHostname(url?: string) {
+  if (!url) return "Reference unavailable";
   try {
     return new URL(url).hostname.replace(/^www\./, "");
   } catch {
@@ -145,14 +146,53 @@ function extractResearchSources(response: unknown): ResearchSource[] {
   return sources;
 }
 
+function extractMarkdownSources(text: string): ResearchSource[] {
+  const sources: ResearchSource[] = [];
+  const seen = new Set<string>();
+  const linkPattern = /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g;
+
+  for (const match of text.matchAll(linkPattern)) {
+    const title = match[1]?.trim();
+    const url = match[2]?.trim();
+    if (!title || !url || seen.has(url)) continue;
+    seen.add(url);
+    sources.push({ title, url });
+    if (sources.length >= 5) break;
+  }
+
+  return sources;
+}
+
 function normalizeResearchMarkdown(text: string) {
-  return text
+  let normalized = text
     .replace(/^(\s*#{1,6})\s*Short\s*answer\b/gim, "$1 Short answer")
     .replace(/^(\s*#{1,6})\s*Shortanswer\b/gim, "$1 Short answer")
     .replace(/^(\s*#{1,6})\s*Keypoints\b/gim, "$1 Key points")
     .replace(/^(\s*#{1,6})\s*Workedexample\b/gim, "$1 Worked example")
     .replace(/^(\s*#{1,6})\s*Commonmistakes\b/gim, "$1 Common mistakes")
     .replace(/^(\s*#{1,6})\s*Nextsteps\b/gim, "$1 Next steps");
+
+  normalized = normalized.replace(
+    /(^|\n)(##\s+Short answer)\s*[:\-]\s*(\S[^\n]*)/i,
+    (_match, prefix: string, heading: string, answer: string) => `${prefix}${heading}\n\n**Bottom line:** ${answer.trim()}`,
+  );
+
+  normalized = normalized.replace(
+    /(^|\n)(##\s+Short answer)\s*\n+([A-Za-z][A-Za-z\s]{2,32}):\s*([^\n]+)/i,
+    (_match, prefix: string, heading: string, label: string, answer: string) =>
+      `${prefix}${heading}\n\n**${label.trim()}:** ${answer.trim()}`,
+  );
+
+  normalized = normalized.replace(
+    /(^|\n)(##\s+Short answer)\s*\n+(?!\*\*|[-*+]\s|\d+[.)]\s|##\s+)([\s\S]*?)(?=\n##\s+|$)/i,
+    (_match, prefix: string, heading: string, body: string) => {
+      const trimmed = body.trim();
+      if (!trimmed || trimmed.startsWith("**")) return `${prefix}${heading}\n\n${trimmed}`;
+      return `${prefix}${heading}\n\n**Bottom line:** ${trimmed}`;
+    },
+  );
+
+  return normalized;
 }
 
 function appendCompactSources(text: string, sources: ResearchSource[]) {
@@ -166,7 +206,11 @@ function appendCompactSources(text: string, sources: ResearchSource[]) {
     "",
     "## References",
     "",
-    ...sources.map((source) => `- [${source.title}](${source.url}) - ${getHostname(source.url)}`),
+    ...sources.map((source) =>
+      source.url
+        ? `- [${source.title}](${source.url}) - ${getHostname(source.url)}`
+        : `- ${source.title} - ${getHostname(source.url)}`,
+    ),
   ];
 
   if (/(^|\n)##\s+Confidence/i.test(normalizedText)) {
@@ -378,14 +422,24 @@ export async function POST(
       });
 
     const content = researchResponse?.choices[0]?.message.content?.trim();
-    const sources = extractResearchSources(researchResponse);
+    const extractedSources = extractResearchSources(researchResponse);
+    const sources =
+      extractedSources.length > 0
+        ? extractedSources
+        : content
+          ? extractMarkdownSources(content)
+          : [];
+    const references =
+      sources.length > 0
+        ? sources
+        : [{ title: "No verified web references were returned for this research response." }];
     const finalText = content
-      ? appendCompactSources(content, sources)
+      ? appendCompactSources(content, references)
       : buildModeFallbackAnswer(mode, "Sage could not complete research right now.");
     const now = new Date();
     const assistantMessage = await prisma.sageChatMessage.create({
       data: {
-        citations: sources as Prisma.InputJsonValue,
+        citations: references as Prisma.InputJsonValue,
         content: finalText,
         sageChatSessionId: session.id,
         role: ChatRole.ASSISTANT,
@@ -411,7 +465,7 @@ export async function POST(
     return new Response(
       streamDoneCompletion({
         assistantMessageId: assistantMessage.id,
-        citations: sources,
+        citations: references,
         text: finalText,
         userMessageId: userMessage.id,
       }),

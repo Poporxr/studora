@@ -18,6 +18,7 @@ export function getModeSystemInstruction(mode: SageResponseMode) {
     return [
       "The user selected Research Mode.",
       "Use current web research when useful, then return a structured research response using these exact markdown section headings: ## Short answer, ## Findings, ## Confidence.",
+      "Under ## Short answer, write one or two normal paragraphs, not a table or list. Start the first sentence with a bold lead-in such as **Bottom line:**, **What matters:**, or **Quick take:**.",
       "Keep the response concise and readable on a mobile screen.",
       "Do not create a Sources or References section yourself; the app will render verified references separately.",
       "Mention freshness when information may change.",
