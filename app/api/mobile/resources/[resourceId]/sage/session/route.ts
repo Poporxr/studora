@@ -102,7 +102,7 @@ export async function POST(
       include: {
         messages: {
           orderBy: { createdAt: "asc" },
-          select: { content: true, id: true, role: true },
+          select: { citations: true, content: true, id: true, role: true },
         },
         toolSession: { select: { id: true, title: true } },
       },
@@ -142,7 +142,7 @@ export async function POST(
         include: {
           messages: {
             orderBy: { createdAt: "asc" },
-            select: { content: true, id: true, role: true },
+            select: { citations: true, content: true, id: true, role: true },
           },
           toolSession: { select: { id: true, title: true } },
         },
@@ -165,6 +165,7 @@ export async function POST(
               }
             : null,
           id: message.id,
+          citations: Array.isArray(message.citations) ? message.citations : [],
           role: toClientRole(message.role),
           text: message.content,
         })),

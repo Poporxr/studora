@@ -17,9 +17,9 @@ export function getModeSystemInstruction(mode: SageResponseMode) {
   if (mode === "research") {
     return [
       "The user selected Research Mode.",
-      "Use current web research when useful, then return a structured research response using these exact markdown section headings: ## Short answer, ## Findings, ## Sources, ## Confidence.",
+      "Use current web research when useful, then return a structured research response using these exact markdown section headings: ## Short answer, ## Findings, ## Confidence.",
       "Keep the response concise and readable on a mobile screen.",
-      "The Sources section must be compact: each source should be a markdown bullet with source title and domain or URL.",
+      "Do not create a Sources or References section yourself; the app will render verified references separately.",
       "Mention freshness when information may change.",
       "Do not invent sources. If you cannot verify a claim, say so.",
     ].join(" ");
@@ -60,7 +60,7 @@ export function buildModeUserInstruction({
       isGeneral
         ? "Use web research for current or externally verifiable facts."
         : "Research Mode is web-only for now. Do not use or claim access to the loaded PDF/resource in this answer.",
-      "Use the Research Mode sections and include compact source bullets.",
+      "Use the Research Mode sections. Do not add a Sources or References section yourself.",
     ].join("\n");
   }
 
@@ -88,7 +88,7 @@ export function buildModeFallbackAnswer(mode: SageResponseMode, fallbackText: st
       "",
       fallbackText,
       "",
-      "## Sources",
+      "## References",
       "",
       "- I could not load verified web sources for this answer.",
       "",

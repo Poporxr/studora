@@ -145,15 +145,37 @@ function extractResearchSources(response: unknown): ResearchSource[] {
   return sources;
 }
 
+function normalizeResearchMarkdown(text: string) {
+  return text
+    .replace(/^(\s*#{1,6})\s*Short\s*answer\b/gim, "$1 Short answer")
+    .replace(/^(\s*#{1,6})\s*Shortanswer\b/gim, "$1 Short answer")
+    .replace(/^(\s*#{1,6})\s*Keypoints\b/gim, "$1 Key points")
+    .replace(/^(\s*#{1,6})\s*Workedexample\b/gim, "$1 Worked example")
+    .replace(/^(\s*#{1,6})\s*Commonmistakes\b/gim, "$1 Common mistakes")
+    .replace(/^(\s*#{1,6})\s*Nextsteps\b/gim, "$1 Next steps");
+}
+
 function appendCompactSources(text: string, sources: ResearchSource[]) {
-  if (sources.length === 0 || /(^|\n)##\s+Sources/i.test(text)) return text;
+  const normalizedText = normalizeResearchMarkdown(text)
+    .replace(/(^|\n)##\s+Sources[\s\S]*?(?=\n##\s+|\s*$)/i, "")
+    .replace(/(^|\n)##\s+References[\s\S]*?(?=\n##\s+|\s*$)/i, "")
+    .trim();
+
+  if (sources.length === 0) return normalizedText;
+  const referenceLines = [
+    "",
+    "## References",
+    "",
+    ...sources.map((source) => `- [${source.title}](${source.url}) - ${getHostname(source.url)}`),
+  ];
+
+  if (/(^|\n)##\s+Confidence/i.test(normalizedText)) {
+    return normalizedText.replace(/(\n##\s+Confidence)/i, `${referenceLines.join("\n")}\n$1`);
+  }
 
   return [
-    text.trim(),
-    "",
-    "## Sources",
-    "",
-    ...sources.map((source) => `- [${source.title}](${source.url}) · ${getHostname(source.url)}`),
+    normalizedText,
+    ...referenceLines,
     "",
     "## Confidence",
     "",

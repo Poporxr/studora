@@ -21,7 +21,7 @@ function toClientRole(role: ChatRole) {
 const sessionInclude = {
   messages: {
     orderBy: { createdAt: "asc" as const },
-    select: { content: true, id: true, role: true },
+    select: { citations: true, content: true, id: true, role: true },
   },
   toolSession: { select: { id: true, input: true, title: true, uploadedDocumentId: true } },
 };
@@ -75,7 +75,12 @@ export async function POST(request: Request) {
 
       return NextResponse.json(
         {
-          messages: existing.messages.map((m) => ({ id: m.id, role: toClientRole(m.role), text: m.content })),
+          messages: existing.messages.map((m) => ({
+            id: m.id,
+            citations: Array.isArray(m.citations) ? m.citations : [],
+            role: toClientRole(m.role),
+            text: m.content,
+          })),
           session: {
             id: existing.id,
             title: existing.toolSession.title ?? "New chat",
