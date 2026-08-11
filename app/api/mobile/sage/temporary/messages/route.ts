@@ -8,6 +8,13 @@ import { checkSageAccess } from "@/lib/student-tool-access";
 import { persistTemporarySageTurn } from "@/lib/sage-temporary-sessions";
 import { getTemporaryPdfContext } from "@/lib/temporary-pdf-cache";
 import { STREAM_RESPONSE_HEADERS, streamGroqCompletion } from "@/lib/ai-text-stream";
+import {
+  buildModeFallbackAnswer,
+  buildModeUserInstruction,
+  getModeSystemInstruction,
+  SAGE_RESPONSE_MODES,
+  type SageResponseMode,
+} from "@/lib/sage-response-modes";
 
 const SAGE_FOLLOW_UP_INSTRUCTION =
   "End your reply with a short, natural follow-up offer tailored to what was just discussed (e.g. offering to go deeper, list related items, quiz them, or recap) -- vary the phrasing, keep it to one line, and never repeat the same offer twice in a row.";
@@ -25,6 +32,7 @@ type TemporaryPdfChunk = {
 const requestSchema = z.object({
   fileName: z.string().trim().max(180).optional(),
   message: z.string().trim().min(2).max(1000),
+  mode: z.enum(SAGE_RESPONSE_MODES).optional().default("standard"),
   persistedSessionId: z.string().uuid().optional(),
   recentMessages: z
     .array(
@@ -90,6 +98,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: access.error }, { status: 429 });
   }
 
+  const mode = payload.data.mode as SageResponseMode;
+
+  if (mode === "research") {
+    return NextResponse.json(
+      { error: "Research Mode is web-only for now. Switch it off to study this uploaded PDF." },
+      { status: 400 },
+    );
+  }
+
   const tempContext = await getTemporaryPdfContext(payload.data.sessionId);
   const context =
     tempContext && Array.isArray(tempContext.chunks)
@@ -137,6 +154,7 @@ export async function POST(request: Request) {
             "Never answer by repeating only the user's question.",
             "Use readable markdown with short headings, bullets, and numbered steps.",
             "Do not use a table unless the user asks for comparison, differentiation, differences, or a table.",
+            getModeSystemInstruction(mode),
             SAGE_FOLLOW_UP_INSTRUCTION,
           ].join(" "),
         },
@@ -151,9 +169,12 @@ export async function POST(request: Request) {
         ...recentMessages.slice(-4),
         {
           role: "user",
-          content: wantsComparisonTable(payload.data.message)
-            ? `${payload.data.message}\n\nUse a markdown table only if it improves the comparison.`
-            : `${payload.data.message}\n\nAnswer directly with concise paragraphs and bullets.`,
+          content: buildModeUserInstruction({
+            isGeneral: false,
+            message: payload.data.message,
+            mode,
+            wantsTable: wantsComparisonTable(payload.data.message),
+          }),
         },
       ],
     })
@@ -165,7 +186,7 @@ export async function POST(request: Request) {
 
   const body = streamGroqCompletion({
     groqStream,
-    fallbackText: () => "Sage could not answer right now.",
+    fallbackText: () => buildModeFallbackAnswer(mode, "Sage could not answer right now."),
     finalize: async (finalText) => {
       const persisted = payload.data.persistedSessionId
         ? await persistTemporarySageTurn({

@@ -8,7 +8,14 @@ import { requireMobileStudentUser } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
 import { retrieveResourceAiContext } from "@/lib/resource-ai-retrieval";
 import { updateSageTitleFromUserMessage } from "@/lib/sage-chat-title";
-import { STREAM_RESPONSE_HEADERS, streamGroqCompletion } from "@/lib/ai-text-stream";
+import { STREAM_RESPONSE_HEADERS, streamDoneCompletion, streamGroqCompletion } from "@/lib/ai-text-stream";
+import {
+  buildModeFallbackAnswer,
+  buildModeUserInstruction,
+  getModeSystemInstruction,
+  SAGE_RESPONSE_MODES,
+  type SageResponseMode,
+} from "@/lib/sage-response-modes";
 import { checkSageAccess } from "@/lib/student-tool-access";
 
 const SAGE_BRAND_INTRO = "You are Sage, Studora's personal study assistant.";
@@ -20,7 +27,13 @@ export const runtime = "nodejs";
 
 const requestSchema = z.object({
   message: z.string().trim().min(2).max(1000),
+  mode: z.enum(SAGE_RESPONSE_MODES).optional().default("standard"),
 });
+
+type ResearchSource = {
+  title: string;
+  url: string;
+};
 
 function isVagueFollowUp(message: string) {
   const normalized = message.toLowerCase().trim();
@@ -92,6 +105,62 @@ function wantsComparisonTable(message: string) {
   );
 }
 
+function getHostname(url: string) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
+
+function extractResearchSources(response: unknown): ResearchSource[] {
+  if (!response || typeof response !== "object") return [];
+  const choices = (response as { choices?: unknown }).choices;
+  if (!Array.isArray(choices)) return [];
+  const message = choices[0] && typeof choices[0] === "object" ? (choices[0] as { message?: unknown }).message : null;
+  if (!message || typeof message !== "object") return [];
+  const tools = (message as { executed_tools?: unknown }).executed_tools;
+  if (!Array.isArray(tools)) return [];
+
+  const sources: ResearchSource[] = [];
+  const seen = new Set<string>();
+
+  for (const tool of tools) {
+    if (!tool || typeof tool !== "object") continue;
+    const searchResults = (tool as { search_results?: unknown }).search_results;
+    const results = searchResults && typeof searchResults === "object" ? (searchResults as { results?: unknown }).results : null;
+    if (!Array.isArray(results)) continue;
+
+    for (const result of results) {
+      if (!result || typeof result !== "object") continue;
+      const title = (result as { title?: unknown }).title;
+      const url = (result as { url?: unknown }).url;
+      if (typeof title !== "string" || typeof url !== "string" || seen.has(url)) continue;
+      seen.add(url);
+      sources.push({ title, url });
+      if (sources.length >= 5) return sources;
+    }
+  }
+
+  return sources;
+}
+
+function appendCompactSources(text: string, sources: ResearchSource[]) {
+  if (sources.length === 0 || /(^|\n)##\s+Sources/i.test(text)) return text;
+
+  return [
+    text.trim(),
+    "",
+    "## Sources",
+    "",
+    ...sources.map((source) => `- [${source.title}](${source.url}) · ${getHostname(source.url)}`),
+    "",
+    "## Confidence",
+    "",
+    `Based on ${sources.length} web source${sources.length === 1 ? "" : "s"}. Updated just now.`,
+  ].join("\n");
+}
+
 export async function POST(
   request: Request,
   props: { params: Promise<{ sessionId: string }> },
@@ -155,6 +224,7 @@ export async function POST(
     }));
 
   const isGeneral = !session.toolSession.uploadedDocumentId;
+  const mode = payload.data.mode as SageResponseMode;
 
   let systemPrompt: string;
   let userContextContent: string | null = null;
@@ -174,6 +244,16 @@ export async function POST(
       "Use readable markdown: short headings, bullets, and numbered steps.",
       "Use a markdown table only when the user explicitly asks for a table, comparison, differentiation, or differences.",
       "Keep answers clear, direct, conversational, and useful for students.",
+      getModeSystemInstruction(mode),
+      SAGE_FOLLOW_UP_INSTRUCTION,
+    ].join(" ");
+  } else if (mode === "research") {
+    systemPrompt = [
+      SAGE_BRAND_INTRO,
+      "You're researching current web information for a student.",
+      "Important privacy rule: do not use or request hidden PDF/resource text in this mode. Answer from the user's prompt and web sources only.",
+      "If the student asks to compare web sources with the loaded PDF, explain that Research Mode is currently web-only and they can switch off Research Mode for document-grounded answers.",
+      getModeSystemInstruction(mode),
       SAGE_FOLLOW_UP_INSTRUCTION,
     ].join(" ");
   } else {
@@ -227,33 +307,21 @@ export async function POST(
       "Use readable markdown: short headings, bullets, and numbered steps.",
       "Use a markdown table only when the user explicitly asks for a table, comparison, differentiation, or differences.",
       "Keep answers clear, direct, conversational, and useful for students.",
+      getModeSystemInstruction(mode),
       SAGE_FOLLOW_UP_INSTRUCTION,
     ].join(" ");
   }
 
   const groq = new Groq({ apiKey: process.env.SAGE_GROQ_API_KEY });
-  const model = process.env.SAGE_GROQ_MODEL || "openai/gpt-oss-20b";
-  const groqStream = await groq.chat.completions
-    .create({
-      model,
-      stream: true,
-      temperature: 0.25,
-      max_completion_tokens: 1600,
-      reasoning_effort: "low",
-      messages: [
-        { role: "system", content: systemPrompt },
-        ...(userContextContent ? [{ role: "user" as const, content: userContextContent }] : []),
-        ...recentMessages.slice(-4),
-        {
-          role: "user",
-          content: !isGeneral && wantsComparisonTable(payload.data.message)
-            ? `${payload.data.message}\n\nIf the source chunks support this, answer with a markdown table with clear columns.`
-            : `${payload.data.message}\n\nAnswer in concise paragraphs and bullets. Do not use a table unless it is explicitly necessary.`,
-        },
-      ],
-    })
-    .catch(() => null);
-
+  const model = mode === "research"
+    ? process.env.SAGE_RESEARCH_GROQ_MODEL || "groq/compound-mini"
+    : process.env.SAGE_GROQ_MODEL || "openai/gpt-oss-20b";
+  const userContent = buildModeUserInstruction({
+    isGeneral,
+    message: payload.data.message,
+    mode,
+    wantsTable: wantsComparisonTable(payload.data.message),
+  });
   const userMessage = await prisma.sageChatMessage.create({
     data: {
       content: payload.data.message,
@@ -270,12 +338,88 @@ export async function POST(
       prisma.toolSession.update({ where: { id: toolSessionId }, data: { title } }),
   });
 
+  if (mode === "research") {
+    const researchResponse = await groq.chat.completions
+      .create({
+        model,
+        temperature: 0.2,
+        max_completion_tokens: 1500,
+        citation_options: "enabled",
+        search_settings: { country: "nigeria" },
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userContent },
+        ],
+      })
+      .catch((error) => {
+        console.error("[mobile-sage-message] research completion failed", error);
+        return null;
+      });
+
+    const content = researchResponse?.choices[0]?.message.content?.trim();
+    const sources = extractResearchSources(researchResponse);
+    const finalText = content
+      ? appendCompactSources(content, sources)
+      : buildModeFallbackAnswer(mode, "Sage could not complete research right now.");
+    const now = new Date();
+    const assistantMessage = await prisma.sageChatMessage.create({
+      data: {
+        citations: sources as Prisma.InputJsonValue,
+        content: finalText,
+        sageChatSessionId: session.id,
+        role: ChatRole.ASSISTANT,
+      },
+      select: { id: true },
+    });
+
+    await Promise.all([
+      prisma.toolSession.update({
+        where: { id: session.toolSession.id },
+        data: {
+          completedAt: now,
+          output: { lastAnswer: finalText, model, mode },
+          status: ToolSessionStatus.COMPLETED,
+        },
+      }),
+      prisma.sageChatSession.update({
+        where: { id: session.id },
+        data: { updatedAt: now },
+      }),
+    ]);
+
+    return new Response(
+      streamDoneCompletion({
+        assistantMessageId: assistantMessage.id,
+        citations: sources,
+        text: finalText,
+        userMessageId: userMessage.id,
+      }),
+      { headers: STREAM_RESPONSE_HEADERS },
+    );
+  }
+
+  const groqStream = await groq.chat.completions
+    .create({
+      model,
+      stream: true,
+      temperature: 0.25,
+      max_completion_tokens: 1600,
+      reasoning_effort: "low",
+      messages: [
+        { role: "system", content: systemPrompt },
+        ...(userContextContent ? [{ role: "user" as const, content: userContextContent }] : []),
+        ...recentMessages.slice(-4),
+        { role: "user", content: userContent },
+      ],
+    })
+    .catch(() => null);
+
   const body = streamGroqCompletion({
     groqStream,
     fallbackText: () =>
       isGeneral
-        ? "I'm here to help -- could you tell me a bit more about what you're working on?"
-        : buildFallbackAnswer(payload.data.message, chunksForFallback),
+        ? buildModeFallbackAnswer(mode, "I'm here to help -- could you tell me a bit more about what you're working on?")
+        : buildModeFallbackAnswer(mode, buildFallbackAnswer(payload.data.message, chunksForFallback)),
     finalize: async (finalText) => {
       const now = new Date();
       const assistantMessage = await prisma.sageChatMessage.create({
@@ -293,7 +437,7 @@ export async function POST(
           where: { id: session.toolSession.id },
           data: {
             completedAt: now,
-            output: { lastAnswer: finalText, model },
+            output: { lastAnswer: finalText, model, mode },
             status: ToolSessionStatus.COMPLETED,
           },
         }),

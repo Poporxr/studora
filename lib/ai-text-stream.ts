@@ -70,6 +70,17 @@ export function streamGroqCompletion({
   });
 }
 
+export function streamDoneCompletion(event: { text: string } & Record<string, unknown>): ReadableStream<Uint8Array> {
+  const encoder = new TextEncoder();
+
+  return new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(encoder.encode(`${JSON.stringify({ type: "done", ...event })}\n`));
+      controller.close();
+    },
+  });
+}
+
 export const STREAM_RESPONSE_HEADERS = {
   "Cache-Control": "private, no-store",
   "Content-Type": "text/plain; charset=utf-8",
