@@ -59,7 +59,7 @@ export function buildModeUserInstruction({
       "Answer in Research Mode.",
       isGeneral
         ? "Use web research for current or externally verifiable facts."
-        : "Compare the loaded material with web research only when useful; clearly separate document-based points from web-based points.",
+        : "Research Mode is web-only for now. Do not use or claim access to the loaded PDF/resource in this answer.",
       "Use the Research Mode sections and include compact source bullets.",
     ].join("\n");
   }
