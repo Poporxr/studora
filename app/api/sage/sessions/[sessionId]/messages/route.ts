@@ -103,7 +103,17 @@ export async function POST(
       maxChunks: 6,
       message: payload.data.message,
       uploadedDocumentId: session.toolSession.uploadedDocumentId!,
+    }).catch((error) => {
+      console.error("[web-sage-message] resource context retrieval failed", error);
+      return null;
     });
+
+    if (!retrieval) {
+      return NextResponse.json(
+        { error: "Sage couldn't load the prepared text for this resource. Try again in a moment." },
+        { status: 400 },
+      );
+    }
 
     citations = retrieval.citations;
     userContextContent = [

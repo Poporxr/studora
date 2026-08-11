@@ -115,7 +115,12 @@ function inferIntent(message: string): RetrievalIntent {
     normalized.includes("overall") ||
     normalized.includes("main topics") ||
     normalized.includes("topics are in") ||
-    normalized.includes("overview")
+    normalized.includes("overview") ||
+    normalized.includes("quiz me") ||
+    normalized.includes("practice question") ||
+    normalized.includes("practice questions") ||
+    normalized.includes("flashcard") ||
+    normalized.includes("test me")
   ) {
     return "full_document";
   }
