@@ -4,9 +4,9 @@ import prisma from "@/lib/prisma";
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
-import { notifyResourceUploader } from "@/lib/student-resource-notifications";
 import { formatActorName } from "@/lib/student-resource-notifications";
-import { getAccessibleStudentResource } from "@/lib/student-resource-access";
+import { NotificationEventType, UpdateType } from "@/app/generated/prisma/client";
+import { getLatestProfileImageUrls, getResolvedProfileImageUrl } from "@/lib/profile-images";
 
 function getConvexClient() {
   const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL ?? process.env.CONVEX_URL;
@@ -27,6 +27,7 @@ export async function POST(request: Request) {
         lastName: true, 
         username: true, 
         email: true,
+        imageUrl: true,
         studentProfile: { select: { universityId: true } } 
       }
     });
@@ -62,26 +63,35 @@ export async function POST(request: Request) {
     // To do this properly, we'd fetch the comment from Convex
     const comment = await convex.query(api.comments.getById, { commentId });
     if (result.liked && comment && comment.authorUserId !== user.id) {
-        const fullUser = await prisma.user.findUnique({
-            where: { id: user.id },
-            include: { studentProfile: true }
+        const actorName = formatActorName(user);
+        const profileImageUrls = await getLatestProfileImageUrls([user.id]);
+        const profileImageUrl = getResolvedProfileImageUrl({
+          fallbackUrl: user.imageUrl,
+          latestImageUrls: profileImageUrls,
+          userId: user.id,
         });
+        const actionUrl = `/student/post/${resourceId}?commentId=${commentId}`;
+        const profileUrl = `/student/user-profile/${user.id}`;
 
         // Trigger an in-app notification to the comment author
         await prisma.notification.create({
             data: {
               userId: comment.authorUserId,
-              title: `${formatActorName(fullUser as any)} liked your comment`,
+              title: `${actorName} liked your comment`,
               body: `Someone liked your comment on a post.`,
-              type: "GENERAL",
-              actionUrl: `/post/${resourceId}?commentId=${commentId}`,
-              metadata: { resourceId, commentId }
+              type: UpdateType.RESOURCE,
+              eventType: NotificationEventType.COMMENT_LIKE,
+              actionUrl,
+              actorUserId: user.id,
+              profileImageUrl,
+              profileUrl,
+              metadata: { actionUrl, actorId: user.id, event: "comment_like", profileImageUrl, profileUrl, resourceId, commentId }
             }
         });
     }
 
     return NextResponse.json({ success: true, count: result.count, liked: result.liked });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[mobile-comment-like]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }

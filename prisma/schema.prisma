@@ -185,6 +185,18 @@ enum NotificationStatus {
   ARCHIVED
 }
 
+enum NotificationEventType {
+  GENERAL
+  RESOURCE_LIKE
+  RESOURCE_COMMENT
+  COMMENT_REPLY
+  COMMENT_LIKE
+  PAYMENT
+  SYSTEM
+  ACADEMIC
+  EVENT
+}
+
 enum VerificationType {
   STUDENT_ID
   MATRIC_NUMBER
@@ -205,6 +217,12 @@ enum VerificationStatus {
 }
 
 enum ToolKey {
+  AI_NOTE_SUMMARIZER
+  PDF_CHAT
+  QUIZ_GENERATOR
+  FLASHCARD_GENERATOR
+  ASSIGNMENT_ANALYZER
+  PAST_QUESTIONS_SOLVER
   SAGE
   GPA_CALCULATOR
   TIMETABLE_PLANNER
@@ -1254,19 +1272,25 @@ model UpdateRead {
 }
 
 model Notification {
-  id        String             @id @default(uuid()) @db.Uuid
-  userId    String             @db.Uuid
-  title     String
-  body      String?
-  type      UpdateType         @default(GENERAL)
-  status    NotificationStatus @default(UNREAD)
-  actionUrl String?
-  metadata  Json?
-  readAt    DateTime?
-  createdAt DateTime           @default(now())
+  id              String                 @id @default(uuid()) @db.Uuid
+  userId          String                 @db.Uuid
+  title           String
+  body            String?
+  type            UpdateType             @default(GENERAL)
+  eventType       NotificationEventType?
+  status          NotificationStatus     @default(UNREAD)
+  actionUrl       String?
+  actorUserId     String?                @db.Uuid
+  profileUrl      String?
+  profileImageUrl String?
+  metadata        Json?
+  readAt          DateTime?
+  createdAt       DateTime               @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([actorUserId])
+  @@index([eventType])
   @@index([userId, status, createdAt])
 }
 

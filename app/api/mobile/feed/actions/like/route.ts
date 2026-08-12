@@ -3,7 +3,7 @@ import { requireMobileAuth } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "@/convex/_generated/api";
-import { Id } from "@/convex/_generated/dataModel";
+import { formatActorName, notifyResourceUploader } from "@/lib/student-resource-notifications";
 
 function getConvexClient() {
   const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL ?? process.env.CONVEX_URL;
@@ -17,7 +17,7 @@ export async function POST(request: Request) {
 
     const user = await prisma.user.findFirst({
       where: { clerkId: clerkId! },
-      select: { id: true, studentProfile: { select: { universityId: true } } }
+      select: { id: true, email: true, firstName: true, imageUrl: true, lastName: true, username: true, studentProfile: { select: { universityId: true } } }
     });
 
     if (!user) {
@@ -31,7 +31,7 @@ export async function POST(request: Request) {
 
     const resource = await prisma.resource.findUnique({
       where: { id: resourceId },
-      select: { id: true, universityId: true }
+      select: { authorId: true, id: true, title: true, universityId: true }
     });
 
     if (!resource) return NextResponse.json({ error: "Resource not found." }, { status: 404 });
@@ -51,8 +51,19 @@ export async function POST(request: Request) {
       where: { id: resource.id },
     });
 
+    if (result.liked) {
+      const actorName = formatActorName(user);
+      await notifyResourceUploader({
+        actor: user,
+        body: `${actorName} liked ${resource.title}.`,
+        event: "like",
+        resource,
+        title: `${actorName} liked your resource`,
+      });
+    }
+
     return NextResponse.json({ success: true, count: result.count, liked: result.liked });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[mobile-like]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }

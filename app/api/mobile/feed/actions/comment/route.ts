@@ -3,7 +3,9 @@ import { requireMobileAuth } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "@/convex/_generated/api";
+import { NotificationEventType, UpdateType } from "@/app/generated/prisma/client";
 import { getLatestProfileImageUrls, getResolvedProfileImageUrl } from "@/lib/profile-images";
+import { formatActorName, notifyResourceUploader } from "@/lib/student-resource-notifications";
 import type { Id } from "@/convex/_generated/dataModel";
 
 function getConvexClient() {
@@ -46,7 +48,7 @@ export async function POST(request: Request) {
 
     const resource = await prisma.resource.findUnique({
       where: { id: resourceId },
-      select: { id: true, universityId: true }
+      select: { authorId: true, id: true, title: true, universityId: true }
     });
 
     if (!resource) return NextResponse.json({ error: "Resource not found." }, { status: 404 });
@@ -84,8 +86,59 @@ export async function POST(request: Request) {
       data: { commentCount: { increment: 1 } },
     });
 
+    const actorName = formatActorName(user);
+    const actionUrl = `/student/post/${resource.id}${parentCommentId ? `?commentId=${parentCommentId}` : ""}`;
+    const profileUrl = `/student/user-profile/${user.id}`;
+    const notificationMetadata = {
+      actionUrl,
+      actorId: user.id,
+      commentId,
+      event: parentCommentId ? "reply" : "comment",
+      profileImageUrl: authorImageUrl,
+      profileUrl,
+      resourceId: resource.id,
+    };
+
+    if (parentCommentId) {
+      const parentComment = await convex.query(api.comments.getById, { commentId: parentCommentId as Id<"comments"> });
+      if (parentComment && parentComment.authorUserId !== user.id) {
+        await prisma.notification.create({
+          data: {
+            actionUrl,
+            actorUserId: user.id,
+            body,
+            eventType: NotificationEventType.COMMENT_REPLY,
+            metadata: { ...notificationMetadata, parentCommentId },
+            profileImageUrl: authorImageUrl,
+            profileUrl,
+            title: `${actorName} replied to your comment`,
+            type: UpdateType.RESOURCE,
+            userId: parentComment.authorUserId,
+          },
+        });
+      }
+
+      if (resource.authorId !== parentComment?.authorUserId) {
+        await notifyResourceUploader({
+          actor: user,
+          body,
+          event: "reply",
+          resource,
+          title: `${actorName} replied on your resource`,
+        });
+      }
+    } else {
+      await notifyResourceUploader({
+        actor: user,
+        body,
+        event: "comment",
+        resource,
+        title: `${actorName} commented on your resource`,
+      });
+    }
+
     return NextResponse.json({ success: true, commentId });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[mobile-comment]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }

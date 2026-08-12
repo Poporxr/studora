@@ -1,12 +1,19 @@
 import { ConvexHttpClient } from "convex/browser";
 
-import { UpdateType } from "@/app/generated/prisma/client";
+import { NotificationEventType, UpdateType } from "@/app/generated/prisma/client";
 import { api } from "@/convex/_generated/api";
+import { getLatestProfileImageUrls, getResolvedProfileImageUrl } from "@/lib/profile-images";
 import prisma from "@/lib/prisma";
 
 function getConvexClient() {
   const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL ?? process.env.CONVEX_URL;
   return convexUrl ? new ConvexHttpClient(convexUrl) : null;
+}
+
+function eventTypeForResourceEvent(event: "comment" | "like" | "reply") {
+  if (event === "like") return NotificationEventType.RESOURCE_LIKE;
+  if (event === "reply") return NotificationEventType.COMMENT_REPLY;
+  return NotificationEventType.RESOURCE_COMMENT;
 }
 
 export function formatActorName(user: {
@@ -30,11 +37,12 @@ export async function notifyResourceUploader({
     email: string;
     firstName: string | null;
     id: string;
+    imageUrl?: string | null;
     lastName: string | null;
     username: string | null;
   };
   body?: string;
-  event: "comment" | "like";
+  event: "comment" | "like" | "reply";
   resource: {
     authorId: string | null;
     id: string;
@@ -44,15 +52,31 @@ export async function notifyResourceUploader({
 }) {
   if (!resource.authorId || resource.authorId === actor.id) return;
 
+  const actorProfileImageUrls = await getLatestProfileImageUrls([actor.id]);
+  const actorProfileImageUrl = getResolvedProfileImageUrl({
+    fallbackUrl: actor.imageUrl,
+    latestImageUrls: actorProfileImageUrls,
+    userId: actor.id,
+  });
+  const actionUrl = `/student/post/${resource.id}`;
+  const profileUrl = `/student/user-profile/${actor.id}`;
+
   const notification = await prisma.notification.create({
     data: {
-      actionUrl: `/student/post/${resource.id}`,
+      actionUrl,
+      actorUserId: actor.id,
       body,
+      eventType: eventTypeForResourceEvent(event),
       metadata: {
+        actionUrl,
         actorId: actor.id,
         event,
+        profileImageUrl: actorProfileImageUrl,
+        profileUrl,
         resourceId: resource.id,
       },
+      profileImageUrl: actorProfileImageUrl,
+      profileUrl,
       title,
       type: UpdateType.RESOURCE,
       userId: resource.authorId,
