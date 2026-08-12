@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getMobileHomeFeedPage, MobileHomeFeedTab } from "@/lib/mobile-home-feed";
+import { getMobileHomeFeedPage, type MobileHomeFeedScope, type MobileHomeFeedTab } from "@/lib/mobile-home-feed";
 import { requireMobileAuth } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
 
@@ -21,17 +21,21 @@ export async function GET(request: Request) {
     const cursor = searchParams.get("cursor");
     const limit = parseInt(searchParams.get("limit") || "10", 10);
     const tabParam = searchParams.get("tab") || "for-you";
+    const scopeParam = searchParams.get("scope") || "fresh";
     
     let tab: MobileHomeFeedTab = "for-you";
     if (tabParam === "following" || tabParam === "university") {
       tab = tabParam as MobileHomeFeedTab;
     }
 
+    const scope: MobileHomeFeedScope = scopeParam === "older" ? "older" : "fresh";
+
     const page = await getMobileHomeFeedPage({
       userId: user.id,
       studentUniversityId: user.studentProfile?.universityId,
       cursor,
       limit,
+      scope,
       tab,
     });
 
@@ -40,7 +44,7 @@ export async function GET(request: Request) {
         "Cache-Control": "private, no-store",
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[mobile-feed]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }

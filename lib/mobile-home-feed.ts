@@ -13,6 +13,7 @@ import {
 import { getApprovedVerificationUserIds } from "@/lib/user-verifications";
 
 export type MobileHomeFeedTab = "for-you" | "following" | "university";
+export type MobileHomeFeedScope = "fresh" | "older";
 
 const DEFAULT_PAGE_SIZE = 10;
 const MAX_PAGE_SIZE = 20;
@@ -336,6 +337,7 @@ export async function getMobileHomeFeedPage({
   limit = DEFAULT_PAGE_SIZE,
   tab,
   authorId,
+  scope = "fresh",
 }: {
   userId: string;
   studentUniversityId?: string | null;
@@ -343,11 +345,12 @@ export async function getMobileHomeFeedPage({
   limit?: number;
   tab: MobileHomeFeedTab | "user-posts";
   authorId?: string;
+  scope?: MobileHomeFeedScope;
 }) {
   const pageSize = Math.min(Math.max(limit, 1), MAX_PAGE_SIZE);
   const baseWhere = getBaseWhere();
 
-  let where: Prisma.ResourceWhereInput = {
+  const where: Prisma.ResourceWhereInput = {
     ...baseWhere,
     visibility: {
       in: [ResourceVisibility.PUBLIC, ResourceVisibility.STUDENTS_ONLY],
@@ -366,13 +369,11 @@ export async function getMobileHomeFeedPage({
     });
 
     const { getStudentFeedSeenResourceIds } = await import("@/lib/student-home-feed");
-    const seenIds = await getStudentFeedSeenResourceIds(userId);
+    const seenIds = scope === "fresh" ? await getStudentFeedSeenResourceIds(userId) : [];
+    const excludedIds = [...notInterestedList.map(n => n.resourceId), ...seenIds];
 
-    const notInterestedIds = notInterestedList.map(n => n.resourceId);
-    const excludedIds = [...notInterestedIds, ...seenIds];
-
-    where.id = { notIn: excludedIds };
-    where.views = { none: { userId } };
+    if (excludedIds.length > 0) where.id = { notIn: excludedIds };
+    if (scope === "fresh") where.views = { none: { userId } };
   }
 
   if (tab === "university" && studentUniversityId) {
@@ -407,5 +408,5 @@ export async function getMobileHomeFeedPage({
   const displayResources = tab === "user-posts" ? pageResources : declusterByKind(pageResources);
   const items = await hydrateMobileResources(displayResources, userId);
 
-  return { items, nextCursor };
+  return { items, nextCursor, scope };
 }
