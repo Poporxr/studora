@@ -179,6 +179,8 @@ export async function POST(request: Request) {
             message: payload.data.message,
             model,
             sessionId: payload.data.persistedSessionId,
+            fileName: payload.data.fileName ?? "Uploaded document",
+            temporaryContextId: payload.data.sessionId ?? payload.data.persistedSessionId,
             userId: user.id,
           })
         : null;

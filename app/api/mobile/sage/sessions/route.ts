@@ -32,6 +32,7 @@ export async function GET(request: Request) {
 
     const rows = await prisma.sageChatSession.findMany({
       where: {
+        messages: { some: { role: ChatRole.ASSISTANT } },
         toolSession: { userId: user.id, deletedAt: null, tool: { key: ToolKey.SAGE } },
         ...notExpiredSageChatFilter(),
       },

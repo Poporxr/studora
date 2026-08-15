@@ -17,6 +17,7 @@ import {
   type SageResponseMode,
 } from "@/lib/sage-response-modes";
 import { checkSageAccess } from "@/lib/student-tool-access";
+import { deleteSageSessionWithoutAnswer } from "@/lib/sage-session-cleanup";
 
 const SAGE_BRAND_INTRO = "You are Sage, Studora's personal study assistant.";
 const SAGE_FOLLOW_UP_INSTRUCTION =
@@ -242,15 +243,20 @@ export async function POST(
     windowSeconds: 60,
   });
 
-  if (limited) return limited;
+  if (limited) {
+    await deleteSageSessionWithoutAnswer(sessionId, user.id);
+    return limited;
+  }
 
   if (!process.env.SAGE_GROQ_API_KEY) {
+    await deleteSageSessionWithoutAnswer(sessionId, user.id);
     return NextResponse.json({ error: "Sage is temporarily unavailable." }, { status: 500 });
   }
 
   const payload = requestSchema.safeParse(await request.json().catch(() => null));
 
   if (!payload.success) {
+    await deleteSageSessionWithoutAnswer(sessionId, user.id);
     return NextResponse.json({ error: "Enter a valid question." }, { status: 400 });
   }
 
@@ -279,6 +285,7 @@ export async function POST(
     user,
   });
   if (!access.allowed) {
+    await deleteSageSessionWithoutAnswer(session.id, user.id);
     return NextResponse.json({ error: access.error }, { status: 429 });
   }
 
@@ -334,6 +341,7 @@ export async function POST(
     });
 
     if (!retrieval) {
+      await deleteSageSessionWithoutAnswer(session.id, user.id);
       return NextResponse.json(
         { error: "Sage couldn't load the prepared text for this resource. Try again in a moment." },
         { status: 400 },
@@ -341,6 +349,7 @@ export async function POST(
     }
 
     if (retrieval.chunks.length === 0) {
+      await deleteSageSessionWithoutAnswer(session.id, user.id);
       return NextResponse.json(
         { error: "No prepared text chunks are available for this resource." },
         { status: 400 },
@@ -496,38 +505,43 @@ export async function POST(
         ? buildModeFallbackAnswer(mode, "I'm here to help -- could you tell me a bit more about what you're working on?")
         : buildModeFallbackAnswer(mode, buildFallbackAnswer(payload.data.message, chunksForFallback)),
     finalize: async (finalText) => {
-      const now = new Date();
-      const assistantMessage = await prisma.sageChatMessage.create({
-        data: {
-          citations: citations as Prisma.InputJsonValue,
-          content: finalText,
-          sageChatSessionId: session.id,
-          role: ChatRole.ASSISTANT,
-        },
-        select: { id: true },
-      });
-
-      await Promise.all([
-        prisma.toolSession.update({
-          where: { id: session.toolSession.id },
+      try {
+        const now = new Date();
+        const assistantMessage = await prisma.sageChatMessage.create({
           data: {
-            completedAt: now,
-            output: { lastAnswer: finalText, model, mode },
-            status: ToolSessionStatus.COMPLETED,
+            citations: citations as Prisma.InputJsonValue,
+            content: finalText,
+            sageChatSessionId: session.id,
+            role: ChatRole.ASSISTANT,
           },
-        }),
-        prisma.sageChatSession.update({
-          where: { id: session.id },
-          data: { updatedAt: now },
-        }),
-      ]);
+          select: { id: true },
+        });
 
-      return {
-        assistantMessageId: assistantMessage.id,
-        citations,
-        text: finalText,
-        userMessageId: userMessage.id,
-      };
+        await Promise.all([
+          prisma.toolSession.update({
+            where: { id: session.toolSession.id },
+            data: {
+              completedAt: now,
+              output: { lastAnswer: finalText, model, mode },
+              status: ToolSessionStatus.COMPLETED,
+            },
+          }),
+          prisma.sageChatSession.update({
+            where: { id: session.id },
+            data: { updatedAt: now },
+          }),
+        ]);
+
+        return {
+          assistantMessageId: assistantMessage.id,
+          citations,
+          text: finalText,
+          userMessageId: userMessage.id,
+        };
+      } catch (error) {
+        await deleteSageSessionWithoutAnswer(session.id, user.id);
+        throw error;
+      }
     },
   });
 

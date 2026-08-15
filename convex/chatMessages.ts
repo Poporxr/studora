@@ -9,6 +9,7 @@ export const send = mutation({
     conversationId: v.id("conversations"),
     senderUserId: postgresId,
     clerkUserId: v.optional(v.string()),
+    clientMessageId: v.optional(v.string()),
     body: v.string(),
     isMath: v.optional(v.boolean()),
     replyToMessageId: v.optional(v.id("chatMessages")),
@@ -21,6 +22,19 @@ export const send = mutation({
 
     if (!membership || membership.leftAt) {
       throw new Error("You're not a member of this conversation.");
+    }
+
+    if (args.clientMessageId) {
+      const existing = await ctx.db
+        .query("chatMessages")
+        .withIndex("by_conversation_client", (q) =>
+          q.eq("conversationId", args.conversationId).eq("clientMessageId", args.clientMessageId)
+        )
+        .first();
+
+      if (existing) {
+        return { messageId: existing._id, createdAt: existing.createdAt };
+      }
     }
 
     // The replied-to message has to actually exist in this same
@@ -39,6 +53,7 @@ export const send = mutation({
       conversationId: args.conversationId,
       senderUserId: args.senderUserId,
       clerkUserId: args.clerkUserId,
+      clientMessageId: args.clientMessageId,
       body: args.body,
       status: "sent",
       replyToMessageId,

@@ -88,6 +88,7 @@ export async function GET(
       const replyPreviewRaw = message.replyToMessageId ? replyPreviews[message.replyToMessageId] : null;
       return {
         id: message._id,
+        clientMessageId: message.clientMessageId,
         body: message.body,
         senderUserId: message.senderUserId,
         status: message.status,
@@ -116,7 +117,7 @@ export async function GET(
     }, {
       headers: { "Cache-Control": "private, no-store" },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[mobile-conversation-messages-get]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
@@ -147,6 +148,10 @@ export async function POST(
     const conversationId = params.conversationId as Id<"conversations">;
     const payload = await request.json();
     const body = typeof payload.body === "string" ? payload.body.trim() : "";
+    const clientMessageId =
+      typeof payload.clientMessageId === "string" && payload.clientMessageId.length <= 128
+        ? payload.clientMessageId
+        : undefined;
     const isMath = Boolean(payload.isMath);
     const replyToMessageId = typeof payload.replyToMessageId === "string" ? payload.replyToMessageId : undefined;
 
@@ -166,13 +171,14 @@ export async function POST(
       conversationId,
       senderUserId: user.id,
       clerkUserId: clerkId!,
+      clientMessageId,
       body,
       isMath: isMath || undefined,
       replyToMessageId: replyToMessageId as Id<"chatMessages"> | undefined,
     });
 
-    return NextResponse.json({ success: true, messageId: result.messageId, createdAt: result.createdAt });
-  } catch (error: any) {
+    return NextResponse.json({ success: true, messageId: result.messageId, createdAt: result.createdAt, clientMessageId });
+  } catch (error: unknown) {
     console.error("[mobile-conversation-messages-post]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }

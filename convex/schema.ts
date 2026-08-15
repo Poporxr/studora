@@ -137,6 +137,7 @@ export default defineSchema({
     conversationId: v.id("conversations"),
     senderUserId: postgresId,
     clerkUserId: v.optional(v.string()),
+    clientMessageId: v.optional(v.string()),
     body: v.string(),
     attachmentIds: v.optional(v.array(v.string())),
     status: messageStatus,
@@ -147,6 +148,7 @@ export default defineSchema({
     createdAt: v.number(),
   })
     .index("by_conversation_created", ["conversationId", "createdAt"])
+    .index("by_conversation_client", ["conversationId", "clientMessageId"])
     .index("by_sender_created", ["senderUserId", "createdAt"]),
 
   chatMessageReactions: defineTable({

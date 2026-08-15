@@ -6,6 +6,7 @@ import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { requireMobileStudentUser } from "@/lib/mobile-auth";
 import { checkSageAccess } from "@/lib/student-tool-access";
 import { persistTemporarySageTurn } from "@/lib/sage-temporary-sessions";
+import { deleteSageSessionWithoutAnswer } from "@/lib/sage-session-cleanup";
 import { getTemporaryPdfContext } from "@/lib/temporary-pdf-cache";
 import { STREAM_RESPONSE_HEADERS, streamGroqCompletion } from "@/lib/ai-text-stream";
 import {
@@ -70,6 +71,12 @@ export async function POST(request: Request) {
   const { user, errorResponse } = await requireMobileStudentUser(request);
   if (errorResponse) return errorResponse;
 
+  const payload = requestSchema.safeParse(await request.json().catch(() => null));
+
+  if (!payload.success) {
+    return NextResponse.json({ error: "Enter a valid question." }, { status: 400 });
+  }
+
   const limited = await checkApiRateLimit({
     key: `studora:ratelimit:mobile-sage-temporary-message:${user.id}`,
     limit: 30,
@@ -77,16 +84,14 @@ export async function POST(request: Request) {
     windowSeconds: 60,
   });
 
-  if (limited) return limited;
-
-  if (!process.env.SAGE_GROQ_API_KEY) {
-    return NextResponse.json({ error: "Sage is temporarily unavailable." }, { status: 500 });
+  if (limited) {
+    if (payload.data.persistedSessionId) await deleteSageSessionWithoutAnswer(payload.data.persistedSessionId, user.id);
+    return limited;
   }
 
-  const payload = requestSchema.safeParse(await request.json().catch(() => null));
-
-  if (!payload.success) {
-    return NextResponse.json({ error: "Enter a valid question." }, { status: 400 });
+  if (!process.env.SAGE_GROQ_API_KEY) {
+    if (payload.data.persistedSessionId) await deleteSageSessionWithoutAnswer(payload.data.persistedSessionId, user.id);
+    return NextResponse.json({ error: "Sage is temporarily unavailable." }, { status: 500 });
   }
 
   const access = await checkSageAccess({
@@ -95,12 +100,14 @@ export async function POST(request: Request) {
     user,
   });
   if (!access.allowed) {
+    if (payload.data.persistedSessionId) await deleteSageSessionWithoutAnswer(payload.data.persistedSessionId, user.id);
     return NextResponse.json({ error: access.error }, { status: 429 });
   }
 
   const mode = payload.data.mode as SageResponseMode;
 
   if (mode === "research") {
+    if (payload.data.persistedSessionId) await deleteSageSessionWithoutAnswer(payload.data.persistedSessionId, user.id);
     return NextResponse.json(
       { error: "Research Mode is web-only for now. Switch it off to study this uploaded PDF." },
       { status: 400 },
@@ -118,6 +125,7 @@ export async function POST(request: Request) {
       : "";
 
   if (context.length === 0) {
+    if (payload.data.persistedSessionId) await deleteSageSessionWithoutAnswer(payload.data.persistedSessionId, user.id);
     return NextResponse.json(
       {
         error:
@@ -181,6 +189,7 @@ export async function POST(request: Request) {
     .catch(() => null);
 
   if (!groqStream) {
+    if (payload.data.persistedSessionId) await deleteSageSessionWithoutAnswer(payload.data.persistedSessionId, user.id);
     return NextResponse.json({ error: "Sage could not answer right now." }, { status: 502 });
   }
 
@@ -188,15 +197,25 @@ export async function POST(request: Request) {
     groqStream,
     fallbackText: () => buildModeFallbackAnswer(mode, "Sage could not answer right now."),
     finalize: async (finalText) => {
-      const persisted = payload.data.persistedSessionId
-        ? await persistTemporarySageTurn({
-            assistantText: finalText,
-            message: payload.data.message,
-            model,
-            sessionId: payload.data.persistedSessionId,
-            userId: user.id,
-          })
-        : null;
+      let persisted = null;
+      try {
+        persisted = payload.data.persistedSessionId
+          ? await persistTemporarySageTurn({
+              assistantText: finalText,
+              message: payload.data.message,
+              model,
+              sessionId: payload.data.persistedSessionId,
+              fileName: payload.data.fileName ?? "Uploaded document",
+              temporaryContextId: payload.data.sessionId,
+              userId: user.id,
+            })
+          : null;
+      } catch (error) {
+        if (payload.data.persistedSessionId) {
+          await deleteSageSessionWithoutAnswer(payload.data.persistedSessionId, user.id);
+        }
+        throw error;
+      }
 
       return {
         assistantMessageId: persisted?.assistantMessageId ?? "",
