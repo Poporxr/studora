@@ -7,7 +7,7 @@ import { requireMobileStudentUser } from "@/lib/mobile-auth";
 import { checkSageAccess } from "@/lib/student-tool-access";
 import { persistTemporarySageTurn } from "@/lib/sage-temporary-sessions";
 import { deleteSageSessionWithoutAnswer } from "@/lib/sage-session-cleanup";
-import { getTemporaryPdfContext } from "@/lib/temporary-pdf-cache";
+import { getTemporaryPdfContext, selectTemporaryPdfContext } from "@/lib/temporary-pdf-cache";
 import { STREAM_RESPONSE_HEADERS, streamGroqCompletion } from "@/lib/ai-text-stream";
 import {
   buildModeFallbackAnswer,
@@ -23,12 +23,7 @@ const SAGE_FOLLOW_UP_INSTRUCTION =
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-const MAX_CONTEXT_CHARS = 16000;
-
-type TemporaryPdfChunk = {
-  content?: unknown;
-  text?: unknown;
-};
+const MAX_CONTEXT_CHARS = 12000;
 
 const requestSchema = z.object({
   fileName: z.string().trim().max(180).optional(),
@@ -57,12 +52,6 @@ function wantsComparisonTable(message: string) {
     normalized.includes("difference between") ||
     normalized.includes("differences between")
   );
-}
-
-function getTemporaryChunkText(chunk: TemporaryPdfChunk) {
-  if (typeof chunk.text === "string") return chunk.text;
-  if (typeof chunk.content === "string") return chunk.content;
-  return "";
 }
 
 /** Chat about an ad-hoc uploaded PDF (no persisted session/history) --
@@ -117,11 +106,11 @@ export async function POST(request: Request) {
   const tempContext = await getTemporaryPdfContext(payload.data.sessionId);
   const context =
     tempContext && Array.isArray(tempContext.chunks)
-      ? tempContext.chunks
-          .map((chunk: TemporaryPdfChunk) => getTemporaryChunkText(chunk))
-          .filter(Boolean)
-          .join("\n\n")
-          .slice(0, MAX_CONTEXT_CHARS)
+      ? selectTemporaryPdfContext({
+          chunks: tempContext.chunks,
+          maxChars: MAX_CONTEXT_CHARS,
+          message: payload.data.message,
+        })
       : "";
 
   if (context.length === 0) {

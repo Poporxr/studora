@@ -6,18 +6,13 @@ import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import { persistTemporarySageTurn } from "@/lib/sage-temporary-sessions";
 import { checkSageAccess } from "@/lib/student-tool-access";
-import { getTemporaryPdfContext } from "@/lib/temporary-pdf-cache";
+import { getTemporaryPdfContext, selectTemporaryPdfContext } from "@/lib/temporary-pdf-cache";
 import { STREAM_RESPONSE_HEADERS, streamGroqCompletion } from "@/lib/ai-text-stream";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-const MAX_CONTEXT_CHARS = 16000;
-
-type TemporaryPdfChunk = {
-  content?: unknown;
-  text?: unknown;
-};
+const MAX_CONTEXT_CHARS = 12000;
 
 const requestSchema = z.object({
   context: z.string().trim().max(MAX_CONTEXT_CHARS).optional(),
@@ -46,12 +41,6 @@ function wantsComparisonTable(message: string) {
     normalized.includes("difference between") ||
     normalized.includes("differences between")
   );
-}
-
-function getTemporaryChunkText(chunk: TemporaryPdfChunk) {
-  if (typeof chunk.text === "string") return chunk.text;
-  if (typeof chunk.content === "string") return chunk.content;
-  return "";
 }
 
 export async function POST(request: Request) {
@@ -94,11 +83,11 @@ export async function POST(request: Request) {
   if (payload.data.sessionId) {
     const tempContext = await getTemporaryPdfContext(payload.data.sessionId);
     if (tempContext && Array.isArray(tempContext.chunks)) {
-      context = tempContext.chunks
-        .map((chunk: TemporaryPdfChunk) => getTemporaryChunkText(chunk))
-        .filter(Boolean)
-        .join("\n\n")
-        .slice(0, MAX_CONTEXT_CHARS);
+      context = selectTemporaryPdfContext({
+        chunks: tempContext.chunks,
+        maxChars: MAX_CONTEXT_CHARS,
+        message: payload.data.message,
+      });
     }
   }
 

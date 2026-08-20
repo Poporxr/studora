@@ -316,10 +316,12 @@ async function readPdfServiceResponse(response: Response) {
 
 export async function extractTemporaryPdfFromUrl({
   fileUrl,
+  includeSummaries = false,
   source,
   uploadedDocumentId,
 }: {
   fileUrl: string;
+  includeSummaries?: boolean;
   source: string;
   uploadedDocumentId: string;
 }) {
@@ -334,6 +336,7 @@ export async function extractTemporaryPdfFromUrl({
     const response = await fetch(`${getPdfServiceUrl()}/extract-temporary`, {
       body: JSON.stringify({
         fileUrl,
+        includeSummaries,
         persist: false,
         source,
         uploadedDocumentId,
