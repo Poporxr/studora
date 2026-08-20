@@ -9,6 +9,7 @@ import prisma from "@/lib/prisma";
 import { retrieveResourceAiContext } from "@/lib/resource-ai-retrieval";
 import { updateSageTitleFromUserMessage } from "@/lib/sage-chat-title";
 import { STREAM_RESPONSE_HEADERS, streamDoneCompletion, streamGroqCompletion } from "@/lib/ai-text-stream";
+import { getSageModelRoute, logSageTiming } from "@/lib/sage-model-routing";
 import {
   buildModeFallbackAnswer,
   buildModeUserInstruction,
@@ -232,6 +233,7 @@ export async function POST(
   request: Request,
   props: { params: Promise<{ sessionId: string }> },
 ) {
+  const requestStartedAt = performance.now();
   const { user, errorResponse } = await requireMobileStudentUser(request);
   if (errorResponse) return errorResponse;
 
@@ -331,6 +333,7 @@ export async function POST(
     ].join(" ");
   } else {
     const retrievalMessage = buildRetrievalMessage(payload.data.message, recentMessages);
+    const retrievalStartedAt = performance.now();
     const retrieval = await retrieveResourceAiContext({
       maxChunks: 6,
       message: retrievalMessage,
@@ -338,6 +341,16 @@ export async function POST(
     }).catch((error) => {
       console.error("[mobile-sage-message] resource context retrieval failed", error);
       return null;
+    });
+    logSageTiming({
+      durationMs: performance.now() - retrievalStartedAt,
+      metadata: {
+        mode,
+        route: "mobile-session",
+        sessionId,
+        userId: user.id,
+      },
+      phase: "resource-retrieval",
     });
 
     if (!retrieval) {
@@ -388,9 +401,11 @@ export async function POST(
   }
 
   const groq = new Groq({ apiKey: process.env.SAGE_GROQ_API_KEY });
-  const model = mode === "research"
-    ? process.env.SAGE_RESEARCH_GROQ_MODEL || "groq/compound-mini"
-    : process.env.SAGE_GROQ_MODEL || "openai/gpt-oss-20b";
+  const { maxCompletionTokens, model } = getSageModelRoute({
+    isDocument: !isGeneral,
+    message: payload.data.message,
+    mode,
+  });
   const userContent = buildModeUserInstruction({
     isGeneral,
     message: payload.data.message,
@@ -414,11 +429,12 @@ export async function POST(
   });
 
   if (mode === "research") {
+    const researchStartedAt = performance.now();
     const researchResponse = await groq.chat.completions
       .create({
         model,
         temperature: 0.2,
-        max_completion_tokens: 1500,
+        max_completion_tokens: maxCompletionTokens,
         search_settings: { country: "nigeria" },
         messages: [
           { role: "system", content: systemPrompt },
@@ -429,6 +445,17 @@ export async function POST(
         console.error("[mobile-sage-message] research completion failed", error);
         return null;
       });
+    logSageTiming({
+      durationMs: performance.now() - researchStartedAt,
+      metadata: {
+        maxCompletionTokens,
+        model,
+        route: "mobile-session",
+        sessionId,
+        userId: user.id,
+      },
+      phase: "research-completion",
+    });
 
     const content = researchResponse?.choices[0]?.message.content?.trim();
     const extractedSources = extractResearchSources(researchResponse);
@@ -482,12 +509,13 @@ export async function POST(
     );
   }
 
+  const groqStartedAt = performance.now();
   const groqStream = await groq.chat.completions
     .create({
       model,
       stream: true,
       temperature: 0.25,
-      max_completion_tokens: 1600,
+      max_completion_tokens: maxCompletionTokens,
       reasoning_effort: "low",
       messages: [
         { role: "system", content: systemPrompt },
@@ -496,7 +524,21 @@ export async function POST(
         { role: "user", content: userContent },
       ],
     })
-    .catch(() => null);
+    .catch((error) => {
+      console.error("[mobile-sage-message] groq stream create failed", error);
+      return null;
+    });
+  logSageTiming({
+    durationMs: performance.now() - groqStartedAt,
+    metadata: {
+      maxCompletionTokens,
+      model,
+      route: "mobile-session",
+      sessionId,
+      userId: user.id,
+    },
+    phase: "groq-stream-create",
+  });
 
   const body = streamGroqCompletion({
     groqStream,
@@ -506,6 +548,7 @@ export async function POST(
         : buildModeFallbackAnswer(mode, buildFallbackAnswer(payload.data.message, chunksForFallback)),
     finalize: async (finalText) => {
       try {
+        const finalizeStartedAt = performance.now();
         const now = new Date();
         const assistantMessage = await prisma.sageChatMessage.create({
           data: {
@@ -531,6 +574,17 @@ export async function POST(
             data: { updatedAt: now },
           }),
         ]);
+        logSageTiming({
+          durationMs: performance.now() - finalizeStartedAt,
+          metadata: {
+            answerChars: finalText.length,
+            route: "mobile-session",
+            sessionId,
+            totalMs: Math.round(performance.now() - requestStartedAt),
+            userId: user.id,
+          },
+          phase: "finalize",
+        });
 
         return {
           assistantMessageId: assistantMessage.id,

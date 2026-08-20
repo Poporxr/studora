@@ -10,6 +10,7 @@ import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
 import { retrieveResourceAiContext } from "@/lib/resource-ai-retrieval";
+import { getSageModelRoute, logSageTiming } from "@/lib/sage-model-routing";
 import { STREAM_RESPONSE_HEADERS, streamGroqCompletion } from "@/lib/ai-text-stream";
 
 export const dynamic = "force-dynamic";
@@ -117,6 +118,7 @@ function wantsComparisonTable(message: string) {
 }
 
 export async function POST(request: Request) {
+  const requestStartedAt = performance.now();
   const user = await requireStudentUser();
   const limited = await checkApiRateLimit({
     key: `studora:ratelimit:sage-message:${user.id}`,
@@ -182,13 +184,23 @@ export async function POST(request: Request) {
     .map((message) => ({
       role: message.role === ChatRole.USER ? ("user" as const) : ("assistant" as const),
       content: message.content,
-    }));
+  }));
   const retrievalMessage = buildRetrievalMessage(payload.data.message, recentMessages);
 
+  const retrievalStartedAt = performance.now();
   const retrieval = await retrieveResourceAiContext({
     maxChunks: 6,
     message: retrievalMessage,
     uploadedDocumentId: session.toolSession.uploadedDocumentId,
+  });
+  logSageTiming({
+    durationMs: performance.now() - retrievalStartedAt,
+    metadata: {
+      route: "web-resource",
+      sessionId: session.id,
+      userId: user.id,
+    },
+    phase: "resource-retrieval",
   });
 
   if (retrieval.chunks.length === 0) {
@@ -199,13 +211,18 @@ export async function POST(request: Request) {
   }
 
   const groq = new Groq({ apiKey: process.env.SAGE_GROQ_API_KEY });
-  const model = process.env.SAGE_GROQ_MODEL || "openai/gpt-oss-20b";
+  const { maxCompletionTokens, model } = getSageModelRoute({
+    isDocument: true,
+    message: payload.data.message,
+    mode: "standard",
+  });
+  const groqStartedAt = performance.now();
   const groqStream = await groq.chat.completions
     .create({
       model,
       stream: true,
       temperature: 0.25,
-      max_completion_tokens: 1600,
+      max_completion_tokens: maxCompletionTokens,
       // This is a reasoning model; it otherwise burns a hidden chain-of-thought
       // pass before emitting any delta.content, so the stream shows nothing and
       // then dumps the whole answer at once. Chat over supplied context doesn't
@@ -258,7 +275,21 @@ export async function POST(request: Request) {
         },
       ],
     })
-    .catch(() => null);
+    .catch((error) => {
+      console.error("[web-sage-message] groq stream create failed", error);
+      return null;
+    });
+  logSageTiming({
+    durationMs: performance.now() - groqStartedAt,
+    metadata: {
+      maxCompletionTokens,
+      model,
+      route: "web-resource",
+      sessionId: session.id,
+      userId: user.id,
+    },
+    phase: "groq-stream-create",
+  });
 
   const citations = retrieval.citations;
 
@@ -278,6 +309,7 @@ export async function POST(request: Request) {
     groqStream,
     fallbackText: () => buildFallbackAnswer(payload.data.message, retrieval.chunks),
     finalize: async (finalText) => {
+      const finalizeStartedAt = performance.now();
       let answer = finalText;
 
       if (normalizeAnswer(answer) === normalizeAnswer(payload.data.message)) {
@@ -316,6 +348,17 @@ export async function POST(request: Request) {
           data: { updatedAt: now },
         }),
       ]);
+      logSageTiming({
+        durationMs: performance.now() - finalizeStartedAt,
+        metadata: {
+          answerChars: answer.length,
+          route: "web-resource",
+          sessionId: session.id,
+          totalMs: Math.round(performance.now() - requestStartedAt),
+          userId: user.id,
+        },
+        phase: "finalize",
+      });
 
       return {
         assistantMessageId: assistantMessage.id,

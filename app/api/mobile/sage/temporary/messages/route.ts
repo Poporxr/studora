@@ -9,6 +9,7 @@ import { persistTemporarySageTurn } from "@/lib/sage-temporary-sessions";
 import { deleteSageSessionWithoutAnswer } from "@/lib/sage-session-cleanup";
 import { getTemporaryPdfContext, selectTemporaryPdfContext } from "@/lib/temporary-pdf-cache";
 import { STREAM_RESPONSE_HEADERS, streamGroqCompletion } from "@/lib/ai-text-stream";
+import { getSageModelRoute, logSageTiming } from "@/lib/sage-model-routing";
 import {
   buildModeFallbackAnswer,
   buildModeUserInstruction,
@@ -57,6 +58,7 @@ function wantsComparisonTable(message: string) {
 /** Chat about an ad-hoc uploaded PDF (no persisted session/history) --
  * mirrors the website's /api/student/tools/sage/temporary-messages route. */
 export async function POST(request: Request) {
+  const requestStartedAt = performance.now();
   const { user, errorResponse } = await requireMobileStudentUser(request);
   if (errorResponse) return errorResponse;
 
@@ -103,6 +105,7 @@ export async function POST(request: Request) {
     );
   }
 
+  const contextStartedAt = performance.now();
   const tempContext = await getTemporaryPdfContext(payload.data.sessionId);
   const context =
     tempContext && Array.isArray(tempContext.chunks)
@@ -112,6 +115,15 @@ export async function POST(request: Request) {
           message: payload.data.message,
         })
       : "";
+  logSageTiming({
+    durationMs: performance.now() - contextStartedAt,
+    metadata: {
+      contextChars: context.length,
+      route: "mobile-temporary",
+      userId: user.id,
+    },
+    phase: "temporary-context",
+  });
 
   if (context.length === 0) {
     if (payload.data.persistedSessionId) await deleteSageSessionWithoutAnswer(payload.data.persistedSessionId, user.id);
@@ -125,17 +137,22 @@ export async function POST(request: Request) {
   }
 
   const groq = new Groq({ apiKey: process.env.SAGE_GROQ_API_KEY });
-  const model = process.env.SAGE_GROQ_MODEL || "openai/gpt-oss-20b";
+  const { maxCompletionTokens, model } = getSageModelRoute({
+    isDocument: true,
+    message: payload.data.message,
+    mode,
+  });
   const recentMessages = (payload.data.recentMessages ?? []).map((message) => ({
     content: message.text,
     role: message.role === "user" ? ("user" as const) : ("assistant" as const),
   }));
+  const groqStartedAt = performance.now();
   const groqStream = await groq.chat.completions
     .create({
       model,
       stream: true,
       temperature: 0.25,
-      max_completion_tokens: 1600,
+      max_completion_tokens: maxCompletionTokens,
       reasoning_effort: "low",
       messages: [
         {
@@ -175,7 +192,20 @@ export async function POST(request: Request) {
         },
       ],
     })
-    .catch(() => null);
+    .catch((error) => {
+      console.error("[mobile-sage-temporary-message] groq stream create failed", error);
+      return null;
+    });
+  logSageTiming({
+    durationMs: performance.now() - groqStartedAt,
+    metadata: {
+      maxCompletionTokens,
+      model,
+      route: "mobile-temporary",
+      userId: user.id,
+    },
+    phase: "groq-stream-create",
+  });
 
   if (!groqStream) {
     if (payload.data.persistedSessionId) await deleteSageSessionWithoutAnswer(payload.data.persistedSessionId, user.id);
@@ -186,6 +216,7 @@ export async function POST(request: Request) {
     groqStream,
     fallbackText: () => buildModeFallbackAnswer(mode, "Sage could not answer right now."),
     finalize: async (finalText) => {
+      const finalizeStartedAt = performance.now();
       let persisted = null;
       try {
         persisted = payload.data.persistedSessionId
@@ -199,6 +230,16 @@ export async function POST(request: Request) {
               userId: user.id,
             })
           : null;
+        logSageTiming({
+          durationMs: performance.now() - finalizeStartedAt,
+          metadata: {
+            answerChars: finalText.length,
+            route: "mobile-temporary",
+            totalMs: Math.round(performance.now() - requestStartedAt),
+            userId: user.id,
+          },
+          phase: "finalize",
+        });
       } catch (error) {
         if (payload.data.persistedSessionId) {
           await deleteSageSessionWithoutAnswer(payload.data.persistedSessionId, user.id);
