@@ -1,5 +1,3 @@
-import type { SageResponseMode } from "@/lib/sage-response-modes";
-
 type SageModelRoute = {
   maxCompletionTokens: number;
   model: string;
@@ -10,11 +8,10 @@ function wantsLongAnswer(message: string) {
 
   return (
     normalized.includes("summarize") ||
+    normalized.includes("summary") ||
+    normalized.includes("explain in detail") ||
     normalized.includes("full breakdown") ||
     normalized.includes("detailed") ||
-    normalized.includes("quiz") ||
-    normalized.includes("flashcard") ||
-    normalized.includes("practice question") ||
     normalized.includes("study guide")
   );
 }
@@ -26,7 +23,7 @@ export function getSageModelRoute({
 }: {
   isDocument: boolean;
   message: string;
-  mode: SageResponseMode;
+  mode: "standard" | "study" | "research";
 }): SageModelRoute {
   if (mode === "research") {
     return {
@@ -35,7 +32,7 @@ export function getSageModelRoute({
     };
   }
 
-  if (mode === "study" || wantsLongAnswer(message)) {
+  if (wantsLongAnswer(message)) {
     return {
       maxCompletionTokens: 1600,
       model: process.env.SAGE_DEEP_GROQ_MODEL || process.env.SAGE_GROQ_MODEL || "openai/gpt-oss-20b",
