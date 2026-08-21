@@ -9,6 +9,7 @@ import { requireCurrentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
 import { retrieveResourceAiContext } from "@/lib/resource-ai-retrieval";
 import { updateSageTitleFromUserMessage } from "@/lib/sage-chat-title";
+import { SAGE_MARKDOWN_FORMAT_INSTRUCTION } from "@/lib/sage-response-modes";
 import { checkSageAccess } from "@/lib/student-tool-access";
 
 const SAGE_BRAND_INTRO = "You are Sage, Studora's personal AI study assistant.";
@@ -96,6 +97,7 @@ export async function POST(
       "For flashcards: format as clean front/back pairs.",
       "For summaries: use clear headings, bullet points, and key takeaways.",
       "Use readable Markdown with short headings and concise bullet points.",
+      SAGE_MARKDOWN_FORMAT_INSTRUCTION,
       SAGE_FOLLOW_UP_INSTRUCTION,
     ].join(" ");
   } else {
@@ -127,6 +129,7 @@ export async function POST(
       "Keep answers centered on the provided text context.",
       "If asked to summarize, quiz, or explain, construct your answer using the document context.",
       "Use readable Markdown with clear headings and bullet points.",
+      SAGE_MARKDOWN_FORMAT_INSTRUCTION,
       SAGE_FOLLOW_UP_INSTRUCTION,
     ].join(" ");
   }

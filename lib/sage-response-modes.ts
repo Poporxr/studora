@@ -2,6 +2,15 @@ export const SAGE_RESPONSE_MODES = ["standard", "study", "research"] as const;
 
 export type SageResponseMode = (typeof SAGE_RESPONSE_MODES)[number];
 
+export const SAGE_MARKDOWN_FORMAT_INSTRUCTION = [
+  "Return clean GitHub-flavored Markdown.",
+  "Use fenced code blocks only for real executable/config code, and always include a language tag such as ```ts, ```js, ```python, ```sql, or ```json.",
+  "Do not wrap algebra steps, normal explanations, copied document text, or patch-style reasoning in code fences.",
+  "Use display math only for real formulas with $$...$$ or \\[...\\].",
+  "Use inline math only with \\(...\\); do not use single-dollar inline math.",
+  "For worked equation solving, prefer numbered markdown steps and plain text unless a line genuinely needs LaTeX.",
+].join(" ");
+
 export function getModeSystemInstruction(mode: SageResponseMode) {
   if (mode === "study") {
     return [

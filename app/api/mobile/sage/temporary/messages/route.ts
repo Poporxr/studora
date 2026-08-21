@@ -14,6 +14,7 @@ import {
   buildModeFallbackAnswer,
   buildModeUserInstruction,
   getModeSystemInstruction,
+  SAGE_MARKDOWN_FORMAT_INSTRUCTION,
   SAGE_RESPONSE_MODES,
   type SageResponseMode,
 } from "@/lib/sage-response-modes";
@@ -167,6 +168,7 @@ export async function POST(request: Request) {
             "For a summary: give a structured overview with headings and key points.",
             "Never answer by repeating only the user's question.",
             "Use readable markdown with short headings, bullets, and numbered steps.",
+            SAGE_MARKDOWN_FORMAT_INSTRUCTION,
             "Do not use a table unless the user asks for comparison, differentiation, differences, or a table.",
             getModeSystemInstruction(mode),
             SAGE_FOLLOW_UP_INSTRUCTION,

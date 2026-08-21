@@ -14,6 +14,7 @@ import {
   buildModeFallbackAnswer,
   buildModeUserInstruction,
   getModeSystemInstruction,
+  SAGE_MARKDOWN_FORMAT_INSTRUCTION,
   SAGE_RESPONSE_MODES,
   type SageResponseMode,
 } from "@/lib/sage-response-modes";
@@ -317,6 +318,7 @@ export async function POST(
       "If the student wants to discuss a specific document, tell them to open it and tap 'Ask Sage', or attach one from the composer's paperclip icon.",
       "Never return the user's question as the whole answer.",
       "Use readable markdown: short headings, bullets, and numbered steps.",
+      SAGE_MARKDOWN_FORMAT_INSTRUCTION,
       "Use a markdown table only when the user explicitly asks for a table, comparison, differentiation, or differences.",
       "Keep answers clear, direct, conversational, and useful for students.",
       getModeSystemInstruction(mode),
@@ -328,6 +330,7 @@ export async function POST(
       "You're researching current web information for a student.",
       "Important privacy rule: do not use or request hidden PDF/resource text in this mode. Answer from the user's prompt and web sources only.",
       "If the student asks to compare web sources with the loaded PDF, explain that Research Mode is currently web-only and they can switch off Research Mode for document-grounded answers.",
+      SAGE_MARKDOWN_FORMAT_INSTRUCTION,
       getModeSystemInstruction(mode),
       SAGE_FOLLOW_UP_INSTRUCTION,
     ].join(" ");
@@ -393,6 +396,7 @@ export async function POST(
       "Use the provided document outline, summaries, and source chunks as the main evidence for academic claims.",
       "Never return the user's question as the whole answer.",
       "Use readable markdown: short headings, bullets, and numbered steps.",
+      SAGE_MARKDOWN_FORMAT_INSTRUCTION,
       "Use a markdown table only when the user explicitly asks for a table, comparison, differentiation, or differences.",
       "Keep answers clear, direct, conversational, and useful for students.",
       getModeSystemInstruction(mode),
