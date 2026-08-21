@@ -32,7 +32,7 @@ export function getSageModelRoute({
     };
   }
 
-  if (wantsLongAnswer(message)) {
+  if (mode === "study" || wantsLongAnswer(message)) {
     return {
       maxCompletionTokens: 1600,
       model: process.env.SAGE_DEEP_GROQ_MODEL || process.env.SAGE_GROQ_MODEL || "openai/gpt-oss-20b",

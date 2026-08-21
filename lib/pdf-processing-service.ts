@@ -365,6 +365,51 @@ export async function extractTemporaryPdfFromUrl({
   }
 }
 
+export async function convertTemporaryDocumentWithMarkItDownFromUrl({
+  fileUrl,
+  source,
+  uploadedDocumentId,
+}: {
+  fileUrl: string;
+  source: string;
+  uploadedDocumentId: string;
+}) {
+  const secret = getPdfServiceSecret();
+  const controller = new AbortController();
+  const timeout = setTimeout(
+    () => controller.abort(),
+    getPdfTemporaryExtractionTimeoutMs(),
+  );
+
+  try {
+    const response = await fetch(`${getPdfServiceUrl()}/convert-markitdown`, {
+      body: JSON.stringify({
+        fileUrl,
+        persist: false,
+        source,
+        uploadedDocumentId,
+      }),
+      headers: {
+        Authorization: `Bearer ${secret}`,
+        "Content-Type": "application/json",
+        "X-Internal-Job-Secret": secret,
+      },
+      method: "POST",
+      signal: controller.signal,
+    });
+
+    return await readPdfServiceResponse(response);
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") {
+      throw new Error("MarkItDown timed out while converting this document.");
+    }
+
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export async function processUploadedDocumentWithPdfService({
   source,
   uploadedDocumentId,
