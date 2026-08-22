@@ -5,6 +5,7 @@ import { UploadedDocumentProcessingStatus } from "@/app/generated/prisma/client"
 import { enqueueUploadedDocumentEmbeddings } from "@/lib/document-processing-jobs";
 import { processUploadedDocumentWithPdfService } from "@/lib/pdf-processing-service";
 import prisma from "@/lib/prisma";
+import { suggestResourceDescriptionForUploadedDocument } from "@/lib/resource-description-suggestions";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -69,12 +70,25 @@ async function handler(request: Request) {
       uploadedDocumentId: body.uploadedDocumentId,
     });
 
+    let descriptionSuggested = false;
+
     if (existingDoc._count.chunks > 0) {
+      const suggestion = await suggestResourceDescriptionForUploadedDocument(
+        body.uploadedDocumentId,
+      ).catch((error) => {
+        console.error("[qstash-document-processing] description suggestion failed", {
+          error: error instanceof Error ? error.message : error,
+          uploadedDocumentId: body.uploadedDocumentId,
+        });
+        return null;
+      });
+      descriptionSuggested = Boolean(suggestion);
       await enqueueUploadedDocumentEmbeddings(body.uploadedDocumentId);
     }
 
     return NextResponse.json({
       chunkCount: existingDoc._count.chunks,
+      descriptionSuggested,
       processed: existingDoc.processingStatus === UploadedDocumentProcessingStatus.READY,
       processingStatus: existingDoc.processingStatus,
       uploadedDocumentId: body.uploadedDocumentId,
@@ -106,12 +120,25 @@ async function handler(request: Request) {
       uploadedDocumentId: body.uploadedDocumentId,
     });
 
+    let descriptionSuggested = false;
+
     if (document && document._count.chunks > 0) {
+      const suggestion = await suggestResourceDescriptionForUploadedDocument(
+        body.uploadedDocumentId,
+      ).catch((error) => {
+        console.error("[qstash-document-processing] description suggestion failed", {
+          error: error instanceof Error ? error.message : error,
+          uploadedDocumentId: body.uploadedDocumentId,
+        });
+        return null;
+      });
+      descriptionSuggested = Boolean(suggestion);
       await enqueueUploadedDocumentEmbeddings(body.uploadedDocumentId);
     }
 
     return NextResponse.json({
       chunkCount: document?._count.chunks ?? 0,
+      descriptionSuggested,
       processed: document?.processingStatus === UploadedDocumentProcessingStatus.READY,
       processingError: document?.processingError ?? null,
       processingStatus: document?.processingStatus ?? null,

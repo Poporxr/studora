@@ -6,7 +6,8 @@ import prisma from "@/lib/prisma";
 type DocumentProcessingJobSource =
   | "admin-resource-retry"
   | "admin-submission-approval"
-  | "admin-submission-retry";
+  | "admin-submission-retry"
+  | "student-submission-upload";
 
 type EnqueueDocumentProcessingJobResult =
   | {
@@ -75,6 +76,16 @@ function getMessageId(result: { messageId?: unknown }) {
     : null;
 }
 
+function getPdfServiceQueueParallelism() {
+  const parsed = Number.parseInt(process.env.PDF_SERVICE_QUEUE_PARALLELISM ?? "", 10);
+
+  if (!Number.isFinite(parsed)) {
+    return 1;
+  }
+
+  return Math.min(Math.max(parsed, 1), 5);
+}
+
 export async function enqueueUploadedDocumentProcessing(
   uploadedDocumentId: string,
   source: DocumentProcessingJobSource,
@@ -108,6 +119,7 @@ export async function enqueueUploadedDocumentProcessing(
   const deliveryUrl = `${baseUrl}/api/qstash/document-processing`;
   const failureCallbackUrl = `${baseUrl}/api/qstash/document-processing/failure`;
   const deduplicationId = getDeduplicationId(uploadedDocumentId, source);
+  const pdfServiceParallelism = getPdfServiceQueueParallelism();
 
   const result = await client
     .publishJSON({
@@ -117,12 +129,9 @@ export async function enqueueUploadedDocumentProcessing(
       },
       ...(deduplicationId ? { deduplicationId } : {}),
       failureCallback: failureCallbackUrl,
-      // pdf-service is a single, memory-constrained instance shared by PDF
-      // processing and the embedding model; sharing this key with the
-      // embeddings job below means QStash never delivers more than one
-      // background job to it at a time, queuing the rest instead of
-      // bursting them all at once (what caused the OOM crashes).
-      flowControl: { key: "pdf-service", parallelism: 1 },
+      // Keep processing and embeddings on one shared budget so live uploads
+      // queue behind PDF capacity instead of stampeding the service.
+      flowControl: { key: "pdf-service", parallelism: pdfServiceParallelism },
       headers,
       label: "uploaded-document-processing",
       redact: {
@@ -192,12 +201,12 @@ export async function enqueueUploadedDocumentEmbeddings(
   if (!client || !baseUrl) return { queued: false, error: "QStash not configured" };
 
   const deliveryUrl = `${baseUrl}/api/qstash/document-embeddings`;
+  const pdfServiceParallelism = getPdfServiceQueueParallelism();
   const result = await client
     .publishJSON({
       body: { uploadedDocumentId },
-      // Shares a flow-control budget with document-processing above, since
-      // both land on the same single pdf-service instance.
-      flowControl: { key: "pdf-service", parallelism: 1 },
+      // Shares a flow-control budget with document-processing above.
+      flowControl: { key: "pdf-service", parallelism: pdfServiceParallelism },
       label: "document-embeddings",
       retries: 3,
       timeout: 300,

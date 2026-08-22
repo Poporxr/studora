@@ -491,7 +491,7 @@ export function StudentDashboardUploadClient({
   const [resolvingCourse, setResolvingCourse] = useState(false);
   const [category, setCategory] = useState(categoryOptions[0]);
   const [semester, setSemester] = useState(formatSemester(courses[0]?.semester));
-  const [description, setDescription] = useState("");
+  const description = "";
   const [submitted, setSubmitted] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -853,25 +853,6 @@ export function StudentDashboardUploadClient({
                   onChange={setSemester}
                   options={semesterOptions.map((o) => ({ label: o, value: o }))}
                 />
-                <div className="space-y-1.5 sm:col-span-2">
-                  <FieldLabel>Description</FieldLabel>
-                  <textarea
-                    value={description}
-                    onChange={(e) => setDescription(clampRateLimitedInput(e.target.value, 300))}
-                    rows={5}
-                    placeholder="Describe this resource in 25 to 300 characters..."
-                    className="w-full resize-none rounded-[10px] border border-slate-200/80 bg-white px-3 py-2.5 text-[13px] font-semibold leading-[1.65] text-slate-900 outline-none transition-all placeholder:font-normal placeholder:text-slate-400 focus:border-slate-400 focus:ring-2 focus:ring-slate-200 dark:border-white/[0.06] dark:bg-white/[0.04] dark:text-slate-100 dark:placeholder:text-slate-600 dark:focus:border-white/20 dark:focus:ring-white/10"
-                  />
-                  <div className="flex items-center justify-between">
-                    <p className="text-[11px] font-medium text-slate-400 dark:text-slate-600">
-                      Minimum 25 characters.
-                    </p>
-                    <p className="text-[11px] font-semibold text-slate-400 dark:text-slate-600">
-                      {description.length}
-                      <span className="text-slate-300 dark:text-slate-700">/300</span>
-                    </p>
-                  </div>
-                </div>
               </div>
             ) : null}
 
@@ -905,10 +886,6 @@ export function StudentDashboardUploadClient({
                         <dd className="text-[12px] font-bold text-slate-900 dark:text-white">{value}</dd>
                       </div>
                     ))}
-                    <div className="grid grid-cols-[96px_1fr] items-start gap-3 px-4 py-2.5">
-                      <dt className="text-[11.5px] font-semibold text-slate-400 dark:text-slate-600">Description</dt>
-                      <dd className="text-[12px] font-medium leading-[1.6] text-slate-600 dark:text-slate-400">{description}</dd>
-                    </div>
                   </dl>
                 </div>
 
@@ -919,7 +896,7 @@ export function StudentDashboardUploadClient({
                   </span>
                   <div>
                     <p className="text-[12px] font-bold text-slate-900 dark:text-white">Campus review</p>
-                    <p className="text-[11px] font-medium text-slate-400 dark:text-slate-600">Visible after admin approval</p>
+                    <p className="text-[11px] font-medium text-slate-400 dark:text-slate-600">Processing starts now. Visible after admin approval.</p>
                   </div>
                 </div>
 

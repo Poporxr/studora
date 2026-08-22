@@ -8,6 +8,7 @@ import {
   ResourceVisibility,
   SubmissionStatus,
   UpdateType,
+  UploadedDocumentProcessingStatus,
 } from "@/app/generated/prisma/client";
 import { requireAdminUser } from "@/lib/auth/current-user";
 import {
@@ -26,6 +27,14 @@ type SubmissionAiProcessingResult = {
   message: string;
   status: string;
 };
+
+const APPROVABLE_DOCUMENT_STATUSES = new Set<UploadedDocumentProcessingStatus>([
+  UploadedDocumentProcessingStatus.READY,
+  UploadedDocumentProcessingStatus.READY_WITH_WARNINGS,
+  UploadedDocumentProcessingStatus.OCR_REQUIRED,
+  UploadedDocumentProcessingStatus.LOW_CONFIDENCE_EXTRACTION,
+  UploadedDocumentProcessingStatus.UNSUPPORTED,
+]);
 
 function slugify(value: string) {
   const slug = value
@@ -90,6 +99,16 @@ export async function approveSubmission(
 
   if (submission.status === SubmissionStatus.APPROVED) {
     throw new Error("This submission has already been approved.");
+  }
+
+  const primaryDocument = submission.files[0]?.uploadedDocument;
+
+  if (primaryDocument && !APPROVABLE_DOCUMENT_STATUSES.has(primaryDocument.processingStatus)) {
+    if (primaryDocument.processingStatus === UploadedDocumentProcessingStatus.FAILED) {
+      throw new Error("Document processing failed. Retry AI preparation before approval.");
+    }
+
+    throw new Error("This document is still processing. Wait for AI preparation to finish before approval.");
   }
 
   const fileName = submission.files[0]?.fileName ?? submission.title;
@@ -160,29 +179,6 @@ export async function approveSubmission(
 
     return resource;
   });
-  const uploadedDocumentIds = submission.files
-    .map((file) => file.uploadedDocumentId)
-    .filter((id): id is string => Boolean(id));
-
-  const queuedDocumentJobs = await Promise.all(
-    uploadedDocumentIds.map(async (uploadedDocumentId) => {
-      try {
-        return await enqueueUploadedDocumentProcessing(
-          uploadedDocumentId,
-          "admin-submission-approval",
-        );
-      } catch (error) {
-        console.error("Approved submission document processing enqueue failed", error);
-        return {
-          queued: false as const,
-          reason: "AI preparation could not be queued.",
-        };
-      }
-    }),
-  );
-  const queuedDocumentJobCount = queuedDocumentJobs.filter(
-    (job) => job.queued,
-  ).length;
 
   await createStudentNotification({
     actionUrl: `/student/resource/${resource.slug}`,
@@ -211,12 +207,43 @@ export async function approveSubmission(
   ]);
 
   return {
-    message:
-      queuedDocumentJobCount > 0
-        ? "Submission approved. AI preparation was queued in the background."
-        : uploadedDocumentIds.length > 0
-          ? "Submission approved. AI preparation could not be queued."
-        : "Submission approved. The uploader was notified in-app.",
+    message: "Submission approved. The uploader was notified in-app.",
+  };
+}
+
+export async function updateSubmissionDescription(
+  submissionId: string,
+  description: string,
+): Promise<SubmissionActionResult> {
+  await requireAdminUser();
+  const nextDescription = description.replace(/\s+/g, " ").trim();
+
+  if (nextDescription.length > 300) {
+    throw new Error("Description must be 300 characters or fewer.");
+  }
+
+  const submission = await getSubmissionForReview(submissionId);
+
+  if (submission.status === SubmissionStatus.APPROVED) {
+    throw new Error("Approved submissions cannot be edited from the review queue.");
+  }
+
+  if (submission.status === SubmissionStatus.REJECTED) {
+    throw new Error("Rejected submissions cannot be edited from the review queue.");
+  }
+
+  await prisma.resourceSubmission.update({
+    where: { id: submissionId },
+    data: { description: nextDescription || null },
+  });
+
+  revalidatePath("/admin/submissions");
+  revalidatePath(`/admin/submissions/${submissionId}`);
+
+  return {
+    message: nextDescription
+      ? "Submission description updated."
+      : "Submission description cleared.",
   };
 }
 

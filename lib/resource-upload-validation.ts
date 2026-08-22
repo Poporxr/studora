@@ -26,9 +26,13 @@ export const resourceUploadTextSchema = z.object({
   description: z
     .string()
     .trim()
-    .min(25, "Description must be at least 25 characters.")
     .max(300, "Description must be 300 characters or fewer.")
-    .superRefine(publicTextPolicy("Description")),
+    .superRefine((value, context) => {
+      if (!value) return;
+      publicTextPolicy("Description")(value, context);
+    })
+    .optional()
+    .default(""),
   semester: z.string().trim().min(1, "Choose a semester."),
   title: z
     .string()

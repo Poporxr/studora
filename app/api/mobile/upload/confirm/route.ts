@@ -3,8 +3,9 @@ import { requireMobileAuth } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { resourceUploadTextSchema } from "@/lib/resource-upload-validation";
-import { ResourceType, UpdateType, UploadedDocumentProcessingStatus } from "@/app/generated/prisma/client";
+import { ResourceType, UpdateType } from "@/app/generated/prisma/client";
 import { createStudentNotification } from "@/lib/student-notification-delivery";
+import { enqueueUploadedDocumentProcessing } from "@/lib/document-processing-jobs";
 
 // Crowdsourced (isVerified: false) courses auto-promote once this many
 // submissions have used them — a lightweight community-usage signal alongside
@@ -105,13 +106,7 @@ export async function POST(request: Request) {
     }
 
     const submission = await prisma.$transaction(async (tx) => {
-      // 1. Mark document as NOT_STARTED (ready for background processing if needed)
-      await tx.uploadedDocument.update({
-        where: { id: documentId },
-        data: { processingStatus: UploadedDocumentProcessingStatus.NOT_STARTED, processedAt: new Date() }
-      });
-
-      // 2. Create the resource submission so it appears in the feed/review queue
+      // Create the resource submission so it appears in the review queue.
       const created = await tx.resourceSubmission.create({
         data: {
           courseId: course?.id ?? null,
@@ -158,6 +153,17 @@ export async function POST(request: Request) {
       return created;
     });
 
+    const processingJob = await enqueueUploadedDocumentProcessing(
+      document.id,
+      "student-submission-upload",
+    ).catch((error) => {
+      console.error("Mobile resource upload document processing enqueue failed", error);
+      return {
+        queued: false as const,
+        reason: "AI preparation could not be queued.",
+      };
+    });
+
     try {
       await createStudentNotification({
         actionUrl: "/student/home", // Can be handled gracefully by mobile Deep Linking
@@ -165,6 +171,7 @@ export async function POST(request: Request) {
         metadata: {
           category: parsedFields.data.category,
           courseCode: course?.code ?? "",
+          processingQueued: processingJob.queued,
           submissionId: submission.id,
           status: submission.status,
         },
@@ -176,8 +183,15 @@ export async function POST(request: Request) {
       console.error("Resource upload completion in-app notification failed", notificationError);
     }
 
-    return NextResponse.json({ success: true, submission });
-  } catch (error: any) {
+    return NextResponse.json({
+      processingQueued: processingJob.queued,
+      processingQueueMessage: processingJob.queued
+        ? "Document processing was queued."
+        : processingJob.reason,
+      success: true,
+      submission,
+    });
+  } catch (error: unknown) {
     console.error("[mobile-upload-confirm]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }

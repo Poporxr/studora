@@ -128,7 +128,7 @@ export function AdminSubmissionAiProcessingPanel({
             ? `${chunkCount} reusable AI chunk${
                 chunkCount === 1 ? "" : "s"
               } saved.`
-            : displayMessage || "AI preparation will run after approval."}
+            : displayMessage || "AI preparation runs after upload."}
         </p>
       </div>
 

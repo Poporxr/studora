@@ -21,6 +21,7 @@ import {
 } from "@/lib/profile-images";
 import { AdminBackButton } from "../../_components/AdminBackButton";
 import { AdminSubmissionAiProcessingPanel } from "../../_components/submissions/AdminSubmissionAiProcessingPanel";
+import { AdminSubmissionDescriptionEditor } from "../../_components/submissions/AdminSubmissionDescriptionEditor";
 import { AdminSubmissionDetailActions } from "../../_components/submissions/AdminSubmissionDetailActions";
 import { AdminSubmissionPdfPreview } from "../../_components/submissions/AdminSubmissionPdfPreview";
 
@@ -59,8 +60,8 @@ type SubmissionDetail = {
 	studentStatus: string;
 	level: string;
 	avatarTone: string;
-	summary: string;
-	studentNote: string;
+	description: string;
+	canEditDescription: boolean;
 	status: SubmissionStatus;
 	timeline: TimelineItem[];
 };
@@ -279,12 +280,11 @@ async function getDatabaseSubmission(
 			submission.submitter.studentProfile?.level?.name ??
 			"Unassigned",
 		avatarTone: "bg-[linear-gradient(135deg,#f8fafc,#c084fc)] text-slate-900",
-		summary:
-			submission.description ??
-			"No submission description has been provided for this upload.",
-		studentNote:
-			submission.description ??
-			"No note was provided by the student for this submission.",
+		description: submission.description ?? "",
+		canEditDescription:
+			submission.status !== PrismaSubmissionStatus.APPROVED &&
+			submission.status !== PrismaSubmissionStatus.REJECTED &&
+			submission.status !== PrismaSubmissionStatus.WITHDRAWN,
 		status: mapSubmissionStatus(submission.status),
 		timeline: [
 			{
@@ -455,9 +455,11 @@ export default async function AdminSubmissionDetailPage({
 					</Panel>
 
 					<Panel title="Description / Summary">
-						<p className="text-[13px] leading-6 text-slate-300">
-							{submission.summary}
-						</p>
+						<AdminSubmissionDescriptionEditor
+							description={submission.description}
+							isEditable={submission.canEditDescription}
+							submissionId={submission.id}
+						/>
 					</Panel>
 
 					<Panel title="Submission Details">
@@ -495,16 +497,6 @@ export default async function AdminSubmissionDetailPage({
 						</div>
 					</Panel>
 
-					<Panel title="Student Note">
-						<div className="flex gap-3">
-							<span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border border-[#25314d] bg-[#10172b] text-[18px] font-bold text-slate-500">
-								&ldquo;
-							</span>
-							<p className="text-[13px] leading-6 text-slate-300">
-								{submission.studentNote}
-							</p>
-						</div>
-					</Panel>
 				</main>
 
 				<aside className="space-y-4">

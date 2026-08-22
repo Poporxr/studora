@@ -9,6 +9,7 @@ import {
   UserRole,
 } from "@/app/generated/prisma/client";
 import { getCurrentDbUser } from "@/lib/auth/current-user";
+import { enqueueUploadedDocumentProcessing } from "@/lib/document-processing-jobs";
 import prisma from "@/lib/prisma";
 import { invalidateCacheScopes, rateLimit } from "@/lib/redis";
 import {
@@ -227,7 +228,7 @@ export async function POST(request: Request) {
     }
 
     const fileUrl = getR2PublicUrl(fileKey);
-    const submission = await prisma.$transaction(async (tx) => {
+    const { submission, uploadedDocumentId } = await prisma.$transaction(async (tx) => {
       const uploadedDocument = await tx.uploadedDocument.create({
         data: {
           checksum: checksum ?? storageChecksum,
@@ -290,10 +291,22 @@ export async function POST(request: Request) {
         });
       }
 
-      return created;
+      return { submission: created, uploadedDocumentId: uploadedDocument.id };
     });
 
     await invalidateCacheScopes(["student-home", "student-search"]);
+
+    const processingJob = await enqueueUploadedDocumentProcessing(
+      uploadedDocumentId,
+      "student-submission-upload",
+    ).catch((error) => {
+      console.error("Resource upload document processing enqueue failed", error);
+      return {
+        queued: false as const,
+        reason: "AI preparation could not be queued.",
+      };
+    });
+
     let notificationSent = true;
 
     try {
@@ -303,6 +316,7 @@ export async function POST(request: Request) {
         metadata: {
           category,
           courseCode: course?.code ?? "",
+          processingQueued: processingJob.queued,
           submissionId: submission.id,
           status: submission.status,
         },
@@ -320,6 +334,10 @@ export async function POST(request: Request) {
 
     return NextResponse.json(
       {
+        processingQueued: processingJob.queued,
+        processingQueueMessage: processingJob.queued
+          ? "Document processing was queued."
+          : processingJob.reason,
         notificationSent,
         submission,
       },
