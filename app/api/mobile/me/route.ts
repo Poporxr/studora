@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { UserStatus } from "@/app/generated/prisma/client";
 import { requireMobileAuth } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
 
@@ -17,7 +18,11 @@ export async function GET(request: Request) {
 
     const user = await prisma.user.findFirst({
       where: { clerkId: clerkId! },
-      select: { id: true, studentProfile: { select: { universityId: true } } }
+      select: {
+        id: true,
+        status: true,
+        studentProfile: { select: { universityId: true } },
+      }
     });
 
     if (!user) {
@@ -29,8 +34,19 @@ export async function GET(request: Request) {
     // before the backend read the matric number it needed) — `onboarded`
     // lets the client detect and recover from that mismatch instead of being
     // stuck on a broken account.
-    return NextResponse.json({ id: user.id, onboarded: Boolean(user.studentProfile?.universityId) });
-  } catch (error: any) {
+    const accountStatus =
+      user.status === UserStatus.SUSPENDED
+        ? "SUSPENDED"
+        : user.status === UserStatus.DEACTIVATED
+          ? "DEACTIVATED"
+          : "ACTIVE";
+
+    return NextResponse.json({
+      accountStatus,
+      id: user.id,
+      onboarded: Boolean(user.studentProfile?.universityId),
+    });
+  } catch (error: unknown) {
     console.error("[mobile-me]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }

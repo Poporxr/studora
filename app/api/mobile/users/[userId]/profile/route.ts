@@ -1,8 +1,35 @@
 import { NextResponse } from "next/server";
+import { UserStatus } from "@/app/generated/prisma/client";
 import { requireMobileAuth } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
 import { getLatestProfileImageUrls, getResolvedProfileImageUrl } from "@/lib/profile-images";
 import { isUserApprovedVerified } from "@/lib/user-verifications";
+
+function unavailableProfile(status: "DEACTIVATED" | "NOT_FOUND" | "SUSPENDED") {
+  const copy = {
+    DEACTIVATED: {
+      message: "This profile is no longer active.",
+      title: "Profile unavailable",
+    },
+    NOT_FOUND: {
+      message: "The profile link may be old, private, or removed.",
+      title: "Profile not found",
+    },
+    SUSPENDED: {
+      message: "This account is suspended, so its public profile is hidden.",
+      title: "Account suspended",
+    },
+  }[status];
+
+  return NextResponse.json({
+    id: null,
+    message: copy.message,
+    name: copy.title,
+    profileStatus: status,
+    title: copy.title,
+    username: null,
+  }, { status: 200 });
+}
 
 export async function GET(request: Request, { params }: { params: Promise<{ userId: string }> }) {
   try {
@@ -16,10 +43,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ user
       prisma.user.findUnique({
         where: { id: userId },
         select: {
+          deletedAt: true,
           id: true,
           firstName: true,
           lastName: true,
           username: true,
+          status: true,
           imageUrl: true,
           studentProfile: {
             select: {
@@ -48,7 +77,19 @@ export async function GET(request: Request, { params }: { params: Promise<{ user
     ]);
 
     if (!user) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
+      return unavailableProfile("NOT_FOUND");
+    }
+
+    if (user.deletedAt) {
+      return unavailableProfile("NOT_FOUND");
+    }
+
+    if (user.status === UserStatus.SUSPENDED) {
+      return unavailableProfile("SUSPENDED");
+    }
+
+    if (user.status === UserStatus.DEACTIVATED) {
+      return unavailableProfile("DEACTIVATED");
     }
 
     const [profileImageUrls, amIFollowing, isVerified] = await Promise.all([
@@ -69,6 +110,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ user
 
     return NextResponse.json({
       id: user.id,
+      profileStatus: "ACTIVE",
       name: [user.firstName, user.lastName].filter(Boolean).join(" "),
       username: user.username,
       imageUrl: authorImageUrl,
@@ -97,7 +139,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ user
         "Cache-Control": "private, max-age=20",
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[mobile-user-profile]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }

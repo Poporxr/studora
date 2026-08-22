@@ -5,6 +5,11 @@ import prisma from "@/lib/prisma";
 
 const MAX_DESCRIPTION_LENGTH = 300;
 const MAX_SOURCE_TEXT_LENGTH = 4000;
+const emojiPattern =
+  /[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{1F3FB}-\u{1F3FF}\u{200D}\u{FE0F}]/gu;
+const mojibakePattern = /(?:â[\u0080-\u00BF]?|�|\\u[0-9a-fA-F]{4})/g;
+const genericPrefixPattern =
+  /^(?:this\s+(?:resource|document|material|report)\s+(?:is\s+)?(?:about|covers|contains|provides|explains)\s+|the\s+(?:resource|document|material|report)\s+(?:is\s+)?(?:about|covers|contains|provides|explains)\s+)/i;
 
 type DescriptionSuggestionResult =
   | {
@@ -35,6 +40,10 @@ function asRecord(
 
 function cleanDescription(value: string) {
   const cleaned = value
+    .replace(emojiPattern, "")
+    .replace(mojibakePattern, "")
+    .replace(/^[\s"'`*_:-]+|[\s"'`*_:-]+$/g, "")
+    .replace(genericPrefixPattern, "")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, MAX_DESCRIPTION_LENGTH);
@@ -94,7 +103,7 @@ async function generateDescriptionWithLlm(sourceText: string) {
       {
         role: "system",
         content:
-          "Write one accurate student-facing description for an uploaded academic resource. Use only the provided document text. Do not invent authors, dates, answers, chapters, or outcomes. Output one sentence only, under 300 characters.",
+          "Write one accurate student-facing description for an uploaded academic resource. Use only the provided document text. Be specific to the report, notes, past questions, lab work, or lecture content shown. Do not invent authors, dates, answers, chapters, or outcomes. Do not begin with generic phrases like 'This resource is about', 'This document covers', or 'This material provides'. Do not use emojis, decorative symbols, escaped unicode, markdown, bullets, or quotes. Output one natural sentence only, under 300 characters.",
       },
       {
         role: "user",
