@@ -8,6 +8,7 @@ import {
   MessageSquareText,
   Search,
   Send,
+  Smartphone,
 } from "lucide-react";
 import {
   AdminMessageAudience,
@@ -390,6 +391,7 @@ async function getAdminUpdatesPageData({
         deliveredCount: true,
         emailSentCount: true,
         estimatedRecipientCount: true,
+        pushSentCount: true,
         readCount: true,
       },
     }),
@@ -445,6 +447,14 @@ async function getAdminUpdatesPageData({
         label: "Sent",
         sub: `${formatNumber(deliveryCounts._sum.deliveredCount ?? 0)} delivered`,
         value: formatNumber(sentMessages),
+      },
+      {
+        href: "/admin/updates?channel=PUSH",
+        icon: Smartphone,
+        iconBg: "bg-cyan-500/10 border-cyan-500/20 text-cyan-300",
+        label: "Push Sent",
+        sub: "device notifications",
+        value: formatNumber(deliveryCounts._sum.pushSentCount ?? 0),
       },
       {
         href: "/admin/updates?status=DRAFT",
@@ -517,7 +527,7 @@ export default async function AdminUpdatesPage({
       </div>
 
       <section className="rounded-[18px] border border-[#1c2740] bg-[#0d1326] p-3 shadow-[0_12px_30px_rgba(0,0,0,0.16)]">
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-[repeat(5,minmax(0,1fr))]">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-[repeat(6,minmax(0,1fr))]">
           {stats.map((stat) => {
             const Icon = stat.icon;
 
@@ -704,6 +714,8 @@ export default async function AdminUpdatesPage({
                         <div className="flex items-center gap-2 text-[12px] text-slate-400">
                           {message.channel === AdminMessageChannel.EMAIL ? (
                             <Mail className="h-3.5 w-3.5 text-slate-500" />
+                          ) : message.channel === AdminMessageChannel.PUSH ? (
+                            <Smartphone className="h-3.5 w-3.5 text-slate-500" />
                           ) : (
                             <MessageSquareText className="h-3.5 w-3.5 text-slate-500" />
                           )}
@@ -714,7 +726,8 @@ export default async function AdminUpdatesPage({
                         <p className="text-[12px] text-slate-400">{scheduleLabel}</p>
                         <p className="mt-1 text-[10.5px] text-slate-500">
                           {formatNumber(message.deliveredCount)} delivered,{" "}
-                          {formatNumber(message.readCount)} read
+                          {formatNumber(message.readCount)} read,{" "}
+                          {formatNumber(message.pushSentCount)} push
                         </p>
                       </td>
                       <td className="px-3 py-3.5">

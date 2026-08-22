@@ -90,11 +90,12 @@ const adminMessageSchema = z
 
     if (
       value.audience === AdminMessageAudience.WAITLIST &&
-      value.channel === AdminMessageChannel.IN_APP
+      (value.channel === AdminMessageChannel.IN_APP ||
+        value.channel === AdminMessageChannel.PUSH)
     ) {
       ctx.addIssue({
         code: "custom",
-        message: "Waitlist updates need email delivery because waitlist signups may not have accounts yet.",
+        message: "Waitlist updates need email delivery because waitlist signups may not have app accounts yet.",
         path: ["channel"],
       });
     }

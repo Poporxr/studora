@@ -2,25 +2,33 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Save } from "lucide-react";
+import { Bot, Loader2, Save } from "lucide-react";
 
 import { useToast } from "@/components/providers/toast-provider";
-import { updateSubmissionDescription } from "../../submissions/actions";
+import {
+  generateSubmissionDescription,
+  updateSubmissionDescription,
+} from "../../submissions/actions";
 
 type AdminSubmissionDescriptionEditorProps = {
+  canGenerate: boolean;
   description: string;
+  generateDisabledReason?: string | null;
   isEditable: boolean;
   submissionId: string;
 };
 
 export function AdminSubmissionDescriptionEditor({
+  canGenerate,
   description,
+  generateDisabledReason,
   isEditable,
   submissionId,
 }: AdminSubmissionDescriptionEditorProps) {
   const [draft, setDraft] = useState(description);
   const [error, setError] = useState("");
-  const [isPending, startTransition] = useTransition();
+  const [isGeneratePending, startGenerateTransition] = useTransition();
+  const [isSavePending, startSaveTransition] = useTransition();
   const router = useRouter();
   const { showToast } = useToast();
   const isDirty = draft.trim() !== description.trim();
@@ -33,7 +41,7 @@ export function AdminSubmissionDescriptionEditor({
       return;
     }
 
-    startTransition(() => {
+    startSaveTransition(() => {
       updateSubmissionDescription(submissionId, nextDescription)
         .then((result) => {
           setError("");
@@ -59,6 +67,38 @@ export function AdminSubmissionDescriptionEditor({
     });
   }
 
+  function generateDescription() {
+    if (!canGenerate) {
+      setError(generateDisabledReason || "Process the document before generating a description.");
+      return;
+    }
+
+    startGenerateTransition(() => {
+      generateSubmissionDescription(submissionId)
+        .then((result) => {
+          setError("");
+          showToast({
+            title: "Description generated",
+            description: result.message,
+            variant: "success",
+          });
+          router.refresh();
+        })
+        .catch((caught: unknown) => {
+          const message =
+            caught instanceof Error
+              ? caught.message
+              : "Unable to generate a description.";
+          setError(message);
+          showToast({
+            title: "Generation failed",
+            description: message,
+            variant: "error",
+          });
+        });
+    });
+  }
+
   if (!isEditable) {
     return (
       <p className="text-[13px] leading-6 text-slate-300">
@@ -69,6 +109,26 @@ export function AdminSubmissionDescriptionEditor({
 
   return (
     <div className="space-y-3">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-[12px] text-slate-500">
+          Generate from processed text, then edit before approval.
+        </p>
+        <button
+          type="button"
+          onClick={generateDescription}
+          disabled={!canGenerate || isGeneratePending || isSavePending}
+          className="inline-flex h-9 items-center justify-center gap-2 rounded-[10px] border border-sky-500/30 bg-sky-500/12 px-3 text-[12.5px] font-semibold text-sky-200 transition hover:bg-sky-500/16 disabled:cursor-not-allowed disabled:opacity-60"
+          title={!canGenerate ? generateDisabledReason || undefined : undefined}
+        >
+          {isGeneratePending ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Bot className="h-4 w-4" />
+          )}
+          {isGeneratePending ? "Generating..." : "Auto generate"}
+        </button>
+      </div>
+
       <textarea
         value={draft}
         onChange={(event) => {
@@ -94,11 +154,11 @@ export function AdminSubmissionDescriptionEditor({
           <button
             type="button"
             onClick={saveDescription}
-            disabled={!isDirty || isPending}
+            disabled={!isDirty || isSavePending || isGeneratePending}
             className="inline-flex h-9 items-center justify-center gap-2 rounded-[10px] border border-indigo-500/30 bg-indigo-500/12 px-3 text-[12.5px] font-semibold text-indigo-200 transition hover:bg-indigo-500/16 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Save className="h-4 w-4" />
-            {isPending ? "Saving..." : "Save"}
+            {isSavePending ? "Saving..." : "Save"}
           </button>
         </div>
       </div>

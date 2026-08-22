@@ -9,6 +9,7 @@ import {
   MessageSquareText,
   Plus,
   Send,
+  Smartphone,
   Users,
   X,
 } from "lucide-react";
@@ -345,7 +346,10 @@ export function AdminUpdateComposer({
                   onChange={(value) => {
                     setAudience(value);
 
-                    if (value === "WAITLIST" && channel === "IN_APP") {
+                    if (
+                      value === "WAITLIST" &&
+                      (channel === "IN_APP" || channel === "PUSH")
+                    ) {
                       setChannel("EMAIL");
                     }
                   }}
@@ -437,6 +441,10 @@ export function AdminUpdateComposer({
                 <span className="inline-flex items-center gap-1.5">
                   <Mail className="h-3.5 w-3.5" />
                   Email
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Smartphone className="h-3.5 w-3.5" />
+                  Push
                 </span>
               </div>
               <div className="flex items-center gap-2">

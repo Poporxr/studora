@@ -82,7 +82,7 @@ async function handler(request: Request) {
         });
         return null;
       });
-      descriptionSuggested = Boolean(suggestion);
+      descriptionSuggested = suggestion?.status === "generated";
       await enqueueUploadedDocumentEmbeddings(body.uploadedDocumentId);
     }
 
@@ -132,7 +132,7 @@ async function handler(request: Request) {
         });
         return null;
       });
-      descriptionSuggested = Boolean(suggestion);
+      descriptionSuggested = suggestion?.status === "generated";
       await enqueueUploadedDocumentEmbeddings(body.uploadedDocumentId);
     }
 

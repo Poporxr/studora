@@ -17,6 +17,7 @@ import {
 } from "@/lib/document-processing-jobs";
 import prisma from "@/lib/prisma";
 import { invalidateCacheScopes } from "@/lib/redis";
+import { suggestResourceDescriptionForUploadedDocument } from "@/lib/resource-description-suggestions";
 import { createStudentNotification } from "@/lib/student-notification-delivery";
 
 type SubmissionActionResult = {
@@ -298,6 +299,34 @@ export async function retrySubmissionAiProcessing(
   return {
     message: "reason" in job ? job.reason : job.error || "Could not queue AI preparation.",
     status: refreshedDocument.processingStatus,
+  };
+}
+
+export async function generateSubmissionDescription(
+  submissionId: string,
+): Promise<SubmissionActionResult> {
+  await requireAdminUser();
+  const submission = await getSubmissionForReview(submissionId);
+  const uploadedDocumentId = submission.files[0]?.uploadedDocument?.id;
+
+  if (!uploadedDocumentId) {
+    throw new Error("This submission has no processed document to read from.");
+  }
+
+  const result = await suggestResourceDescriptionForUploadedDocument(
+    uploadedDocumentId,
+    { overwriteExisting: true },
+  );
+
+  if (result.status === "skipped") {
+    throw new Error(result.reason);
+  }
+
+  revalidatePath("/admin/submissions");
+  revalidatePath(`/admin/submissions/${submissionId}`);
+
+  return {
+    message: "Description generated from the processed document.",
   };
 }
 

@@ -69,6 +69,16 @@ export const adminNavGroups: AdminNavGroup[] = [
           { href: "/admin/updates?status=ARCHIVED", label: "Templates", disabled: true },
         ],
       },
+      {
+        href: "/admin/notifications",
+        label: "Notifications",
+        icon: Bell,
+        children: [
+          { href: "/admin/notifications", label: "Push controls" },
+          { href: "/admin/updates?channel=PUSH", label: "Push broadcasts" },
+          { href: "/admin/updates?compose=1", label: "Create broadcast" },
+        ],
+      },
     ],
   },
   {

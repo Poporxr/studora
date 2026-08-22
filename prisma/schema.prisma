@@ -145,6 +145,7 @@ enum AdminMessageType {
 enum AdminMessageChannel {
   IN_APP
   EMAIL
+  PUSH
   BOTH
 }
 
@@ -195,6 +196,13 @@ enum NotificationEventType {
   SYSTEM
   ACADEMIC
   EVENT
+}
+
+enum PushTokenPlatform {
+  ANDROID
+  IOS
+  WEB
+  UNKNOWN
 }
 
 enum VerificationType {
@@ -420,6 +428,7 @@ model User {
   updates                Update[]                @relation("UpdateAuthor")
   updateReads            UpdateRead[]
   notifications          Notification[]
+  pushTokens             MobilePushToken[]
   adminMessagesCreated   AdminMessage[]          @relation("AdminMessageCreator")
   adminMessageDeliveries AdminMessageRecipient[] @relation("AdminMessageRecipientUser")
   verificationRequests   Verification[]          @relation("VerificationRequester")
@@ -1272,26 +1281,57 @@ model UpdateRead {
 }
 
 model Notification {
-  id              String                 @id @default(uuid()) @db.Uuid
-  userId          String                 @db.Uuid
-  title           String
-  body            String?
-  type            UpdateType             @default(GENERAL)
-  eventType       NotificationEventType?
-  status          NotificationStatus     @default(UNREAD)
-  actionUrl       String?
-  actorUserId     String?                @db.Uuid
-  profileUrl      String?
-  profileImageUrl String?
-  metadata        Json?
-  readAt          DateTime?
-  createdAt       DateTime               @default(now())
+  id                String                 @id @default(uuid()) @db.Uuid
+  userId            String                 @db.Uuid
+  title             String
+  body              String?
+  type              UpdateType             @default(GENERAL)
+  eventType         NotificationEventType?
+  status            NotificationStatus     @default(UNREAD)
+  actionUrl         String?
+  actorUserId       String?                @db.Uuid
+  profileUrl        String?
+  profileImageUrl   String?
+  metadata          Json?
+  readAt            DateTime?
+  pushSentAt        DateTime?
+  pushFailedAt      DateTime?
+  pushFailureReason String?
+  createdAt         DateTime               @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([actorUserId])
   @@index([eventType])
   @@index([userId, status, createdAt])
+  @@index([pushSentAt])
+  @@index([pushFailedAt])
+}
+
+model MobilePushToken {
+  id                String            @id @default(uuid()) @db.Uuid
+  userId            String            @db.Uuid
+  token             String            @unique
+  platform          PushTokenPlatform @default(UNKNOWN)
+  deviceId          String?
+  appVersion        String?
+  buildVersion      String?
+  projectId         String?
+  enabled           Boolean           @default(true)
+  lastSeenAt        DateTime          @default(now())
+  disabledAt        DateTime?
+  failureCount      Int               @default(0)
+  lastFailureAt     DateTime?
+  lastFailureReason String?
+  metadata          Json?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, enabled, lastSeenAt])
+  @@index([platform, enabled])
+  @@index([deviceId])
 }
 
 model AdminMessage {
@@ -1316,6 +1356,8 @@ model AdminMessage {
   readCount               Int                  @default(0)
   emailSentCount          Int                  @default(0)
   emailFailedCount        Int                  @default(0)
+  pushSentCount           Int                  @default(0)
+  pushFailedCount         Int                  @default(0)
   createdById             String?              @db.Uuid
   universityId            String?              @db.Uuid
   metadata                Json?
@@ -1347,6 +1389,9 @@ model AdminMessageRecipient {
   emailQueuedAt   DateTime?
   emailSentAt     DateTime?
   emailFailedAt   DateTime?
+  pushQueuedAt    DateTime?
+  pushSentAt      DateTime?
+  pushFailedAt    DateTime?
   failureReason   String?
   metadata        Json?
   createdAt       DateTime                    @default(now())
@@ -1363,6 +1408,8 @@ model AdminMessageRecipient {
   @@index([readAt])
   @@index([emailSentAt])
   @@index([emailFailedAt])
+  @@index([pushSentAt])
+  @@index([pushFailedAt])
 }
 
 model Verification {

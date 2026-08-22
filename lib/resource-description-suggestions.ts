@@ -1,7 +1,29 @@
+import Groq from "groq-sdk";
+
 import { Prisma, SubmissionStatus } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 
 const MAX_DESCRIPTION_LENGTH = 300;
+const MAX_SOURCE_TEXT_LENGTH = 4000;
+
+type DescriptionSuggestionResult =
+  | {
+      description: string;
+      reason?: never;
+      status: "generated";
+      suggestion: {
+        description: string;
+        generatedAt: string;
+        model: string;
+        source: string;
+      };
+    }
+  | {
+      description?: never;
+      reason: string;
+      status: "skipped";
+      suggestion?: never;
+    };
 
 function asRecord(
   value: Prisma.JsonValue | null | undefined,
@@ -39,42 +61,112 @@ function buildDescription(input: {
   return cleanDescription(source);
 }
 
+function buildSourceText(input: {
+  chunks: Array<{ contentPreview: string | null; text: string }>;
+  summaries: Array<{ summary: string }>;
+}) {
+  return [
+    ...input.summaries.map((item) => item.summary),
+    ...input.chunks.map((chunk) => chunk.contentPreview ?? chunk.text),
+  ]
+    .map((value) => value.trim())
+    .filter(Boolean)
+    .join("\n\n")
+    .slice(0, MAX_SOURCE_TEXT_LENGTH);
+}
+
+async function generateDescriptionWithLlm(sourceText: string) {
+  const apiKey = process.env.POST_DESCRIPTION_AI;
+
+  if (!apiKey || !sourceText.trim()) {
+    return null;
+  }
+
+  const groq = new Groq({ apiKey });
+  const model =
+    process.env.POST_DESCRIPTION_MODEL ??
+    process.env.SAGE_FAST_GROQ_MODEL ??
+    process.env.SAGE_GROQ_MODEL ??
+    "openai/gpt-oss-20b";
+  const response = await groq.chat.completions.create({
+    max_completion_tokens: 90,
+    messages: [
+      {
+        role: "system",
+        content:
+          "Write one accurate student-facing description for an uploaded academic resource. Use only the provided document text. Do not invent authors, dates, answers, chapters, or outcomes. Output one sentence only, under 300 characters.",
+      },
+      {
+        role: "user",
+        content: `Document text:\n\n${sourceText}`,
+      },
+    ],
+    model,
+    temperature: 0.2,
+  });
+  const text = response.choices[0]?.message?.content;
+
+  return text ? cleanDescription(text) : null;
+}
+
 export async function suggestResourceDescriptionForUploadedDocument(
   uploadedDocumentId: string,
-) {
+  options: { overwriteExisting?: boolean } = {},
+): Promise<DescriptionSuggestionResult> {
   const document = await prisma.uploadedDocument.findUnique({
     where: { id: uploadedDocumentId },
     select: {
       chunks: {
         orderBy: { chunkIndex: "asc" },
         select: { contentPreview: true, text: true },
-        take: 3,
+        take: 8,
       },
       id: true,
       metadata: true,
       summaries: {
         orderBy: [{ kind: "asc" }, { createdAt: "asc" }],
         select: { summary: true },
-        take: 2,
+        take: 4,
       },
     },
   });
 
   if (!document || (document.chunks.length === 0 && document.summaries.length === 0)) {
-    return null;
+    return {
+      reason: "The document has no processed chunks or summaries yet.",
+      status: "skipped",
+    };
   }
 
-  const description = buildDescription(document);
+  const fallbackDescription = buildDescription(document);
+  const generatedDescription = await generateDescriptionWithLlm(
+    buildSourceText(document),
+  ).catch((error) => {
+    console.error("[resource-description-suggestion] LLM generation failed", {
+      error: error instanceof Error ? error.message : error,
+      uploadedDocumentId,
+    });
+    return null;
+  });
+  const description = generatedDescription || fallbackDescription;
 
   if (!description) {
-    return null;
+    return {
+      reason: "No usable text was found in the processed document.",
+      status: "skipped",
+    };
   }
 
   const suggestion = {
     description,
     generatedAt: new Date().toISOString(),
-    model: "extractive-summary",
-    source: "processed-document",
+    model: generatedDescription
+      ? process.env.POST_DESCRIPTION_MODEL ??
+        process.env.SAGE_FAST_GROQ_MODEL ??
+        process.env.SAGE_GROQ_MODEL ??
+        "openai/gpt-oss-20b"
+      : "extractive-summary",
+    source: generatedDescription ? "post-description-ai" : "processed-document",
   };
 
   await prisma.$transaction([
@@ -91,7 +183,9 @@ export async function suggestResourceDescriptionForUploadedDocument(
       where: {
         deletedAt: null,
         files: { some: { uploadedDocumentId } },
-        OR: [{ description: null }, { description: "" }],
+        ...(options.overwriteExisting
+          ? {}
+          : { OR: [{ description: null }, { description: "" }] }),
         status: {
           in: [
             SubmissionStatus.SUBMITTED,
@@ -104,5 +198,9 @@ export async function suggestResourceDescriptionForUploadedDocument(
     }),
   ]);
 
-  return suggestion;
+  return {
+    description,
+    status: "generated",
+    suggestion,
+  };
 }

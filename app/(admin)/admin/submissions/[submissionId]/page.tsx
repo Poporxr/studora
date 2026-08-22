@@ -7,8 +7,11 @@ import {
 	Check,
 	Clock3,
 	Download,
+	Database,
 	Eye,
 	FileText,
+	Image as ImageIcon,
+	Layers3,
 	Tag,
 	University,
 	X,
@@ -39,6 +42,10 @@ type SubmissionDetail = {
 	aiProcessing: {
 		chunkCount: number;
 		error: string | null;
+		hasThumbnail: boolean;
+		processedAt: string | null;
+		sectionCount: number;
+		summaryCount: number;
 		status: string;
 	} | null;
 	id: string;
@@ -64,6 +71,13 @@ type SubmissionDetail = {
 	canEditDescription: boolean;
 	status: SubmissionStatus;
 	timeline: TimelineItem[];
+};
+
+type DocumentStatusCardProps = {
+	icon: LucideIcon;
+	label: string;
+	tone: string;
+	value: string;
 };
 
 function submissionFileProxyUrl(submissionId: string, download = false) {
@@ -195,10 +209,14 @@ async function getDatabaseSubmission(
 								_count: {
 									select: {
 										chunks: true,
+										sections: true,
+										summaries: true,
 									},
 								},
+								processedAt: true,
 								processingError: true,
 								processingStatus: true,
+								thumbnailUrl: true,
 							},
 						},
 						url: true,
@@ -251,6 +269,15 @@ async function getDatabaseSubmission(
 			? {
 					chunkCount: file.uploadedDocument._count.chunks,
 					error: file.uploadedDocument.processingError,
+					hasThumbnail: Boolean(file.uploadedDocument.thumbnailUrl),
+					processedAt: file.uploadedDocument.processedAt
+						? new Intl.DateTimeFormat("en-US", {
+								dateStyle: "medium",
+								timeStyle: "short",
+							}).format(file.uploadedDocument.processedAt)
+						: null,
+					sectionCount: file.uploadedDocument._count.sections,
+					summaryCount: file.uploadedDocument._count.summaries,
 					status: file.uploadedDocument.processingStatus,
 				}
 			: null,
@@ -388,6 +415,25 @@ function DetailRow({
 	);
 }
 
+function DocumentStatusCard({
+	icon: Icon,
+	label,
+	tone,
+	value,
+}: DocumentStatusCardProps) {
+	return (
+		<div className={`rounded-[12px] border px-3 py-3 ${tone}`}>
+			<div className="flex items-center gap-2">
+				<Icon className="h-4 w-4" />
+				<p className="text-[11px] font-semibold uppercase tracking-[0.05em] opacity-80">
+					{label}
+				</p>
+			</div>
+			<p className="mt-2 text-[18px] font-semibold tracking-[-0.03em]">{value}</p>
+		</div>
+	);
+}
+
 export default async function AdminSubmissionDetailPage({
 	params,
 }: {
@@ -399,6 +445,19 @@ export default async function AdminSubmissionDetailPage({
 	if (!submission) {
 		notFound();
 	}
+	const canGenerateDescription =
+		Boolean(submission.aiProcessing) &&
+		submission.canEditDescription &&
+		(submission.aiProcessing?.chunkCount ?? 0) +
+			(submission.aiProcessing?.summaryCount ?? 0) >
+			0;
+	const descriptionGenerateReason = !submission.aiProcessing
+		? "No uploaded document is linked."
+		: !submission.canEditDescription
+			? "Approved or rejected submissions cannot be edited."
+			: (submission.aiProcessing.chunkCount + submission.aiProcessing.summaryCount) === 0
+				? "Process the document before generating a description."
+				: null;
 
 	return (
 		<div className="mx-auto w-full max-w-[1320px] space-y-4">
@@ -456,10 +515,65 @@ export default async function AdminSubmissionDetailPage({
 
 					<Panel title="Description / Summary">
 						<AdminSubmissionDescriptionEditor
+							key={`${submission.id}-${submission.description}`}
+							canGenerate={canGenerateDescription}
 							description={submission.description}
+							generateDisabledReason={descriptionGenerateReason}
 							isEditable={submission.canEditDescription}
 							submissionId={submission.id}
 						/>
+					</Panel>
+
+					<Panel title="Document Controls">
+						{submission.aiProcessing ? (
+							<div className="space-y-3">
+								<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+									<DocumentStatusCard
+										icon={Clock3}
+										label="Status"
+										tone={
+											submission.aiProcessing.status === "READY"
+												? "border-emerald-500/25 bg-emerald-500/10 text-emerald-200"
+												: submission.aiProcessing.status === "FAILED"
+													? "border-rose-500/25 bg-rose-500/10 text-rose-200"
+													: "border-sky-500/25 bg-sky-500/10 text-sky-200"
+										}
+										value={formatEnumLabel(submission.aiProcessing.status)}
+									/>
+									<DocumentStatusCard
+										icon={Database}
+										label="Chunks"
+										tone="border-indigo-500/25 bg-indigo-500/10 text-indigo-200"
+										value={submission.aiProcessing.chunkCount.toString()}
+									/>
+									<DocumentStatusCard
+										icon={Layers3}
+										label="Structure"
+										tone="border-violet-500/25 bg-violet-500/10 text-violet-200"
+										value={`${submission.aiProcessing.sectionCount} sections / ${submission.aiProcessing.summaryCount} summaries`}
+									/>
+									<DocumentStatusCard
+										icon={ImageIcon}
+										label="Thumbnail"
+										tone={
+											submission.aiProcessing.hasThumbnail
+												? "border-emerald-500/25 bg-emerald-500/10 text-emerald-200"
+												: "border-amber-500/25 bg-amber-500/10 text-amber-200"
+										}
+										value={submission.aiProcessing.hasThumbnail ? "Available" : "Missing"}
+									/>
+								</div>
+								<p className="text-[12px] leading-5 text-slate-500">
+									{submission.aiProcessing.processedAt
+										? `Last processed ${submission.aiProcessing.processedAt}.`
+										: "This document has not recorded a completed processing time yet."}
+								</p>
+							</div>
+						) : (
+							<p className="rounded-[12px] border border-amber-500/25 bg-amber-500/10 px-3 py-3 text-[12.5px] leading-5 text-amber-200">
+								No uploaded document is linked to this submission.
+							</p>
+						)}
 					</Panel>
 
 					<Panel title="Submission Details">
