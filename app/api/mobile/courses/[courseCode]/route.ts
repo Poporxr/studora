@@ -108,7 +108,13 @@ export async function GET(
 
     const contributorIds = contributions.map(c => c.authorId).filter(Boolean) as string[];
     
-    let topContributors: any[] = [];
+    let topContributors: Array<{
+      avatar: string | null | undefined;
+      contributions: number;
+      id: string | undefined;
+      name: string;
+      points: number;
+    }> = [];
     if (contributorIds.length > 0) {
       const users = await prisma.user.findMany({
         where: { id: { in: contributorIds } },
@@ -118,12 +124,18 @@ export async function GET(
       // Map counts to users
       topContributors = contributions.map(c => {
         const u = users.find(user => user.id === c.authorId);
+        const metadata =
+          u?.metadata && typeof u.metadata === "object" && !Array.isArray(u.metadata)
+            ? u.metadata as Record<string, unknown>
+            : {};
+        const points = typeof metadata.points === "number" ? metadata.points : 0;
+
         return {
           id: u?.id,
           name: `${u?.firstName || ''} ${u?.lastName || ''}`.trim(),
           avatar: u?.imageUrl,
           contributions: c._count._all,
-          points: (u?.metadata as any)?.points || 0
+          points,
         };
       }).filter(c => c.id);
     }
@@ -133,7 +145,7 @@ export async function GET(
         "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120",
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[mobile-course-details]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }

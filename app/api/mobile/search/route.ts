@@ -63,7 +63,7 @@ export async function GET(request: Request) {
     return NextResponse.json(data, {
       headers: { "Cache-Control": "private, max-age=20" },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[mobile-search]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }

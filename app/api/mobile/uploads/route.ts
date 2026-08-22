@@ -53,7 +53,7 @@ export async function GET(request: Request) {
     const rejected = uploads.filter(u => u.status === 'REJECTED');
 
     return NextResponse.json({ pending, accepted, rejected });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[mobile-uploads]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }

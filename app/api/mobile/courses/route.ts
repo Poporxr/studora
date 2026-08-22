@@ -101,7 +101,7 @@ export async function GET(request: Request) {
         "Cache-Control": "private, max-age=300", // 5 minutes cache
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[mobile-courses]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireMobileAuth } from "@/lib/mobile-auth";
+import { requireMobileActiveUser } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { levenshteinDistance } from "@/lib/levenshtein";
@@ -34,7 +34,7 @@ const courseSelect = {
  */
 export async function POST(request: Request) {
   try {
-    const { userId: clerkId, errorResponse } = await requireMobileAuth(request);
+    const { userId: clerkId, errorResponse } = await requireMobileActiveUser(request);
     if (errorResponse) return errorResponse;
 
     const limited = await checkApiRateLimit({

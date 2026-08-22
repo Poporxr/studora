@@ -8,7 +8,7 @@ import {
   UploadedDocumentPurpose,
 } from "@/app/generated/prisma/client";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
-import { requireMobileAuth } from "@/lib/mobile-auth";
+import { requireMobileActiveUser } from "@/lib/mobile-auth";
 import { hydrateMobileResources, mobileResourceInclude } from "@/lib/mobile-home-feed";
 import prisma from "@/lib/prisma";
 import { createPostSchema } from "@/lib/resource-upload-validation";
@@ -48,7 +48,7 @@ async function getUniqueSlug(seed: string) {
  */
 export async function POST(request: Request) {
   try {
-    const { userId: clerkId, errorResponse } = await requireMobileAuth(request);
+    const { userId: clerkId, errorResponse } = await requireMobileActiveUser(request);
     if (errorResponse) return errorResponse;
 
     const limited = await checkApiRateLimit({
@@ -183,7 +183,7 @@ export async function POST(request: Request) {
 
     const [hydrated] = await hydrateMobileResources([resource], user.id);
     return NextResponse.json(hydrated);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[mobile-create-post]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }

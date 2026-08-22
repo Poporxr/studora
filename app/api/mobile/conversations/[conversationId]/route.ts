@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireMobileAuth } from "@/lib/mobile-auth";
+import { requireMobileActiveUser } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { ConvexHttpClient } from "convex/browser";
@@ -18,7 +18,7 @@ export async function PATCH(
 ) {
   try {
     const params = await props.params;
-    const { userId: clerkId, errorResponse } = await requireMobileAuth(request);
+    const { userId: clerkId, errorResponse } = await requireMobileActiveUser(request);
     if (errorResponse) return errorResponse;
 
     const limited = await checkApiRateLimit({
@@ -54,9 +54,9 @@ export async function PATCH(
     });
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[mobile-community-update]", error);
-    return NextResponse.json({ error: error?.message ?? "Internal Server Error" }, { status: 500 });
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Internal Server Error" }, { status: 500 });
   }
 }
 
@@ -67,7 +67,7 @@ export async function DELETE(
 ) {
   try {
     const params = await props.params;
-    const { userId: clerkId, errorResponse } = await requireMobileAuth(request);
+    const { userId: clerkId, errorResponse } = await requireMobileActiveUser(request);
     if (errorResponse) return errorResponse;
 
     const user = await prisma.user.findFirst({
@@ -89,8 +89,8 @@ export async function DELETE(
     });
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[mobile-community-delete]", error);
-    return NextResponse.json({ error: error?.message ?? "Internal Server Error" }, { status: 500 });
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Internal Server Error" }, { status: 500 });
   }
 }

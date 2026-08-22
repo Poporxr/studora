@@ -12,7 +12,7 @@ import {
   StudentContentPolicyError,
   validateMatricNumberPolicy,
 } from "@/lib/student-content-policy";
-import { requireMobileAuth } from "@/lib/mobile-auth";
+import { requireMobileActiveUser } from "@/lib/mobile-auth";
 
 export const runtime = "nodejs";
 
@@ -27,7 +27,7 @@ function normalize(value: unknown) {
 }
 
 export async function POST(request: Request) {
-  const { userId, errorResponse } = await requireMobileAuth(request);
+  const { userId, errorResponse } = await requireMobileActiveUser(request);
 
   if (errorResponse) {
     return errorResponse;

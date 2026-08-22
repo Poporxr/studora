@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { requireMobileAuth } from "@/lib/mobile-auth";
+import { requireMobileActiveUser } from "@/lib/mobile-auth";
 import {
   disableMobilePushToken,
   registerMobilePushToken,
@@ -18,7 +18,7 @@ const pushTokenSchema = z.object({
 });
 
 async function getMobileUser(request: Request) {
-  const { userId: clerkId, errorResponse } = await requireMobileAuth(request);
+  const { userId: clerkId, errorResponse } = await requireMobileActiveUser(request);
 
   if (errorResponse) {
     return { errorResponse, user: null };

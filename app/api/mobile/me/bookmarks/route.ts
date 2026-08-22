@@ -28,7 +28,7 @@ export async function GET(request: Request) {
     const bookmarks = await getMobileBookmarkedResources(user.id);
 
     return NextResponse.json({ bookmarks });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[mobile-me-bookmarks]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }

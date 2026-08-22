@@ -20,6 +20,13 @@ enum UserStatus {
   DEACTIVATED
 }
 
+enum AccountAppealStatus {
+  OPEN
+  REVIEWING
+  ACCEPTED
+  REJECTED
+}
+
 enum StudentStatus {
   ACTIVE
   GRADUATED
@@ -428,6 +435,8 @@ model User {
   updates                Update[]                @relation("UpdateAuthor")
   updateReads            UpdateRead[]
   notifications          Notification[]
+  accountAppeals         AccountAppeal[]         @relation("AccountAppealUser")
+  reviewedAccountAppeals AccountAppeal[]         @relation("AccountAppealReviewer")
   pushTokens             MobilePushToken[]
   adminMessagesCreated   AdminMessage[]          @relation("AdminMessageCreator")
   adminMessageDeliveries AdminMessageRecipient[] @relation("AdminMessageRecipientUser")
@@ -1964,6 +1973,26 @@ model AuditLog {
 
   @@index([actorId, createdAt])
   @@index([entityType, entityId])
+}
+
+model AccountAppeal {
+  id             String              @id @default(uuid()) @db.Uuid
+  userId         String              @db.Uuid
+  status         AccountAppealStatus @default(OPEN)
+  reasonSnapshot String?
+  message        String
+  reviewedById   String?             @db.Uuid
+  reviewedAt     DateTime?
+  resolutionNote String?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  user       User  @relation("AccountAppealUser", fields: [userId], references: [id], onDelete: Cascade)
+  reviewedBy User? @relation("AccountAppealReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([userId, status, createdAt])
+  @@index([status, createdAt])
+  @@index([reviewedById, reviewedAt])
 }
 
 model SystemSetting {

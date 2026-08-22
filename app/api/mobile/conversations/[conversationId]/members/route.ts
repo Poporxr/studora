@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireMobileAuth } from "@/lib/mobile-auth";
+import { requireMobileActiveUser } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { ConvexHttpClient } from "convex/browser";
@@ -18,7 +18,7 @@ export async function POST(
 ) {
   try {
     const params = await props.params;
-    const { userId: clerkId, errorResponse } = await requireMobileAuth(request);
+    const { userId: clerkId, errorResponse } = await requireMobileActiveUser(request);
     if (errorResponse) return errorResponse;
 
     const limited = await checkApiRateLimit({
@@ -57,8 +57,8 @@ export async function POST(
     });
 
     return NextResponse.json({ success: true, added: result.added });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[mobile-community-add-members]", error);
-    return NextResponse.json({ error: error?.message ?? "Internal Server Error" }, { status: 500 });
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Internal Server Error" }, { status: 500 });
   }
 }

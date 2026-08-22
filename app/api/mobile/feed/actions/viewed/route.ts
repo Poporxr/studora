@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { requireMobileAuth } from "@/lib/mobile-auth";
+import { requireMobileActiveUser } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
 import { recordStudentHomeFeedImpressions } from "@/lib/student-home-feed";
 
 export async function POST(request: Request) {
   try {
-    const { userId: clerkId, errorResponse } = await requireMobileAuth(request);
+    const { userId: clerkId, errorResponse } = await requireMobileActiveUser(request);
     if (errorResponse) return errorResponse;
 
     const user = await prisma.user.findFirst({
@@ -24,10 +24,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "resourceIds array is required" }, { status: 400 });
     }
 
-    await recordStudentHomeFeedImpressions({ resourceIds, user: user as any, source: "mobile" });
+    await recordStudentHomeFeedImpressions({
+      resourceIds,
+      source: "mobile",
+      user: user as Parameters<typeof recordStudentHomeFeedImpressions>[0]["user"],
+    });
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[mobile-feed-viewed]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }

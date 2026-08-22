@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { PostKind, Prisma } from "@/app/generated/prisma/client";
-import { requireMobileAuth } from "@/lib/mobile-auth";
+import { requireMobileActiveUser } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
 
 /** Casting a vote allows changing your mind — re-voting moves your vote to the new option rather than rejecting the request. */
 export async function POST(request: Request) {
   try {
-    const { userId: clerkId, errorResponse } = await requireMobileAuth(request);
+    const { userId: clerkId, errorResponse } = await requireMobileActiveUser(request);
     if (errorResponse) return errorResponse;
 
     const user = await prisma.user.findFirst({
@@ -78,7 +78,7 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json({ options, viewerPollVoteOptionId: optionId });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[mobile-poll-vote]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }

@@ -53,7 +53,7 @@ export async function GET(request: Request) {
         "Cache-Control": "private, no-store",
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[mobile-feed-new-count]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }

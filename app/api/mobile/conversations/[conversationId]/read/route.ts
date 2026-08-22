@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireMobileAuth } from "@/lib/mobile-auth";
+import { requireMobileActiveUser } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "@/convex/_generated/api";
@@ -16,7 +16,7 @@ export async function POST(
 ) {
   try {
     const params = await props.params;
-    const { userId: clerkId, errorResponse } = await requireMobileAuth(request);
+    const { userId: clerkId, errorResponse } = await requireMobileActiveUser(request);
     if (errorResponse) return errorResponse;
 
     const user = await prisma.user.findFirst({
@@ -39,7 +39,7 @@ export async function POST(
     });
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[mobile-conversation-read]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }

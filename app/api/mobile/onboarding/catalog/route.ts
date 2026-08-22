@@ -5,7 +5,7 @@ import { requireMobileAuth } from "@/lib/mobile-auth";
 export const runtime = "nodejs";
 
 export async function GET(request: Request) {
-  const { userId, errorResponse } = await requireMobileAuth(request);
+  const { errorResponse } = await requireMobileAuth(request);
 
   if (errorResponse) {
     return errorResponse;

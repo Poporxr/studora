@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireMobileAuth } from "@/lib/mobile-auth";
+import { requireMobileActiveUser } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { invalidateCacheScopes } from "@/lib/redis";
@@ -17,7 +17,7 @@ export async function POST(
 ) {
   try {
     const params = await props.params;
-    const { userId: clerkId, errorResponse } = await requireMobileAuth(request);
+    const { userId: clerkId, errorResponse } = await requireMobileActiveUser(request);
     if (errorResponse) return errorResponse;
 
     const limited = await checkApiRateLimit({
@@ -68,7 +68,7 @@ export async function POST(
     await invalidateCacheScopes(["mobile-search"]);
 
     return NextResponse.json({ counted: true });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[mobile-resource-view]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }

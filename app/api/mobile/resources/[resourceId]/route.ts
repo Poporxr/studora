@@ -44,7 +44,7 @@ export async function GET(
     return NextResponse.json({ resource: item }, {
       headers: { "Cache-Control": "private, no-store" },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[mobile-resource-get]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }

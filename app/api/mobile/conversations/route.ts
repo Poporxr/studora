@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireMobileAuth } from "@/lib/mobile-auth";
+import { requireMobileActiveUser } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { ConvexHttpClient } from "convex/browser";
@@ -14,7 +14,7 @@ function getConvexClient() {
 
 export async function GET(request: Request) {
   try {
-    const { userId: clerkId, errorResponse } = await requireMobileAuth(request);
+    const { userId: clerkId, errorResponse } = await requireMobileActiveUser(request);
     if (errorResponse) return errorResponse;
 
     const user = await prisma.user.findFirst({
@@ -87,7 +87,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ conversations }, {
       headers: { "Cache-Control": "private, no-store" },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[mobile-conversations-list]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
@@ -95,7 +95,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const { userId: clerkId, errorResponse } = await requireMobileAuth(request);
+    const { userId: clerkId, errorResponse } = await requireMobileActiveUser(request);
     if (errorResponse) return errorResponse;
 
     const limited = await checkApiRateLimit({
@@ -143,7 +143,7 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json({ conversationId: result.conversationId, created: result.created });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[mobile-conversations-create]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }

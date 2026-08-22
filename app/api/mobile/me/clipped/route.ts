@@ -54,7 +54,7 @@ export async function GET(request: Request) {
     });
 
     return NextResponse.json({ clipped });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[mobile-me-clipped]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }

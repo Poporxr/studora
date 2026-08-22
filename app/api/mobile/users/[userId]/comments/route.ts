@@ -66,7 +66,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ user
     }, {
       headers: { "Cache-Control": "private, no-store" },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[mobile-user-comments]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }

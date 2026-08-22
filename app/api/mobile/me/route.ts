@@ -40,11 +40,34 @@ export async function GET(request: Request) {
         : user.status === UserStatus.DEACTIVATED
           ? "DEACTIVATED"
           : "ACTIVE";
+    const suspensionNotification =
+      accountStatus === "SUSPENDED"
+        ? await prisma.notification.findFirst({
+            orderBy: { createdAt: "desc" },
+            select: { body: true, metadata: true },
+            where: {
+              title: "Account suspended",
+              type: "SYSTEM",
+              userId: user.id,
+            },
+          })
+        : null;
+    const metadata =
+      suspensionNotification?.metadata &&
+      typeof suspensionNotification.metadata === "object" &&
+      !Array.isArray(suspensionNotification.metadata)
+        ? suspensionNotification.metadata as Record<string, unknown>
+        : {};
+    const suspensionReason =
+      typeof metadata.reason === "string" && metadata.reason.trim()
+        ? metadata.reason.trim()
+        : suspensionNotification?.body?.replace(/^.*?Reason:\s*/i, "").trim() || null;
 
     return NextResponse.json({
       accountStatus,
       id: user.id,
       onboarded: Boolean(user.studentProfile?.universityId),
+      suspensionReason,
     });
   } catch (error: unknown) {
     console.error("[mobile-me]", error);

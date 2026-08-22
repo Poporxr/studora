@@ -1,13 +1,13 @@
 import { randomUUID } from "crypto";
 import { NextResponse } from "next/server";
-import { requireMobileAuth } from "@/lib/mobile-auth";
+import { requireMobileActiveUser } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { createPresignedR2PutUrl, getR2BucketName, getR2PublicUrl } from "@/lib/r2-presigned-upload";
 
 export async function POST(request: Request) {
   try {
-    const { userId: clerkId, errorResponse } = await requireMobileAuth(request);
+    const { userId: clerkId, errorResponse } = await requireMobileActiveUser(request);
     if (errorResponse) return errorResponse;
 
     const limited = await checkApiRateLimit({
@@ -78,7 +78,7 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json({ documentId: document.id, uploadUrl });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[mobile-upload-request-url]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }

@@ -11,6 +11,7 @@ import {
   ListChecks,
   Settings,
   ShieldCheck,
+  ShieldQuestion,
   Users,
   Wrench,
 } from "lucide-react";
@@ -50,6 +51,7 @@ export const adminNavGroups: AdminNavGroup[] = [
     label: "Community",
     items: [
       { href: "/admin/users", label: "Users", icon: Users },
+      { href: "/admin/account-appeals", label: "Account Appeals", icon: ShieldQuestion },
       { href: "/admin/waitlist", label: "Waitlist", icon: ListChecks },
     ],
   },

@@ -29,7 +29,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ user
     return NextResponse.json(page, {
       headers: { "Cache-Control": "private, max-age=15" },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[mobile-user-followers]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }

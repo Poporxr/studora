@@ -89,7 +89,7 @@ export async function GET(
         "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120",
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[mobile-course-resources]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }

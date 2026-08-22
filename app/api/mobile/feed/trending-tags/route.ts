@@ -64,7 +64,7 @@ export async function GET(request: Request) {
         "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600", // Cache heavily
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[mobile-feed-trending-tags]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }

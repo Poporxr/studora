@@ -95,7 +95,7 @@ export async function GET(request: Request) {
         "Cache-Control": "private, max-age=600", // Cache for 10 minutes for this user
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[mobile-feed-suggested-users]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
