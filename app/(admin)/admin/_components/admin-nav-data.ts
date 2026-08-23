@@ -9,6 +9,7 @@ import {
   FolderOpen,
   LayoutDashboard,
   ListChecks,
+  MessageSquareText,
   Settings,
   ShieldAlert,
   ShieldCheck,
@@ -40,6 +41,7 @@ export const adminNavGroups: AdminNavGroup[] = [
     label: "Community",
     items: [
       { href: "/admin/moderation", label: "Moderation", icon: ShieldAlert },
+      { href: "/admin/posts", label: "Posts", icon: MessageSquareText },
       { href: "/admin/reports", label: "Reports", icon: Flag },
       { href: "/admin/users", label: "Users", icon: Users },
       { href: "/admin/account-appeals", label: "Account Appeals", icon: ShieldQuestion },

@@ -19,6 +19,11 @@ import prisma from "@/lib/prisma";
 import { invalidateCacheScopes } from "@/lib/redis";
 import { createStudentNotification } from "@/lib/student-notification-delivery";
 
+export type ModerationActionState = { message: string; ok: boolean };
+
+const actionError = (message: string): ModerationActionState => ({ message, ok: false });
+const actionSuccess = (message: string): ModerationActionState => ({ message, ok: true });
+
 function normalizeDecision(value: FormDataEntryValue | null) {
   const decision = typeof value === "string" ? value.toUpperCase() : "";
   return decision === "APPROVED" || decision === "REJECTED" || decision === "NEEDS_REVIEW" ? decision : null;
@@ -56,20 +61,22 @@ async function notifyUser({ body, metadata, title, userId }: { body: string; met
   });
 }
 
-export async function updateModerationReviewDecision(formData: FormData) {
-  const admin = await requireAdminUser();
+async function applyModerationReviewDecision(formData: FormData): Promise<ModerationActionState> {
   const reviewId = trimText(formData.get("reviewId"));
   const decision = normalizeDecision(formData.get("decision"));
   const note = trimText(formData.get("note"));
-  const shouldNotify = formData.get("notifyUser") === "on";
 
-  if (!reviewId || !decision) throw new Error("Invalid moderation decision.");
+  if (!reviewId || !decision) return actionError("Choose a valid moderation decision.");
   if ((decision === "REJECTED" || decision === "NEEDS_REVIEW") && note.length < 8) {
-    throw new Error("Add a clear moderation note before applying this decision.");
+    return actionError("Add a clear moderation note before applying this decision.");
   }
 
+  const admin = await requireAdminUser();
   const review = await getReview(reviewId);
-  if (!review) throw new Error("Moderation review not found.");
+  if (!review) return actionError("Moderation review not found.");
+  if (review.status === ContentModerationStatus.APPROVED || review.status === ContentModerationStatus.REJECTED) {
+    return actionError("This moderation review already has a final decision.");
+  }
 
   const userId = review.userId ?? review.resource?.authorId ?? review.uploadedDocument?.ownerId;
   const label = targetLabel(review);
@@ -139,7 +146,7 @@ export async function updateModerationReviewDecision(formData: FormData) {
     });
   });
 
-  if (shouldNotify && userId && decision !== "APPROVED") {
+  if (userId && decision !== "APPROVED") {
     await notifyUser({
       body: decision === "REJECTED"
         ? `Your ${label} was removed after review. Reason: ${note}`
@@ -155,20 +162,21 @@ export async function updateModerationReviewDecision(formData: FormData) {
   revalidatePath(`/admin/moderation/${review.id}`);
   if (review.resourceId) revalidatePath(`/admin/resources/${review.resourceId}`);
   if (userId) revalidatePath(`/admin/users/${userId}`);
+  return actionSuccess(decision === "APPROVED" ? "Content approved." : decision === "REJECTED" ? "Content removed and the user was notified." : "Content moved to review and the user was notified.");
 }
 
-export async function notifyModerationUser(formData: FormData) {
-  await requireAdminUser();
+async function sendModerationUserNotification(formData: FormData): Promise<ModerationActionState> {
   const reviewId = trimText(formData.get("reviewId"));
   const message = trimText(formData.get("message"));
 
-  if (!reviewId) throw new Error("Invalid moderation notification.");
-  if (message.length < 8) throw new Error("Write a clear notification message.");
+  if (!reviewId) return actionError("Invalid moderation notification.");
+  if (message.length < 8) return actionError("Write a clear notification message.");
 
+  await requireAdminUser();
   const review = await getReview(reviewId);
-  if (!review) throw new Error("Moderation review not found.");
+  if (!review) return actionError("Moderation review not found.");
   const userId = review.userId ?? review.resource?.authorId ?? review.uploadedDocument?.ownerId;
-  if (!userId) throw new Error("This review is not attached to a user.");
+  if (!userId) return actionError("This review is not attached to a user.");
 
   await notifyUser({
     body: message,
@@ -178,25 +186,72 @@ export async function notifyModerationUser(formData: FormData) {
   });
 
   revalidatePath(`/admin/moderation/${review.id}`);
+  return actionSuccess("Notification sent.");
 }
 
-export async function retryModerationReview(formData: FormData) {
-  await requireAdminUser();
+async function runModerationRetry(formData: FormData): Promise<ModerationActionState> {
   const reviewId = trimText(formData.get("reviewId"));
-  if (!reviewId) throw new Error("Invalid moderation retry.");
+  if (!reviewId) return actionError("Invalid moderation retry.");
 
+  await requireAdminUser();
   const review = await getReview(reviewId);
-  if (!review) throw new Error("Moderation review not found.");
+  if (!review) return actionError("Moderation review not found.");
+  if (review.status !== ContentModerationStatus.FAILED) {
+    return actionError("Only failed Hive checks can be retried.");
+  }
 
   if (review.targetType === ContentModerationTargetType.RESOURCE && review.resourceId) {
-    await moderateResourcePost(review.resourceId);
+    await moderateResourcePost(review.resourceId, { reviewId: review.id });
   } else if (review.targetType === ContentModerationTargetType.UPLOADED_DOCUMENT && review.uploadedDocumentId) {
     const userId = review.userId ?? review.uploadedDocument?.ownerId;
-    if (!userId) throw new Error("This profile image review is missing a user.");
+    if (!userId) return actionError("This profile image review is missing a user.");
     await moderateProfileImageCandidate({ documentId: review.uploadedDocumentId, userId });
+  } else {
+    return actionError("This moderation target cannot be retried.");
   }
 
   revalidatePath("/admin/moderation");
   revalidatePath(`/admin/moderation/${review.id}`);
+  return actionSuccess("Hive check completed.");
+}
+
+function unexpectedActionError(action: string, error: unknown) {
+  console.error(`[admin-moderation] ${action} failed`, {
+    error: error instanceof Error ? error.message : String(error),
+  });
+  return actionError("The action could not be completed. Try again or check the server logs.");
+}
+
+export async function updateModerationReviewDecision(
+  _state: ModerationActionState,
+  formData: FormData,
+): Promise<ModerationActionState> {
+  try {
+    return await applyModerationReviewDecision(formData);
+  } catch (error) {
+    return unexpectedActionError("decision", error);
+  }
+}
+
+export async function notifyModerationUser(
+  _state: ModerationActionState,
+  formData: FormData,
+): Promise<ModerationActionState> {
+  try {
+    return await sendModerationUserNotification(formData);
+  } catch (error) {
+    return unexpectedActionError("notification", error);
+  }
+}
+
+export async function retryModerationReview(
+  _state: ModerationActionState,
+  formData: FormData,
+): Promise<ModerationActionState> {
+  try {
+    return await runModerationRetry(formData);
+  } catch (error) {
+    return unexpectedActionError("retry", error);
+  }
 }
 

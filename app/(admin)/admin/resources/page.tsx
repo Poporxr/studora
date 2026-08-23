@@ -1,4 +1,5 @@
 import {
+  PostKind,
   ResourceStatus,
   ResourceType,
   type Prisma,
@@ -226,6 +227,7 @@ async function getAdminResourcesPageData({
   const skip = (currentPage - 1) * adminTablePageSize;
   const resourceWhere: Prisma.ResourceWhereInput = {
     deletedAt: null,
+    kind: PostKind.RESOURCE,
     ...(normalizedType ? { type: normalizedType } : {}),
     ...(normalizedStatus ? { status: normalizedStatus } : {}),
     ...(normalizedCourse ? { course: { code: normalizedCourse } } : {}),
@@ -292,28 +294,30 @@ async function getAdminResourcesPageData({
       },
     }),
     prisma.resource.count({ where: resourceWhere }),
-    prisma.resource.count({ where: { deletedAt: null } }),
+    prisma.resource.count({ where: { deletedAt: null, kind: PostKind.RESOURCE } }),
     prisma.resource.count({
-      where: { deletedAt: null, createdAt: { gte: thirtyDaysAgo } },
+      where: { deletedAt: null, kind: PostKind.RESOURCE, createdAt: { gte: thirtyDaysAgo } },
     }),
     prisma.resource.count({
       where: {
         deletedAt: null,
+        kind: PostKind.RESOURCE,
         createdAt: { gte: previousThirtyDaysAgo, lt: thirtyDaysAgo },
       },
     }),
     prisma.resource.count({
-      where: { deletedAt: null, status: ResourceStatus.APPROVED },
+      where: { deletedAt: null, kind: PostKind.RESOURCE, status: ResourceStatus.APPROVED },
     }),
     prisma.resource.count({
-      where: { deletedAt: null, status: ResourceStatus.PENDING_REVIEW },
+      where: { deletedAt: null, kind: PostKind.RESOURCE, status: ResourceStatus.PENDING_REVIEW },
     }),
     prisma.resource.count({
-      where: { deletedAt: null, status: ResourceStatus.REJECTED },
+      where: { deletedAt: null, kind: PostKind.RESOURCE, status: ResourceStatus.REJECTED },
     }),
     prisma.resource.count({
       where: {
         deletedAt: null,
+        kind: PostKind.RESOURCE,
         status: ResourceStatus.REJECTED,
         createdAt: { gte: thirtyDaysAgo },
       },
@@ -321,27 +325,29 @@ async function getAdminResourcesPageData({
     prisma.resource.count({
       where: {
         deletedAt: null,
+        kind: PostKind.RESOURCE,
         status: ResourceStatus.REJECTED,
         createdAt: { gte: previousThirtyDaysAgo, lt: thirtyDaysAgo },
       },
     }),
     prisma.resource.aggregate({
-      where: { deletedAt: null },
+      where: { deletedAt: null, kind: PostKind.RESOURCE },
       _sum: { downloadCount: true },
     }),
     prisma.resource.aggregate({
-      where: { deletedAt: null, createdAt: { gte: thirtyDaysAgo } },
+      where: { deletedAt: null, kind: PostKind.RESOURCE, createdAt: { gte: thirtyDaysAgo } },
       _sum: { downloadCount: true },
     }),
     prisma.resource.aggregate({
       where: {
         deletedAt: null,
+        kind: PostKind.RESOURCE,
         createdAt: { gte: previousThirtyDaysAgo, lt: thirtyDaysAgo },
       },
       _sum: { downloadCount: true },
     }),
     prisma.course.findMany({
-      where: { deletedAt: null, resources: { some: { deletedAt: null } } },
+      where: { deletedAt: null, resources: { some: { deletedAt: null, kind: PostKind.RESOURCE } } },
       select: { code: true, title: true },
       orderBy: { code: "asc" },
     }),

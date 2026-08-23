@@ -164,7 +164,58 @@ async function createReview(data: Prisma.ContentModerationReviewCreateInput) {
   return prisma.contentModerationReview.create({ data });
 }
 
-export async function moderateResourcePost(resourceId: string) {
+async function prepareResourceReview({
+  checks,
+  resourceId,
+  reviewId,
+  userId,
+}: {
+  checks: Array<{ kind: "text" | "visual"; label: string; value: string }>;
+  resourceId: string;
+  reviewId?: string;
+  userId: string;
+}) {
+  const existing = reviewId
+    ? await prisma.contentModerationReview.findFirst({
+        where: { id: reviewId, resourceId, targetType: ContentModerationTargetType.RESOURCE },
+      })
+    : await prisma.contentModerationReview.findFirst({
+        orderBy: { createdAt: "desc" },
+        where: { resourceId, targetType: ContentModerationTargetType.RESOURCE },
+      });
+
+  const data = {
+    decision: null,
+    metadata: moderationMetadata({ checks: checks.map(({ kind, label }) => ({ kind, label })) }),
+    points: 0,
+    policyCategory: null,
+    providerProjectId: "hive-v3",
+    providerResponseId: null,
+    providerTaskId: null,
+    reason: null,
+    reviewedAt: null,
+    score: null,
+    status: ContentModerationStatus.PENDING,
+    submittedAt: new Date(),
+  } satisfies Prisma.ContentModerationReviewUncheckedUpdateInput;
+
+  if (existing) {
+    return prisma.contentModerationReview.update({ data, where: { id: existing.id } });
+  }
+
+  return createReview({
+    providerProjectId: "hive-v3",
+    resource: { connect: { id: resourceId } },
+    status: ContentModerationStatus.PENDING,
+    submittedAt: new Date(),
+    targetId: resourceId,
+    targetType: ContentModerationTargetType.RESOURCE,
+    user: { connect: { id: userId } },
+    metadata: moderationMetadata({ checks: checks.map(({ kind, label }) => ({ kind, label })) }),
+  });
+}
+
+export async function moderateResourcePost(resourceId: string, options: { reviewId?: string } = {}) {
   const resource = await prisma.resource.findUnique({
     include: { files: true },
     where: { id: resourceId },
@@ -192,68 +243,65 @@ export async function moderateResourcePost(resourceId: string) {
     return;
   }
 
-  let rejected = false;
-  let failed = false;
+  const review = await prepareResourceReview({
+    checks,
+    resourceId: resource.id,
+    reviewId: options.reviewId,
+    userId: resource.authorId,
+  });
+  const responses: Array<{ check: string; kind: "text" | "visual"; response: unknown; taskId?: string }> = [];
 
   for (const check of checks) {
-    const review = await createReview({
-      providerProjectId: check.kind === "text" ? process.env.HIVE_TEXT_MODEL : process.env.HIVE_VISUAL_MODEL,
-      resource: { connect: { id: resource.id } },
-      status: ContentModerationStatus.PENDING,
-      targetId: resource.id,
-      targetType: ContentModerationTargetType.RESOURCE,
-      user: { connect: { id: resource.authorId } },
-      metadata: moderationMetadata({ check: check.label }),
-    });
-
     const hive = check.kind === "text" ? await submitHiveTextSync(check.value) : await submitHiveVisualSync(check.value);
     if (!hive.ok) {
-      failed = true;
       await failReview(review.id, hive.error ?? "Hive moderation failed.");
-      continue;
+      return;
     }
-
-    const result = evaluateModerationSignals(hive.response);
-    const saved = await finalizeReview({ reviewId: review.id, response: hive.response, result, taskId: hive.taskId });
-
-    if (result.shouldReject) {
-      rejected = true;
-      await prisma.resource.update({
-        data: {
-          rejectedReason: publicReason(result),
-          status: ResourceStatus.REJECTED,
-          visibility: resource.visibility,
-        },
-        where: { id: resource.id },
-      });
-      await prisma.resourceModerationEvent.create({
-        data: {
-          action: ModerationAction.REJECTED,
-          metadata: moderationMetadata({ reviewId: saved.id, source: "hive", category: result.category, points: result.points }),
-          note: publicReason(result),
-          resourceId: resource.id,
-        },
-      });
-      await applyViolation({ reviewId: saved.id, resourceId: resource.id, result, targetLabel: "post", userId: resource.authorId });
-      break;
-    }
+    responses.push({ check: check.label, kind: check.kind, response: hive.response, taskId: hive.taskId });
   }
 
-  if (!rejected && !failed) {
-    await prisma.resource.update({ where: { id: resource.id }, data: { publishedAt: new Date(), status: ResourceStatus.APPROVED } });
-    await prisma.uploadedDocument.updateMany({
-      data: { processedAt: new Date(), processingStatus: UploadedDocumentProcessingStatus.READY },
-      where: { resourceFiles: { some: { resourceId: resource.id } } },
+  const result = evaluateModerationSignals(responses);
+  const saved = await finalizeReview({
+    reviewId: review.id,
+    response: { checks: responses },
+    result,
+    taskId: responses.map(({ taskId }) => taskId).filter(Boolean).join(",") || undefined,
+  });
+
+  if (result.shouldReject) {
+    await prisma.resource.update({
+      data: {
+        rejectedReason: publicReason(result),
+        status: ResourceStatus.REJECTED,
+        visibility: resource.visibility,
+      },
+      where: { id: resource.id },
     });
     await prisma.resourceModerationEvent.create({
       data: {
-        action: ModerationAction.APPROVED,
-        metadata: moderationMetadata({ source: "hive" }),
-        note: "Approved by automated moderation.",
+        action: ModerationAction.REJECTED,
+        metadata: moderationMetadata({ reviewId: saved.id, source: "hive", category: result.category, points: result.points }),
+        note: publicReason(result),
         resourceId: resource.id,
       },
     });
+    await applyViolation({ reviewId: saved.id, resourceId: resource.id, result, targetLabel: "post", userId: resource.authorId });
+    return;
   }
+
+  await prisma.resource.update({ where: { id: resource.id }, data: { publishedAt: new Date(), status: ResourceStatus.APPROVED } });
+  await prisma.uploadedDocument.updateMany({
+    data: { processedAt: new Date(), processingStatus: UploadedDocumentProcessingStatus.READY },
+    where: { resourceFiles: { some: { resourceId: resource.id } } },
+  });
+  await prisma.resourceModerationEvent.create({
+    data: {
+      action: ModerationAction.APPROVED,
+      metadata: moderationMetadata({ reviewId: saved.id, source: "hive" }),
+      note: "Approved by automated moderation.",
+      resourceId: resource.id,
+    },
+  });
 }
 
 export async function moderateProfileImageCandidate({ documentId, userId }: { documentId: string; userId: string }) {
@@ -263,15 +311,45 @@ export async function moderateProfileImageCandidate({ documentId, userId }: { do
 
   if (!document?.url) return { approved: false, reason: "Profile image was not found." };
 
-  const review = await createReview({
-    providerProjectId: process.env.HIVE_VISUAL_MODEL,
-    status: ContentModerationStatus.PENDING,
-    targetId: document.id,
-    targetType: ContentModerationTargetType.UPLOADED_DOCUMENT,
-    uploadedDocument: { connect: { id: document.id } },
-    user: { connect: { id: userId } },
-    metadata: moderationMetadata({ check: "profile_image" }),
+  if (document.processingStatus === UploadedDocumentProcessingStatus.READY) {
+    return { approved: true, url: document.url };
+  }
+
+  if (document.deletedAt || document.processingStatus === UploadedDocumentProcessingStatus.FAILED) {
+    return { approved: false, reason: document.processingError ?? "This profile photo was not approved." };
+  }
+
+  const existingReview = await prisma.contentModerationReview.findFirst({
+    orderBy: { createdAt: "desc" },
+    where: { targetId: document.id, targetType: ContentModerationTargetType.UPLOADED_DOCUMENT },
   });
+  const review = existingReview
+    ? await prisma.contentModerationReview.update({
+        where: { id: existingReview.id },
+        data: {
+          decision: null,
+          metadata: moderationMetadata({ check: "profile_image" }),
+          points: 0,
+          policyCategory: null,
+          providerResponseId: null,
+          providerTaskId: null,
+          reason: null,
+          reviewedAt: null,
+          score: null,
+          status: ContentModerationStatus.PENDING,
+          submittedAt: new Date(),
+        },
+      })
+    : await createReview({
+        providerProjectId: "hive-v3",
+        status: ContentModerationStatus.PENDING,
+        submittedAt: new Date(),
+        targetId: document.id,
+        targetType: ContentModerationTargetType.UPLOADED_DOCUMENT,
+        uploadedDocument: { connect: { id: document.id } },
+        user: { connect: { id: userId } },
+        metadata: moderationMetadata({ check: "profile_image" }),
+      });
 
   const hive = await submitHiveVisualSync(document.url);
   if (!hive.ok) {

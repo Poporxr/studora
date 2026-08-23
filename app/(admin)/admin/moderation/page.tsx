@@ -116,9 +116,23 @@ async function getPageData({ order, page, query, status, target }: { order: stri
     } : {}),
   };
 
-  const [reviews, filtered, total, pending, needsReview, rejected, failed] = await Promise.all([
+  const allRows = await prisma.contentModerationReview.findMany({
+    orderBy: { createdAt: "desc" },
+    select: { id: true, status: true, targetId: true, targetType: true },
+  });
+  const seenTargets = new Set<string>();
+  const latestRows = allRows.filter((review) => {
+    const key = review.targetType + ":" + review.targetId;
+    if (seenTargets.has(key)) return false;
+    seenTargets.add(key);
+    return true;
+  });
+  const latestIds = latestRows.map((review) => review.id);
+  const latestWhere: Prisma.ContentModerationReviewWhereInput = { AND: [where, { id: { in: latestIds } }] };
+
+  const [reviews, filtered] = await Promise.all([
     prisma.contentModerationReview.findMany({
-      where,
+      where: latestWhere,
       orderBy: orderBy(normalizedOrder),
       skip,
       take: pageSize,
@@ -128,13 +142,13 @@ async function getPageData({ order, page, query, status, target }: { order: stri
         user: { select: { email: true, firstName: true, id: true, lastName: true } },
       },
     }),
-    prisma.contentModerationReview.count({ where }),
-    prisma.contentModerationReview.count(),
-    prisma.contentModerationReview.count({ where: { status: { in: [ContentModerationStatus.PENDING, ContentModerationStatus.SUBMITTED] } } }),
-    prisma.contentModerationReview.count({ where: { status: ContentModerationStatus.NEEDS_REVIEW } }),
-    prisma.contentModerationReview.count({ where: { status: ContentModerationStatus.REJECTED } }),
-    prisma.contentModerationReview.count({ where: { status: ContentModerationStatus.FAILED } }),
+    prisma.contentModerationReview.count({ where: latestWhere }),
   ]);
+  const total = latestRows.length;
+  const pending = latestRows.filter((review) => review.status === ContentModerationStatus.PENDING || review.status === ContentModerationStatus.SUBMITTED).length;
+  const needsReview = latestRows.filter((review) => review.status === ContentModerationStatus.NEEDS_REVIEW).length;
+  const rejected = latestRows.filter((review) => review.status === ContentModerationStatus.REJECTED).length;
+  const failed = latestRows.filter((review) => review.status === ContentModerationStatus.FAILED).length;
 
   const filters = { order: normalizedOrder, page: currentPage, query: normalizedQuery, status: normalizedStatus, target: normalizedTarget };
   return {

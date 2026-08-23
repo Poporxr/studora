@@ -1,11 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertTriangle, Bell, CheckCircle2, Clock3, FileText, History, RotateCcw, ShieldAlert, ShieldCheck, UserRound, XCircle } from "lucide-react";
-import { ContentModerationStatus, ContentModerationTargetType } from "@/app/generated/prisma/client";
+import { AlertTriangle, FileText, History, ShieldAlert, ShieldCheck, UserRound } from "lucide-react";
+import { ContentModerationStatus, ContentModerationTargetType, PostKind } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import { AdminBackButton } from "../../_components/AdminBackButton";
-import { notifyModerationUser, retryModerationReview, updateModerationReviewDecision } from "../actions";
+import { AdminModerationControls } from "./AdminModerationControls";
 
 export const dynamic = "force-dynamic";
 
@@ -136,7 +136,10 @@ export default async function AdminModerationDetailPage({ params }: { params: Pr
   const user = review.user ?? review.resource?.author ?? review.uploadedDocument?.owner ?? null;
   const userName = formatUserName(user);
   const targetTitle = review.resource?.title ?? review.uploadedDocument?.fileName ?? "Moderation target";
-  const targetHref = review.resourceId ? `/admin/resources/${review.resourceId}` : review.uploadedDocument?.ownerId ? `/admin/users/${review.uploadedDocument.ownerId}` : null;
+  const targetHref = review.resourceId
+    ? review.resource?.kind === PostKind.RESOURCE ? `/admin/resources/${review.resourceId}` : `/admin/posts/${review.resourceId}`
+    : review.uploadedDocument?.ownerId ? `/admin/users/${review.uploadedDocument.ownerId}` : null;
+  const finalDecision = review.status === ContentModerationStatus.APPROVED || review.status === ContentModerationStatus.REJECTED;
 
   return (
     <div className="mx-auto w-full max-w-[1240px] space-y-4">
@@ -193,35 +196,12 @@ export default async function AdminModerationDetailPage({ params }: { params: Pr
             {user ? <Link href={`/admin/users/${user.id}`} className="mt-3 inline-flex h-9 w-full items-center justify-center gap-2 rounded-[10px] border border-[#25314d] bg-[#0b1120] text-[12px] font-semibold text-slate-200 hover:border-indigo-500/30"><UserRound size={14} /> View user</Link> : null}
           </Panel>
 
-          <Panel className="p-4">
-            <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-slate-50">Decision</h2>
-            <form action={updateModerationReviewDecision} className="mt-3 space-y-3">
-              <input type="hidden" name="reviewId" value={review.id} />
-              <textarea name="note" maxLength={700} placeholder="Add a moderation note. Required for rejection or needs-review." className="min-h-[110px] w-full resize-none rounded-[12px] border border-[#25314d] bg-[#080d1a] px-3 py-2 text-[13px] text-slate-100 outline-none placeholder:text-slate-600 focus:border-indigo-500/40" />
-              <label className="flex items-center gap-2 text-[12px] text-slate-400"><input type="checkbox" name="notifyUser" className="h-4 w-4 rounded border-[#25314d] bg-[#080d1a]" /> Notify on removal or review</label>
-              <div className="grid gap-2">
-                <button name="decision" value="APPROVED" className="inline-flex h-9 items-center justify-center gap-2 rounded-[10px] border border-emerald-500/20 bg-emerald-500/10 px-3 text-[12px] font-semibold text-emerald-100"><CheckCircle2 size={14} /> Approve</button>
-                <button name="decision" value="NEEDS_REVIEW" className="inline-flex h-9 items-center justify-center gap-2 rounded-[10px] border border-violet-500/20 bg-violet-500/10 px-3 text-[12px] font-semibold text-violet-100"><Clock3 size={14} /> Needs review</button>
-                <button name="decision" value="REJECTED" className="inline-flex h-9 items-center justify-center gap-2 rounded-[10px] border border-rose-500/20 bg-rose-500/10 px-3 text-[12px] font-semibold text-rose-100"><XCircle size={14} /> Reject</button>
-              </div>
-            </form>
-          </Panel>
-
-          <Panel className="p-4">
-            <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-slate-50">Notify</h2>
-            <form action={notifyModerationUser} className="mt-3 space-y-3">
-              <input type="hidden" name="reviewId" value={review.id} />
-              <textarea name="message" maxLength={500} placeholder="Send a moderation update to this student." className="min-h-[92px] w-full resize-none rounded-[12px] border border-[#25314d] bg-[#080d1a] px-3 py-2 text-[13px] text-slate-100 outline-none placeholder:text-slate-600 focus:border-indigo-500/40" />
-              <button className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-[10px] border border-sky-500/20 bg-sky-500/10 px-3 text-[12px] font-semibold text-sky-100"><Bell size={14} /> Send notification</button>
-            </form>
-          </Panel>
-
-          <Panel className="p-4">
-            <form action={retryModerationReview}>
-              <input type="hidden" name="reviewId" value={review.id} />
-              <button className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-[10px] border border-[#25314d] bg-[#0b1120] px-3 text-[12px] font-semibold text-slate-200 hover:border-indigo-500/30"><RotateCcw size={14} /> Retry Hive check</button>
-            </form>
-          </Panel>
+          <AdminModerationControls
+            canDecide={!finalDecision}
+            canRetry={review.status === ContentModerationStatus.FAILED}
+            finalLabel={finalDecision ? formatEnumLabel(review.status) : null}
+            reviewId={review.id}
+          />
         </aside>
       </div>
     </div>

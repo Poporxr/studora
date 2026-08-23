@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 
-import { ResourceStatus } from "@/app/generated/prisma/client";
+import { PostKind, ResourceStatus } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import {
   AdminResourceDetailPageClient,
@@ -8,6 +8,7 @@ import {
   type AdminResourceDetailItem,
   type AdminResourceTag,
 } from "../../_components/resources/AdminResourceDetailPageClient";
+import { AdminCommentsPanel } from "../../_components/content/AdminCommentsPanel";
 
 export const revalidate = 120;
 
@@ -159,7 +160,7 @@ async function getAdminResourceDetailPageData(id: string) {
   }
 
   const resource = await prisma.resource.findFirst({
-    where: { id, deletedAt: null },
+    where: { id, deletedAt: null, kind: PostKind.RESOURCE },
     include: {
       author: {
         select: {
@@ -330,5 +331,10 @@ export default async function AdminResourceDetailPage({
     notFound();
   }
 
-  return <AdminResourceDetailPageClient {...pageData} />;
+  return (
+    <div className="space-y-4">
+      <AdminResourceDetailPageClient {...pageData} />
+      <div className="mx-auto w-full max-w-[1480px]"><AdminCommentsPanel resourceId={id} /></div>
+    </div>
+  );
 }
