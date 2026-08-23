@@ -1,5 +1,5 @@
-﻿import Link from "next/link";
-import { AlertTriangle, Clock3, Eye, Search, ShieldAlert, ShieldCheck, XCircle } from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, Clock3, Eye, MoreVertical, Search, ShieldAlert, ShieldCheck, XCircle } from "lucide-react";
 import { ContentModerationStatus, ContentModerationTargetType, type Prisma } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 
@@ -168,6 +168,30 @@ function FilterMenu({ label, options }: { label: string; options: { href: string
   );
 }
 
+type ReviewRow = Awaited<ReturnType<typeof getPageData>>["reviews"][number];
+
+function ReviewActions({ review, reviewHref }: { review: ReviewRow; reviewHref: string }) {
+  const userHref = review.user ? `/admin/users/${review.user.id}` : "/admin/users";
+  const targetHref = review.resource ? `/admin/resources/${review.resource.id}` : userHref;
+
+  return (
+    <div className="flex items-center justify-center gap-1.5">
+      <Link href={reviewHref} aria-label="Open moderation review" className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#25314d] bg-[#0b1120] text-slate-300 hover:border-indigo-500/30 hover:text-white">
+        <Eye size={14} />
+      </Link>
+      <details className="group relative">
+        <summary aria-label="Moderation actions" className="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-full border border-[#25314d] bg-[#0b1120] text-slate-300 transition hover:border-indigo-500/30 hover:text-white">
+          <MoreVertical size={14} />
+        </summary>
+        <div className="absolute right-0 z-30 mt-2 w-44 overflow-hidden rounded-[12px] border border-[#25314d] bg-[#0b1120] p-1 text-left shadow-2xl">
+          <Link href={reviewHref} className="block rounded-[9px] px-3 py-2 text-[12px] text-slate-300 hover:bg-white/[0.04] hover:text-white">View review</Link>
+          <Link href={targetHref} className="block rounded-[9px] px-3 py-2 text-[12px] text-slate-300 hover:bg-white/[0.04] hover:text-white">View target</Link>
+          <Link href={userHref} className="block rounded-[9px] px-3 py-2 text-[12px] text-slate-300 hover:bg-white/[0.04] hover:text-white">View user</Link>
+        </div>
+      </details>
+    </div>
+  );
+}
 export default async function AdminModerationPage({ searchParams }: { searchParams: Promise<{ order?: string | string[]; page?: string | string[]; q?: string | string[]; status?: string | string[]; target?: string | string[] }> }) {
   const query = await searchParams;
   const { filters, pagination, reviews, stats } = await getPageData({
@@ -229,25 +253,26 @@ export default async function AdminModerationPage({ searchParams }: { searchPara
         <div className="overflow-x-auto overflow-y-visible">
           <table className="w-full min-w-[980px] table-fixed border-collapse">
             <thead><tr className="bg-[#0f1629]">
-              <th className="w-[29%] border-b border-[#1a2238] px-4 py-3 text-left text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">Target</th>
-              <th className="w-[17%] border-b border-[#1a2238] px-3 py-3 text-left text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">Status</th>
-              <th className="w-[18%] border-b border-[#1a2238] px-3 py-3 text-left text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">Policy</th>
+              <th className="w-[28%] border-b border-[#1a2238] px-4 py-3 text-left text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">Target</th>
+              <th className="w-[15%] border-b border-[#1a2238] px-3 py-3 text-left text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">Status</th>
+              <th className="w-[17%] border-b border-[#1a2238] px-3 py-3 text-left text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">Policy</th>
               <th className="w-[22%] border-b border-[#1a2238] px-3 py-3 text-left text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">User</th>
               <th className="w-[9%] border-b border-[#1a2238] px-3 py-3 text-left text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">Date</th>
-              <th className="w-[5%] border-b border-[#1a2238] px-4 py-3 text-center text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">Open</th>
+              <th className="w-[9%] border-b border-[#1a2238] px-4 py-3 text-center text-[10px] font-normal uppercase tracking-[0.06em] text-slate-500">Actions</th>
             </tr></thead>
             <tbody>
               {reviews.length > 0 ? reviews.map((review) => {
+                const reviewHref = `/admin/moderation/${review.id}`;
                 const userName = formatUserName(review.user);
                 const title = review.resource?.title ?? review.uploadedDocument?.fileName ?? "Moderation target";
                 return (
                   <tr key={review.id} className="border-b border-[#1a2238] transition hover:bg-white/[0.015] last:border-b-0">
-                    <td className="px-4 py-3.5"><Link href={`/admin/moderation/${review.id}`} className="block min-w-0"><div className="truncate text-[12.5px] font-medium text-slate-100">{title}</div><div className="mt-0.5 text-[11px] text-slate-500">{targetLabel(review.targetType)} · {review.provider}</div></Link></td>
-                    <td className="px-3 py-3.5"><span className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10.5px] ${statusTone(review.status)}`}>{formatEnumLabel(review.status)}</span></td>
-                    <td className="px-3 py-3.5"><p className="truncate text-[12px] text-slate-300">{review.policyCategory ? formatEnumLabel(review.policyCategory) : "No violation"}</p><p className="mt-0.5 text-[10.5px] text-slate-500">{review.points} pts · {review.score?.toFixed(2) ?? "--"}</p></td>
-                    <td className="px-3 py-3.5"><Link href={review.user ? `/admin/users/${review.user.id}` : "/admin/users"} className="flex min-w-0 items-center gap-2.5"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#f8fafc,#c084fc)] text-[10px] font-semibold text-slate-900">{initials(userName)}</span><span className="min-w-0"><span className="block truncate text-[12.5px] font-medium text-slate-100">{userName}</span><span className="mt-0.5 block truncate text-[10.5px] text-slate-500">{review.user?.email ?? "No account"}</span></span></Link></td>
-                    <td className="px-3 py-3.5 text-[12px] text-slate-400">{formatDate(review.createdAt)}</td>
-                    <td className="px-4 py-3.5 text-center"><Link href={`/admin/moderation/${review.id}`} className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#25314d] bg-[#0b1120] text-slate-300 hover:border-indigo-500/30 hover:text-white"><Eye size={14} /></Link></td>
+                    <td><Link href={reviewHref} className="block min-w-0 px-4 py-3.5"><div className="truncate text-[12.5px] font-medium text-slate-100">{title}</div><div className="mt-0.5 text-[11px] text-slate-500">{targetLabel(review.targetType)} - {review.provider}</div></Link></td>
+                    <td><Link href={reviewHref} className="block px-3 py-3.5"><span className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10.5px] ${statusTone(review.status)}`}>{formatEnumLabel(review.status)}</span></Link></td>
+                    <td><Link href={reviewHref} className="block min-w-0 px-3 py-3.5"><p className="truncate text-[12px] text-slate-300">{review.policyCategory ? formatEnumLabel(review.policyCategory) : "No violation"}</p><p className="mt-0.5 text-[10.5px] text-slate-500">{review.points} pts - {review.score?.toFixed(2) ?? "--"}</p></Link></td>
+                    <td><Link href={reviewHref} className="flex min-w-0 items-center gap-2.5 px-3 py-3.5"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#f8fafc,#c084fc)] text-[10px] font-semibold text-slate-900">{initials(userName)}</span><span className="min-w-0"><span className="block truncate text-[12.5px] font-medium text-slate-100">{userName}</span><span className="mt-0.5 block truncate text-[10.5px] text-slate-500">{review.user?.email ?? "No account"}</span></span></Link></td>
+                    <td><Link href={reviewHref} className="block px-3 py-3.5 text-[12px] text-slate-400">{formatDate(review.createdAt)}</Link></td>
+                    <td className="px-4 py-3.5 text-center"><ReviewActions review={review} reviewHref={reviewHref} /></td>
                   </tr>
                 );
               }) : <tr><td colSpan={6} className="px-4 py-12 text-center"><p className="text-[14px] font-semibold text-slate-200">No moderation reviews found</p><p className="mt-1 text-[12px] text-slate-500">Hive moderation results will appear here after posts and profile photos are checked.</p></td></tr>}

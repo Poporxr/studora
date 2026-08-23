@@ -1,4 +1,4 @@
-﻿"use server";
+"use server";
 
 import { revalidatePath } from "next/cache";
 
@@ -139,15 +139,13 @@ export async function updateModerationReviewDecision(formData: FormData) {
     });
   });
 
-  if (shouldNotify && userId) {
+  if (shouldNotify && userId && decision !== "APPROVED") {
     await notifyUser({
-      body: decision === "APPROVED"
-        ? `Your ${label} has passed Studora's community review.`
-        : decision === "REJECTED"
-          ? `Your ${label} was removed after review. Reason: ${note}`
-          : `Your ${label} needs additional moderation review. ${note}`,
+      body: decision === "REJECTED"
+        ? `Your ${label} was removed after review. Reason: ${note}`
+        : `Your ${label} needs additional moderation review. ${note}`,
       metadata: { decision, reviewId: review.id, target: label },
-      title: decision === "APPROVED" ? "Content approved" : decision === "REJECTED" ? "Content removed" : "Content under review",
+      title: decision === "REJECTED" ? "Content removed" : "Content under review",
       userId,
     });
   }

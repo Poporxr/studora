@@ -1132,7 +1132,7 @@ function CreatePostComposer({
       }
 
       showToast({
-        description: "Your post was sent and will appear if it passes Studora's community checks.",
+        description: "Your post was sent.",
         title: "Post sent",
         variant: "success",
       });

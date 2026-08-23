@@ -1,4 +1,5 @@
-﻿import Link from "next/link";
+import Image from "next/image";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AlertTriangle, Bell, CheckCircle2, Clock3, FileText, History, RotateCcw, ShieldAlert, ShieldCheck, UserRound, XCircle } from "lucide-react";
 import { ContentModerationStatus, ContentModerationTargetType } from "@/app/generated/prisma/client";
@@ -46,12 +47,84 @@ function JsonBlock({ value }: { value: unknown }) {
   return <pre className="max-h-[360px] overflow-auto rounded-[13px] border border-[#1a2238] bg-[#050914] p-3 text-[11px] leading-5 text-slate-300">{JSON.stringify(value ?? {}, null, 2)}</pre>;
 }
 
+function isImageMimeType(value: string | null | undefined) {
+  return Boolean(value?.toLowerCase().startsWith("image/"));
+}
+
+type ModerationReviewDetail = {
+  resource: {
+    description: string | null;
+    files: { fileName: string; mimeType: string | null; url: string | null }[];
+    pollOptions: { id: string; text: string }[];
+    quizOptions: { id: string; isCorrect: boolean; text: string }[];
+    title: string;
+  } | null;
+  uploadedDocument: {
+    fileName: string;
+    mimeType: string | null;
+    processingStatus: string;
+    url: string | null;
+  } | null;
+};
+
+function TargetPreview({ review }: { review: ModerationReviewDetail }) {
+  const resource = review.resource;
+  const document = review.uploadedDocument;
+  const imageFile = resource?.files.find((file) => isImageMimeType(file.mimeType));
+  const imageUrl = document?.url ?? imageFile?.url ?? null;
+  const file = imageFile ?? resource?.files[0] ?? null;
+
+  return (
+    <Panel className="p-4">
+      <div className="mb-3 flex items-center gap-2 text-[15px] font-semibold text-slate-50"><FileText size={16} /> Target preview</div>
+      {imageUrl ? (
+        <div className="relative mb-4 overflow-hidden rounded-[14px] border border-[#1a2238] bg-[#050914]">
+          <Image src={imageUrl} alt="Moderation target upload" width={960} height={640} className="max-h-[520px] w-full object-contain" unoptimized />
+        </div>
+      ) : null}
+      {resource ? (
+        <div className="space-y-3">
+          <div>
+            <p className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-slate-500">Post title</p>
+            <p className="mt-1 text-[14px] font-semibold text-slate-100">{resource.title}</p>
+          </div>
+          {resource.description ? (
+            <div>
+              <p className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-slate-500">Post text</p>
+              <p className="mt-1 whitespace-pre-wrap rounded-[13px] border border-[#1a2238] bg-[#0b1120]/68 p-3 text-[13px] leading-6 text-slate-200">{resource.description}</p>
+            </div>
+          ) : null}
+          {resource.pollOptions.length > 0 ? (
+            <div>
+              <p className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-slate-500">Poll options</p>
+              <div className="mt-2 space-y-1.5">{resource.pollOptions.map((option) => <div key={option.id} className="rounded-[11px] border border-[#1a2238] bg-[#0b1120]/68 px-3 py-2 text-[12.5px] text-slate-200">{option.text}</div>)}</div>
+            </div>
+          ) : null}
+          {resource.quizOptions.length > 0 ? (
+            <div>
+              <p className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-slate-500">Quiz options</p>
+              <div className="mt-2 space-y-1.5">{resource.quizOptions.map((option) => <div key={option.id} className="flex items-center justify-between gap-3 rounded-[11px] border border-[#1a2238] bg-[#0b1120]/68 px-3 py-2 text-[12.5px] text-slate-200"><span>{option.text}</span>{option.isCorrect ? <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-[10px] text-emerald-200">Correct</span> : null}</div>)}</div>
+            </div>
+          ) : null}
+          {file && !imageUrl ? <DetailTile label="Uploaded file" value={`${file.fileName} - ${file.mimeType ?? "unknown type"}`} /> : null}
+        </div>
+      ) : document ? (
+        <div className="space-y-3">
+          <DetailTile label="File name" value={document.fileName} />
+          <DetailTile label="MIME type" value={document.mimeType ?? "Unknown"} />
+          <DetailTile label="Processing status" value={formatEnumLabel(document.processingStatus)} />
+        </div>
+      ) : <p className="text-[12.5px] text-slate-500">No target content is attached to this moderation review.</p>}
+    </Panel>
+  );
+}
+
 export default async function AdminModerationDetailPage({ params }: { params: Promise<{ reviewId: string }> }) {
   const { reviewId } = await params;
   const review = await prisma.contentModerationReview.findUnique({
     where: { id: reviewId },
     include: {
-      resource: { include: { files: true, author: { select: { email: true, firstName: true, id: true, lastName: true, status: true, username: true } } } },
+      resource: { include: { files: { orderBy: { sortOrder: "asc" } }, pollOptions: { orderBy: { sortOrder: "asc" } }, quizOptions: { orderBy: { sortOrder: "asc" } }, author: { select: { email: true, firstName: true, id: true, lastName: true, status: true, username: true } } } },
       uploadedDocument: { include: { owner: { select: { email: true, firstName: true, id: true, imageUrl: true, lastName: true, status: true, username: true } } } },
       user: { select: { email: true, firstName: true, id: true, lastName: true, status: true, username: true } },
       violationEvents: { orderBy: { createdAt: "desc" } },
@@ -74,7 +147,7 @@ export default async function AdminModerationDetailPage({ params }: { params: Pr
             <h1 className="truncate text-[24px] font-semibold tracking-[-0.03em] text-slate-50">{targetTitle}</h1>
             <span className={`rounded-full border px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] ${statusTone(review.status)}`}>{formatEnumLabel(review.status)}</span>
           </div>
-          <p className="mt-1.5 text-[13px] text-slate-400">{targetLabel(review.targetType)} moderation review · {review.provider}</p>
+          <p className="mt-1.5 text-[13px] text-slate-400">{targetLabel(review.targetType)} moderation review - {review.provider}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href="/admin/moderation" className="inline-flex h-10 items-center gap-2 rounded-[11px] border border-[#25314d] bg-[#0b1120] px-4 text-[13px] font-medium text-slate-100 transition hover:border-indigo-500/25 hover:bg-[#10172a]"><ShieldCheck size={14} /> Queue</Link>
@@ -101,6 +174,8 @@ export default async function AdminModerationDetailPage({ params }: { params: Pr
             </div>
           </Panel>
 
+          <TargetPreview review={review} />
+
           <Panel className="p-4">
             <div className="mb-3 flex items-center gap-2 text-[15px] font-semibold text-slate-50"><History size={16} /> Hive metadata</div>
             <JsonBlock value={review.metadata} />
@@ -108,7 +183,7 @@ export default async function AdminModerationDetailPage({ params }: { params: Pr
 
           <Panel className="p-4">
             <div className="mb-3 flex items-center gap-2 text-[15px] font-semibold text-slate-50"><AlertTriangle size={16} /> Violation events</div>
-            {review.violationEvents.length > 0 ? <div className="space-y-2">{review.violationEvents.map((event) => <div key={event.id} className="rounded-[13px] border border-[#1a2238] bg-[#0b1120]/68 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-[12.5px] font-semibold text-slate-100">{formatEnumLabel(event.category)} · {event.points} pts</p><span className="text-[11px] text-slate-500">{dateTimeFormatter.format(event.createdAt)}</span></div><p className="mt-1 text-[12px] text-slate-500">{formatEnumLabel(event.action)} · expires {dateTimeFormatter.format(event.expiresAt)}</p>{event.reason ? <p className="mt-2 text-[12.5px] leading-5 text-slate-300">{event.reason}</p> : null}</div>)}</div> : <p className="text-[12.5px] text-slate-500">No violation events are attached to this review.</p>}
+            {review.violationEvents.length > 0 ? <div className="space-y-2">{review.violationEvents.map((event) => <div key={event.id} className="rounded-[13px] border border-[#1a2238] bg-[#0b1120]/68 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-[12.5px] font-semibold text-slate-100">{formatEnumLabel(event.category)} - {event.points} pts</p><span className="text-[11px] text-slate-500">{dateTimeFormatter.format(event.createdAt)}</span></div><p className="mt-1 text-[12px] text-slate-500">{formatEnumLabel(event.action)} - expires {dateTimeFormatter.format(event.expiresAt)}</p>{event.reason ? <p className="mt-2 text-[12.5px] leading-5 text-slate-300">{event.reason}</p> : null}</div>)}</div> : <p className="text-[12.5px] text-slate-500">No violation events are attached to this review.</p>}
           </Panel>
         </div>
 
@@ -123,7 +198,7 @@ export default async function AdminModerationDetailPage({ params }: { params: Pr
             <form action={updateModerationReviewDecision} className="mt-3 space-y-3">
               <input type="hidden" name="reviewId" value={review.id} />
               <textarea name="note" maxLength={700} placeholder="Add a moderation note. Required for rejection or needs-review." className="min-h-[110px] w-full resize-none rounded-[12px] border border-[#25314d] bg-[#080d1a] px-3 py-2 text-[13px] text-slate-100 outline-none placeholder:text-slate-600 focus:border-indigo-500/40" />
-              <label className="flex items-center gap-2 text-[12px] text-slate-400"><input type="checkbox" name="notifyUser" className="h-4 w-4 rounded border-[#25314d] bg-[#080d1a]" /> Notify user</label>
+              <label className="flex items-center gap-2 text-[12px] text-slate-400"><input type="checkbox" name="notifyUser" className="h-4 w-4 rounded border-[#25314d] bg-[#080d1a]" /> Notify on removal or review</label>
               <div className="grid gap-2">
                 <button name="decision" value="APPROVED" className="inline-flex h-9 items-center justify-center gap-2 rounded-[10px] border border-emerald-500/20 bg-emerald-500/10 px-3 text-[12px] font-semibold text-emerald-100"><CheckCircle2 size={14} /> Approve</button>
                 <button name="decision" value="NEEDS_REVIEW" className="inline-flex h-9 items-center justify-center gap-2 rounded-[10px] border border-violet-500/20 bg-violet-500/10 px-3 text-[12px] font-semibold text-violet-100"><Clock3 size={14} /> Needs review</button>

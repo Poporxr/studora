@@ -1,7 +1,7 @@
 import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { NextResponse } from "next/server";
 
-import { UploadedDocumentPurpose } from "@/app/generated/prisma/client";
+import { UploadedDocumentProcessingStatus, UploadedDocumentPurpose } from "@/app/generated/prisma/client";
 import { checkApiRateLimit, getRateLimitIpKey } from "@/lib/api-rate-limit";
 import prisma from "@/lib/prisma";
 
@@ -63,6 +63,7 @@ export async function GET(request: Request) {
         id: userId,
       },
       ownerId: userId,
+      processingStatus: UploadedDocumentProcessingStatus.READY,
       purpose: UploadedDocumentPurpose.PROFILE_IMAGE,
     },
     orderBy: { createdAt: "desc" },

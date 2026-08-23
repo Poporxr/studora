@@ -1,4 +1,4 @@
-import { UploadedDocumentPurpose } from "@/app/generated/prisma/client";
+import { UploadedDocumentProcessingStatus, UploadedDocumentPurpose } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import { getR2PublicUrl } from "@/lib/r2-presigned-upload";
 
@@ -40,6 +40,7 @@ export async function getLatestProfileImageUrls(userIds: string[]) {
     where: {
       deletedAt: null,
       ownerId: { in: uniqueUserIds },
+      processingStatus: UploadedDocumentProcessingStatus.READY,
       purpose: UploadedDocumentPurpose.PROFILE_IMAGE,
     },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
