@@ -9,7 +9,7 @@ import {
 } from "@/app/generated/prisma/client";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { requireMobileActiveUser } from "@/lib/mobile-auth";
-import { hydrateMobileResources, mobileResourceInclude } from "@/lib/mobile-home-feed";
+import { moderateResourcePost } from "@/lib/moderation/reviews";
 import prisma from "@/lib/prisma";
 import { createPostSchema } from "@/lib/resource-upload-validation";
 
@@ -42,9 +42,8 @@ async function getUniqueSlug(seed: string) {
 /**
  * Lightweight compose-flow post creation (text/image/poll/quiz) — a sibling
  * to the document-upload pipeline (upload/request-url + upload/confirm),
- * not a replacement. Unlike document uploads, these publish immediately
- * (status APPROVED, no ResourceSubmission review queue) since they're social
- * posts, not documents needing verification.
+ * not a replacement. These are stored as pending and only become visible
+ * after automated moderation approves them.
  */
 export async function POST(request: Request) {
   try {
@@ -113,7 +112,7 @@ export async function POST(request: Request) {
 
         await prisma.uploadedDocument.update({
           where: { id: document.id },
-          data: { processingStatus: UploadedDocumentProcessingStatus.READY, processedAt: new Date() },
+          data: { processingStatus: UploadedDocumentProcessingStatus.PENDING },
         });
       }
 
@@ -133,17 +132,17 @@ export async function POST(request: Request) {
           slug,
           description: data.text.trim() || null,
           kind: PostKind.TEXT,
-          status: ResourceStatus.APPROVED,
+          status: ResourceStatus.PENDING_REVIEW,
           visibility: ResourceVisibility.STUDENTS_ONLY,
-          publishedAt: new Date(),
+          publishedAt: null,
           tags: [],
           ...(fileCreate ? { files: { create: fileCreate } } : {}),
         },
-        include: mobileResourceInclude,
+        select: { id: true },
       });
 
-      const [hydrated] = await hydrateMobileResources([resource], user.id);
-      return NextResponse.json(hydrated);
+      await moderateResourcePost(resource.id);
+      return NextResponse.json({ resourceId: resource.id, status: "submitted" });
     }
 
     // POLL / QUIZ share the same options shape — only what happens with
@@ -165,9 +164,9 @@ export async function POST(request: Request) {
         title: data.question.trim(),
         slug,
         kind: data.kind === "POLL" ? PostKind.POLL : PostKind.QUIZ,
-        status: ResourceStatus.APPROVED,
+        status: ResourceStatus.PENDING_REVIEW,
         visibility: ResourceVisibility.STUDENTS_ONLY,
-        publishedAt: new Date(),
+        publishedAt: null,
         expiresAt,
         tags: [],
         ...(data.kind === "POLL"
@@ -178,11 +177,11 @@ export async function POST(request: Request) {
               },
             }),
       },
-      include: mobileResourceInclude,
+      select: { id: true },
     });
 
-    const [hydrated] = await hydrateMobileResources([resource], user.id);
-    return NextResponse.json(hydrated);
+    await moderateResourcePost(resource.id);
+    return NextResponse.json({ resourceId: resource.id, status: "submitted" });
   } catch (error: unknown) {
     console.error("[mobile-create-post]", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });

@@ -10,12 +10,9 @@ import {
 } from "@/app/generated/prisma/client";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { requireStudentUser } from "@/lib/auth/current-user";
+import { moderateResourcePost } from "@/lib/moderation/reviews";
 import prisma from "@/lib/prisma";
 import { createPostSchema } from "@/lib/resource-upload-validation";
-import {
-  getStudentHomeContext,
-  getStudentHomeFeedItemForResource,
-} from "@/lib/student-home-feed";
 
 export const dynamic = "force-dynamic";
 
@@ -122,8 +119,7 @@ export async function POST(request: Request) {
         await prisma.uploadedDocument.update({
           where: { id: document.id },
           data: {
-            processedAt: new Date(),
-            processingStatus: UploadedDocumentProcessingStatus.READY,
+            processingStatus: UploadedDocumentProcessingStatus.PENDING,
           },
         });
       }
@@ -134,9 +130,9 @@ export async function POST(request: Request) {
           authorId: user.id,
           description: data.text.trim() || null,
           kind: PostKind.TEXT,
-          publishedAt: new Date(),
+          publishedAt: null,
           slug: await getUniqueSlug(title),
-          status: ResourceStatus.APPROVED,
+          status: ResourceStatus.PENDING_REVIEW,
           tags: [],
           title,
           universityId,
@@ -163,9 +159,9 @@ export async function POST(request: Request) {
           authorId: user.id,
           expiresAt,
           kind: data.kind === "POLL" ? PostKind.POLL : PostKind.QUIZ,
-          publishedAt: new Date(),
+          publishedAt: null,
           slug: await getUniqueSlug(data.question),
-          status: ResourceStatus.APPROVED,
+          status: ResourceStatus.PENDING_REVIEW,
           tags: [],
           title: data.question.trim(),
           universityId,
@@ -194,20 +190,9 @@ export async function POST(request: Request) {
       resourceId = resource.id;
     }
 
-    const context = await getStudentHomeContext({ user });
-    const item = await getStudentHomeFeedItemForResource({
-      context,
-      resourceId,
-    });
+    await moderateResourcePost(resourceId);
 
-    if (!item) {
-      return NextResponse.json(
-        { error: "Post was created but could not be loaded." },
-        { status: 500 },
-      );
-    }
-
-    return NextResponse.json({ item });
+    return NextResponse.json({ resourceId, status: "submitted" });
   } catch (error) {
     console.error("[student-create-post]", error);
     return NextResponse.json(

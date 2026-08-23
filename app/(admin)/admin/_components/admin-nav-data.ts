@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   ListChecks,
   Settings,
+  ShieldAlert,
   ShieldCheck,
   ShieldQuestion,
   Users,
@@ -36,6 +37,16 @@ export const adminNavGroups: AdminNavGroup[] = [
     items: [{ href: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard }],
   },
   {
+    label: "Community",
+    items: [
+      { href: "/admin/moderation", label: "Moderation", icon: ShieldAlert },
+      { href: "/admin/reports", label: "Reports", icon: Flag },
+      { href: "/admin/users", label: "Users", icon: Users },
+      { href: "/admin/account-appeals", label: "Account Appeals", icon: ShieldQuestion },
+      { href: "/admin/waitlist", label: "Waitlist", icon: ListChecks },
+    ],
+  },
+  {
     label: "Academics",
     items: [
       { href: "/admin/faculties", label: "Faculties", icon: Building2 },
@@ -44,15 +55,6 @@ export const adminNavGroups: AdminNavGroup[] = [
       { href: "/admin/courses", label: "Courses", icon: BookOpen },
       { href: "/admin/resources", label: "Resources", icon: FolderOpen },
       { href: "/admin/submissions", label: "Submissions", icon: FileText },
-      { href: "/admin/reports", label: "Reports", icon: Flag },
-    ],
-  },
-  {
-    label: "Community",
-    items: [
-      { href: "/admin/users", label: "Users", icon: Users },
-      { href: "/admin/account-appeals", label: "Account Appeals", icon: ShieldQuestion },
-      { href: "/admin/waitlist", label: "Waitlist", icon: ListChecks },
     ],
   },
   {

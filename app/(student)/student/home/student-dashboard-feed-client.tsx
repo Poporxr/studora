@@ -1035,10 +1035,8 @@ function CreateActionChooser({
 
 function CreatePostComposer({
   onClose,
-  onCreated,
 }: {
   onClose: () => void;
-  onCreated: (item: StudentDashboardFeedItem) => void;
 }) {
   const { showToast } = useToast();
   const [kind, setKind] = useState<CreatePostKind>("TEXT");
@@ -1125,17 +1123,17 @@ function CreatePostComposer({
       );
       const payload = (await response.json().catch(() => ({}))) as {
         error?: string;
-        item?: StudentDashboardFeedItem;
+        resourceId?: string;
+        status?: "submitted";
       };
 
-      if (!response.ok || !payload.item) {
-        throw new Error(payload.error ?? "Could not create this post.");
+      if (!response.ok || payload.status !== "submitted") {
+        throw new Error(payload.error ?? "Could not send this post.");
       }
 
-      onCreated(payload.item);
       showToast({
-        description: "Your post is now live in the feed.",
-        title: "Post created",
+        description: "Your post was sent and will appear if it passes Studora's community checks.",
+        title: "Post sent",
         variant: "success",
       });
       onClose();
@@ -2940,31 +2938,6 @@ export function StudentDashboardFeedClient({
     openUpload();
   }, [openUpload]);
 
-  const handlePostCreated = useCallback(
-    (item: StudentDashboardFeedItem) => {
-      setFeedPages((pages) => {
-        const addItem = (tab: FeedTabId): FeedPageState => ({
-          ...pages[tab],
-          error: null,
-          hasFetched: true,
-          items: dedupeFeedItems([item, ...pages[tab].items]),
-          status: "ready",
-        });
-        return {
-          ...pages,
-          "my-university": addItem("my-university"),
-          ...(activeFeedTab === "across-universities"
-            ? { "across-universities": addItem("across-universities") }
-            : {}),
-        };
-      });
-      setPendingRefresh(null);
-      setActiveFeedItemId(item.id);
-      window.requestAnimationFrame(() => { setFeedScrollTop(0); });
-    },
-    [activeFeedTab, setFeedScrollTop],
-  );
-
   const openPost = useCallback(
     (post: StudentPost, options?: { commentsActive?: boolean }) => {
       const currentScrollTop = getFeedScrollTop();
@@ -3161,7 +3134,6 @@ export function StudentDashboardFeedClient({
       {createPostOpen ? (
         <CreatePostComposer
           onClose={closeCreatePost}
-          onCreated={handlePostCreated}
         />
       ) : null}
       <UploadLayer onClose={closeUpload} onRetry={openUpload} uploadOpen={uploadOpen} uploadOptions={uploadOptions} />

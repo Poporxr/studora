@@ -3,11 +3,11 @@ export const privacyPolicy = {
   title: "How Studora handles privacy.",
   description:
     "This page explains what information Studora may collect, how it is used, and the principles behind privacy in the student workspace.",
-  updatedLabel: "April 24, 2026",
+  updatedLabel: "August 23, 2026",
   highlights: [
-    "Studora asks for information that supports account access, student workflows, and product improvement.",
+    "Studora asks for information that supports account access, student workflows, safety, and product improvement.",
     "Usage data may help us understand feature demand, reliability, and how students interact with tools.",
-    "Students can contact Studora with questions about privacy, account data, or how information is handled.",
+    "Posts, profile photos, and related public content may be checked by trusted moderation providers before they are shown publicly.",
     "Studora uses reasonable safeguards, but no online platform can promise absolute security.",
   ],
   sections: [
@@ -21,8 +21,9 @@ export const privacyPolicy = {
     {
       title: "How We Use Information",
       body: [
-        "We use information to operate the product, improve reliability, respond to support requests, personalize student workflows, and understand which features are being used or requested most often.",
+        "We use information to operate the product, improve reliability, respond to support requests, personalize student workflows, enforce safety rules, and understand which features are being used or requested most often.",
         "If a student joins the waitlist or contacts Studora, we may use that information to send product updates, onboarding information, or responses related to the request they made.",
+        "Public social content, post images, and profile photos may be submitted to moderation providers so Studora can detect abuse, explicit content, threats, spam, or other policy violations before content is made visible.",
       ],
     },
     {
@@ -40,12 +41,12 @@ export const termsPolicy = {
   title: "The main rules for using Studora.",
   description:
     "These terms outline expectations for responsible product use, student content, account access, and how the service may change over time.",
-  updatedLabel: "April 24, 2026",
+  updatedLabel: "August 23, 2026",
   highlights: [
     "Use Studora responsibly and in line with applicable law and platform rules.",
     "Students remain responsible for content they upload, submit, or generate through the platform.",
     "Studora may change features, pricing, access levels, or availability over time.",
-    "Accounts may be limited or removed when product misuse, abuse, or policy violations are found.",
+    "Content may be hidden, rejected, or removed, and accounts may be limited when repeated or severe violations are found.",
   ],
   sections: [
     {
@@ -59,13 +60,14 @@ export const termsPolicy = {
       title: "Accounts And Access",
       body: [
         "Students are responsible for maintaining accurate account information and protecting their login credentials.",
-        "Studora may suspend, restrict, or remove access where misuse, fraud, security risk, abuse of tools, or material violations of these terms are identified.",
+        "Studora may suspend, restrict, or remove access where misuse, fraud, security risk, abuse of tools, repeated moderation violations, or material violations of these terms are identified.",
       ],
     },
     {
       title: "Student Content",
       body: [
-        "Students remain responsible for the notes, files, prompts, documents, and other content they upload or submit through the platform.",
+        "Students remain responsible for the notes, files, prompts, documents, posts, profile photos, and other content they upload or submit through the platform.",
+        "Social posts and profile photos may be reviewed automatically before they become visible. Rejected content may remain stored for audit and safety records but will not be shown to normal users.",
         "Sage-generated summaries, practice questions, flashcards, or other outputs are meant to support study activity, but students should still review important academic work carefully.",
       ],
     },
@@ -114,19 +116,19 @@ export const communityGuidelinesPolicy = {
   title: "How students keep Studora trusted.",
   description:
     "These guidelines explain what is expected from students, contributors, and verified members across uploads, profiles, comments, and community activity.",
-  updatedLabel: "May 21, 2026",
+  updatedLabel: "August 23, 2026",
   highlights: [
     "Share course materials only when you have permission or a legitimate academic reason to upload them.",
     "Do not harass, impersonate, threaten, or target students, lecturers, departments, or institutions.",
-    "Keep uploads useful, accurate, and safe. Spam, malware, deceptive files, and fake documents are not allowed.",
-    "Admins may remove content, revoke verification, suspend access, or deactivate accounts when these rules are violated.",
+    "Posts and profile photos may be checked automatically before they are visible to the community.",
+    "Repeated or severe violations add rolling moderation points and can lead to warnings, suspension, or deactivation.",
   ],
   sections: [
     {
       title: "Respectful Participation",
       body: [
         "Treat other users with respect, even when correcting information or disagreeing with a post.",
-        "Do not post harassment, hate, threats, sexually explicit targeting, personal attacks, or private information about another person.",
+        "Do not post harassment, hate, threats, sexually explicit content, personal attacks, spam, scams, weapons promotion, drug promotion, graphic violence, or private information about another person.",
       ],
     },
     {
@@ -146,8 +148,11 @@ export const communityGuidelinesPolicy = {
     {
       title: "Moderation Actions",
       body: [
+        "Studora may use automated moderation and admin review to evaluate posts, post images, and profile photos before they appear publicly.",
+        "Rejected content is hidden from normal users, including the author, but may be retained for audit, appeals, safety enforcement, and legal reasons.",
+        "Violations add rolling points that expire after 365 days. Mild violations may add 1 point, standard removals may add 3 points, and severe safety violations may add 5 points or trigger immediate restriction.",
         "Admins may warn users, remove content, revoke verification, suspend accounts, or deactivate accounts depending on the severity and repeat pattern of the violation.",
-        "When a moderation action is taken, Studora may send an in-app notification and email that explains the reason and guideline area involved.",
+        "When a moderation action is taken, Studora may send an in-app notification and email that explains the reason, guideline area, current score band, and available review or appeal path.",
       ],
     },
   ],

@@ -8,9 +8,10 @@ import type { ZodError, ZodType } from "zod";
 
 import { Prisma, UploadedDocumentPurpose } from "@/app/generated/prisma/client";
 import { requireStudentUser } from "@/lib/auth/current-user";
+import { syncClerkUser } from "@/lib/auth/sync-clerk-user";
+import { moderateProfileImageCandidate } from "@/lib/moderation/reviews";
 import prisma from "@/lib/prisma";
 import { invalidateCacheScopes } from "@/lib/redis";
-import { syncClerkUser } from "@/lib/auth/sync-clerk-user";
 
 import {
   type AcademicProfileValues,
@@ -243,6 +244,7 @@ async function uploadProfileImage(file: File, userId: string) {
       url: publicUrl,
     },
     select: {
+      id: true,
       url: true,
     },
   });
@@ -347,7 +349,9 @@ export async function updatePersonalProfile(
       hasProfileImageChange && profileImage instanceof File
         ? await uploadProfileImage(profileImage, user.id)
         : null;
-    const imageUrl = uploadedImage?.url ?? null;
+    const moderatedImage = uploadedImage
+      ? await moderateProfileImageCandidate({ documentId: uploadedImage.id, userId: user.id })
+      : null;
     const userData: Prisma.UserUpdateInput = {};
     const studentProfileData: Prisma.StudentProfileUpdateInput = {};
     const operations: Prisma.PrismaPromise<unknown>[] = [];
@@ -364,8 +368,8 @@ export async function updatePersonalProfile(
       userData.username = changedValues.username || null;
     }
 
-    if (imageUrl) {
-      userData.imageUrl = imageUrl;
+    if (moderatedImage?.approved && moderatedImage.url) {
+      userData.imageUrl = moderatedImage.url;
     }
 
     if (changedValues.bio !== undefined) {

@@ -126,5 +126,6 @@ export async function updateAccountAppeal(formData: FormData) {
   }
 
   revalidatePath("/admin/account-appeals");
+  revalidatePath(`/admin/account-appeals/${appeal.id}`);
   revalidatePath(`/admin/users/${appeal.user.id}`);
 }

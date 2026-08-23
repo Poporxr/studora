@@ -97,6 +97,38 @@ enum ModerationAction {
   RESTORED
 }
 
+enum ContentModerationTargetType {
+  RESOURCE
+  UPLOADED_DOCUMENT
+}
+
+enum ContentModerationProvider {
+  HIVE
+}
+
+enum ContentModerationStatus {
+  PENDING
+  SUBMITTED
+  APPROVED
+  REJECTED
+  NEEDS_REVIEW
+  FAILED
+}
+
+enum ContentModerationDecision {
+  APPROVED
+  REJECTED
+  NEEDS_REVIEW
+}
+
+enum ViolationAction {
+  WARNED
+  FINAL_WARNING
+  SUSPENDED
+  DEACTIVATED
+  ADMIN_REVIEW
+}
+
 enum ResourceReportReason {
   INAPPROPRIATE
   COPYRIGHT
@@ -420,10 +452,10 @@ model User {
   deletedAt      DateTime?
 
   studentProfile         StudentProfile?
-  authoredResources      Resource[]              @relation("ResourceAuthor")
-  verifiedResources      Resource[]              @relation("ResourceVerifier")
-  resourceSubmissions    ResourceSubmission[]    @relation("ResourceSubmitter")
-  reviewedSubmissions    ResourceSubmission[]    @relation("ResourceSubmissionReviewer")
+  authoredResources      Resource[]                @relation("ResourceAuthor")
+  verifiedResources      Resource[]                @relation("ResourceVerifier")
+  resourceSubmissions    ResourceSubmission[]      @relation("ResourceSubmitter")
+  reviewedSubmissions    ResourceSubmission[]      @relation("ResourceSubmissionReviewer")
   resourceBookmarks      ResourceBookmark[]
   postBookmarks          PostBookmark[]
   pollVotes              PollVote[]
@@ -431,17 +463,17 @@ model User {
   resourceDownloads      ResourceDownload[]
   resourceViews          ResourceView[]
   resourceNotInterested  ResourceNotInterested[]
-  blogPosts              BlogPost[]              @relation("BlogPostAuthor")
-  updates                Update[]                @relation("UpdateAuthor")
+  blogPosts              BlogPost[]                @relation("BlogPostAuthor")
+  updates                Update[]                  @relation("UpdateAuthor")
   updateReads            UpdateRead[]
   notifications          Notification[]
-  accountAppeals         AccountAppeal[]         @relation("AccountAppealUser")
-  reviewedAccountAppeals AccountAppeal[]         @relation("AccountAppealReviewer")
+  accountAppeals         AccountAppeal[]           @relation("AccountAppealUser")
+  reviewedAccountAppeals AccountAppeal[]           @relation("AccountAppealReviewer")
   pushTokens             MobilePushToken[]
-  adminMessagesCreated   AdminMessage[]          @relation("AdminMessageCreator")
-  adminMessageDeliveries AdminMessageRecipient[] @relation("AdminMessageRecipientUser")
-  verificationRequests   Verification[]          @relation("VerificationRequester")
-  reviewedVerifications  Verification[]          @relation("VerificationReviewer")
+  adminMessagesCreated   AdminMessage[]            @relation("AdminMessageCreator")
+  adminMessageDeliveries AdminMessageRecipient[]   @relation("AdminMessageRecipientUser")
+  verificationRequests   Verification[]            @relation("VerificationRequester")
+  reviewedVerifications  Verification[]            @relation("VerificationReviewer")
   toolSessions           ToolSession[]
   uploadedDocuments      UploadedDocument[]
   gpaSessions            GpaSession[]
@@ -450,13 +482,15 @@ model User {
   payments               Payment[]
   sageCreditBalance      SageCreditBalance?
   sageCreditEvents       SageCreditEvent[]
-  auditLogs              AuditLog[]              @relation("AuditActor")
-  following              Follow[]                @relation("FollowFollower")
-  followers              Follow[]                @relation("FollowFollowing")
+  auditLogs              AuditLog[]                @relation("AuditActor")
+  following              Follow[]                  @relation("FollowFollower")
+  followers              Follow[]                  @relation("FollowFollowing")
   userBadges             UserBadge[]
   savedItems             SavedItem[]
-  resourceReports        ResourceReport[]        @relation("ResourceReportReporter")
-  reviewedReports        ResourceReport[]        @relation("ResourceReportReviewer")
+  resourceReports        ResourceReport[]          @relation("ResourceReportReporter")
+  reviewedReports        ResourceReport[]          @relation("ResourceReportReviewer")
+  moderationReviews      ContentModerationReview[]
+  violationEvents        UserViolationEvent[]
   createdCourses         Course[]
 
   @@index([role, status])
@@ -762,14 +796,16 @@ model UploadedDocument {
   createdAt        DateTime                         @default(now())
   deletedAt        DateTime?
 
-  owner           User?                     @relation(fields: [ownerId], references: [id], onDelete: SetNull)
-  chunks          UploadedDocumentChunk[]
-  sections        UploadedDocumentSection[]
-  summaries       UploadedDocumentSummary[]
-  resourceFiles   ResourceFile[]
-  submissionFiles ResourceSubmissionFile[]
-  toolSessions    ToolSession[]
-  verifications   Verification[]
+  owner             User?                     @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  chunks            UploadedDocumentChunk[]
+  sections          UploadedDocumentSection[]
+  summaries         UploadedDocumentSummary[]
+  resourceFiles     ResourceFile[]
+  submissionFiles   ResourceSubmissionFile[]
+  toolSessions      ToolSession[]
+  verifications     Verification[]
+  moderationReviews ContentModerationReview[]
+  violationEvents   UserViolationEvent[]
 
   @@index([checksum])
   @@index([processingStatus])
@@ -909,6 +945,8 @@ model Resource {
   views              ResourceView[]
   notInterestedUsers ResourceNotInterested[]
   moderationLogs     ResourceModerationEvent[]
+  moderationReviews  ContentModerationReview[]
+  violationEvents    UserViolationEvent[]
   savedItems         SavedItem[]
   reports            ResourceReport[]
 
@@ -1088,6 +1126,68 @@ model ResourceModerationEvent {
 
   @@index([resourceId, createdAt])
   @@index([actorId])
+}
+
+model ContentModerationReview {
+  id                 String                      @id @default(uuid()) @db.Uuid
+  targetType         ContentModerationTargetType
+  targetId           String                      @db.Uuid
+  userId             String?                     @db.Uuid
+  resourceId         String?                     @db.Uuid
+  uploadedDocumentId String?                     @db.Uuid
+  provider           ContentModerationProvider   @default(HIVE)
+  providerProjectId  String?
+  providerTaskId     String?
+  providerResponseId String?
+  status             ContentModerationStatus     @default(PENDING)
+  decision           ContentModerationDecision?
+  policyCategory     String?
+  points             Int                         @default(0)
+  score              Float?
+  reason             String?
+  metadata           Json?
+  submittedAt        DateTime?
+  reviewedAt         DateTime?
+  createdAt          DateTime                    @default(now())
+  updatedAt          DateTime                    @updatedAt
+
+  user             User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
+  resource         Resource?            @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  uploadedDocument UploadedDocument?    @relation(fields: [uploadedDocumentId], references: [id], onDelete: Cascade)
+  violationEvents  UserViolationEvent[]
+
+  @@index([targetType, targetId])
+  @@index([userId, status, createdAt])
+  @@index([resourceId, status])
+  @@index([uploadedDocumentId, status])
+  @@index([provider, providerTaskId])
+  @@index([status, createdAt])
+}
+
+model UserViolationEvent {
+  id                 String          @id @default(uuid()) @db.Uuid
+  userId             String          @db.Uuid
+  resourceId         String?         @db.Uuid
+  uploadedDocumentId String?         @db.Uuid
+  reviewId           String?         @db.Uuid
+  category           String
+  points             Int
+  action             ViolationAction
+  reason             String?
+  metadata           Json?
+  expiresAt          DateTime
+  createdAt          DateTime        @default(now())
+
+  user             User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resource         Resource?                @relation(fields: [resourceId], references: [id], onDelete: SetNull)
+  uploadedDocument UploadedDocument?        @relation(fields: [uploadedDocumentId], references: [id], onDelete: SetNull)
+  review           ContentModerationReview? @relation(fields: [reviewId], references: [id], onDelete: SetNull)
+
+  @@index([userId, expiresAt])
+  @@index([resourceId])
+  @@index([uploadedDocumentId])
+  @@index([reviewId])
+  @@index([action, createdAt])
 }
 
 model ResourceReport {
