@@ -2,35 +2,35 @@ export const privacyPolicy = {
   eyebrow: "Privacy Policy",
   title: "How Studora handles privacy.",
   description:
-    "This page explains what information Studora may collect, how it is used, and the principles behind privacy in the student workspace.",
-  updatedLabel: "August 23, 2026",
+    "This page explains what information Studora may collect and how it supports accounts, academic resources, Sage, billing, notifications, and safety.",
+  updatedLabel: "August 24, 2026",
   highlights: [
-    "Studora asks for information that supports account access, student workflows, safety, and product improvement.",
-    "Usage data may help us understand feature demand, reliability, and how students interact with tools.",
-    "Posts, profile photos, and related public content may be checked by trusted moderation providers before they are shown publicly.",
-    "Studora uses reasonable safeguards, but no online platform can promise absolute security.",
+    "Studora collects information needed to run student accounts, academic profiles, resources, posts, notifications, Sage, and billing.",
+    "Posts, profile photos, uploads, and related public content may be checked by trusted moderation providers before they are shown publicly.",
+    "Sage prompts, uploaded documents, saved sessions, and usage limits may be processed to provide study assistance and manage plan access.",
+    "Questions about privacy or account data can be sent to contact@studora.com.ng.",
   ],
   sections: [
     {
       title: "Information We Collect",
       body: [
-        "Studora may collect information students provide directly, such as name, email address, school details, contact submissions, waitlist responses, and account-related information used to access the platform.",
-        "We may also collect product usage information such as tool activity, saved sessions, page interactions, device information, and general analytics that help us understand what parts of the product are useful.",
+        "Studora may collect information students provide directly, including name, email address, school, faculty, department, level, semester, profile details, verification information, and account settings.",
+        "We may collect content and activity created through Studora web or mobile, including posts, polls, quizzes, comments, profile photos, uploaded documents, resource metadata, bookmarks, downloads, reports, notifications, Sage prompts, Sage responses, and saved study sessions.",
       ],
     },
     {
       title: "How We Use Information",
       body: [
-        "We use information to operate the product, improve reliability, respond to support requests, personalize student workflows, enforce safety rules, and understand which features are being used or requested most often.",
-        "If a student joins the waitlist or contacts Studora, we may use that information to send product updates, onboarding information, or responses related to the request they made.",
-        "Public social content, post images, and profile photos may be submitted to moderation providers so Studora can detect abuse, explicit content, threats, spam, or other policy violations before content is made visible.",
+        "We use information to operate accounts, personalize academic feeds, show relevant courses and resources, process uploads, deliver notifications, support moderation, provide Sage study assistance, manage subscriptions, respond to support requests, and improve the product.",
+        "Public social content, post images, profile photos, and related metadata may be submitted to moderation providers so Studora can detect unsafe, explicit, abusive, deceptive, or policy-violating content before or after it appears.",
       ],
     },
     {
-      title: "Retention And Security",
+      title: "Retention And Your Choices",
       body: [
-        "We keep information only for as long as it is reasonably needed for product operations, legal compliance, support, analytics, or account continuity.",
-        "Studora uses reasonable administrative and technical safeguards designed to protect information, but no storage system or internet-connected service can be guaranteed to be fully secure.",
+        "We keep information for as long as reasonably needed for product operations, legal compliance, support, analytics, account continuity, billing records, safety enforcement, and audit history.",
+        "Rejected or removed content may be hidden from normal users while still being retained for moderation audit, appeals, legal compliance, abuse prevention, or account enforcement records.",
+        "For privacy questions, data concerns, or support requests, contact Studora at contact@studora.com.ng.",
       ],
     },
   ],
@@ -40,35 +40,35 @@ export const termsPolicy = {
   eyebrow: "Terms of Service",
   title: "The main rules for using Studora.",
   description:
-    "These terms outline expectations for responsible product use, student content, account access, and how the service may change over time.",
-  updatedLabel: "August 23, 2026",
+    "These terms outline expectations for web and mobile use, student content, Sage, billing, moderation, account access, and product changes.",
+  updatedLabel: "August 24, 2026",
   highlights: [
-    "Use Studora responsibly and in line with applicable law and platform rules.",
-    "Students remain responsible for content they upload, submit, or generate through the platform.",
-    "Studora may change features, pricing, access levels, or availability over time.",
-    "Content may be hidden, rejected, or removed, and accounts may be limited when repeated or severe violations are found.",
+    "Use Studora responsibly across the website, mobile app, resources, posts, comments, profiles, Sage, and billing flows.",
+    "Students remain responsible for content they upload, submit, post, comment, or generate with help from Sage.",
+    "Studora may change features, plans, pricing, limits, availability, and access levels as the product evolves.",
+    "Repeated or severe policy violations can lead to warnings, content removal, suspension, deactivation, or admin review.",
   ],
   sections: [
     {
       title: "Using Studora",
       body: [
-        "Studora is provided to help students organize coursework, use study tools, save useful outputs, and manage academic workflows more effectively.",
-        "By using the website or product, you agree to use it lawfully, respectfully, and in a way that does not interfere with the safety, stability, or normal use of the platform by others.",
+        "Studora is provided to help students discover academic resources, discuss useful materials, manage coursework, use Sage for study support, and organize academic workflows across web and mobile.",
+        "By using Studora, you agree to use it lawfully, respectfully, and in a way that does not interfere with the safety, stability, payment systems, moderation systems, or normal use of the platform by others.",
       ],
     },
     {
-      title: "Accounts And Access",
+      title: "Accounts, Content, And Sage",
       body: [
-        "Students are responsible for maintaining accurate account information and protecting their login credentials.",
-        "Studora may suspend, restrict, or remove access where misuse, fraud, security risk, abuse of tools, repeated moderation violations, or material violations of these terms are identified.",
+        "Students are responsible for maintaining accurate account information, protecting login access, and keeping academic profile details reasonably truthful.",
+        "Studora may review, hide, reject, remove, flag, or retain content for safety, academic integrity, copyright, fraud prevention, moderation audit, appeals, or legal reasons.",
+        "Sage is an AI study assistant intended to support understanding, revision, summaries, practice, and document-based study. Sage output may be incomplete or incorrect, so students should review important academic work carefully.",
       ],
     },
     {
-      title: "Student Content",
+      title: "Plans And Account Actions",
       body: [
-        "Students remain responsible for the notes, files, prompts, documents, posts, profile photos, and other content they upload or submit through the platform.",
-        "Social posts and profile photos may be reviewed automatically before they become visible. Rejected content may remain stored for audit and safety records but will not be shown to normal users.",
-        "Sage-generated summaries, practice questions, flashcards, or other outputs are meant to support study activity, but students should still review important academic work carefully.",
+        "Pricing, billing intervals, Sage limits, included features, promotional access, and provider availability may change over time.",
+        "Studora may suspend, restrict, deactivate, or remove access where we identify fraud, security risk, payment abuse, repeated moderation violations, severe safety issues, or material violations of these terms or the Community Guidelines.",
       ],
     },
   ],
@@ -79,7 +79,7 @@ export const cookiesPolicy = {
   title: "How Studora uses cookies.",
   description:
     "This page explains the role cookies and similar technologies may play across Studora, including session continuity, preferences, analytics, and reliability.",
-  updatedLabel: "April 24, 2026",
+  updatedLabel: "August 24, 2026",
   highlights: [
     "Cookies may be used to keep the site functioning and improve the product experience.",
     "Some cookies help with preferences, session continuity, security, and performance.",
@@ -115,34 +115,27 @@ export const communityGuidelinesPolicy = {
   eyebrow: "Community Guidelines",
   title: "How students keep Studora trusted.",
   description:
-    "These guidelines explain what is expected from students, contributors, and verified members across uploads, profiles, comments, and community activity.",
-  updatedLabel: "August 23, 2026",
+    "These guidelines explain what is expected across uploads, profiles, comments, posts, Sage use, and community activity.",
+  updatedLabel: "August 24, 2026",
   highlights: [
-    "Share course materials only when you have permission or a legitimate academic reason to upload them.",
-    "Do not harass, impersonate, threaten, or target students, lecturers, departments, or institutions.",
-    "Posts and profile photos may be checked automatically before they are visible to the community.",
-    "Repeated or severe violations add rolling moderation points and can lead to warnings, suspension, or deactivation.",
+    "Studora is for academic resources, student discussion, profile activity, and study support, not unsafe or abusive posting.",
+    "Posts, post images, comments, profile photos, and uploaded materials must stay respectful, lawful, and academically useful.",
+    "Some content may be checked automatically before it is visible. Rejected content is hidden from everyone, including the author.",
+    "Violations can create warnings, rolling 365-day points, suspension, deactivation, or admin review.",
   ],
   sections: [
     {
       title: "Respectful Participation",
       body: [
-        "Treat other users with respect, even when correcting information or disagreeing with a post.",
-        "Do not post harassment, hate, threats, sexually explicit content, personal attacks, spam, scams, weapons promotion, drug promotion, graphic violence, or private information about another person.",
+        "Treat other users, lecturers, departments, institutions, and communities with respect. Do not harass, threaten, impersonate, shame, stalk, or target people.",
+        "Do not share private information, sexually exploitative material, graphic violence, credible threats, scams, spam, malware, phishing links, or content that encourages self-harm, illegal activity, or real-world harm.",
       ],
     },
     {
-      title: "Academic Integrity",
+      title: "Academic Integrity And Uploads",
       body: [
-        "Use Studora to study, revise, compare notes, and understand course material. Do not use the platform to sell exam leaks, distribute answers for active assessments, or encourage academic misconduct.",
-        "Past questions, notes, and study materials should be labeled honestly. If a resource is incomplete, unofficial, AI-assisted, or derived from another source, make that clear.",
-      ],
-    },
-    {
-      title: "Verification And Identity",
-      body: [
-        "Verified profiles must represent a real student identity or an approved contributor status.",
-        "Verification can be revoked if the account later violates these guidelines, appears misleading, or no longer meets Studora's trust requirements.",
+        "Use Studora to study, revise, compare notes, understand course material, and collaborate responsibly. Do not sell exam leaks, distribute answers for active assessments, misrepresent authorship, or encourage academic misconduct.",
+        "Only upload material you created, have permission to share, or reasonably believe can be shared for academic use. Posts, polls, quizzes, comments, profile photos, and resource uploads should add academic or community value.",
       ],
     },
     {
@@ -150,9 +143,7 @@ export const communityGuidelinesPolicy = {
       body: [
         "Studora may use automated moderation and admin review to evaluate posts, post images, and profile photos before they appear publicly.",
         "Rejected content is hidden from normal users, including the author, but may be retained for audit, appeals, safety enforcement, and legal reasons.",
-        "Violations add rolling points that expire after 365 days. Mild violations may add 1 point, standard removals may add 3 points, and severe safety violations may add 5 points or trigger immediate restriction.",
-        "Admins may warn users, remove content, revoke verification, suspend accounts, or deactivate accounts depending on the severity and repeat pattern of the violation.",
-        "When a moderation action is taken, Studora may send an in-app notification and email that explains the reason, guideline area, current score band, and available review or appeal path.",
+        "Violations add rolling points that expire after 365 days. Admins may warn users, remove content, revoke verification, suspend accounts, deactivate accounts, or send issues to review depending on severity and repeat behavior.",
       ],
     },
   ],

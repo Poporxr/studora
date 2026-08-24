@@ -48,7 +48,7 @@ const featureItems = {
   ],
   signup: [
     { icon: BookOpen, title: "Courses", text: "Resources" },
-    { icon: Brain, title: "AI study", text: "Tools" },
+    { icon: Brain, title: "AI study", text: "Sage" },
     { icon: CalendarDays, title: "Smart", text: "Schedules" },
     { icon: Bell, title: "Campus", text: "Updates" },
   ],
@@ -58,7 +58,7 @@ const copy = {
   login: {
     eyebrow: "Your smarter student workspace",
     heroTitle: "Welcome back to Studora",
-    heroText: "Log in to continue your journey and access your resources, updates, and tools.",
+    heroText: "Log in to continue your journey and access your resources, updates, and Sage.",
     cardTitle: "Welcome back",
     cardText: "Log in to your account and continue where you left off.",
     switchText: "Don't have an account?",
@@ -73,7 +73,7 @@ const copy = {
   signup: {
     eyebrow: "Your smarter student workspace",
     heroTitle: "Join Studora and study smarter.",
-    heroText: "Access courses, resources, AI study tools, schedules, and campus updates in one focused workspace.",
+    heroText: "Access courses, resources, Sage, schedules, and campus updates in one focused workspace.",
     cardTitle: "Create account",
     cardText: "Join Studora and take control of your academic journey.",
     switchText: "Already have an account?",

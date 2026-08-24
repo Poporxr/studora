@@ -1,46 +1,55 @@
 import LegalPage from "@/components/LegalPage";
 
 const highlights = [
-  "Using Studora means using the product responsibly and in line with applicable law and platform rules.",
-  "Students remain responsible for the content they upload, submit, or generate through the platform.",
-  "Studora may change or remove features, pricing, access levels, or product availability over time.",
-  "Accounts or access may be limited or removed when product misuse, abuse, or policy violations are found.",
+  "Use Studora responsibly across the website, mobile app, resources, posts, comments, profiles, Sage, and billing flows.",
+  "Students remain responsible for content they upload, submit, post, comment, or generate with help from Sage.",
+  "Studora may change features, plans, pricing, limits, availability, and access levels as the product evolves.",
+  "Repeated or severe policy violations can lead to warnings, content removal, suspension, deactivation, or admin review.",
 ] as const;
 
 const sections = [
   {
     title: "Using Studora",
     body: [
-      "Studora is provided to help students organize coursework, use study tools, save useful outputs, and manage academic workflows more effectively.",
-      "By using the website or product, you agree to use it lawfully, respectfully, and in a way that does not interfere with the safety, stability, or normal use of the platform by others.",
+      "Studora is provided to help students discover academic resources, discuss useful materials, manage coursework, use Sage for study support, and organize academic workflows across web and mobile.",
+      "By using Studora, you agree to use it lawfully, respectfully, and in a way that does not interfere with the safety, stability, payment systems, moderation systems, or normal use of the platform by others.",
     ],
   },
   {
-    title: "Accounts and Access",
+    title: "Accounts And Access",
     body: [
-      "If Studora offers accounts, students are responsible for maintaining accurate account information and protecting their login credentials.",
-      "Studora may suspend, restrict, or remove access where misuse, fraud, security risk, abuse of the tools, or material violations of these terms are identified.",
+      "Students are responsible for maintaining accurate account information, protecting login access, and keeping academic profile details reasonably truthful.",
+      "Studora may suspend, restrict, deactivate, or remove access where we identify fraud, security risk, payment abuse, repeated moderation violations, severe safety issues, or material violations of these terms or the Community Guidelines.",
+      "Suspended or deactivated users may be routed through the existing account status and appeal process where review is available.",
     ],
   },
   {
-    title: "Student Content and Tool Output",
+    title: "Student Content",
     body: [
-      "Students remain responsible for the notes, files, prompts, documents, and other content they upload or submit through the platform.",
-      "Sage-generated summaries, practice questions, flashcards, or other outputs are meant to support study activity, but students should still review important academic work carefully rather than relying on generated output without checking it.",
+      "Students remain responsible for notes, files, resource uploads, posts, polls, quizzes, comments, profile photos, prompts, documents, and other content they upload, submit, or share through Studora.",
+      "Studora may review, hide, reject, remove, flag, or retain content for safety, academic integrity, copyright, fraud prevention, moderation audit, appeals, or legal reasons. Rejected content may be hidden from normal users, including the author.",
+      "You must not upload content you do not have permission to share, content that violates the Community Guidelines, malware, phishing material, exam leaks, active assessment answers, or content that causes harm to other users or institutions.",
     ],
   },
   {
-    title: "Product Changes and Availability",
+    title: "Sage And Generated Output",
     body: [
-      "Studora may update, improve, limit, pause, or remove features, access levels, pricing, waitlist flows, and product experiences over time as the platform evolves.",
-      "We aim to keep the product available and useful, but we do not guarantee uninterrupted availability, error-free operation, or permanent access to every current feature or workflow.",
+      "Sage is an AI study assistant intended to support understanding, revision, summaries, practice, and document-based study. Sage output may be incomplete or incorrect, so students should review important academic work carefully.",
+      "Plan limits may affect Sage messages, document uploads, input size, post context, bookmark context, saved sessions, and retention. These limits can change as Studora improves reliability, billing, and product fit.",
     ],
   },
   {
-    title: "Liability and Contact",
+    title: "Plans, Pricing, And Payments",
     body: [
-      "Studora is offered on an as-available basis to the extent permitted by law. We aim for quality and reliability, but cannot promise that the product will always be complete, uninterrupted, or suitable for every academic use case.",
-      "If you have questions about these terms, pricing, product use, or account concerns, the contact page is the best place to reach the Studora team.",
+      "Studora may offer free and paid plans. Pricing, billing intervals, plan names, Sage limits, included features, promotional access, and provider availability may change over time.",
+      "Paid access may be processed through third-party payment providers. Failed, reversed, disputed, fraudulent, or expired payments may affect subscription status or access to paid features.",
+    ],
+  },
+  {
+    title: "Product Changes And Contact",
+    body: [
+      "Studora may update, improve, limit, pause, or remove features, access levels, moderation coverage, pricing, waitlist flows, and product experiences over time as the platform evolves.",
+      "Studora is offered on an as-available basis to the extent permitted by law. For questions about these terms, pricing, product use, account concerns, or review requests, contact contact@studora.com.ng.",
     ],
   },
 ] as const;
@@ -50,8 +59,8 @@ export default function TermsPage() {
     <LegalPage
       eyebrow="Terms of Service"
       title="The main rules for using Studora."
-      description="These terms outline the general expectations for using Studora, including responsible product use, student content responsibilities, account access, and how the service may change over time."
-      updatedLabel="April 24, 2026"
+      description="These terms outline expectations for Studora web and mobile use, student content, Sage, billing, moderation, account access, and product changes."
+      updatedLabel="August 24, 2026"
       highlights={[...highlights]}
       sections={[...sections]}
     />

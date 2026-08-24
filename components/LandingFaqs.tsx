@@ -7,12 +7,12 @@ const faqs = [
   {
     question: "Is Studora free to use?",
     answer:
-      "Yes. Students can start with the core experience for free and then upgrade later if they need more advanced tools or expanded access.",
+      "Yes. Students can start with the core experience for free and then upgrade later if they need more Sage access, document context, saved history, or expanded study support.",
   },
   {
-    question: "Is Studora mainly for tools or resources?",
+    question: "Is Studora mainly for Sage or resources?",
     answer:
-      "Studora is now centered on academic resources. Tools still exist, but the main experience is finding, uploading, discussing, saving, previewing, and downloading useful student materials.",
+      "Studora is centered on academic resources. Sage supports the study work after students find, upload, discuss, save, preview, or download useful materials.",
   },
   {
     question: "Can I see resources from other universities?",
@@ -51,7 +51,7 @@ export default function LandingFaqs() {
           </h2>
           <p className="max-w-[44ch] text-[14px] leading-7 text-[var(--student-text-muted)]">
             Short answers about resources, university coverage, onboarding, and
-            the role of tools inside Studora.
+            the role of Sage inside Studora.
           </p>
         </div>
 

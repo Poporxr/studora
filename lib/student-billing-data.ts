@@ -312,6 +312,33 @@ export async function getStudentBillingData(userId: string): Promise<StudentBill
   };
 }
 
+export async function getPublicSagePlans(): Promise<SagePlanDisplay[]> {
+  const dbPlans = await prisma.plan.findMany({
+    where: { isActive: true },
+    orderBy: [{ priceCents: "asc" }, { slug: "asc" }],
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      tier: true,
+      interval: true,
+      priceCents: true,
+      toolLimits: true,
+      providerPriceId: true,
+      sageBookmarkContextEnabled: true,
+      sageChatRetentionDays: true,
+      sageDailyMessageLimit: true,
+      sageDocumentUploadsEnabled: true,
+      sageMaxInputChars: true,
+      sageMonthlyCredits: true,
+      sagePostContextEnabled: true,
+      subscriptionBadgeEnabled: true,
+    },
+  });
+
+  return (dbPlans.length > 0 ? dbPlans : DEFAULT_SAGE_PLANS).map(mergePlanWithFallback);
+}
+
 export function toMobileBillingPayload(data: StudentBillingData) {
   return {
     subscription: data.activeSubscription

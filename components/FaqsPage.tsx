@@ -48,12 +48,12 @@ const faqSections = [
     ],
   },
   {
-    title: "Tools",
+    title: "Sage",
     items: [
       {
-        question: "Where do study tools fit?",
+        question: "Where does Sage fit?",
         answer:
-          "Sage supports the AI study work after resource discovery. Students can ask questions, summarize notes, create practice questions, and use document context from one assistant, while GPA and timetable stay as simple utilities.",
+          "Sage supports the AI study work after resource discovery. Students can ask questions, summarize notes, create practice questions, and use document, post, bookmark, or saved-resource context from one assistant.",
       },
       {
         question: "Do saved sessions and history matter?",
@@ -94,7 +94,7 @@ export default function FaqsPage() {
             </h1>
             <p className="mt-5 max-w-[62ch] text-[15px] leading-8 text-[var(--student-text-muted)] sm:text-[16px]">
               Questions about resources, university coverage, onboarding,
-              profiles, and how study tools fit into the app.
+              profiles, moderation, pricing, and how Sage fits into the app.
             </p>
 
             <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
@@ -145,7 +145,7 @@ export default function FaqsPage() {
             </h2>
             <p className="mt-3 text-[13px] leading-6 text-[var(--student-text-muted)]">
               Studora helps students find academic materials first, then use
-              comments, saves, previews, downloads, profiles, and tools to study
+              comments, saves, previews, downloads, profiles, and Sage to study
               from them properly.
             </p>
 

@@ -110,7 +110,7 @@ export default function AboutPage() {
                 href={marketingConfig.toolsHref}
                 className="inline-flex items-center justify-center rounded-[11px] border border-[var(--student-border)] bg-white/86 px-4 py-2.5 text-[13px] font-medium text-[var(--student-text)] transition hover:bg-white"
               >
-                Explore tools
+                Explore Sage
               </Link>
             </div>
           </div>
@@ -181,12 +181,12 @@ export default function AboutPage() {
                 What Studora supports
               </p>
               <h2 className="mb-3 text-[1.75rem] font-semibold leading-[1.1] tracking-[-0.04em] text-[var(--student-text)] sm:text-[2.2rem]">
-                Resources first, tools when they help.
+                Resources first, Sage when it helps.
               </h2>
               <p className="max-w-[48ch] text-[14px] leading-7 text-[var(--student-text-muted)]">
-                The main experience is academic resource discovery. Study tools
-                are still part of the platform, but they support what happens
-                after a student finds a note, PDF, handout, or past question.
+                The main experience is academic resource discovery. Sage
+                supports what happens after a student finds a note, PDF,
+                handout, post, bookmark, or past question.
               </p>
             </div>
 

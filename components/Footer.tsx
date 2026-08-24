@@ -8,7 +8,7 @@ const baseProductLinks: ReadonlyArray<{ label: string; href: string }> = [
   { label: "Resources", href: "/#resources" },
   { label: "How it helps", href: "/#about" },
   { label: "FAQs", href: "/#faqs" },
-  { label: "Tools", href: "/tools" },
+  { label: "Sage", href: "/tools" },
 ] as const;
 
 const companyLinks: ReadonlyArray<{ label: string; href: string }> = [
@@ -75,11 +75,11 @@ export default function Footer() {
               })}
 
               <Link
-                href="mailto:hello@studora.app"
+                href="mailto:contact@studora.com.ng"
                 className="inline-flex items-center gap-2 rounded-[10px] border border-[var(--student-border)] bg-white/80 px-3 py-2 text-[12.5px] font-medium text-[var(--student-text-muted)] transition hover:bg-white hover:text-[var(--student-text)]"
               >
                 <Mail className="h-3.5 w-3.5" strokeWidth={2} />
-                hello@studora.app
+                contact@studora.com.ng
               </Link>
             </div>
           </div>

@@ -14,7 +14,7 @@ const topics = [
 const contactRows = [
   {
     label: "Email",
-    value: "hello@studora.app",
+    value: "contact@studora.com.ng",
     icon: Mail,
   },
   {
@@ -107,7 +107,12 @@ export default function ContactPage() {
               </div>
             </div>
 
-            <form className="space-y-4">
+            <form
+              action="mailto:contact@studora.com.ng"
+              className="space-y-4"
+              encType="text/plain"
+              method="post"
+            >
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block">
                   <span className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--student-text-soft)]">
@@ -115,6 +120,7 @@ export default function ContactPage() {
                   </span>
                   <input
                     type="text"
+                    name="name"
                     placeholder="Your name"
                     className="w-full rounded-[11px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-2.5 text-[13px] text-[var(--student-text)] outline-none placeholder:text-[var(--student-text-soft)] transition focus:border-[var(--student-accent-border)] focus:bg-white"
                   />
@@ -125,6 +131,7 @@ export default function ContactPage() {
                   </span>
                   <input
                     type="email"
+                    name="email"
                     placeholder="you@example.com"
                     className="w-full rounded-[11px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-2.5 text-[13px] text-[var(--student-text)] outline-none placeholder:text-[var(--student-text-soft)] transition focus:border-[var(--student-accent-border)] focus:bg-white"
                   />
@@ -136,7 +143,10 @@ export default function ContactPage() {
                   <span className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--student-text-soft)]">
                     Topic
                   </span>
-                  <select className="w-full appearance-none rounded-[11px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-2.5 text-[13px] text-[var(--student-text)] outline-none transition focus:border-[var(--student-accent-border)] focus:bg-white">
+                  <select
+                    name="topic"
+                    className="w-full appearance-none rounded-[11px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-2.5 text-[13px] text-[var(--student-text)] outline-none transition focus:border-[var(--student-accent-border)] focus:bg-white"
+                  >
                     <option>Resource coverage</option>
                     <option>Support</option>
                     <option>Bug report</option>
@@ -150,6 +160,7 @@ export default function ContactPage() {
                   </span>
                   <input
                     type="text"
+                    name="school_or_role"
                     placeholder="Student, department, institution..."
                     className="w-full rounded-[11px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-2.5 text-[13px] text-[var(--student-text)] outline-none placeholder:text-[var(--student-text-soft)] transition focus:border-[var(--student-accent-border)] focus:bg-white"
                   />
@@ -162,6 +173,7 @@ export default function ContactPage() {
                 </span>
                 <textarea
                   rows={6}
+                  name="message"
                   placeholder="Tell us what you need help with..."
                   className="w-full resize-none rounded-[11px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-2.5 text-[13px] leading-6 text-[var(--student-text)] outline-none placeholder:text-[var(--student-text-soft)] transition focus:border-[var(--student-accent-border)] focus:bg-white"
                 />

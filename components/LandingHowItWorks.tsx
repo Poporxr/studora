@@ -12,7 +12,7 @@ const steps = [
   {
     number: "03",
     title: "Discuss, save, and study",
-    description: "Open posts, comment, react, preview files, download resources, and use study tools when needed.",
+    description: "Open posts, comment, react, preview files, download resources, and ask Sage when deeper study help is needed.",
   },
 ] as const;
 

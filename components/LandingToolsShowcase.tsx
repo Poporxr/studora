@@ -26,7 +26,7 @@ export default function LandingToolsShowcase() {
             <Link href={marketingConfig.toolsHref} className="inline-flex items-center gap-1.5 rounded-[11px] bg-[var(--student-accent)] px-4 py-2.5 text-[13px] font-medium text-white transition hover:bg-[var(--student-accent-strong)]">
               Explore Sage <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} />
             </Link>
-            <Link href={`${marketingConfig.toolsHref}#sage`} className="inline-flex items-center rounded-[11px] border border-[var(--student-border)] bg-white/86 px-4 py-2.5 text-[13px] font-medium text-[var(--student-text)] transition hover:bg-white">
+            <Link href={marketingConfig.toolsHref} className="inline-flex items-center rounded-[11px] border border-[var(--student-border)] bg-white/86 px-4 py-2.5 text-[13px] font-medium text-[var(--student-text)] transition hover:bg-white">
               Start with Sage
             </Link>
           </div>
