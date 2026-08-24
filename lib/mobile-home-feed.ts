@@ -83,6 +83,21 @@ export const mobileResourceInclude = {
       pageCount: true,
       sizeBytes: true,
       mimeType: true,
+      uploadedDocument: {
+        select: {
+          previewPages: {
+            orderBy: { pageNumber: "asc" as const },
+            select: {
+              blurhash: true,
+              height: true,
+              imageUrl: true,
+              pageNumber: true,
+              width: true,
+            },
+            take: 10,
+          },
+        },
+      },
     },
   },
   _count: {

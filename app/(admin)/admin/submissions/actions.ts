@@ -15,6 +15,7 @@ import {
   enqueueUploadedDocumentEmbeddings,
   enqueueUploadedDocumentProcessing,
 } from "@/lib/document-processing-jobs";
+import { retryUploadedDocumentThumbnail } from "@/lib/pdf-processing-service";
 import prisma from "@/lib/prisma";
 import { invalidateCacheScopes } from "@/lib/redis";
 import { suggestResourceDescriptionForUploadedDocument } from "@/lib/resource-description-suggestions";
@@ -299,6 +300,30 @@ export async function retrySubmissionAiProcessing(
   return {
     message: "reason" in job ? job.reason : job.error || "Could not queue AI preparation.",
     status: refreshedDocument.processingStatus,
+  };
+}
+
+export async function retrySubmissionThumbnailGeneration(
+  submissionId: string,
+): Promise<SubmissionAiProcessingResult> {
+  await requireAdminUser();
+  const submission = await getSubmissionForReview(submissionId);
+  const uploadedDocumentId = submission.files[0]?.uploadedDocumentId;
+
+  if (!uploadedDocumentId) {
+    throw new Error("This submission has no uploaded document to thumbnail.");
+  }
+
+  await retryUploadedDocumentThumbnail({
+    source: "admin-submission-thumbnail-retry",
+    uploadedDocumentId,
+  });
+
+  revalidatePath(`/admin/submissions/${submissionId}`);
+
+  return {
+    message: "Thumbnail was regenerated.",
+    status: "READY",
   };
 }
 

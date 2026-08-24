@@ -5,7 +5,10 @@ import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { resourceUploadTextSchema } from "@/lib/resource-upload-validation";
 import { ResourceType, UpdateType } from "@/app/generated/prisma/client";
 import { createStudentNotification } from "@/lib/student-notification-delivery";
-import { enqueueUploadedDocumentProcessing } from "@/lib/document-processing-jobs";
+import {
+  enqueueUploadedDocumentPreviews,
+  enqueueUploadedDocumentProcessing,
+} from "@/lib/document-processing-jobs";
 
 // Crowdsourced (isVerified: false) courses auto-promote once this many
 // submissions have used them — a lightweight community-usage signal alongside
@@ -163,6 +166,16 @@ export async function POST(request: Request) {
         reason: "AI preparation could not be queued.",
       };
     });
+    const previewJob = await enqueueUploadedDocumentPreviews(
+      document.id,
+      "student-submission-preview",
+    ).catch((error) => {
+      console.error("Mobile resource upload document preview enqueue failed", error);
+      return {
+        queued: false as const,
+        reason: "Document previews could not be queued.",
+      };
+    });
 
     try {
       await createStudentNotification({
@@ -171,6 +184,7 @@ export async function POST(request: Request) {
         metadata: {
           category: parsedFields.data.category,
           courseCode: course?.code ?? "",
+          previewsQueued: previewJob.queued,
           processingQueued: processingJob.queued,
           submissionId: submission.id,
           status: submission.status,
@@ -188,6 +202,7 @@ export async function POST(request: Request) {
       processingQueueMessage: processingJob.queued
         ? "Document processing was queued."
         : processingJob.reason,
+      previewsQueued: previewJob.queued,
       success: true,
       submission,
     });

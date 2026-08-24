@@ -5,12 +5,19 @@ import { useRouter } from "next/navigation";
 import { Bot, CheckCircle2, Loader2, RefreshCw, XCircle } from "lucide-react";
 
 import { useToast } from "@/components/providers/toast-provider";
-import { retryResourceAiProcessing } from "../../resources/actions";
-import { retrySubmissionAiProcessing } from "../../submissions/actions";
+import {
+  retryResourceAiProcessing,
+  retryResourceThumbnailGeneration,
+} from "../../resources/actions";
+import {
+  retrySubmissionAiProcessing,
+  retrySubmissionThumbnailGeneration,
+} from "../../submissions/actions";
 
 type AdminSubmissionAiProcessingPanelProps = {
   chunkCount: number;
   error: string | null;
+  hasThumbnail?: boolean;
   resourceId?: string;
   status: string;
   submissionId?: string;
@@ -39,12 +46,14 @@ function getStatusTone(status: string) {
 export function AdminSubmissionAiProcessingPanel({
   chunkCount,
   error,
+  hasThumbnail = true,
   resourceId,
   status,
   submissionId,
 }: AdminSubmissionAiProcessingPanelProps) {
   const [message, setMessage] = useState(error ?? "");
   const [isPending, startTransition] = useTransition();
+  const [isThumbnailPending, startThumbnailTransition] = useTransition();
   const router = useRouter();
   const { showToast } = useToast();
   const displayMessage =
@@ -106,6 +115,39 @@ export function AdminSubmissionAiProcessingPanel({
     });
   }
 
+  function retryThumbnail() {
+    startThumbnailTransition(() => {
+      const retry = resourceId
+        ? retryResourceThumbnailGeneration(resourceId)
+        : submissionId
+          ? retrySubmissionThumbnailGeneration(submissionId)
+          : Promise.reject(new Error("No resource or submission was selected."));
+
+      retry
+        .then((result) => {
+          setMessage(result.message);
+          showToast({
+            title: "Thumbnail regenerated",
+            description: result.message,
+            variant: "success",
+          });
+          router.refresh();
+        })
+        .catch((caught: unknown) => {
+          const nextMessage =
+            caught instanceof Error
+              ? caught.message
+              : "Could not regenerate this document thumbnail.";
+          setMessage(nextMessage);
+          showToast({
+            title: "Thumbnail retry failed",
+            description: nextMessage,
+            variant: "error",
+          });
+        });
+    });
+  }
+
   return (
     <div className="space-y-3">
       <div className={`rounded-[12px] border px-3 py-3 ${getStatusTone(status)}`}>
@@ -145,6 +187,22 @@ export function AdminSubmissionAiProcessingPanel({
             <RefreshCw className="h-4 w-4" />
           )}
           {isPending ? "Preparing..." : "Retry AI preparation"}
+        </button>
+      ) : null}
+
+      {!hasThumbnail ? (
+        <button
+          type="button"
+          onClick={retryThumbnail}
+          disabled={isThumbnailPending}
+          className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[10px] border border-amber-500/35 bg-amber-500/10 text-[13px] font-semibold text-amber-200 transition hover:bg-amber-500/15 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {isThumbnailPending ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <RefreshCw className="h-4 w-4" />
+          )}
+          {isThumbnailPending ? "Generating..." : "Retry thumbnail"}
         </button>
       ) : null}
     </div>

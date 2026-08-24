@@ -666,6 +666,7 @@ export default async function AdminSubmissionDetailPage({
 							<AdminSubmissionAiProcessingPanel
 								chunkCount={submission.aiProcessing.chunkCount}
 								error={submission.aiProcessing.error}
+								hasThumbnail={submission.aiProcessing.hasThumbnail}
 								status={submission.aiProcessing.status}
 								submissionId={submission.id}
 							/>

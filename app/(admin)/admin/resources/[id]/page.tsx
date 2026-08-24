@@ -190,6 +190,7 @@ async function getAdminResourceDetailPageData(id: string) {
               },
               processingError: true,
               processingStatus: true,
+              thumbnailUrl: true,
             },
           },
         },
@@ -254,6 +255,7 @@ async function getAdminResourceDetailPageData(id: string) {
       ? {
           chunkCount: file.uploadedDocument._count.chunks,
           error: file.uploadedDocument.processingError,
+          hasThumbnail: Boolean(file.uploadedDocument.thumbnailUrl),
           status: file.uploadedDocument.processingStatus,
         }
       : null,

@@ -9,7 +9,10 @@ import {
   UserRole,
 } from "@/app/generated/prisma/client";
 import { getCurrentDbUser } from "@/lib/auth/current-user";
-import { enqueueUploadedDocumentProcessing } from "@/lib/document-processing-jobs";
+import {
+  enqueueUploadedDocumentPreviews,
+  enqueueUploadedDocumentProcessing,
+} from "@/lib/document-processing-jobs";
 import prisma from "@/lib/prisma";
 import { invalidateCacheScopes, rateLimit } from "@/lib/redis";
 import {
@@ -306,6 +309,16 @@ export async function POST(request: Request) {
         reason: "AI preparation could not be queued.",
       };
     });
+    const previewJob = await enqueueUploadedDocumentPreviews(
+      uploadedDocumentId,
+      "student-submission-preview",
+    ).catch((error) => {
+      console.error("Resource upload document preview enqueue failed", error);
+      return {
+        queued: false as const,
+        reason: "Document previews could not be queued.",
+      };
+    });
 
     let notificationSent = true;
 
@@ -316,6 +329,7 @@ export async function POST(request: Request) {
         metadata: {
           category,
           courseCode: course?.code ?? "",
+          previewsQueued: previewJob.queued,
           processingQueued: processingJob.queued,
           submissionId: submission.id,
           status: submission.status,
@@ -338,6 +352,7 @@ export async function POST(request: Request) {
         processingQueueMessage: processingJob.queued
           ? "Document processing was queued."
           : processingJob.reason,
+        previewsQueued: previewJob.queued,
         notificationSent,
         submission,
       },

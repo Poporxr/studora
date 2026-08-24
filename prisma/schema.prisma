@@ -796,8 +796,9 @@ model UploadedDocument {
   createdAt        DateTime                         @default(now())
   deletedAt        DateTime?
 
-  owner             User?                     @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  owner             User?                         @relation(fields: [ownerId], references: [id], onDelete: SetNull)
   chunks            UploadedDocumentChunk[]
+  previewPages      UploadedDocumentPreviewPage[]
   sections          UploadedDocumentSection[]
   summaries         UploadedDocumentSummary[]
   resourceFiles     ResourceFile[]
@@ -812,6 +813,23 @@ model UploadedDocument {
   @@index([ownerId, purpose])
   @@index([fileKey])
   @@index([deletedAt])
+}
+
+model UploadedDocumentPreviewPage {
+  id                 String   @id @default(uuid()) @db.Uuid
+  uploadedDocumentId String   @db.Uuid
+  pageNumber         Int
+  imageKey           String
+  imageUrl           String
+  width              Int
+  height             Int
+  blurhash           String?
+  createdAt          DateTime @default(now())
+
+  uploadedDocument UploadedDocument @relation(fields: [uploadedDocumentId], references: [id], onDelete: Cascade)
+
+  @@unique([uploadedDocumentId, pageNumber])
+  @@index([uploadedDocumentId])
 }
 
 model UploadedDocumentChunk {

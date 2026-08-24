@@ -7,6 +7,7 @@ import {
   enqueueUploadedDocumentEmbeddings,
   enqueueUploadedDocumentProcessing,
 } from "@/lib/document-processing-jobs";
+import { retryUploadedDocumentThumbnail } from "@/lib/pdf-processing-service";
 import prisma from "@/lib/prisma";
 
 type ResourceAiProcessingResult = {
@@ -90,5 +91,47 @@ export async function retryResourceAiProcessing(
   return {
     message: "reason" in job ? job.reason : job.error || "Could not queue AI preparation.",
     status: refreshedDocument.processingStatus,
+  };
+}
+
+export async function retryResourceThumbnailGeneration(
+  resourceId: string,
+): Promise<ResourceAiProcessingResult> {
+  await requireAdminUser();
+
+  const resource = await prisma.resource.findFirst({
+    where: { deletedAt: null, id: resourceId },
+    select: {
+      files: {
+        orderBy: { sortOrder: "asc" },
+        select: {
+          uploadedDocumentId: true,
+        },
+        take: 1,
+      },
+      id: true,
+    },
+  });
+
+  if (!resource) {
+    throw new Error("Resource was not found.");
+  }
+
+  const uploadedDocumentId = resource.files[0]?.uploadedDocumentId;
+
+  if (!uploadedDocumentId) {
+    throw new Error("This resource has no uploaded document to thumbnail.");
+  }
+
+  await retryUploadedDocumentThumbnail({
+    source: "admin-resource-thumbnail-retry",
+    uploadedDocumentId,
+  });
+
+  revalidatePath(`/admin/resources/${resource.id}`);
+
+  return {
+    message: "Thumbnail was regenerated.",
+    status: "READY",
   };
 }

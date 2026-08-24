@@ -5,8 +5,11 @@ import prisma from "@/lib/prisma";
 
 type DocumentProcessingJobSource =
   | "admin-resource-retry"
+  | "admin-resource-preview-retry"
   | "admin-submission-approval"
+  | "admin-submission-preview-retry"
   | "admin-submission-retry"
+  | "student-submission-preview"
   | "student-submission-upload";
 
 type EnqueueDocumentProcessingJobResult =
@@ -219,4 +222,96 @@ export async function enqueueUploadedDocumentEmbeddings(
   }
 
   return { queued: true };
+}
+
+export async function enqueueUploadedDocumentPreviews(
+  uploadedDocumentId: string,
+  source: DocumentProcessingJobSource = "student-submission-preview",
+): Promise<EnqueueDocumentProcessingJobResult> {
+  const client = getQstashClient();
+  const baseUrl = getAppBaseUrl();
+
+  if (!client || !baseUrl) {
+    return {
+      queued: false,
+      reason: "QStash is not configured.",
+    };
+  }
+
+  const callbackUrlError = validateQstashCallbackUrl(baseUrl);
+
+  if (callbackUrlError) {
+    return {
+      queued: false,
+      reason: callbackUrlError,
+    };
+  }
+
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+
+  if (process.env.INTERNAL_JOB_SECRET) {
+    headers["X-Internal-Job-Secret"] = process.env.INTERNAL_JOB_SECRET;
+  }
+
+  const deliveryUrl = `${baseUrl}/api/qstash/document-previews`;
+  const deduplicationId = source.endsWith("-retry")
+    ? undefined
+    : `uploaded-document-previews-${uploadedDocumentId}`;
+  const result = await client
+    .publishJSON({
+      body: {
+        source,
+        uploadedDocumentId,
+      },
+      ...(deduplicationId ? { deduplicationId } : {}),
+      flowControl: { key: "pdf-preview-service", parallelism: getPdfServiceQueueParallelism() },
+      headers,
+      label: "uploaded-document-previews",
+      redact: {
+        header: ["X-Internal-Job-Secret"],
+      },
+      retries: 3,
+      timeout: 120,
+      url: deliveryUrl,
+    })
+    .catch((error) => {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "QStash could not queue document previews.";
+
+      return {
+        error: message,
+      };
+    });
+
+  if ("error" in result) {
+    console.error("[qstash-document-previews] publish failed", {
+      error: result.error,
+      source,
+      uploadedDocumentId,
+      url: deliveryUrl,
+    });
+
+    return {
+      queued: false,
+      reason: result.error,
+    };
+  }
+
+  const messageId = getMessageId(result);
+
+  console.info("[qstash-document-previews] published", {
+    messageId: messageId ?? "unknown",
+    source,
+    uploadedDocumentId,
+    url: deliveryUrl,
+  });
+
+  return {
+    messageId: messageId ?? "queued",
+    queued: true,
+  };
 }

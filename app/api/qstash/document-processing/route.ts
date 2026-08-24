@@ -2,7 +2,10 @@ import { verifySignatureAppRouter } from "@upstash/qstash/nextjs";
 import { NextResponse } from "next/server";
 
 import { UploadedDocumentProcessingStatus } from "@/app/generated/prisma/client";
-import { enqueueUploadedDocumentEmbeddings } from "@/lib/document-processing-jobs";
+import {
+  enqueueUploadedDocumentEmbeddings,
+  enqueueUploadedDocumentPreviews,
+} from "@/lib/document-processing-jobs";
 import { processUploadedDocumentWithPdfService } from "@/lib/pdf-processing-service";
 import prisma from "@/lib/prisma";
 import { suggestResourceDescriptionForUploadedDocument } from "@/lib/resource-description-suggestions";
@@ -30,6 +33,34 @@ async function parseJobBody(request: Request) {
 	}
 
 	return body as ParsedDocumentProcessingJobBody;
+}
+
+async function enqueuePreviewsForPersistentDocument(uploadedDocumentId: string) {
+  const previewDocument = await prisma.uploadedDocument.findUnique({
+    where: { id: uploadedDocumentId },
+    select: {
+      resourceFiles: { select: { id: true }, take: 1 },
+      submissionFiles: { select: { id: true }, take: 1 },
+    },
+  });
+
+  if (
+    !previewDocument ||
+    (previewDocument.resourceFiles.length === 0 &&
+      previewDocument.submissionFiles.length === 0)
+  ) {
+    return;
+  }
+
+  await enqueueUploadedDocumentPreviews(
+    uploadedDocumentId,
+    "student-submission-preview",
+  ).catch((error) => {
+    console.error("[qstash-document-processing] preview enqueue failed", {
+      error: error instanceof Error ? error.message : error,
+      uploadedDocumentId,
+    });
+  });
 }
 
 async function handler(request: Request) {
@@ -71,6 +102,7 @@ async function handler(request: Request) {
     });
 
     let descriptionSuggested = false;
+    await enqueuePreviewsForPersistentDocument(body.uploadedDocumentId);
 
     if (existingDoc._count.chunks > 0) {
       const suggestion = await suggestResourceDescriptionForUploadedDocument(
@@ -96,6 +128,8 @@ async function handler(request: Request) {
   }
 
   try {
+    await enqueuePreviewsForPersistentDocument(body.uploadedDocumentId);
+
     await processUploadedDocumentWithPdfService({
       source: body.source ?? "unknown",
       uploadedDocumentId: body.uploadedDocumentId,

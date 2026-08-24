@@ -2,15 +2,24 @@ import { UploadedDocumentProcessingStatus } from "@/app/generated/prisma/client"
 import prisma from "@/lib/prisma";
 import {
   createPresignedR2GetUrl,
+  createPresignedR2PutUrl,
   getR2BucketName,
   getR2PublicUrl,
   uploadBufferToR2,
 } from "@/lib/r2-presigned-upload";
 
+const PDF_PREVIEW_PAGE_LIMIT = 10;
+const PDF_PREVIEW_CONTENT_TYPE = "image/jpeg";
+
 type PdfProcessingSource =
   | "admin-resource-retry"
+  | "admin-resource-thumbnail-retry"
+  | "admin-resource-preview-retry"
   | "admin-submission-approval"
+  | "admin-submission-preview-retry"
   | "admin-submission-retry"
+  | "admin-submission-thumbnail-retry"
+  | "student-submission-preview"
   | string;
 
 type PdfProcessingResponse = {
@@ -31,6 +40,24 @@ type PdfProcessingResponse = {
   summaries?: unknown[];
   thumbnailBase64?: string | null;
   thumbnail_base64?: string | null;
+  uploadedDocumentId?: string;
+  uploaded_document_id?: string;
+  warnings?: string[];
+};
+
+type PdfPreviewPage = {
+  blurhash?: string | null;
+  height: number;
+  imageKey: string;
+  imageUrl: string;
+  pageNumber: number;
+  width: number;
+};
+
+type PdfPreviewResponse = {
+  detail?: string | null;
+  error?: string | null;
+  pages?: PdfPreviewPage[];
   uploadedDocumentId?: string;
   uploaded_document_id?: string;
   warnings?: string[];
@@ -496,5 +523,297 @@ export async function processUploadedDocumentWithPdfService({
     copiedDuplicate: false,
     error: result.error ?? null,
     status: result.status ?? "FAILED",
+  };
+}
+
+async function callPdfThumbnailService({
+  fileUrl,
+  source,
+  uploadedDocumentId,
+}: {
+  fileUrl: string;
+  source: PdfProcessingSource;
+  uploadedDocumentId: string;
+}) {
+  const secret = getPdfServiceSecret();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), getPdfServiceTimeoutMs());
+
+  try {
+    const response = await fetch(`${getPdfServiceUrl()}/thumbnail`, {
+      body: JSON.stringify({
+        fileUrl,
+        source,
+        uploadedDocumentId,
+      }),
+      headers: {
+        Authorization: `Bearer ${secret}`,
+        "Content-Type": "application/json",
+        "X-Internal-Job-Secret": secret,
+      },
+      method: "POST",
+      signal: controller.signal,
+    });
+
+    const payload = (await response.json().catch(() => null)) as
+      | PdfProcessingResponse
+      | null;
+
+    if (!response.ok) {
+      throw new Error(
+        payload?.error ||
+          payload?.detail ||
+          `PDF service returned ${response.status} while generating a thumbnail.`,
+      );
+    }
+
+    if (!payload) {
+      throw new Error("PDF service returned an empty thumbnail response.");
+    }
+
+    return payload;
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") {
+      throw new Error("PDF service timed out while generating the thumbnail.");
+    }
+
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function callPdfPreviewService({
+  fileUrl,
+  source,
+  uploadTargets,
+  uploadedDocumentId,
+}: {
+  fileUrl: string;
+  source: PdfProcessingSource;
+  uploadTargets: {
+    imageKey: string;
+    imageUrl: string;
+    pageNumber: number;
+    uploadUrl: string;
+  }[];
+  uploadedDocumentId: string;
+}) {
+  const secret = getPdfServiceSecret();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), getPdfServiceTimeoutMs());
+
+  try {
+    const response = await fetch(`${getPdfServiceUrl()}/previews`, {
+      body: JSON.stringify({
+        fileUrl,
+        maxPages: PDF_PREVIEW_PAGE_LIMIT,
+        source,
+        uploadTargets,
+        uploadedDocumentId,
+      }),
+      headers: {
+        Authorization: `Bearer ${secret}`,
+        "Content-Type": "application/json",
+        "X-Internal-Job-Secret": secret,
+      },
+      method: "POST",
+      signal: controller.signal,
+    });
+
+    const payload = (await response.json().catch(() => null)) as
+      | PdfPreviewResponse
+      | null;
+
+    if (!response.ok) {
+      throw new Error(
+        payload?.error ||
+          payload?.detail ||
+          `PDF service returned ${response.status} while generating previews.`,
+      );
+    }
+
+    if (!payload) {
+      throw new Error("PDF service returned an empty preview response.");
+    }
+
+    return payload;
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") {
+      throw new Error("PDF service timed out while generating previews.");
+    }
+
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+export async function renderUploadedDocumentPreviewPages({
+  source,
+  uploadedDocumentId,
+}: {
+  source: PdfProcessingSource;
+  uploadedDocumentId: string;
+}) {
+  const document = await prisma.uploadedDocument.findUnique({
+    where: { id: uploadedDocumentId },
+    select: {
+      deletedAt: true,
+      fileKey: true,
+      fileName: true,
+      id: true,
+      mimeType: true,
+      resourceFiles: { select: { id: true }, take: 1 },
+      submissionFiles: { select: { id: true }, take: 1 },
+    },
+  });
+
+  if (!document || document.deletedAt) {
+    throw new Error("Uploaded document was not found.");
+  }
+
+  if (!isPdfDocument(document)) {
+    return { pageCount: 0, skipped: true as const, status: "UNSUPPORTED" as const };
+  }
+
+  if (document.resourceFiles.length === 0 && document.submissionFiles.length === 0) {
+    return { pageCount: 0, skipped: true as const, status: "NOT_RESOURCE_DOCUMENT" as const };
+  }
+
+  const bucketName = getR2BucketName();
+
+  if (!bucketName) {
+    throw new Error("R2_BUCKET_NAME or S3_BUCKET_NAME is not configured.");
+  }
+
+  const fileUrl = createPresignedR2GetUrl({
+    bucketName,
+    expiresInSeconds: 900,
+    fileKey: document.fileKey,
+  });
+  const uploadTargets = Array.from({ length: PDF_PREVIEW_PAGE_LIMIT }, (_, index) => {
+    const pageNumber = index + 1;
+    const imageKey = `document-previews/${document.id}/page-${String(pageNumber).padStart(2, "0")}.jpg`;
+    const imageUrl = getR2PublicUrl(imageKey);
+
+    if (!imageUrl) {
+      throw new Error("R2_PUBLIC_BASE_URL or S3_PUBLIC_BASE_URL is not configured.");
+    }
+
+    return {
+      imageKey,
+      imageUrl,
+      pageNumber,
+      uploadUrl: createPresignedR2PutUrl({
+        bucketName,
+        contentType: PDF_PREVIEW_CONTENT_TYPE,
+        expiresInSeconds: 900,
+        fileKey: imageKey,
+      }),
+    };
+  });
+  const result = await callPdfPreviewService({
+    fileUrl,
+    source,
+    uploadTargets,
+    uploadedDocumentId: document.id,
+  });
+  const pages = result.pages ?? [];
+
+  if (pages.length > 0) {
+    await prisma.$transaction(async (tx) => {
+      await tx.uploadedDocumentPreviewPage.deleteMany({
+        where: { uploadedDocumentId: document.id },
+      });
+      await tx.uploadedDocumentPreviewPage.createMany({
+        data: pages.map((page) => ({
+          blurhash: page.blurhash ?? null,
+          height: page.height,
+          imageKey: page.imageKey,
+          imageUrl: page.imageUrl,
+          pageNumber: page.pageNumber,
+          uploadedDocumentId: document.id,
+          width: page.width,
+        })),
+      });
+
+      const firstPageUrl = pages.find((page) => page.pageNumber === 1)?.imageUrl;
+      if (firstPageUrl) {
+        await tx.uploadedDocument.update({
+          data: { thumbnailUrl: firstPageUrl },
+          where: { id: document.id },
+        });
+        await tx.resource.updateMany({
+          data: { thumbnailUrl: firstPageUrl },
+          where: { files: { some: { sortOrder: 0, uploadedDocumentId: document.id } } },
+        });
+      }
+    });
+  }
+
+  return {
+    pageCount: pages.length,
+    skipped: false as const,
+    status: "READY" as const,
+  };
+}
+
+export async function retryUploadedDocumentThumbnail({
+  source,
+  uploadedDocumentId,
+}: {
+  source: PdfProcessingSource;
+  uploadedDocumentId: string;
+}) {
+  const document = await prisma.uploadedDocument.findUnique({
+    where: { id: uploadedDocumentId },
+    select: {
+      deletedAt: true,
+      fileKey: true,
+      fileName: true,
+      id: true,
+      mimeType: true,
+    },
+  });
+
+  if (!document || document.deletedAt) {
+    throw new Error("Uploaded document was not found.");
+  }
+
+  if (!isPdfDocument(document)) {
+    throw new Error("Thumbnails can only be generated for PDF documents.");
+  }
+
+  const bucketName = getR2BucketName();
+
+  if (!bucketName) {
+    throw new Error("R2_BUCKET_NAME or S3_BUCKET_NAME is not configured.");
+  }
+
+  const fileUrl = createPresignedR2GetUrl({
+    bucketName,
+    expiresInSeconds: 900,
+    fileKey: document.fileKey,
+  });
+  const result = await callPdfThumbnailService({
+    fileUrl,
+    source,
+    uploadedDocumentId: document.id,
+  });
+  const thumbnailBase64 = result.thumbnailBase64 ?? result.thumbnail_base64;
+
+  if (!thumbnailBase64) {
+    throw new Error("PDF service did not return a thumbnail for this document.");
+  }
+
+  await saveDocumentThumbnail({
+    bucketName,
+    thumbnailBase64,
+    uploadedDocumentId: document.id,
+  });
+
+  return {
+    status: "READY" as const,
   };
 }

@@ -38,6 +38,7 @@ export type AdminResourceDetail = {
   aiProcessing: {
     chunkCount: number;
     error: string | null;
+    hasThumbnail: boolean;
     status: string;
   } | null;
   id: string;
@@ -433,6 +434,7 @@ export function AdminResourceDetailPageClient({
             <AdminSubmissionAiProcessingPanel
               chunkCount={resource.aiProcessing.chunkCount}
               error={resource.aiProcessing.error}
+              hasThumbnail={resource.aiProcessing.hasThumbnail}
               resourceId={resource.id}
               status={resource.aiProcessing.status}
             />
