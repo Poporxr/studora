@@ -4,12 +4,16 @@ import { Prisma, SubmissionStatus } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 
 const MAX_DESCRIPTION_LENGTH = 300;
-const MAX_SOURCE_TEXT_LENGTH = 4000;
+const MAX_AGENT_CONTEXT_LENGTH = 7000;
 const emojiPattern =
   /[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{1F3FB}-\u{1F3FF}\u{200D}\u{FE0F}]/gu;
 const mojibakePattern = /(?:â[\u0080-\u00BF]?|�|\\u[0-9a-fA-F]{4})/g;
 const genericPrefixPattern =
   /^(?:this\s+(?:resource|document|material|report)\s+(?:is\s+)?(?:about|covers|contains|provides|explains)\s+|the\s+(?:resource|document|material|report)\s+(?:is\s+)?(?:about|covers|contains|provides|explains)\s+)/i;
+const extractionArtifactPattern =
+  /\b(?:document start|document end|id-number|average work time|total work days|search terminology|problem space graph)\b/i;
+const copiedOutlinePattern =
+  /^(?:[a-z][a-z\s-]{2,40}:){1,}|^(?:problem space|problem instance|breadth-first|depth-first)\b/i;
 
 type DescriptionSuggestionResult =
   | {
@@ -46,6 +50,7 @@ function cleanDescription(value: string) {
     .replace(genericPrefixPattern, "")
     .replace(/\s+/g, " ")
     .trim()
+    .toLocaleLowerCase("en-US")
     .slice(0, MAX_DESCRIPTION_LENGTH);
 
   if (cleaned.length < MAX_DESCRIPTION_LENGTH) {
@@ -55,39 +60,171 @@ function cleanDescription(value: string) {
   return cleaned.replace(/\s+\S*$/, "").trim();
 }
 
-function buildDescription(input: {
-  chunks: Array<{ contentPreview: string | null; text: string }>;
-  summaries: Array<{ summary: string }>;
-}) {
-  const summary = input.summaries.find(
-    (item) => item.summary.trim().length > 0,
-  )?.summary;
-  const chunkPreview = input.chunks.find((chunk) =>
-    (chunk.contentPreview ?? chunk.text).trim().length > 0,
-  );
-  const source = summary ?? chunkPreview?.contentPreview ?? chunkPreview?.text ?? "";
+function isUsableGeneratedDescription(value: string) {
+  if (value.length < 35) {
+    return false;
+  }
 
-  return cleanDescription(source);
+  if (extractionArtifactPattern.test(value)) {
+    return false;
+  }
+
+  if (copiedOutlinePattern.test(value)) {
+    return false;
+  }
+
+  if ((value.match(/\b\d{5,}\b/g) ?? []).length > 2) {
+    return false;
+  }
+
+  return true;
 }
 
-function buildSourceText(input: {
-  chunks: Array<{ contentPreview: string | null; text: string }>;
-  summaries: Array<{ summary: string }>;
+function normalizeForComparison(value: string | null | undefined) {
+  return value
+    ? cleanDescription(value).replace(/[^\p{L}\p{N}\s]/gu, "").replace(/\s+/g, " ").trim()
+    : "";
+}
+
+function isMeaningfullyDifferent(value: string, previousValue?: string | null) {
+  const previous = normalizeForComparison(previousValue);
+
+  if (!previous) {
+    return true;
+  }
+
+  const next = normalizeForComparison(value);
+
+  if (!next || next === previous) {
+    return false;
+  }
+
+  const previousWords = new Set(previous.split(" ").filter((word) => word.length > 3));
+  const nextWords = next.split(" ").filter((word) => word.length > 3);
+
+  if (previousWords.size === 0 || nextWords.length === 0) {
+    return true;
+  }
+
+  const sharedCount = nextWords.filter((word) => previousWords.has(word)).length;
+
+  return sharedCount / nextWords.length < 0.82;
+}
+
+function getBalancedChunks(
+  chunks: Array<{
+    chunkIndex: number;
+    contentPreview: string | null;
+    heading: string | null;
+    pageEnd: number | null;
+    pageStart: number | null;
+    sectionId: string | null;
+    text: string;
+  }>,
+) {
+  const selected: typeof chunks = [];
+  const seenSections = new Set<string>();
+
+  for (const chunk of chunks) {
+    const key = chunk.sectionId ?? `chunk-${chunk.chunkIndex}`;
+    if (seenSections.has(key)) continue;
+    selected.push(chunk);
+    seenSections.add(key);
+    if (selected.length >= 14) return selected;
+  }
+
+  for (const chunk of chunks) {
+    if (selected.includes(chunk)) continue;
+    selected.push(chunk);
+    if (selected.length >= 14) return selected;
+  }
+
+  return selected;
+}
+
+function buildDescriptionAgentContext(input: {
+  chunks: Array<{
+    chunkIndex: number;
+    contentPreview: string | null;
+    heading: string | null;
+    pageEnd: number | null;
+    pageStart: number | null;
+    sectionId: string | null;
+    text: string;
+  }>;
+  fileName: string;
+  sections: Array<{
+    level: number;
+    pageEnd: number | null;
+    pageStart: number | null;
+    title: string;
+  }>;
+  summaries: Array<{
+    keyPoints: string[];
+    kind: string;
+    summary: string;
+    title: string | null;
+  }>;
 }) {
+  const sections = input.sections
+    .slice(0, 30)
+    .map((section) => {
+      const page =
+        section.pageStart && section.pageEnd
+          ? ` pages ${section.pageStart}-${section.pageEnd}`
+          : section.pageStart
+            ? ` page ${section.pageStart}`
+            : "";
+
+      return `${"  ".repeat(Math.max(section.level - 1, 0))}- ${section.title}${page}`;
+    })
+    .join("\n");
+  const summaries = input.summaries
+    .map((summary) => {
+      const title = summary.title ? `${summary.title}: ` : "";
+      const points =
+        summary.keyPoints.length > 0
+          ? ` Key points: ${summary.keyPoints.slice(0, 6).join("; ")}`
+          : "";
+
+      return `[${summary.kind}] ${title}${summary.summary}${points}`;
+    })
+    .join("\n\n");
+  const chunks = getBalancedChunks(input.chunks)
+    .map((chunk) => {
+      const page =
+        chunk.pageStart && chunk.pageEnd
+          ? `pages ${chunk.pageStart}-${chunk.pageEnd}`
+          : chunk.pageStart
+            ? `page ${chunk.pageStart}`
+            : `chunk ${chunk.chunkIndex + 1}`;
+      const heading = chunk.heading ? `, ${chunk.heading}` : "";
+      const text = chunk.contentPreview ?? chunk.text;
+
+      return `[${page}${heading}]\n${text}`;
+    })
+    .join("\n\n---\n\n");
+
   return [
-    ...input.summaries.map((item) => item.summary),
-    ...input.chunks.map((chunk) => chunk.contentPreview ?? chunk.text),
+    `File name: ${input.fileName}`,
+    sections ? `Document outline:\n${sections}` : null,
+    summaries ? `Prepared summaries:\n${summaries}` : null,
+    chunks ? `Representative document excerpts:\n${chunks}` : null,
   ]
-    .map((value) => value.trim())
+    .filter(Boolean)
+    .map((value) => value!.trim())
     .filter(Boolean)
     .join("\n\n")
-    .slice(0, MAX_SOURCE_TEXT_LENGTH);
+    .slice(0, MAX_AGENT_CONTEXT_LENGTH);
 }
 
-async function generateDescriptionWithLlm(sourceText: string) {
-  const apiKey = process.env.POST_DESCRIPTION_AI;
+async function generateDescriptionWithAgent(
+  agentContext: string,
+  options: { previousDescription?: string | null } = {},
+) {
+  const apiKey = process.env.POST_DESCRIPTION_AI ?? process.env.SAGE_GROQ_API_KEY;
 
-  if (!apiKey || !sourceText.trim()) {
+  if (!apiKey || !agentContext.trim()) {
     return null;
   }
 
@@ -97,45 +234,79 @@ async function generateDescriptionWithLlm(sourceText: string) {
     process.env.SAGE_FAST_GROQ_MODEL ??
     process.env.SAGE_GROQ_MODEL ??
     "openai/gpt-oss-20b";
+  const previousDescription = normalizeForComparison(options.previousDescription);
   const response = await groq.chat.completions.create({
     max_completion_tokens: 90,
     messages: [
       {
         role: "system",
         content:
-          "Write one accurate student-facing description for an uploaded academic resource. Use only the provided document text. Be specific to the report, notes, past questions, lab work, or lecture content shown. Do not invent authors, dates, answers, chapters, or outcomes. Do not begin with generic phrases like 'This resource is about', 'This document covers', or 'This material provides'. Do not use emojis, decorative symbols, escaped unicode, markdown, bullets, or quotes. Output one natural sentence only, under 300 characters.",
+          "You are Studora's resource description agent. Write one accurate student-facing post description that briefly tells users what the uploaded academic resource is about. Make it sound natural and human, like a student explaining why the file is useful. Synthesize the file name, outline, prepared summaries, and representative excerpts; never copy headings, glossary terms, chunk text, table rows, OCR headers, ID lists, or raw extraction artifacts. Use only the provided context. Do not invent authors, dates, answers, chapters, or outcomes. Do not begin with generic phrases like 'this resource is about', 'this document covers', or 'this material provides'. Write entirely in lowercase. Do not use title case, all caps, emojis, decorative symbols, escaped unicode, markdown, bullets, or quotes. Output one natural sentence only, under 300 characters.",
       },
+      ...(previousDescription
+        ? [
+            {
+              role: "user" as const,
+              content: `previous saved description, do not reuse this wording:\n\n${previousDescription}`,
+            },
+          ]
+        : []),
       {
         role: "user",
-        content: `Document text:\n\n${sourceText}`,
+        content: `Document context for the description agent:\n\n${agentContext}`,
       },
     ],
     model,
-    temperature: 0.2,
+    presence_penalty: 0.35,
+    temperature: previousDescription ? 0.75 : 0.45,
   });
   const text = response.choices[0]?.message?.content;
+  const description = text ? cleanDescription(text) : "";
 
-  return text ? cleanDescription(text) : null;
+  return description &&
+    isUsableGeneratedDescription(description) &&
+    isMeaningfullyDifferent(description, options.previousDescription)
+    ? description
+    : null;
 }
 
 export async function suggestResourceDescriptionForUploadedDocument(
   uploadedDocumentId: string,
-  options: { overwriteExisting?: boolean } = {},
+  options: { overwriteExisting?: boolean; previousDescription?: string | null } = {},
 ): Promise<DescriptionSuggestionResult> {
   const document = await prisma.uploadedDocument.findUnique({
     where: { id: uploadedDocumentId },
     select: {
       chunks: {
         orderBy: { chunkIndex: "asc" },
-        select: { contentPreview: true, text: true },
-        take: 8,
+        select: {
+          chunkIndex: true,
+          contentPreview: true,
+          heading: true,
+          pageEnd: true,
+          pageStart: true,
+          sectionId: true,
+          text: true,
+        },
+        take: 80,
       },
+      fileName: true,
       id: true,
       metadata: true,
+      sections: {
+        orderBy: { sortOrder: "asc" },
+        select: {
+          level: true,
+          pageEnd: true,
+          pageStart: true,
+          title: true,
+        },
+        take: 50,
+      },
       summaries: {
         orderBy: [{ kind: "asc" }, { createdAt: "asc" }],
-        select: { summary: true },
-        take: 4,
+        select: { keyPoints: true, kind: true, summary: true, title: true },
+        take: 8,
       },
     },
   });
@@ -147,9 +318,9 @@ export async function suggestResourceDescriptionForUploadedDocument(
     };
   }
 
-  const fallbackDescription = buildDescription(document);
-  const generatedDescription = await generateDescriptionWithLlm(
-    buildSourceText(document),
+  const generatedDescription = await generateDescriptionWithAgent(
+    buildDescriptionAgentContext(document),
+    { previousDescription: options.previousDescription },
   ).catch((error) => {
     console.error("[resource-description-suggestion] LLM generation failed", {
       error: error instanceof Error ? error.message : error,
@@ -157,25 +328,24 @@ export async function suggestResourceDescriptionForUploadedDocument(
     });
     return null;
   });
-  const description = generatedDescription || fallbackDescription;
 
-  if (!description) {
+  if (!generatedDescription) {
     return {
-      reason: "No usable text was found in the processed document.",
+      reason:
+        "The description agent did not return a usable summary. No raw document chunk was saved as a fallback.",
       status: "skipped",
     };
   }
 
   const suggestion = {
-    description,
+    description: generatedDescription,
     generatedAt: new Date().toISOString(),
-    model: generatedDescription
-      ? process.env.POST_DESCRIPTION_MODEL ??
-        process.env.SAGE_FAST_GROQ_MODEL ??
-        process.env.SAGE_GROQ_MODEL ??
-        "openai/gpt-oss-20b"
-      : "extractive-summary",
-    source: generatedDescription ? "post-description-ai" : "processed-document",
+    model:
+      process.env.POST_DESCRIPTION_MODEL ??
+      process.env.SAGE_FAST_GROQ_MODEL ??
+      process.env.SAGE_GROQ_MODEL ??
+      "openai/gpt-oss-20b",
+    source: "post-description-ai",
   };
 
   await prisma.$transaction([
@@ -203,12 +373,12 @@ export async function suggestResourceDescriptionForUploadedDocument(
           ],
         },
       },
-      data: { description },
+      data: { description: generatedDescription },
     }),
   ]);
 
   return {
-    description,
+    description: generatedDescription,
     status: "generated",
     suggestion,
   };

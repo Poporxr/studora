@@ -340,7 +340,10 @@ export async function generateSubmissionDescription(
 
   const result = await suggestResourceDescriptionForUploadedDocument(
     uploadedDocumentId,
-    { overwriteExisting: true },
+    {
+      overwriteExisting: true,
+      previousDescription: submission.description,
+    },
   );
 
   if (result.status === "skipped") {
