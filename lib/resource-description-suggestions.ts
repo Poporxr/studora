@@ -95,20 +95,7 @@ function isMeaningfullyDifferent(value: string, previousValue?: string | null) {
 
   const next = normalizeForComparison(value);
 
-  if (!next || next === previous) {
-    return false;
-  }
-
-  const previousWords = new Set(previous.split(" ").filter((word) => word.length > 3));
-  const nextWords = next.split(" ").filter((word) => word.length > 3);
-
-  if (previousWords.size === 0 || nextWords.length === 0) {
-    return true;
-  }
-
-  const sharedCount = nextWords.filter((word) => previousWords.has(word)).length;
-
-  return sharedCount / nextWords.length < 0.95;
+  return Boolean(next && next !== previous);
 }
 
 function getBalancedChunks(
@@ -260,6 +247,66 @@ function buildChunkRetryAgentContext(input: {
     .slice(0, MAX_AGENT_CONTEXT_LENGTH);
 }
 
+function stripJsonFence(value: string) {
+  return value
+    .trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+}
+
+function collectDescriptionCandidates(value: unknown, candidates: string[]) {
+  if (typeof value === "string") {
+    candidates.push(value);
+    return;
+  }
+
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      collectDescriptionCandidates(item, candidates);
+    }
+    return;
+  }
+
+  if (!value || typeof value !== "object") {
+    return;
+  }
+
+  const record = value as Record<string, unknown>;
+
+  for (const key of ["descriptions", "candidates", "options"]) {
+    collectDescriptionCandidates(record[key], candidates);
+  }
+
+  for (const key of ["description", "summary", "text"]) {
+    if (typeof record[key] === "string") {
+      candidates.push(record[key]);
+    }
+  }
+}
+
+function parseDescriptionCandidates(value: string) {
+  const candidates: string[] = [];
+  const jsonText = stripJsonFence(value);
+
+  try {
+    collectDescriptionCandidates(JSON.parse(jsonText), candidates);
+  } catch {
+    for (const line of value.split(/\n+/)) {
+      const candidate = line.replace(/^\s*(?:[-*]|\d+[.)])\s*/, "").trim();
+
+      if (candidate) {
+        candidates.push(candidate);
+      }
+    }
+  }
+
+  return candidates
+    .map(cleanDescription)
+    .filter(Boolean)
+    .filter((candidate, index, list) => list.indexOf(candidate) === index);
+}
+
 async function generateDescriptionWithAgent(
   agentContext: string,
   options: {
@@ -271,6 +318,11 @@ async function generateDescriptionWithAgent(
   const apiKey = process.env.POST_DESCRIPTION_AI ?? process.env.SAGE_GROQ_API_KEY;
 
   if (!apiKey || !agentContext.trim()) {
+    console.warn("[resource-description-suggestion] missing generation input", {
+      hasAgentContext: Boolean(agentContext.trim()),
+      hasApiKey: Boolean(apiKey),
+      uploadedDocumentId: options.uploadedDocumentId,
+    });
     return null;
   }
 
@@ -283,18 +335,18 @@ async function generateDescriptionWithAgent(
   const attempt = Math.max(options.attempt ?? 1, 1);
   const previousDescription = normalizeForComparison(options.previousDescription);
   const response = await groq.chat.completions.create({
-    max_completion_tokens: 120,
+    max_completion_tokens: 240,
     messages: [
       {
         role: "system",
         content:
-          "You are Studora's resource description agent. Write one accurate student-facing post description that briefly tells users what the uploaded academic resource is about. Make it sound natural and human, like a student explaining why the file is useful. Synthesize the provided context; never copy headings, glossary labels, chunk text, table rows, OCR headers, ID lists, or raw extraction artifacts. It is okay to mention real subject terms from the document, but rewrite them into a fresh sentence. Use only the provided context. Do not invent authors, dates, answers, chapters, or outcomes. Do not begin with generic phrases like 'this resource is about', 'this document covers', or 'this material provides'. Write entirely in lowercase. Do not use title case, all caps, emojis, decorative symbols, escaped unicode, markdown, bullets, or quotes. Output one natural sentence only, under 300 characters.",
+          'you are studora\'s resource description agent. generate short post descriptions the way chat apps generate chat titles: infer the core topic from the context, then write fresh human wording. use the chunks only as context; never return a chunk, heading list, glossary dump, table row, ocr header, id list, or raw extraction artifact. mention real subject terms when useful, but rewrite them into natural student-facing sentences. do not invent authors, dates, answers, chapters, or outcomes. every description must be entirely lowercase, one sentence, under 300 characters, and must not use emojis, markdown, bullets, quotes, or all caps. return json only in this shape: {"descriptions":["candidate one","candidate two","candidate three","candidate four"]}.',
       },
       ...(previousDescription
         ? [
             {
               role: "user" as const,
-              content: `previous saved description, do not reuse this wording:\n\n${previousDescription}`,
+              content: `previous saved description, do not reuse this exact wording:\n\n${previousDescription}`,
             },
           ]
         : []),
@@ -303,28 +355,39 @@ async function generateDescriptionWithAgent(
             {
               role: "user" as const,
               content:
-                "the previous generated answer was rejected because it copied source text, reused old wording, or did not read like a natural student-facing summary. write a cleaner different version.",
+                "the earlier answer was not accepted. write different natural descriptions from the context without copying labels or source wording.",
             },
           ]
         : []),
       {
         role: "user",
-        content: `Document context for the description agent:\n\n${agentContext}`,
+        content: `write four different descriptions for this processed document context:\n\n${agentContext}`,
       },
     ],
     model,
     presence_penalty: previousDescription ? 0.55 : 0.35,
     temperature: previousDescription ? 0.82 : 0.55 + (attempt - 1) * 0.1,
   });
-  const text = response.choices[0]?.message?.content;
-  const description = text ? cleanDescription(text) : "";
-  const isUsable = description ? isUsableGeneratedDescription(description) : false;
-  const isDifferent = isMeaningfullyDifferent(
-    description,
-    options.previousDescription,
-  );
+  const text = response.choices[0]?.message?.content ?? "";
+  const candidates = parseDescriptionCandidates(text);
 
-  if (description && (!isUsable || !isDifferent)) {
+  console.info("[resource-description-suggestion] generated candidates", {
+    attempt,
+    candidateCount: candidates.length,
+    uploadedDocumentId: options.uploadedDocumentId,
+  });
+
+  for (const description of candidates) {
+    const isUsable = isUsableGeneratedDescription(description);
+    const isDifferent = isMeaningfullyDifferent(
+      description,
+      options.previousDescription,
+    );
+
+    if (isUsable && isDifferent) {
+      return description;
+    }
+
     console.warn("[resource-description-suggestion] rejected generated text", {
       attempt,
       isDifferent,
@@ -334,7 +397,13 @@ async function generateDescriptionWithAgent(
     });
   }
 
-  return description && isUsable && isDifferent ? description : null;
+  console.warn("[resource-description-suggestion] no candidate accepted", {
+    attempt,
+    rawPreview: text.slice(0, 220),
+    uploadedDocumentId: options.uploadedDocumentId,
+  });
+
+  return null;
 }
 
 export async function suggestResourceDescriptionForUploadedDocument(
@@ -379,11 +448,24 @@ export async function suggestResourceDescriptionForUploadedDocument(
   });
 
   if (!document || (document.chunks.length === 0 && document.summaries.length === 0)) {
+    console.warn("[resource-description-suggestion] no processed context", {
+      hasDocument: Boolean(document),
+      uploadedDocumentId,
+    });
+
     return {
       reason: "The document has no processed chunks or summaries yet.",
       status: "skipped",
     };
   }
+
+  console.info("[resource-description-suggestion] started", {
+    chunkCount: document.chunks.length,
+    hasPreviousDescription: Boolean(options.previousDescription?.trim()),
+    sectionCount: document.sections.length,
+    summaryCount: document.summaries.length,
+    uploadedDocumentId,
+  });
 
   const agentContexts = [
     buildDescriptionAgentContext(document),
@@ -415,6 +497,13 @@ export async function suggestResourceDescriptionForUploadedDocument(
   }
 
   if (!generatedDescription) {
+    console.warn("[resource-description-suggestion] skipped after attempts", {
+      chunkCount: document.chunks.length,
+      sectionCount: document.sections.length,
+      summaryCount: document.summaries.length,
+      uploadedDocumentId,
+    });
+
     return {
       reason:
         "The description agent did not return a usable summary. No raw document chunk was saved as a fallback.",
@@ -461,6 +550,11 @@ export async function suggestResourceDescriptionForUploadedDocument(
       data: { description: generatedDescription },
     }),
   ]);
+
+  console.info("[resource-description-suggestion] saved", {
+    descriptionPreview: generatedDescription.slice(0, 180),
+    uploadedDocumentId,
+  });
 
   return {
     description: generatedDescription,

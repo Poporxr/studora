@@ -338,6 +338,12 @@ export async function generateSubmissionDescription(
   const submission = await getSubmissionForReview(submissionId);
   const uploadedDocumentId = submission.files[0]?.uploadedDocument?.id;
 
+  console.info("[submission-description-generation] requested", {
+    hasPreviousDescription: Boolean(submission.description?.trim()),
+    submissionId,
+    uploadedDocumentId,
+  });
+
   if (!uploadedDocumentId) {
     throw new Error("This submission has no processed document to read from.");
   }
@@ -351,6 +357,12 @@ export async function generateSubmissionDescription(
   );
 
   if (result.status === "skipped") {
+    console.warn("[submission-description-generation] skipped", {
+      reason: result.reason,
+      submissionId,
+      uploadedDocumentId,
+    });
+
     return {
       generated: false,
       message: result.reason,
@@ -359,6 +371,11 @@ export async function generateSubmissionDescription(
 
   revalidatePath("/admin/submissions");
   revalidatePath(`/admin/submissions/${submissionId}`);
+
+  console.info("[submission-description-generation] generated", {
+    submissionId,
+    uploadedDocumentId,
+  });
 
   return {
     generated: true,
