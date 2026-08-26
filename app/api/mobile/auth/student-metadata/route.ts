@@ -11,7 +11,7 @@ import {
   validateDisplayNamePart,
   validateMatricNumberPolicy,
 } from "@/lib/student-content-policy";
-import { requireMobileActiveUser } from "@/lib/mobile-auth";
+import { requireMobileAuth } from "@/lib/mobile-auth";
 
 export const runtime = "nodejs";
 
@@ -25,7 +25,7 @@ type StudentMetadataPayload = {
 };
 
 export async function POST(request: Request) {
-  const { userId, errorResponse } = await requireMobileActiveUser(request);
+  const { userId, errorResponse } = await requireMobileAuth(request);
 
   if (errorResponse) {
     return errorResponse;
