@@ -220,7 +220,7 @@ function buildDescriptionAgentContext(input: {
 
 async function generateDescriptionWithAgent(
   agentContext: string,
-  options: { previousDescription?: string | null } = {},
+  options: { attempt?: number; previousDescription?: string | null } = {},
 ) {
   const apiKey = process.env.POST_DESCRIPTION_AI ?? process.env.SAGE_GROQ_API_KEY;
 
@@ -234,6 +234,7 @@ async function generateDescriptionWithAgent(
     process.env.SAGE_FAST_GROQ_MODEL ??
     process.env.SAGE_GROQ_MODEL ??
     "openai/gpt-oss-20b";
+  const attempt = Math.max(options.attempt ?? 1, 1);
   const previousDescription = normalizeForComparison(options.previousDescription);
   const response = await groq.chat.completions.create({
     max_completion_tokens: 90,
@@ -251,14 +252,23 @@ async function generateDescriptionWithAgent(
             },
           ]
         : []),
+      ...(attempt > 1
+        ? [
+            {
+              role: "user" as const,
+              content:
+                "the previous generated answer was rejected because it copied source text, reused old wording, or did not read like a natural student-facing summary. write a cleaner different version.",
+            },
+          ]
+        : []),
       {
         role: "user",
         content: `Document context for the description agent:\n\n${agentContext}`,
       },
     ],
     model,
-    presence_penalty: 0.35,
-    temperature: previousDescription ? 0.75 : 0.45,
+    presence_penalty: previousDescription ? 0.55 : 0.35,
+    temperature: previousDescription ? 0.82 : 0.55 + (attempt - 1) * 0.1,
   });
   const text = response.choices[0]?.message?.content;
   const description = text ? cleanDescription(text) : "";
@@ -318,16 +328,26 @@ export async function suggestResourceDescriptionForUploadedDocument(
     };
   }
 
-  const generatedDescription = await generateDescriptionWithAgent(
-    buildDescriptionAgentContext(document),
-    { previousDescription: options.previousDescription },
-  ).catch((error) => {
-    console.error("[resource-description-suggestion] LLM generation failed", {
-      error: error instanceof Error ? error.message : error,
-      uploadedDocumentId,
+  const agentContext = buildDescriptionAgentContext(document);
+  let generatedDescription: string | null = null;
+
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    generatedDescription = await generateDescriptionWithAgent(agentContext, {
+      attempt,
+      previousDescription: options.previousDescription,
+    }).catch((error) => {
+      console.error("[resource-description-suggestion] LLM generation failed", {
+        attempt,
+        error: error instanceof Error ? error.message : error,
+        uploadedDocumentId,
+      });
+      return null;
     });
-    return null;
-  });
+
+    if (generatedDescription) {
+      break;
+    }
+  }
 
   if (!generatedDescription) {
     return {

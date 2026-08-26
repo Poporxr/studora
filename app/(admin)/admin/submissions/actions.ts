@@ -25,6 +25,10 @@ type SubmissionActionResult = {
   message: string;
 };
 
+type SubmissionDescriptionGenerationResult = SubmissionActionResult & {
+  generated: boolean;
+};
+
 type SubmissionAiProcessingResult = {
   message: string;
   status: string;
@@ -329,7 +333,7 @@ export async function retrySubmissionThumbnailGeneration(
 
 export async function generateSubmissionDescription(
   submissionId: string,
-): Promise<SubmissionActionResult> {
+): Promise<SubmissionDescriptionGenerationResult> {
   await requireAdminUser();
   const submission = await getSubmissionForReview(submissionId);
   const uploadedDocumentId = submission.files[0]?.uploadedDocument?.id;
@@ -347,13 +351,17 @@ export async function generateSubmissionDescription(
   );
 
   if (result.status === "skipped") {
-    throw new Error(result.reason);
+    return {
+      generated: false,
+      message: result.reason,
+    };
   }
 
   revalidatePath("/admin/submissions");
   revalidatePath(`/admin/submissions/${submissionId}`);
 
   return {
+    generated: true,
     message: "Description generated from the processed document.",
   };
 }

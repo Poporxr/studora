@@ -76,6 +76,16 @@ export function AdminSubmissionDescriptionEditor({
     startGenerateTransition(() => {
       generateSubmissionDescription(submissionId)
         .then((result) => {
+          if (!result.generated) {
+            setError(result.message);
+            showToast({
+              title: "Generation needs another try",
+              description: result.message,
+              variant: "error",
+            });
+            return;
+          }
+
           setError("");
           showToast({
             title: "Description generated",
