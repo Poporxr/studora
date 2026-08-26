@@ -11,7 +11,7 @@ const mojibakePattern = /(?:â[\u0080-\u00BF]?|�|\\u[0-9a-fA-F]{4})/g;
 const genericPrefixPattern =
   /^(?:this\s+(?:resource|document|material|report)\s+(?:is\s+)?(?:about|covers|contains|provides|explains)\s+|the\s+(?:resource|document|material|report)\s+(?:is\s+)?(?:about|covers|contains|provides|explains)\s+)/i;
 const extractionArtifactPattern =
-  /\b(?:document start|document end|id-number|average work time|total work days|search terminology|problem space graph)\b/i;
+  /\b(?:document start|document end|id-number|average work time|total work days)\b/i;
 const copiedOutlinePattern =
   /^(?:[a-z][a-z\s-]{2,40}:){1,}|^(?:problem space|problem instance|breadth-first|depth-first)\b/i;
 
@@ -108,7 +108,7 @@ function isMeaningfullyDifferent(value: string, previousValue?: string | null) {
 
   const sharedCount = nextWords.filter((word) => previousWords.has(word)).length;
 
-  return sharedCount / nextWords.length < 0.82;
+  return sharedCount / nextWords.length < 0.95;
 }
 
 function getBalancedChunks(
@@ -218,6 +218,48 @@ function buildDescriptionAgentContext(input: {
     .slice(0, MAX_AGENT_CONTEXT_LENGTH);
 }
 
+function buildChunkRetryAgentContext(input: {
+  chunks: Array<{
+    chunkIndex: number;
+    contentPreview: string | null;
+    heading: string | null;
+    pageEnd: number | null;
+    pageStart: number | null;
+    sectionId: string | null;
+    text: string;
+  }>;
+  fileName: string;
+}) {
+  const chunks = getBalancedChunks(input.chunks)
+    .slice(0, 18)
+    .map((chunk) => {
+      const page =
+        chunk.pageStart && chunk.pageEnd
+          ? `pages ${chunk.pageStart}-${chunk.pageEnd}`
+          : chunk.pageStart
+            ? `page ${chunk.pageStart}`
+            : `chunk ${chunk.chunkIndex + 1}`;
+      const heading = chunk.heading ? `, ${chunk.heading}` : "";
+      const text = (chunk.contentPreview ?? chunk.text)
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 900);
+
+      return `[${page}${heading}]\n${text}`;
+    })
+    .join("\n\n---\n\n");
+
+  return [
+    `File name: ${input.fileName}`,
+    "Retrieved document chunks for retry. Use these as evidence only; do not copy their headings, labels, glossary formatting, or sentence structure.",
+    chunks,
+  ]
+    .map((value) => value.trim())
+    .filter(Boolean)
+    .join("\n\n")
+    .slice(0, MAX_AGENT_CONTEXT_LENGTH);
+}
+
 async function generateDescriptionWithAgent(
   agentContext: string,
   options: { attempt?: number; previousDescription?: string | null } = {},
@@ -237,12 +279,12 @@ async function generateDescriptionWithAgent(
   const attempt = Math.max(options.attempt ?? 1, 1);
   const previousDescription = normalizeForComparison(options.previousDescription);
   const response = await groq.chat.completions.create({
-    max_completion_tokens: 90,
+    max_completion_tokens: 120,
     messages: [
       {
         role: "system",
         content:
-          "You are Studora's resource description agent. Write one accurate student-facing post description that briefly tells users what the uploaded academic resource is about. Make it sound natural and human, like a student explaining why the file is useful. Synthesize the file name, outline, prepared summaries, and representative excerpts; never copy headings, glossary terms, chunk text, table rows, OCR headers, ID lists, or raw extraction artifacts. Use only the provided context. Do not invent authors, dates, answers, chapters, or outcomes. Do not begin with generic phrases like 'this resource is about', 'this document covers', or 'this material provides'. Write entirely in lowercase. Do not use title case, all caps, emojis, decorative symbols, escaped unicode, markdown, bullets, or quotes. Output one natural sentence only, under 300 characters.",
+          "You are Studora's resource description agent. Write one accurate student-facing post description that briefly tells users what the uploaded academic resource is about. Make it sound natural and human, like a student explaining why the file is useful. Synthesize the provided context; never copy headings, glossary labels, chunk text, table rows, OCR headers, ID lists, or raw extraction artifacts. It is okay to mention real subject terms from the document, but rewrite them into a fresh sentence. Use only the provided context. Do not invent authors, dates, answers, chapters, or outcomes. Do not begin with generic phrases like 'this resource is about', 'this document covers', or 'this material provides'. Write entirely in lowercase. Do not use title case, all caps, emojis, decorative symbols, escaped unicode, markdown, bullets, or quotes. Output one natural sentence only, under 300 characters.",
       },
       ...(previousDescription
         ? [
@@ -328,11 +370,18 @@ export async function suggestResourceDescriptionForUploadedDocument(
     };
   }
 
-  const agentContext = buildDescriptionAgentContext(document);
+  const agentContexts = [
+    buildDescriptionAgentContext(document),
+    buildChunkRetryAgentContext(document),
+    buildChunkRetryAgentContext({
+      ...document,
+      chunks: [...document.chunks].reverse(),
+    }),
+  ];
   let generatedDescription: string | null = null;
 
   for (let attempt = 1; attempt <= 3; attempt += 1) {
-    generatedDescription = await generateDescriptionWithAgent(agentContext, {
+    generatedDescription = await generateDescriptionWithAgent(agentContexts[attempt - 1], {
       attempt,
       previousDescription: options.previousDescription,
     }).catch((error) => {
