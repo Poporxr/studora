@@ -13,7 +13,7 @@ const genericPrefixPattern =
 const extractionArtifactPattern =
   /\b(?:document start|document end|id-number|average work time|total work days)\b/i;
 const copiedOutlinePattern =
-  /^(?:[a-z][a-z\s-]{2,40}:){1,}|^(?:problem space|problem instance|breadth-first|depth-first)\b/i;
+  /^(?:[a-z][a-z\s-]{2,40}:){1,}|[{}•●]|(?:\b[a-z][a-z\s-]{2,40}\s*[:−-]\s*){2,}/i;
 
 type DescriptionSuggestionResult =
   | {
@@ -262,7 +262,11 @@ function buildChunkRetryAgentContext(input: {
 
 async function generateDescriptionWithAgent(
   agentContext: string,
-  options: { attempt?: number; previousDescription?: string | null } = {},
+  options: {
+    attempt?: number;
+    previousDescription?: string | null;
+    uploadedDocumentId?: string;
+  } = {},
 ) {
   const apiKey = process.env.POST_DESCRIPTION_AI ?? process.env.SAGE_GROQ_API_KEY;
 
@@ -314,12 +318,23 @@ async function generateDescriptionWithAgent(
   });
   const text = response.choices[0]?.message?.content;
   const description = text ? cleanDescription(text) : "";
+  const isUsable = description ? isUsableGeneratedDescription(description) : false;
+  const isDifferent = isMeaningfullyDifferent(
+    description,
+    options.previousDescription,
+  );
 
-  return description &&
-    isUsableGeneratedDescription(description) &&
-    isMeaningfullyDifferent(description, options.previousDescription)
-    ? description
-    : null;
+  if (description && (!isUsable || !isDifferent)) {
+    console.warn("[resource-description-suggestion] rejected generated text", {
+      attempt,
+      isDifferent,
+      isUsable,
+      preview: description.slice(0, 180),
+      uploadedDocumentId: options.uploadedDocumentId,
+    });
+  }
+
+  return description && isUsable && isDifferent ? description : null;
 }
 
 export async function suggestResourceDescriptionForUploadedDocument(
@@ -384,6 +399,7 @@ export async function suggestResourceDescriptionForUploadedDocument(
     generatedDescription = await generateDescriptionWithAgent(agentContexts[attempt - 1], {
       attempt,
       previousDescription: options.previousDescription,
+      uploadedDocumentId,
     }).catch((error) => {
       console.error("[resource-description-suggestion] LLM generation failed", {
         attempt,
