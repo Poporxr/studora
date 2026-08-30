@@ -170,7 +170,7 @@ async function getResourcePool({
           ...(getResourceSearchWhere(terms) ?? {}),
         },
         include: {
-          author: { select: { firstName: true, lastName: true, imageUrl: true } },
+          author: { select: { id: true, firstName: true, lastName: true, imageUrl: true } },
           course: { select: { code: true, title: true, departmentId: true, department: { select: { name: true } } } },
           files: { orderBy: { sortOrder: "asc" }, take: 1 },
         },
@@ -180,6 +180,8 @@ async function getResourcePool({
         take: RESOURCE_POOL_SIZE,
       });
 
+      const authorIds = resources.map((resource) => resource.author?.id).filter((id): id is string => Boolean(id));
+      const profileImageUrls = await getLatestProfileImageUrls(authorIds);
       const departmentByResourceId = new Map(resources.map((r) => [r.id, r.course?.departmentId ?? null]));
       const mapped = resources.map((resource) => {
         const file = resource.files[0];
@@ -195,7 +197,13 @@ async function getResourcePool({
           courseTitle: resource.course?.title ?? null,
           department: resource.course?.department?.name ?? null,
           authorName: [resource.author?.firstName, resource.author?.lastName].filter(Boolean).join(" ") || "Studora Library",
-          authorImageUrl: resource.author?.imageUrl ?? null,
+          authorImageUrl: resource.author
+            ? getResolvedProfileImageUrl({
+                fallbackUrl: resource.author.imageUrl,
+                latestImageUrls: profileImageUrls,
+                userId: resource.author.id,
+              })
+            : null,
           views: resource.viewCount,
           downloads: resource.downloadCount,
           bookmarks: resource.bookmarkCount,

@@ -42,6 +42,7 @@ type SubmissionDetail = {
 	aiProcessing: {
 		chunkCount: number;
 		error: string | null;
+		hasPreviews: boolean;
 		hasThumbnail: boolean;
 		processedAt: string | null;
 		sectionCount: number;
@@ -209,6 +210,7 @@ async function getDatabaseSubmission(
 								_count: {
 									select: {
 										chunks: true,
+										previewPages: true,
 										sections: true,
 										summaries: true,
 									},
@@ -269,6 +271,7 @@ async function getDatabaseSubmission(
 			? {
 					chunkCount: file.uploadedDocument._count.chunks,
 					error: file.uploadedDocument.processingError,
+					hasPreviews: file.uploadedDocument._count.previewPages > 0,
 					hasThumbnail: Boolean(file.uploadedDocument.thumbnailUrl),
 					processedAt: file.uploadedDocument.processedAt
 						? new Intl.DateTimeFormat("en-US", {
@@ -308,10 +311,7 @@ async function getDatabaseSubmission(
 			"Unassigned",
 		avatarTone: "bg-[linear-gradient(135deg,#f8fafc,#c084fc)] text-slate-900",
 		description: submission.description ?? "",
-		canEditDescription:
-			submission.status !== PrismaSubmissionStatus.APPROVED &&
-			submission.status !== PrismaSubmissionStatus.REJECTED &&
-			submission.status !== PrismaSubmissionStatus.WITHDRAWN,
+		canEditDescription: submission.status !== PrismaSubmissionStatus.WITHDRAWN,
 		status: mapSubmissionStatus(submission.status),
 		timeline: [
 			{
@@ -447,14 +447,13 @@ export default async function AdminSubmissionDetailPage({
 	}
 	const canGenerateDescription =
 		Boolean(submission.aiProcessing) &&
-		submission.canEditDescription &&
 		(submission.aiProcessing?.chunkCount ?? 0) +
 			(submission.aiProcessing?.summaryCount ?? 0) >
 			0;
 	const descriptionGenerateReason = !submission.aiProcessing
 		? "No uploaded document is linked."
 		: !submission.canEditDescription
-			? "Approved or rejected submissions cannot be edited."
+			? "Withdrawn submissions cannot be edited."
 			: (submission.aiProcessing.chunkCount + submission.aiProcessing.summaryCount) === 0
 				? "Process the document before generating a description."
 				: null;
@@ -666,6 +665,7 @@ export default async function AdminSubmissionDetailPage({
 							<AdminSubmissionAiProcessingPanel
 								chunkCount={submission.aiProcessing.chunkCount}
 								error={submission.aiProcessing.error}
+								hasPreviews={submission.aiProcessing.hasPreviews}
 								hasThumbnail={submission.aiProcessing.hasThumbnail}
 								status={submission.aiProcessing.status}
 								submissionId={submission.id}

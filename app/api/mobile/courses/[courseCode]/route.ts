@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireMobileAuth } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
+import { getLatestProfileImageUrls, getResolvedProfileImageUrl } from "@/lib/profile-images";
 
 export async function GET(
   request: Request,
@@ -87,6 +88,22 @@ export async function GET(
       take: 5
     });
 
+    const topResourceAuthorIds = topResources.map((resource) => resource.author?.id).filter((id): id is string => Boolean(id));
+    const topResourceImageUrls = await getLatestProfileImageUrls(topResourceAuthorIds);
+    const formattedTopResources = topResources.map((resource) => ({
+      ...resource,
+      author: resource.author
+        ? {
+            ...resource.author,
+            imageUrl: getResolvedProfileImageUrl({
+              fallbackUrl: resource.author.imageUrl,
+              latestImageUrls: topResourceImageUrls,
+              userId: resource.author.id,
+            }),
+          }
+        : null,
+    }));
+
     // 2. Fetch Top Contributors using Prisma GroupBy
     // Count how many APPROVED resources each author has in this course
     const contributions = await prisma.resource.groupBy({
@@ -120,6 +137,7 @@ export async function GET(
         where: { id: { in: contributorIds } },
         select: { id: true, firstName: true, lastName: true, imageUrl: true, metadata: true }
       });
+      const contributorImageUrls = await getLatestProfileImageUrls(contributorIds);
       
       // Map counts to users
       topContributors = contributions.map(c => {
@@ -133,14 +151,20 @@ export async function GET(
         return {
           id: u?.id,
           name: `${u?.firstName || ''} ${u?.lastName || ''}`.trim(),
-          avatar: u?.imageUrl,
+          avatar: u
+            ? getResolvedProfileImageUrl({
+                fallbackUrl: u.imageUrl,
+                latestImageUrls: contributorImageUrls,
+                userId: u.id,
+              })
+            : null,
           contributions: c._count._all,
           points,
         };
       }).filter(c => c.id);
     }
 
-    return NextResponse.json({ course, topResources, topContributors }, {
+    return NextResponse.json({ course, topResources: formattedTopResources, topContributors }, {
       headers: {
         "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120",
       },

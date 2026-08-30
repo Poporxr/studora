@@ -116,9 +116,9 @@ function getPdfServiceTimeoutMs() {
   const raw =
     process.env.PDF_RESOURCE_PROCESSING_TIMEOUT_MS ??
     process.env.PDF_SERVICE_TIMEOUT_MS;
-  const parsed = raw ? Number.parseInt(raw, 10) : 120_000;
+  const parsed = raw ? Number.parseInt(raw, 10) : 300_000;
 
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : 120_000;
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 300_000;
 }
 
 function isPdfDocument(document: { fileName: string; mimeType: string | null }) {

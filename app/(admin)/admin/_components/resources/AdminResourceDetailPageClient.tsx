@@ -24,6 +24,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { AdminBackButton } from "../AdminBackButton";
 import { AdminConfirmModal } from "../AdminConfirmModal";
+import { AdminResourceDescriptionEditor } from "./AdminResourceDescriptionEditor";
 import { AdminSubmissionAiProcessingPanel } from "../submissions/AdminSubmissionAiProcessingPanel";
 import { AdminSubmissionPdfPreview } from "../submissions/AdminSubmissionPdfPreview";
 
@@ -38,6 +39,7 @@ export type AdminResourceDetail = {
   aiProcessing: {
     chunkCount: number;
     error: string | null;
+    hasPreviews: boolean;
     hasThumbnail: boolean;
     status: string;
   } | null;
@@ -52,6 +54,7 @@ export type AdminResourceDetail = {
   uploadedAt: string;
   submittedAt: string;
   description: string;
+  descriptionValue: string;
   size: string;
   pages: string;
   type: string;
@@ -434,6 +437,7 @@ export function AdminResourceDetailPageClient({
             <AdminSubmissionAiProcessingPanel
               chunkCount={resource.aiProcessing.chunkCount}
               error={resource.aiProcessing.error}
+              hasPreviews={resource.aiProcessing.hasPreviews}
               hasThumbnail={resource.aiProcessing.hasThumbnail}
               resourceId={resource.id}
               status={resource.aiProcessing.status}
@@ -461,9 +465,18 @@ export function AdminResourceDetailPageClient({
                     <p className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-slate-500">
                       Description
                     </p>
-                    <p className="mt-2 text-[13.5px] leading-7 text-slate-300">
-                      {resource.description}
-                    </p>
+                    <div className="mt-3">
+                      <AdminResourceDescriptionEditor
+                        canGenerate={Boolean(resource.aiProcessing && resource.aiProcessing.chunkCount > 0)}
+                        description={resource.descriptionValue}
+                        generateDisabledReason={
+                          resource.aiProcessing
+                            ? "Process the document before generating a description."
+                            : "No uploaded document is linked."
+                        }
+                        resourceId={resource.id}
+                      />
+                    </div>
                   </div>
 
                   <div className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border border-[#26314f] bg-[#0d1326] text-violet-300 sm:flex">

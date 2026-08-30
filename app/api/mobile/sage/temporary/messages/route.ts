@@ -31,7 +31,7 @@ const requestSchema = z.object({
   fileName: z.string().trim().max(180).optional(),
   message: z.string().trim().min(2).max(1000),
   mode: z.enum(SAGE_RESPONSE_MODES).optional().default("standard"),
-  persistedSessionId: z.string().uuid().optional(),
+  persistedSessionId: z.string().uuid().nullish(),
   recentMessages: z
     .array(
       z.object({

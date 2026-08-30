@@ -14,16 +14,20 @@ export const runtime = "nodejs";
 export const maxDuration = 300;
 
 type DocumentProcessingJobBody = {
+  force?: boolean;
 	source?: string;
 	uploadedDocumentId?: string;
 };
 
 type ParsedDocumentProcessingJobBody = {
+  force: boolean;
 	source?: string;
 	uploadedDocumentId: string;
 };
 
-async function parseJobBody(request: Request) {
+async function parseJobBody(
+  request: Request,
+): Promise<ParsedDocumentProcessingJobBody | null> {
 	const body = (await request
 		.json()
 		.catch(() => null)) as DocumentProcessingJobBody | null;
@@ -32,7 +36,11 @@ async function parseJobBody(request: Request) {
 		return null;
 	}
 
-	return body as ParsedDocumentProcessingJobBody;
+	return {
+    force: body.force === true,
+    source: body.source,
+    uploadedDocumentId: body.uploadedDocumentId,
+  };
 }
 
 async function enqueuePreviewsForPersistentDocument(uploadedDocumentId: string) {
@@ -93,6 +101,7 @@ async function handler(request: Request) {
   ];
 
   if (
+    !body.force &&
     existingDoc &&
     terminalStatuses.includes(existingDoc.processingStatus)
   ) {

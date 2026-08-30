@@ -186,6 +186,7 @@ async function getAdminResourceDetailPageData(id: string) {
               _count: {
                 select: {
                   chunks: true,
+                  previewPages: true,
                 },
               },
               processingError: true,
@@ -255,6 +256,7 @@ async function getAdminResourceDetailPageData(id: string) {
       ? {
           chunkCount: file.uploadedDocument._count.chunks,
           error: file.uploadedDocument.processingError,
+          hasPreviews: file.uploadedDocument._count.previewPages > 0,
           hasThumbnail: Boolean(file.uploadedDocument.thumbnailUrl),
           status: file.uploadedDocument.processingStatus,
         }
@@ -274,6 +276,7 @@ async function getAdminResourceDetailPageData(id: string) {
     description:
       resource.description ??
       "No description has been added for this resource yet.",
+    descriptionValue: resource.description ?? "",
     size: formatFileSize(file?.sizeBytes),
     pages: file?.pageCount ? formatNumber(file.pageCount) : "N/A",
     type: resource.type ? formatEnumLabel(resource.type) : "Post",

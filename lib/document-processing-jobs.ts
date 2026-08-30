@@ -92,6 +92,7 @@ function getPdfServiceQueueParallelism() {
 export async function enqueueUploadedDocumentProcessing(
   uploadedDocumentId: string,
   source: DocumentProcessingJobSource,
+  options: { force?: boolean } = {},
 ): Promise<EnqueueDocumentProcessingJobResult> {
   const client = getQstashClient();
   const baseUrl = getAppBaseUrl();
@@ -127,6 +128,7 @@ export async function enqueueUploadedDocumentProcessing(
   const result = await client
     .publishJSON({
       body: {
+        force: Boolean(options.force),
         source,
         uploadedDocumentId,
       },
@@ -141,7 +143,7 @@ export async function enqueueUploadedDocumentProcessing(
         header: ["X-Internal-Job-Secret"],
       },
       retries: 3,
-      timeout: 120,
+      timeout: 300,
       url: deliveryUrl,
     })
     .catch((error) => {

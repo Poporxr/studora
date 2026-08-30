@@ -12,7 +12,7 @@ import {
 } from "@/app/generated/prisma/client";
 import { requireAdminUser } from "@/lib/auth/current-user";
 import {
-  enqueueUploadedDocumentEmbeddings,
+  enqueueUploadedDocumentPreviews,
   enqueueUploadedDocumentProcessing,
 } from "@/lib/document-processing-jobs";
 import { retryUploadedDocumentThumbnail } from "@/lib/pdf-processing-service";
@@ -68,9 +68,7 @@ async function getSubmissionForReview(submissionId: string) {
           sortOrder: true,
           uploadedDocument: {
             select: {
-              _count: { select: { chunks: true } },
               id: true,
-              processingError: true,
               processingStatus: true,
             },
           },
@@ -230,12 +228,8 @@ export async function updateSubmissionDescription(
 
   const submission = await getSubmissionForReview(submissionId);
 
-  if (submission.status === SubmissionStatus.APPROVED) {
-    throw new Error("Approved submissions cannot be edited from the review queue.");
-  }
-
-  if (submission.status === SubmissionStatus.REJECTED) {
-    throw new Error("Rejected submissions cannot be edited from the review queue.");
+  if (submission.status === SubmissionStatus.WITHDRAWN) {
+    throw new Error("Withdrawn submissions cannot be edited.");
   }
 
   await prisma.resourceSubmission.update({
@@ -265,19 +259,11 @@ export async function retrySubmissionAiProcessing(
     throw new Error("This submission has no uploaded document to process.");
   }
 
-  const shouldRetryEmbeddings =
-    document._count.chunks > 0 &&
-    Boolean(
-      document.processingError?.toLowerCase().includes("embedding") ||
-        document.processingError?.toLowerCase().includes("timed out"),
-    );
-
-  const job = shouldRetryEmbeddings
-    ? await enqueueUploadedDocumentEmbeddings(uploadedDocumentId)
-    : await enqueueUploadedDocumentProcessing(
-        uploadedDocumentId,
-        "admin-submission-retry",
-      );
+  const job = await enqueueUploadedDocumentProcessing(
+    uploadedDocumentId,
+    "admin-submission-retry",
+    { force: true },
+  );
 
   const refreshedDocument = await prisma.uploadedDocument.findUnique({
     where: { id: uploadedDocumentId },
@@ -294,16 +280,38 @@ export async function retrySubmissionAiProcessing(
 
   if (job.queued) {
     return {
-      message: shouldRetryEmbeddings
-        ? "Embedding retry was queued in the background."
-        : "AI preparation was queued in the background.",
+      message: "AI preparation was queued in the background.",
       status: "PENDING",
     };
   }
 
   return {
-    message: "reason" in job ? job.reason : job.error || "Could not queue AI preparation.",
+    message: job.reason,
     status: refreshedDocument.processingStatus,
+  };
+}
+
+export async function retrySubmissionPreviewGeneration(
+  submissionId: string,
+): Promise<SubmissionAiProcessingResult> {
+  await requireAdminUser();
+  const submission = await getSubmissionForReview(submissionId);
+  const uploadedDocumentId = submission.files[0]?.uploadedDocumentId;
+
+  if (!uploadedDocumentId) {
+    throw new Error("This submission has no uploaded document to generate feed images.");
+  }
+
+  const job = await enqueueUploadedDocumentPreviews(
+    uploadedDocumentId,
+    "admin-submission-preview-retry",
+  );
+
+  revalidatePath(`/admin/submissions/${submissionId}`);
+
+  return {
+    message: "reason" in job ? job.reason : "Feed image regeneration was queued.",
+    status: job.queued ? "PENDING" : "FAILED",
   };
 }
 
@@ -368,6 +376,11 @@ export async function generateSubmissionDescription(
       message: result.reason,
     };
   }
+
+  await prisma.resourceSubmission.update({
+    where: { id: submissionId },
+    data: { description: result.description },
+  });
 
   revalidatePath("/admin/submissions");
   revalidatePath(`/admin/submissions/${submissionId}`);

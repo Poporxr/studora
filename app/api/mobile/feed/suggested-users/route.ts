@@ -3,6 +3,7 @@ import { requireMobileAuth } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { getApprovedVerificationUserIds } from "@/lib/user-verifications";
+import { getLatestProfileImageUrls, getResolvedProfileImageUrl } from "@/lib/profile-images";
 
 export async function GET(request: Request) {
   try {
@@ -66,13 +67,21 @@ export async function GET(request: Request) {
       }
     });
 
-    const verifiedUserIds = await getApprovedVerificationUserIds(suggestedUsers.map(u => u.id));
+    const suggestedUserIds = suggestedUsers.map(u => u.id);
+    const [profileImageUrls, verifiedUserIds] = await Promise.all([
+      getLatestProfileImageUrls(suggestedUserIds),
+      getApprovedVerificationUserIds(suggestedUserIds),
+    ]);
 
     const formattedUsers = suggestedUsers.map(u => ({
       id: u.id,
       name: `${u.firstName || ''} ${u.lastName || ''}`.trim(),
       username: u.username ? `@${u.username}` : null,
-      imageUrl: u.imageUrl,
+      imageUrl: getResolvedProfileImageUrl({
+        fallbackUrl: u.imageUrl,
+        latestImageUrls: profileImageUrls,
+        userId: u.id,
+      }),
       bio: u.studentProfile?.bio || null,
       university: u.studentProfile?.university.name || null,
       universityShortName: u.studentProfile?.university.shortName || null,

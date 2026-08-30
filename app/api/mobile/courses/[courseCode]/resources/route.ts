@@ -3,6 +3,7 @@ import { requireMobileAuth } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { SavedItemType } from "@/app/generated/prisma/client";
+import { getLatestProfileImageUrls, getResolvedProfileImageUrl } from "@/lib/profile-images";
 
 export async function GET(
   request: Request,
@@ -77,9 +78,22 @@ export async function GET(
       orderBy: { createdAt: 'desc' }
     });
 
+    const authorIds = resources.map((resource) => resource.author?.id).filter((id): id is string => Boolean(id));
+    const profileImageUrls = await getLatestProfileImageUrls(authorIds);
+
     // Transform mapping for the frontend
     const formattedResources = resources.map(r => ({
       ...r,
+      author: r.author
+        ? {
+            ...r.author,
+            imageUrl: getResolvedProfileImageUrl({
+              fallbackUrl: r.author.imageUrl,
+              latestImageUrls: profileImageUrls,
+              userId: r.author.id,
+            }),
+          }
+        : null,
       isClipped: r.savedItems.length > 0,
       savedItems: undefined // delete savedItems array from payload
     }));
