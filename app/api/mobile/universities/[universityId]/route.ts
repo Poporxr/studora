@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { ResourceStatus, type Prisma } from "@/app/generated/prisma/client";
+import { ResourceStatus, ResourceVisibility, type Prisma } from "@/app/generated/prisma/client";
 import { requireMobileAuth } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
@@ -8,6 +8,7 @@ import {
   getLatestProfileImageUrls,
   getResolvedProfileImageUrl,
 } from "@/lib/profile-images";
+import { getApprovedVerificationUserIds } from "@/lib/user-verifications";
 
 export const runtime = "nodejs";
 
@@ -21,35 +22,91 @@ const resourceSelect = {
       username: true,
     },
   },
+  authorId: true,
   bookmarkCount: true,
+  commentCount: true,
+  courseId: true,
   course: {
     select: {
       code: true,
       title: true,
-      department: { select: { name: true } },
-      level: { select: { name: true } },
+      department: { select: { code: true, name: true } },
+      level: { select: { code: true, name: true } },
     },
   },
   createdAt: true,
   description: true,
   downloadCount: true,
+  expiresAt: true,
   files: {
     orderBy: { sortOrder: "asc" as const },
     select: {
+      fileKey: true,
+      fileName: true,
+      id: true,
+      label: true,
       mimeType: true,
+      uploadedDocument: {
+        select: {
+          previewPages: {
+            orderBy: { pageNumber: "asc" as const },
+            select: {
+              blurhash: true,
+              height: true,
+              imageUrl: true,
+              pageNumber: true,
+              width: true,
+            },
+            take: 10,
+          },
+        },
+      },
       pageCount: true,
       sizeBytes: true,
       url: true,
     },
-    take: 1,
   },
   id: true,
   kind: true,
+  pastQuestion: {
+    select: {
+      department: true,
+      institutionName: true,
+    },
+  },
+  pollOptions: {
+    orderBy: { sortOrder: "asc" as const },
+    select: { id: true, text: true, voteCount: true },
+  },
+  publishedAt: true,
+  quizOptions: {
+    orderBy: { sortOrder: "asc" as const },
+    select: { answerCount: true, id: true, text: true },
+  },
   reactionCount: true,
+  repostCount: true,
+  slug: true,
+  tags: true,
   thumbnailUrl: true,
   title: true,
+  termId: true,
   type: true,
+  university: {
+    select: {
+      name: true,
+      shortName: true,
+    },
+  },
+  universityId: true,
+  updatedAt: true,
   viewCount: true,
+  _count: {
+    select: {
+      bookmarks: true,
+      downloads: true,
+      views: true,
+    },
+  },
 } as const;
 
 type UniversityResourcePayload = Prisma.ResourceGetPayload<{ select: typeof resourceSelect }>;
@@ -63,37 +120,50 @@ function formatAuthorName(author: {
   return [author.firstName, author.lastName].filter(Boolean).join(" ").trim() || author.username || "Studora user";
 }
 
-function formatResource(resource: UniversityResourcePayload) {
-  return {
+async function formatFeedResources(resources: UniversityResourcePayload[], userId: string) {
+  const resourceIds = resources.map((resource) => resource.id);
+  const authorIds = resources.map((resource) => resource.author?.id).filter((id): id is string => Boolean(id));
+  const [verifiedUserIds, imageUrls, bookmarks] = await Promise.all([
+    getApprovedVerificationUserIds(authorIds),
+    getLatestProfileImageUrls(authorIds),
+    resourceIds.length > 0
+      ? prisma.postBookmark.findMany({
+          where: { resourceId: { in: resourceIds }, userId },
+          select: { resourceId: true },
+        })
+      : [],
+  ]);
+  const bookmarkedIds = new Set(bookmarks.map((bookmark) => bookmark.resourceId));
+
+  return resources.map((resource) => ({
+    ...resource,
     author: resource.author
       ? {
-          id: resource.author.id,
-          imageUrl: resource.author.imageUrl,
-          name: formatAuthorName(resource.author),
-          username: resource.author.username,
-        }
-      : null,
-    bookmarkCount: resource.bookmarkCount,
-    course: resource.course
-      ? {
-          code: resource.course.code,
-          department: resource.course.department?.name ?? null,
-          level: resource.course.level?.name ?? null,
-          title: resource.course.title,
+          ...resource.author,
+          imageUrl: getResolvedProfileImageUrl({
+            fallbackUrl: resource.author.imageUrl,
+            latestImageUrls: imageUrls,
+            userId: resource.author.id,
+          }),
+          isVerified: verifiedUserIds.has(resource.author.id),
         }
       : null,
     createdAt: resource.createdAt.toISOString(),
-    description: resource.description,
-    downloadCount: resource.downloadCount,
-    file: resource.files[0] ?? null,
-    id: resource.id,
-    kind: resource.kind,
-    reactionCount: resource.reactionCount,
-    thumbnailUrl: resource.thumbnailUrl,
-    title: resource.title,
-    type: resource.type,
-    viewCount: resource.viewCount,
-  };
+    expiresAt: resource.expiresAt?.toISOString() ?? null,
+    publishedAt: resource.publishedAt?.toISOString() ?? null,
+    updatedAt: resource.updatedAt.toISOString(),
+    viewerBookmarked: bookmarkedIds.has(resource.id),
+    viewerLiked: false,
+    viewerPollVoteOptionId: null,
+    viewerQuizAnswer: null,
+    stats: {
+      bookmarks: resource.bookmarkCount + resource._count.bookmarks,
+      comments: resource.commentCount,
+      likes: resource.reactionCount,
+      reposts: resource.repostCount,
+      views: resource.viewCount + resource._count.views,
+    },
+  }));
 }
 
 export async function GET(
@@ -147,8 +217,12 @@ export async function GET(
 
     const baseResourceWhere = {
       deletedAt: null,
+      OR: [{ publishedAt: null }, { publishedAt: { lte: new Date() } }],
       status: ResourceStatus.APPROVED,
       universityId: university.id,
+      visibility: {
+        in: [ResourceVisibility.PUBLIC, ResourceVisibility.STUDENTS_ONLY],
+      },
     };
 
     const [
@@ -262,6 +336,10 @@ export async function GET(
         : [],
       getLatestProfileImageUrls(contributorIds),
     ]);
+    const [formattedTopResources, formattedRecentResources] = await Promise.all([
+      formatFeedResources(topResources, user.id),
+      formatFeedResources(recentResources, user.id),
+    ]);
     const contributorsById = new Map(contributors.map((contributor) => [contributor.id, contributor]));
     const courseCountsByDepartment = new Map(
       departmentCourseGroups
@@ -322,8 +400,8 @@ export async function GET(
           usageCount: course.usageCount,
         })),
         topContributors,
-        topResources: topResources.map(formatResource),
-        recentResources: recentResources.map(formatResource),
+        topResources: formattedTopResources,
+        recentResources: formattedRecentResources,
       },
       {
         headers: {

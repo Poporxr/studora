@@ -55,6 +55,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ user
               bio: true,
               instagramHandle: true,
               xHandle: true,
+              universityId: true,
               university: { select: { name: true, shortName: true } },
               department: { select: { name: true } },
               level: { select: { name: true } }
@@ -117,6 +118,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ user
       bio: user.studentProfile?.bio,
       instagramHandle: user.studentProfile?.instagramHandle,
       xHandle: user.studentProfile?.xHandle,
+      universityId: user.studentProfile?.universityId,
       university: user.studentProfile?.university?.name,
       universityShortName: user.studentProfile?.university?.shortName,
       department: user.studentProfile?.department?.name,
