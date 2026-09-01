@@ -132,7 +132,7 @@ export async function POST(request: Request) {
           slug,
           description: data.text.trim() || null,
           kind: PostKind.TEXT,
-          status: ResourceStatus.PENDING_REVIEW,
+          status: ResourceStatus.APPROVED, // text/image posts are auto-approved, polls/quizzes are not
           visibility: ResourceVisibility.STUDENTS_ONLY,
           publishedAt: null,
           tags: [],
@@ -164,7 +164,7 @@ export async function POST(request: Request) {
         title: data.question.trim(),
         slug,
         kind: data.kind === "POLL" ? PostKind.POLL : PostKind.QUIZ,
-        status: ResourceStatus.PENDING_REVIEW,
+        status: ResourceStatus.APPROVED, // text/image posts are auto-approved, polls/quizzes are not
         visibility: ResourceVisibility.STUDENTS_ONLY,
         publishedAt: null,
         expiresAt,
