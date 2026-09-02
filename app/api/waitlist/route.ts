@@ -5,7 +5,8 @@ import {
   sendWaitlistConfirmationEmail,
 } from "@/lib/email/send-waitlist-confirmation";
 import { rateLimit } from "@/lib/redis";
-import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { Prisma } from "@/app/generated/prisma/client";
+import prisma from "@/lib/prisma";
 import { waitlistSchema, type WaitlistInput } from "@/lib/waitlist-schema";
 
 export const dynamic = "force-dynamic";
@@ -13,25 +14,6 @@ export const dynamic = "force-dynamic";
 type RejectedEmailResult = PromiseRejectedResult & {
   reason?: Error | string;
 };
-
-function resolveWaitlistErrorMessage(error: {
-  code?: string;
-  message?: string;
-} | null) {
-  if (!error) {
-    return "Could not save your waitlist entry.";
-  }
-
-  if (error.code === "42P01") {
-    return "Waitlist storage is connected, but the waitlist_signups table has not been created yet.";
-  }
-
-  if (error.code === "23505") {
-    return "Email already used.";
-  }
-
-  return error.message?.trim() || "Could not save your waitlist entry.";
-}
 
 function getClientIp(request: Request) {
   const forwardedFor = request.headers.get("x-forwarded-for");
@@ -96,44 +78,24 @@ export async function POST(request: Request) {
   }
 
   try {
-    const supabase = getSupabaseAdmin();
-
-    const { data: existingSignups, error: existingSignupsError } = await supabase
-      .from("waitlist_signups")
-      .select("email")
-      .eq("email", email)
-      .limit(1);
-
-    if (existingSignupsError) {
-      return NextResponse.json(
-        { error: resolveWaitlistErrorMessage(existingSignupsError) },
-        { status: 500 },
-      );
-    }
-
-    const emailExists =
-      existingSignups?.some((signup) => signup.email === email) ?? false;
+    const emailExists = await prisma.waitlistSignup.findUnique({
+      where: { email },
+      select: { id: true },
+    });
 
     if (emailExists) {
       return NextResponse.json({ error: "Email already used." }, { status: 409 });
     }
 
-    const { error } = await supabase.from("waitlist_signups").insert(
-      {
+    await prisma.waitlistSignup.create({
+      data: {
         email,
-        university_name: universityName,
+        universityName,
         department,
         source: "waitlist_page",
-        newsletter_opt_in: true,
+        newsletterOptIn: true,
       },
-    );
-
-    if (error) {
-      return NextResponse.json(
-        { error: resolveWaitlistErrorMessage(error) },
-        { status: 500 },
-      );
-    }
+    });
 
     const emailResults = await Promise.allSettled([
       sendWaitlistConfirmationEmail({
@@ -184,7 +146,14 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({ success: true, emailSent: true });
-  } catch {
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      return NextResponse.json({ error: "Email already used." }, { status: 409 });
+    }
+
     return NextResponse.json(
       { error: "Waitlist storage is not configured yet." },
       { status: 500 },

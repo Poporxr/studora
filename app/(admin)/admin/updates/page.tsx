@@ -20,7 +20,6 @@ import {
   type Prisma,
 } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
-import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { AdminRowActions } from "../_components/AdminRowActions";
 import {
   AdminUpdateComposer,
@@ -202,12 +201,7 @@ function getPaginationItems(currentPage: number, totalPages: number) {
 
 async function getWaitlistCount() {
   try {
-    const supabase = getSupabaseAdmin();
-    const { count } = await supabase
-      .from("waitlist_signups")
-      .select("id", { count: "exact", head: true });
-
-    return count ?? 0;
+    return await prisma.waitlistSignup.count();
   } catch {
     return 0;
   }

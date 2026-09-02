@@ -1,4 +1,3 @@
-import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import {
   AdminMessageAudience,
   AdminMessageChannel,
@@ -190,18 +189,13 @@ function studentWhereForMessage(message: AdminMessage): Prisma.UserWhereInput {
 
 async function getWaitlistRecipients(): Promise<ResolvedRecipient[]> {
   try {
-    const supabase = getSupabaseAdmin();
-    const { data, error } = await supabase
-      .from("waitlist_signups")
-      .select("email")
-      .not("email", "is", null)
-      .limit(5000);
+    const signups = await prisma.waitlistSignup.findMany({
+      orderBy: { createdAt: "asc" },
+      select: { email: true },
+      take: 5000,
+    });
 
-    if (error) {
-      throw new Error(error.message);
-    }
-
-    return (data ?? []).flatMap((signup): ResolvedRecipient[] => {
+    return signups.flatMap((signup): ResolvedRecipient[] => {
       if (typeof signup.email !== "string" || !signup.email.trim()) {
         return [];
       }

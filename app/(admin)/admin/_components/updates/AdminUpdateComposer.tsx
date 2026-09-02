@@ -169,7 +169,7 @@ function AudienceTargetFields({
     return (
       <div className="rounded-[12px] border border-amber-500/18 bg-amber-500/10 px-3 py-2 text-[11.5px] leading-5 text-amber-100 sm:col-span-2">
         Waitlist targeting uses email delivery and currently estimates{" "}
-        {options.waitlistCount.toLocaleString()} signups from Supabase.
+        {options.waitlistCount.toLocaleString()} waitlist signups.
       </div>
     );
   }

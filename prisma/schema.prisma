@@ -2113,6 +2113,21 @@ model AccountAppeal {
   @@index([reviewedById, reviewedAt])
 }
 
+model WaitlistSignup {
+  id              String   @id @default(uuid()) @db.Uuid
+  email           String   @unique(map: "waitlist_signups_email_key")
+  universityName  String   @map("university_name")
+  matricNo        String?  @map("matric_no")
+  department      String
+  source          String   @default("waitlist_page")
+  newsletterOptIn Boolean  @default(true) @map("newsletter_opt_in")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([createdAt])
+  @@map("waitlist_signups")
+}
+
 model SystemSetting {
   id          String   @id @default(uuid()) @db.Uuid
   key         String   @unique

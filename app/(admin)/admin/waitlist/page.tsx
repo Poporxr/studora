@@ -12,20 +12,20 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
-import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import prisma from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
 const waitlistPageSize = 12;
 
 type WaitlistSignup = {
-  id: string | number | null;
-  email: string | null;
-  university_name: string | null;
-  department: string | null;
-  source: string | null;
-  newsletter_opt_in: boolean | null;
-  created_at: string | null;
+  id: string;
+  email: string;
+  universityName: string;
+  department: string;
+  source: string;
+  newsletterOptIn: boolean;
+  createdAt: Date;
 };
 
 async function getWaitlistSignups(page: number) {
@@ -33,29 +33,18 @@ async function getWaitlistSignups(page: number) {
   const to = from + waitlistPageSize - 1;
 
   try {
-    const supabase = getSupabaseAdmin();
-    const { data, error, count } = await supabase
-      .from("waitlist_signups")
-      .select("id,email,university_name,department,source,newsletter_opt_in,created_at", {
-        count: "exact",
-      })
-      .order("created_at", { ascending: false })
-      .range(from, to);
-
-    if (error) {
-      return {
-        signups: [],
-        totalCount: 0,
-        error:
-          error.code === "42P01"
-            ? "The waitlist_signups table has not been created yet."
-            : error.message,
-      };
-    }
+    const [signups, totalCount] = await Promise.all([
+      prisma.waitlistSignup.findMany({
+        orderBy: { createdAt: "desc" },
+        skip: from,
+        take: to - from + 1,
+      }),
+      prisma.waitlistSignup.count(),
+    ]);
 
     return {
-      signups: (data ?? []) as WaitlistSignup[],
-      totalCount: count ?? 0,
+      signups,
+      totalCount,
       error: null,
     };
   } catch {
@@ -67,7 +56,7 @@ async function getWaitlistSignups(page: number) {
   }
 }
 
-function formatDate(value: string | null) {
+function formatDate(value: Date | null) {
   if (!value) return "Unknown";
 
   return new Intl.DateTimeFormat("en", {
@@ -77,7 +66,7 @@ function formatDate(value: string | null) {
   }).format(new Date(value));
 }
 
-function formatTime(value: string | null) {
+function formatTime(value: Date | null) {
   if (!value) return "No timestamp";
 
   return new Intl.DateTimeFormat("en", {
@@ -120,9 +109,9 @@ export default async function AdminWaitlistPage({
   const safeCurrentPage = Math.min(currentPage, totalPages);
   const firstItem = totalCount === 0 ? 0 : (safeCurrentPage - 1) * waitlistPageSize + 1;
   const lastItem = Math.min(safeCurrentPage * waitlistPageSize, totalCount);
-  const latestSignup = signups[0]?.created_at ?? null;
+  const latestSignup = signups[0]?.createdAt ?? null;
   const newsletterCount = signups.filter(
-    (signup) => signup.newsletter_opt_in,
+    (signup) => signup.newsletterOptIn,
   ).length;
 
   const stats = [
@@ -135,7 +124,7 @@ export default async function AdminWaitlistPage({
     },
     {
       label: "Universities",
-      value: uniqueCount(signups, "university_name").toLocaleString(),
+      value: uniqueCount(signups, "universityName").toLocaleString(),
       sub: "unique schools",
       icon: Building2,
       iconBg: "bg-emerald-500/10 border-emerald-500/20 text-emerald-300",
@@ -271,7 +260,7 @@ export default async function AdminWaitlistPage({
               {signups.length > 0 ? (
                 signups.map((signup, index) => (
                   <tr
-                    key={`${signup.email}-${signup.university_name}-${index}`}
+                    key={`${signup.email}-${signup.universityName}-${index}`}
                     className="border-b border-[#1a2238] transition hover:bg-white/[0.015] last:border-b-0"
                   >
                     <td className="px-4 py-3.5">
@@ -288,7 +277,7 @@ export default async function AdminWaitlistPage({
                     </td>
 
                     <td className="px-3 py-3.5 text-[12.5px] font-medium text-slate-100">
-                      {signup.university_name ?? "Not provided"}
+                      {signup.universityName ?? "Not provided"}
                     </td>
                     <td className="px-3 py-3.5">
                       <span className="inline-flex max-w-full items-center truncate rounded-full border border-emerald-500/18 bg-emerald-500/14 px-2.5 py-0.5 text-[10.5px] text-emerald-200">
@@ -300,10 +289,10 @@ export default async function AdminWaitlistPage({
                     </td>
                     <td className="px-3 py-3.5">
                       <div className="text-[12px] text-slate-300">
-                        {formatDate(signup.created_at)}
+                        {formatDate(signup.createdAt)}
                       </div>
                       <div className="mt-0.5 text-[10.5px] text-slate-500">
-                        {formatTime(signup.created_at)}
+                        {formatTime(signup.createdAt)}
                       </div>
                     </td>
                   </tr>
