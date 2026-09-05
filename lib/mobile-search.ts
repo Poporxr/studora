@@ -7,6 +7,7 @@ import {
 } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import { getLatestProfileImageUrls, getResolvedProfileImageUrl } from "@/lib/profile-images";
+import { getProSubscriptionBadgeUserIds } from "@/lib/mobile-subscription-badge";
 import { cachedJson } from "@/lib/redis";
 import { getApprovedVerificationUserIds } from "@/lib/user-verifications";
 
@@ -30,6 +31,7 @@ export type MobileSearchPerson = {
   department: string | null;
   level: string | null;
   isVerified: boolean;
+  subscriptionBadge: boolean;
   followerCount: number;
   isFollowedByMe: boolean;
 };
@@ -47,6 +49,7 @@ export type MobileSearchResource = {
   department: string | null;
   authorName: string;
   authorImageUrl: string | null;
+  authorSubscriptionBadge: boolean;
   views: number;
   downloads: number;
   bookmarks: number;
@@ -181,7 +184,10 @@ async function getResourcePool({
       });
 
       const authorIds = resources.map((resource) => resource.author?.id).filter((id): id is string => Boolean(id));
-      const profileImageUrls = await getLatestProfileImageUrls(authorIds);
+      const [profileImageUrls, subscriptionBadgeIds] = await Promise.all([
+        getLatestProfileImageUrls(authorIds),
+        getProSubscriptionBadgeUserIds(authorIds),
+      ]);
       const departmentByResourceId = new Map(resources.map((r) => [r.id, r.course?.departmentId ?? null]));
       const mapped = resources.map((resource) => {
         const file = resource.files[0];
@@ -204,6 +210,7 @@ async function getResourcePool({
                 userId: resource.author.id,
               })
             : null,
+          authorSubscriptionBadge: resource.author ? subscriptionBadgeIds.has(resource.author.id) : false,
           views: resource.viewCount,
           downloads: resource.downloadCount,
           bookmarks: resource.bookmarkCount,
@@ -322,9 +329,10 @@ async function getPeoplePool({
       });
 
       const peopleIds = people.map((p) => p.id);
-      const [profileImageUrls, verifiedIds] = await Promise.all([
+      const [profileImageUrls, verifiedIds, subscriptionBadgeIds] = await Promise.all([
         getLatestProfileImageUrls(peopleIds),
         getApprovedVerificationUserIds(peopleIds),
+        getProSubscriptionBadgeUserIds(peopleIds),
       ]);
       const departmentByPersonId = new Map(people.map((p) => [p.id, p.studentProfile?.departmentId ?? null]));
 
@@ -342,6 +350,7 @@ async function getPeoplePool({
         department: person.studentProfile?.department?.name ?? null,
         level: person.studentProfile?.level?.name ?? null,
         isVerified: verifiedIds.has(person.id),
+        subscriptionBadge: subscriptionBadgeIds.has(person.id),
         followerCount: person._count.followers,
         // Always false — the query above already excludes anyone the
         // viewer follows, so there's nothing left to look up here.

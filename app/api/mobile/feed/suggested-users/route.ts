@@ -3,6 +3,7 @@ import { requireMobileAuth } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { getApprovedVerificationUserIds } from "@/lib/user-verifications";
+import { getProSubscriptionBadgeUserIds } from "@/lib/mobile-subscription-badge";
 import { getLatestProfileImageUrls, getResolvedProfileImageUrl } from "@/lib/profile-images";
 
 export async function GET(request: Request) {
@@ -68,9 +69,10 @@ export async function GET(request: Request) {
     });
 
     const suggestedUserIds = suggestedUsers.map(u => u.id);
-    const [profileImageUrls, verifiedUserIds] = await Promise.all([
+    const [profileImageUrls, verifiedUserIds, subscriptionBadgeUserIds] = await Promise.all([
       getLatestProfileImageUrls(suggestedUserIds),
       getApprovedVerificationUserIds(suggestedUserIds),
+      getProSubscriptionBadgeUserIds(suggestedUserIds),
     ]);
 
     const formattedUsers = suggestedUsers.map(u => ({
@@ -89,6 +91,7 @@ export async function GET(request: Request) {
       level: u.studentProfile?.level?.name || null,
       badges: [], // Placeholder for badges
       isVerified: verifiedUserIds.has(u.id),
+      subscriptionBadge: subscriptionBadgeUserIds.has(u.id),
       stats: {
         posts: u._count.authoredResources,
         followers: u._count.followers,

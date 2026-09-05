@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireMobileAuth } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
+import { getProSubscriptionBadgeUserIds } from "@/lib/mobile-subscription-badge";
 import { getApprovedVerificationUserIds } from "@/lib/user-verifications";
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "@/convex/_generated/api";
@@ -57,17 +58,19 @@ export async function GET(request: Request) {
 
     const commentIds = page.page.map((comment) => comment._id);
     const authorIds = [...new Set(page.page.map((comment) => comment.authorUserId))];
-    const [likeSummaries, viewCounts, verifiedAuthorIds, replyCounts] = commentIds.length > 0
+    const [likeSummaries, viewCounts, verifiedAuthorIds, subscriptionBadgeAuthorIds, replyCounts] = commentIds.length > 0
       ? await Promise.all([
           convex.query(api.commentReactions.getSummaryMany, { commentIds, userId: user?.id }),
           convex.query(api.commentViews.getSummaryMany, { commentIds }),
           getApprovedVerificationUserIds(authorIds),
+          getProSubscriptionBadgeUserIds(authorIds),
           // Only top-level comments (no parentCommentId) show a reply count in the UI, but computing it for every listed comment is cheap and keeps this uniform.
           convex.query(api.comments.getReplyCountMany, { parentCommentIds: commentIds }),
         ])
       : [
           {} as Record<string, { count: number; viewerLiked: boolean }>,
           {} as Record<string, number>,
+          new Set<string>(),
           new Set<string>(),
           {} as Record<string, number>,
         ];
@@ -78,6 +81,7 @@ export async function GET(request: Request) {
       viewerLiked: likeSummaries[comment._id]?.viewerLiked ?? false,
       viewCount: viewCounts[comment._id] ?? 0,
       isVerified: verifiedAuthorIds.has(comment.authorUserId),
+      subscriptionBadge: subscriptionBadgeAuthorIds.has(comment.authorUserId),
       replyCount: replyCounts[comment._id] ?? 0,
     }));
 

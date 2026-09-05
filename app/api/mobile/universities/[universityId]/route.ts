@@ -8,6 +8,7 @@ import {
   getLatestProfileImageUrls,
   getResolvedProfileImageUrl,
 } from "@/lib/profile-images";
+import { getProSubscriptionBadgeUserIds } from "@/lib/mobile-subscription-badge";
 import { getApprovedVerificationUserIds } from "@/lib/user-verifications";
 
 export const runtime = "nodejs";
@@ -123,9 +124,10 @@ function formatAuthorName(author: {
 async function formatFeedResources(resources: UniversityResourcePayload[], userId: string) {
   const resourceIds = resources.map((resource) => resource.id);
   const authorIds = resources.map((resource) => resource.author?.id).filter((id): id is string => Boolean(id));
-  const [verifiedUserIds, imageUrls, bookmarks] = await Promise.all([
+  const [verifiedUserIds, imageUrls, subscriptionBadgeUserIds, bookmarks] = await Promise.all([
     getApprovedVerificationUserIds(authorIds),
     getLatestProfileImageUrls(authorIds),
+    getProSubscriptionBadgeUserIds(authorIds),
     resourceIds.length > 0
       ? prisma.postBookmark.findMany({
           where: { resourceId: { in: resourceIds }, userId },
@@ -146,6 +148,7 @@ async function formatFeedResources(resources: UniversityResourcePayload[], userI
             userId: resource.author.id,
           }),
           isVerified: verifiedUserIds.has(resource.author.id),
+          subscriptionBadge: subscriptionBadgeUserIds.has(resource.author.id),
         }
       : null,
     createdAt: resource.createdAt.toISOString(),
@@ -321,7 +324,7 @@ export async function GET(
     const contributorIds = contributorGroups
       .map((group) => group.authorId)
       .filter((authorId): authorId is string => Boolean(authorId));
-    const [contributors, contributorImageUrls] = await Promise.all([
+    const [contributors, contributorImageUrls, contributorSubscriptionBadgeIds] = await Promise.all([
       contributorIds.length > 0
         ? prisma.user.findMany({
             where: { id: { in: contributorIds } },
@@ -335,6 +338,7 @@ export async function GET(
           })
         : [],
       getLatestProfileImageUrls(contributorIds),
+      getProSubscriptionBadgeUserIds(contributorIds),
     ]);
     const [formattedTopResources, formattedRecentResources] = await Promise.all([
       formatFeedResources(topResources, user.id),
@@ -365,6 +369,7 @@ export async function GET(
           downloads: group._sum.downloadCount ?? 0,
           id: contributor.id,
           name: formatAuthorName(contributor),
+          subscriptionBadge: contributorSubscriptionBadgeIds.has(contributor.id),
           username: contributor.username,
           views: group._sum.viewCount ?? 0,
         };

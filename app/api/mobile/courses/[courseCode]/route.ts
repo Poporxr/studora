@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireMobileAuth } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
+import { getProSubscriptionBadgeUserIds } from "@/lib/mobile-subscription-badge";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { getLatestProfileImageUrls, getResolvedProfileImageUrl } from "@/lib/profile-images";
 
@@ -131,13 +132,17 @@ export async function GET(
       id: string | undefined;
       name: string;
       points: number;
+      subscriptionBadge: boolean;
     }> = [];
     if (contributorIds.length > 0) {
       const users = await prisma.user.findMany({
         where: { id: { in: contributorIds } },
         select: { id: true, firstName: true, lastName: true, imageUrl: true, metadata: true }
       });
-      const contributorImageUrls = await getLatestProfileImageUrls(contributorIds);
+      const [contributorImageUrls, contributorSubscriptionBadgeIds] = await Promise.all([
+        getLatestProfileImageUrls(contributorIds),
+        getProSubscriptionBadgeUserIds(contributorIds),
+      ]);
       
       // Map counts to users
       topContributors = contributions.map(c => {
@@ -160,6 +165,7 @@ export async function GET(
             : null,
           contributions: c._count._all,
           points,
+          subscriptionBadge: u ? contributorSubscriptionBadgeIds.has(u.id) : false,
         };
       }).filter(c => c.id);
     }

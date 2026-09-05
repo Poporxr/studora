@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireMobileAuth } from "@/lib/mobile-auth";
 import { getLatestProfileImageUrls, getResolvedProfileImageUrl } from "@/lib/profile-images";
+import { getProSubscriptionBadgeUserIds } from "@/lib/mobile-subscription-badge";
 import prisma from "@/lib/prisma";
 
 function getMetadataObject(value: unknown) {
@@ -55,15 +56,16 @@ export async function GET(request: Request) {
           .filter(Boolean)
       ),
     ] as string[];
-    const [actors, actorImageUrls] = actorIds.length > 0
+    const [actors, actorImageUrls, actorSubscriptionBadgeIds] = actorIds.length > 0
       ? await Promise.all([
           prisma.user.findMany({
             where: { id: { in: actorIds } },
             select: { id: true, imageUrl: true },
           }),
           getLatestProfileImageUrls(actorIds),
+          getProSubscriptionBadgeUserIds(actorIds),
         ])
-      : [[], new Map<string, string>()] as const;
+      : [[], new Map<string, string>(), new Set<string>()] as const;
     const actorById = new Map(actors.map((actor) => [actor.id, actor]));
 
     const serialized = notifications.map((notification) => {
@@ -87,6 +89,7 @@ export async function GET(request: Request) {
         actorUserId: actorId,
         profileImageUrl,
         profileUrl,
+        subscriptionBadge: actorId ? actorSubscriptionBadgeIds.has(actorId) : false,
       };
     });
 

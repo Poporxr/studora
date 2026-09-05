@@ -3,6 +3,7 @@ import { UserStatus } from "@/app/generated/prisma/client";
 import { requireMobileAuth } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
 import { getLatestProfileImageUrls, getResolvedProfileImageUrl } from "@/lib/profile-images";
+import { getProSubscriptionBadgeUserIds } from "@/lib/mobile-subscription-badge";
 import { isUserApprovedVerified } from "@/lib/user-verifications";
 
 function unavailableProfile(status: "DEACTIVATED" | "NOT_FOUND" | "SUSPENDED") {
@@ -93,7 +94,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ user
       return unavailableProfile("DEACTIVATED");
     }
 
-    const [profileImageUrls, amIFollowing, isVerified] = await Promise.all([
+    const [profileImageUrls, amIFollowing, isVerified, subscriptionBadgeUserIds] = await Promise.all([
       getLatestProfileImageUrls([user.id]),
       me && me.id !== user.id
         ? prisma.follow.findUnique({
@@ -102,6 +103,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ user
           }).then(Boolean)
         : Promise.resolve(false),
       isUserApprovedVerified(user.id),
+      getProSubscriptionBadgeUserIds([user.id]),
     ]);
     const authorImageUrl = getResolvedProfileImageUrl({
       fallbackUrl: user.imageUrl,
@@ -126,6 +128,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ user
       badges: user.userBadges.map(b => b.badge),
       amIFollowing,
       isVerified,
+      subscriptionBadge: subscriptionBadgeUserIds.has(user.id),
       stats: {
         posts: user._count.authoredResources,
         followers: user._count.followers,

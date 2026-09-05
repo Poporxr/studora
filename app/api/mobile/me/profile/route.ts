@@ -3,6 +3,7 @@ import { requireMobileActiveUser } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { getLatestProfileImageUrls, getResolvedProfileImageUrl } from "@/lib/profile-images";
+import { getProSubscriptionBadgeUserIds } from "@/lib/mobile-subscription-badge";
 import {
   StudentContentPolicyError,
   validateDisplayNamePart,
@@ -35,7 +36,10 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    const profileImageUrls = await getLatestProfileImageUrls([user.id]);
+    const [profileImageUrls, subscriptionBadgeUserIds] = await Promise.all([
+      getLatestProfileImageUrls([user.id]),
+      getProSubscriptionBadgeUserIds([user.id]),
+    ]);
     const imageUrl = getResolvedProfileImageUrl({
       fallbackUrl: user.imageUrl,
       latestImageUrls: profileImageUrls,
@@ -51,6 +55,7 @@ export async function GET(request: Request) {
       xHandle: user.studentProfile?.xHandle ?? "",
       publicProfile: user.studentProfile?.publicProfile ?? false,
       imageUrl,
+      subscriptionBadge: subscriptionBadgeUserIds.has(user.id),
     });
   } catch (error) {
     console.error("[mobile-me-profile-get]", error);

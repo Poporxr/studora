@@ -10,6 +10,7 @@ import {
   getLatestProfileImageUrls,
   getResolvedProfileImageUrl,
 } from "@/lib/profile-images";
+import { getProSubscriptionBadgeUserIds } from "@/lib/mobile-subscription-badge";
 import { getApprovedVerificationUserIds } from "@/lib/user-verifications";
 
 export type MobileHomeFeedTab = "for-you" | "following" | "university";
@@ -279,9 +280,10 @@ function declusterByKind<T extends { kind: string }>(items: T[]): T[] {
 export async function hydrateMobileResources(resources: MobileHomeResource[], userId: string) {
   const authorIds = resources.map((resource) => resource.author?.id).filter(Boolean) as string[];
 
-  const [verifiedUserIds, profileImageUrls] = await Promise.all([
+  const [verifiedUserIds, profileImageUrls, subscriptionBadgeUserIds] = await Promise.all([
     getApprovedVerificationUserIds(authorIds),
     getLatestProfileImageUrls(authorIds),
+    getProSubscriptionBadgeUserIds(authorIds),
   ]);
 
   const resourceIds = resources.map((item) => item.id);
@@ -307,6 +309,7 @@ export async function hydrateMobileResources(resources: MobileHomeResource[], us
         ...resource.author,
         imageUrl: authorImageUrl,
         isVerified: verifiedUserIds.has(resource.author.id),
+        subscriptionBadge: subscriptionBadgeUserIds.has(resource.author.id),
       } : null,
       viewerLiked: reactionSummary?.viewerLiked ?? false,
       viewerBookmarked: bookmarkedResourceIds.has(resource.id),

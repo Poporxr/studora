@@ -5,6 +5,7 @@ import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "@/convex/_generated/api";
 import { getLatestProfileImageUrls, getResolvedProfileImageUrl } from "@/lib/profile-images";
+import { getProSubscriptionBadgeUserIds } from "@/lib/mobile-subscription-badge";
 import { getApprovedVerificationUserIds } from "@/lib/user-verifications";
 
 function getConvexClient() {
@@ -37,7 +38,7 @@ export async function GET(request: Request) {
       new Set(rows.flatMap((row) => row.otherMembers.map((m) => m.userId)))
     );
 
-    const [otherUsers, profileImageUrls, verifiedUserIds] = await Promise.all([
+    const [otherUsers, profileImageUrls, verifiedUserIds, subscriptionBadgeUserIds] = await Promise.all([
       otherUserIds.length > 0
         ? prisma.user.findMany({
             where: { id: { in: otherUserIds } },
@@ -46,6 +47,7 @@ export async function GET(request: Request) {
         : Promise.resolve([]),
       getLatestProfileImageUrls(otherUserIds),
       getApprovedVerificationUserIds(otherUserIds),
+      getProSubscriptionBadgeUserIds(otherUserIds),
     ]);
     const otherUsersById = new Map(otherUsers.map((u) => [u.id, u]));
 
@@ -78,6 +80,7 @@ export async function GET(request: Request) {
             username: u.username,
             imageUrl: getResolvedProfileImageUrl({ fallbackUrl: u.imageUrl, latestImageUrls: profileImageUrls, userId: u.id }),
             isVerified: verifiedUserIds.has(u.id),
+            subscriptionBadge: subscriptionBadgeUserIds.has(u.id),
             role: m.role,
           };
         })
