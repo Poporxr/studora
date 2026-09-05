@@ -2,6 +2,7 @@ import { PlanTier, SubscriptionStatus } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 
 const PRO_BADGE_STATUSES = [SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING];
+const PRO_BADGE_PLAN_TIERS = [PlanTier.PREMIUM];
 
 export async function getProSubscriptionBadgeUserIds(userIds: string[]) {
   const uniqueUserIds = Array.from(new Set(userIds.filter(Boolean)));
@@ -12,7 +13,7 @@ export async function getProSubscriptionBadgeUserIds(userIds: string[]) {
       userId: { in: uniqueUserIds },
       status: { in: PRO_BADGE_STATUSES },
       plan: {
-        tier: PlanTier.PRO,
+        OR: [{ subscriptionBadgeEnabled: true }, { tier: { in: PRO_BADGE_PLAN_TIERS } }],
       },
     },
     select: { userId: true },
