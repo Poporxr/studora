@@ -1,3 +1,4 @@
+import { PaymentRecheck } from "./payment-recheck";
 import Link from "next/link";
 import { CheckCircle2, Clock, XCircle } from "lucide-react";
 
@@ -94,11 +95,12 @@ export default async function BillingCallbackPage({
         <p className="mx-auto mt-3 max-w-md text-[15px] leading-7 text-[var(--student-text-muted)]">
           {state.message}
         </p>
+        {state.kind === "processing" ? <PaymentRecheck /> : null}
         <Link
-          href="/student/home"
+          href="/student/settings/subscription"
           className="mt-8 inline-flex items-center justify-center rounded-[14px] bg-[var(--student-accent)] px-5 py-3 text-[14px] font-bold text-white shadow-[0_10px_22px_rgba(29,155,240,0.22)] transition hover:bg-[var(--student-accent-strong)]"
         >
-          Go home
+          Open subscription
         </Link>
       </section>
     </main>

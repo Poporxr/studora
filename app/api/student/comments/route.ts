@@ -1,3 +1,5 @@
+import { createStudentNotification } from "@/lib/student-notification-delivery";
+import { NotificationEventType, UpdateType } from "@/app/generated/prisma/client";
 import { ConvexHttpClient } from "convex/browser";
 import type { Id } from "@/convex/_generated/dataModel";
 import { revalidateTag } from "next/cache";
@@ -219,13 +221,13 @@ export async function POST(request: Request) {
   });
 
   const actorName = formatActorName(user);
-  await notifyResourceUploader({
-    actor: user,
-    body,
-    event: "comment",
-    resource,
-    title: `${actorName} commented on your resource`,
-  });
+  const parent = parentCommentId ? await convex.query(api.comments.getById, { commentId: parentCommentId as Id<"comments"> }) : null;
+  if (parent && parent.authorUserId !== user.id) {
+    await createStudentNotification({ userId: parent.authorUserId, actorUserId: user.id, type: UpdateType.RESOURCE, eventType: NotificationEventType.COMMENT_REPLY, title: actorName + " replied to your comment", body, actionUrl: "/student/post/" + resource.id + "?commentId=" + parentCommentId, profileUrl: "/student/user-profile/" + user.id, profileImageUrl: authorImageUrl, metadata: { event: "reply", resourceId: resource.id, commentId } }).catch((error) => console.error("[reply-notification]", error));
+  }
+  if (!parent || parent.authorUserId !== resource.authorId) {
+    await notifyResourceUploader({ actor: user, body, event: parent ? "reply" : "comment", resource, title: actorName + (parent ? " replied on your post" : " commented on your post") });
+  }
 
   await revalidateCommentSurfaces();
 

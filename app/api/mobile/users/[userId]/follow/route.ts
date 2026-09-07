@@ -1,3 +1,4 @@
+import { notifyNewFollower } from "@/lib/student-follow-notifications";
 import { NextResponse } from "next/server";
 import { requireMobileActiveUser } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
@@ -35,7 +36,7 @@ export async function POST(
 
     const targetId = params.userId;
     if (targetId === me.id) {
-      return NextResponse.json({ error: "You can't subscribe to yourself." }, { status: 400 });
+      return NextResponse.json({ error: "You can't follow yourself." }, { status: 400 });
     }
 
     const target = await prisma.user.findUnique({ where: { id: targetId }, select: { id: true } });
@@ -55,6 +56,7 @@ export async function POST(
     }
 
     await prisma.follow.create({ data: { followerId: me.id, followingId: targetId } });
+    await notifyNewFollower(me.id, targetId);
     const followerCount = await prisma.follow.count({ where: { followingId: targetId } });
     return NextResponse.json({ following: true, followerCount });
   } catch (error: unknown) {

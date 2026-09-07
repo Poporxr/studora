@@ -1,6 +1,6 @@
 import { ConvexHttpClient } from "convex/browser";
 
-import type { Prisma, UpdateType } from "@/app/generated/prisma/client";
+import type { Prisma, UpdateType, NotificationEventType } from "@/app/generated/prisma/client";
 import { api } from "@/convex/_generated/api";
 import { sendPushNotificationToUser } from "@/lib/mobile-push-notifications";
 import prisma from "@/lib/prisma";
@@ -25,6 +25,10 @@ function sanitizeActionUrl(actionUrl?: string) {
 
 export async function createStudentNotification({
   actionUrl,
+  actorUserId,
+  eventType,
+  profileImageUrl,
+  profileUrl,
   body,
   metadata,
   pushEnabled = true,
@@ -33,6 +37,10 @@ export async function createStudentNotification({
   userId,
 }: {
   actionUrl?: string;
+  actorUserId?: string;
+  eventType?: NotificationEventType;
+  profileImageUrl?: string | null;
+  profileUrl?: string;
   body?: string;
   metadata?: Prisma.InputJsonValue;
   pushEnabled?: boolean;
@@ -44,6 +52,10 @@ export async function createStudentNotification({
   const notification = await prisma.notification.create({
     data: {
       actionUrl: safeActionUrl,
+      actorUserId,
+      eventType,
+      profileImageUrl,
+      profileUrl,
       body,
       metadata,
       title,
@@ -99,7 +111,7 @@ export async function createStudentNotification({
     title: notification.title,
     type: notification.type,
     userId: notification.userId,
-  });
+  }).catch((error) => console.error("[notification-live-sync]", error));
 
   return { ...notification, pushDelivery };
 }

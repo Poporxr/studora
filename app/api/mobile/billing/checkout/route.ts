@@ -1,3 +1,4 @@
+import { safeMobileBillingReturnUrl } from "@/lib/mobile-billing-return-url";
 import { randomUUID } from "crypto";
 import { NextResponse } from "next/server";
 
@@ -21,20 +22,6 @@ function getMobileCheckoutCallbackUrl() {
   return process.env.MOBILE_PAYSTACK_CALLBACK_URL || `${getPublicAppBaseUrl()}/billing/mobile-callback`;
 }
 
-function getSafeMobileReturnUrl(value: unknown) {
-  if (typeof value !== "string") return "studoramobile://billing/paystack-return";
-
-  const trimmed = value.trim();
-  if (
-    trimmed.startsWith("studoramobile://") ||
-    trimmed.startsWith("exp://") ||
-    trimmed.startsWith("exps://")
-  ) {
-    return trimmed;
-  }
-
-  return "studoramobile://billing/paystack-return";
-}
 
 export async function POST(request: Request) {
   try {
@@ -59,7 +46,7 @@ export async function POST(request: Request) {
       planSlug?: unknown;
     } | null;
     const planSlug = typeof body?.planSlug === "string" ? body.planSlug.trim() : "";
-    const mobileReturnUrl = getSafeMobileReturnUrl(body?.mobileReturnUrl);
+    const mobileReturnUrl = safeMobileBillingReturnUrl(body?.mobileReturnUrl);
     if (!planSlug) {
       return NextResponse.json({ error: "planSlug is required." }, { status: 400 });
     }

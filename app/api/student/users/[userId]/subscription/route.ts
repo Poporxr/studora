@@ -1,3 +1,4 @@
+import { notifyNewFollower } from "@/lib/student-follow-notifications";
 import { NextResponse } from "next/server";
 
 import { requireStudentUser } from "@/lib/auth/current-user";
@@ -27,7 +28,7 @@ export async function POST(
 
   const { userId } = await params;
   if (!userId || userId === user.id) {
-    return NextResponse.json({ error: "You cannot subscribe to yourself." }, { status: 400 });
+    return NextResponse.json({ error: "You cannot follow yourself." }, { status: 400 });
   }
 
   const target = await prisma.user.findFirst({
@@ -47,6 +48,7 @@ export async function POST(
     await prisma.follow.delete({ where: { id: existing.id } });
   } else {
     await prisma.follow.create({ data: { followerId: user.id, followingId: target.id } });
+    await notifyNewFollower(user.id, target.id);
   }
 
   const subscriberCount = await prisma.follow.count({ where: { followingId: target.id } });

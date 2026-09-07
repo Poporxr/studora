@@ -1,6 +1,6 @@
 export function getPublicAppBaseUrl() {
   const configuredUrl =
-    process.env.APP_BASE_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+    process.env.APP_BASE_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? (process.env.NODE_ENV === "production" ? "https://studora.com.ng" : "http://localhost:3000");
 
   try {
     const url = new URL(configuredUrl);
@@ -11,6 +11,6 @@ export function getPublicAppBaseUrl() {
 
     return url.origin;
   } catch {
-    return "http://localhost:3000";
+    return (process.env.NODE_ENV === "production" ? "https://studora.com.ng" : "http://localhost:3000");
   }
 }

@@ -18,6 +18,10 @@ const ALLOWED_PUBLIC_PATHS = new Set([
   "/tools",
   "/waitlist",
   "/api/waitlist",
+  "/billing/mobile-callback",
+  "/billing/callback",
+  "/api/webhooks/paystack",
+  "/api/internal/chat-notifications",
   "/api/auth/complete-onboarding",
   "/api/auth/student-metadata",
 ]);

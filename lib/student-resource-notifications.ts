@@ -1,14 +1,7 @@
-import { ConvexHttpClient } from "convex/browser";
+import { createStudentNotification } from "@/lib/student-notification-delivery";
 
 import { NotificationEventType, UpdateType } from "@/app/generated/prisma/client";
-import { api } from "@/convex/_generated/api";
 import { getLatestProfileImageUrls, getResolvedProfileImageUrl } from "@/lib/profile-images";
-import prisma from "@/lib/prisma";
-
-function getConvexClient() {
-  const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL ?? process.env.CONVEX_URL;
-  return convexUrl ? new ConvexHttpClient(convexUrl) : null;
-}
 
 function eventTypeForResourceEvent(event: "comment" | "like" | "reply") {
   if (event === "like") return NotificationEventType.RESOURCE_LIKE;
@@ -61,8 +54,7 @@ export async function notifyResourceUploader({
   const actionUrl = `/student/post/${resource.id}`;
   const profileUrl = `/student/user-profile/${actor.id}`;
 
-  const notification = await prisma.notification.create({
-    data: {
+  await createStudentNotification({
       actionUrl,
       actorUserId: actor.id,
       body,
@@ -80,19 +72,5 @@ export async function notifyResourceUploader({
       title,
       type: UpdateType.RESOURCE,
       userId: resource.authorId,
-    },
-  });
-  const convex = getConvexClient();
-
-  if (!convex) return;
-
-  await convex.mutation(api.notifications.create, {
-    actionUrl: notification.actionUrl ?? undefined,
-    body: notification.body ?? undefined,
-    metadata: notification.metadata ?? undefined,
-    postgresNotificationId: notification.id,
-    title: notification.title,
-    type: notification.type,
-    userId: notification.userId,
-  });
+  }).catch((error) => console.error("[resource-notification]", error));
 }

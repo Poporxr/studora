@@ -1,3 +1,4 @@
+import { createStudentNotification } from "@/lib/student-notification-delivery";
 import { NextResponse } from "next/server";
 import { requireMobileActiveUser } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
@@ -102,8 +103,7 @@ export async function POST(request: Request) {
     if (parentCommentId) {
       const parentComment = await convex.query(api.comments.getById, { commentId: parentCommentId as Id<"comments"> });
       if (parentComment && parentComment.authorUserId !== user.id) {
-        await prisma.notification.create({
-          data: {
+        await createStudentNotification({
             actionUrl,
             actorUserId: user.id,
             body,
@@ -114,8 +114,7 @@ export async function POST(request: Request) {
             title: `${actorName} replied to your comment`,
             type: UpdateType.RESOURCE,
             userId: parentComment.authorUserId,
-          },
-        });
+        }).catch((error) => console.error("[reply-notification]", error));
       }
 
       if (resource.authorId !== parentComment?.authorUserId) {

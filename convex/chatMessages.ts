@@ -1,3 +1,4 @@
+import { internal } from "./_generated/api";
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { paginationOptsValidator } from "convex/server";
@@ -65,6 +66,7 @@ export const send = mutation({
     // Sending a message counts as having read up to this point yourself.
     await ctx.db.patch(membership._id, { lastReadAt: now });
 
+    await ctx.scheduler.runAfter(0, internal.notifications.deliverChat, { messageId });
     return { messageId, createdAt: now };
   },
 });

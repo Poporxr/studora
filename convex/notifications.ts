@@ -1,5 +1,6 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { internal } from "./_generated/api";
+import { internalAction, internalQuery, mutation, query } from "./_generated/server";
 
 export const listByUser = query({
   args: {
@@ -97,5 +98,29 @@ export const remove = mutation({
     }
 
     await ctx.db.delete(args.notificationId);
+  },
+});
+
+export const chatDeliveryContext = internalQuery({
+  args: { messageId: v.id("chatMessages") },
+  handler: async (ctx, { messageId }) => {
+    const message = await ctx.db.get(messageId);
+    if (!message || message.deletedAt) return null;
+    const members = await ctx.db.query("conversationMembers").withIndex("by_conversation", q => q.eq("conversationId", message.conversationId)).collect();
+    const recipients = members.filter(m => m.userId !== message.senderUserId && !m.leftAt && !(m.mutedUntil && m.mutedUntil > Date.now()) && (m.lastReadAt ?? 0) < message.createdAt).map(m => m.userId);
+    return { messageId, conversationId: message.conversationId, senderUserId: message.senderUserId, body: message.body.slice(0, 160), recipients };
+  },
+});
+
+export const deliverChat = internalAction({
+  args: { messageId: v.id("chatMessages") },
+  handler: async (ctx, args): Promise<void> => {
+    const base = process.env.APP_BASE_URL;
+    const secret = process.env.CONVEX_NOTIFICATION_SECRET;
+    if (!base || !secret) { console.warn("Chat notification delivery needs APP_BASE_URL and CONVEX_NOTIFICATION_SECRET."); return; }
+    const data = await ctx.runQuery(internal.notifications.chatDeliveryContext, args);
+    if (!data || data.recipients.length === 0) return;
+    const response = await fetch(new URL("/api/internal/chat-notifications", base), { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + secret }, body: JSON.stringify(data) });
+    if (!response.ok) throw new Error("Chat notification delivery failed: " + response.status);
   },
 });

@@ -1,3 +1,4 @@
+import { createStudentNotification } from "@/lib/student-notification-delivery";
 import { NextResponse } from "next/server";
 import { requireMobileActiveUser } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
@@ -74,8 +75,7 @@ export async function POST(request: Request) {
         const profileUrl = `/student/user-profile/${user.id}`;
 
         // Trigger an in-app notification to the comment author
-        await prisma.notification.create({
-            data: {
+        await createStudentNotification({
               userId: comment.authorUserId,
               title: `${actorName} liked your comment`,
               body: `Someone liked your comment on a post.`,
@@ -86,8 +86,7 @@ export async function POST(request: Request) {
               profileImageUrl,
               profileUrl,
               metadata: { actionUrl, actorId: user.id, event: "comment_like", profileImageUrl, profileUrl, resourceId, commentId }
-            }
-        });
+        }).catch((error) => console.error("[comment-like-notification]", error));
     }
 
     return NextResponse.json({ success: true, count: result.count, liked: result.liked });

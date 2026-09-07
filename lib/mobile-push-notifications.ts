@@ -147,9 +147,11 @@ export async function sendPushNotificationToUser({
   for (const tokenBatch of chunk(tokens, PUSH_BATCH_SIZE)) {
     const response = await fetch(EXPO_PUSH_ENDPOINT, {
       method: "POST",
+      signal: AbortSignal.timeout(10_000),
       headers: {
         Accept: "application/json",
         "Content-Type": "application/json",
+        ...(process.env.EXPO_ACCESS_TOKEN ? { Authorization: `Bearer ${process.env.EXPO_ACCESS_TOKEN}` } : {}),
       },
       body: JSON.stringify(
         tokenBatch.map(({ token }) => ({
@@ -159,6 +161,7 @@ export async function sendPushNotificationToUser({
             actionUrl: actionUrl ?? undefined,
             notificationId,
           },
+          channelId: "default",
           priority: "high",
           sound: "default",
           title,
