@@ -285,7 +285,14 @@ export async function completePaystackSubscriptionPayment(
               planId: payment.plan!.id,
               provider: PaymentProvider.PAYSTACK,
               providerSubscriptionId: null,
-              status: { in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING, SubscriptionStatus.PAST_DUE] },
+              status: {
+                in: [
+                  SubscriptionStatus.ACTIVE,
+                  SubscriptionStatus.TRIALING,
+                  SubscriptionStatus.PAST_DUE,
+                  SubscriptionStatus.EXPIRED,
+                ],
+              },
               userId: payment.userId,
             },
             orderBy: { createdAt: "desc" },

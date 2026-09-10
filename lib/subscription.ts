@@ -1,5 +1,6 @@
 import { PlanTier, SubscriptionStatus, type Prisma } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
+import { entitledSubscriptionWhere, subscriptionOrder } from "@/lib/subscription-policy";
 
 /**
  * PAST_DUE counts as still-entitled — Paystack sets this status while it's
@@ -37,8 +38,8 @@ export type EntitledSubscription = Prisma.SubscriptionGetPayload<{ include: type
  */
 export async function getEntitledSubscription(userId: string): Promise<EntitledSubscription | null> {
   return prisma.subscription.findFirst({
-    where: { userId, status: { in: ENTITLED_SUBSCRIPTION_STATUSES } },
-    orderBy: { createdAt: "desc" },
+    where: { userId, ...entitledSubscriptionWhere() },
+    orderBy: subscriptionOrder,
     include: entitledSubscriptionInclude,
   });
 }
