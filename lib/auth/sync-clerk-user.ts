@@ -183,6 +183,7 @@ export async function syncClerkUser(user: ClerkUserLike) {
 
     try {
       await syncStudentProfile({
+        createOnly: true,
         userId: dbUser.id,
         universityId: academicProfile.institutionId,
         matricNumber: rawMatricNumber,
@@ -226,6 +227,7 @@ export async function syncClerkWebhookUser(user: UserJSON) {
 }
 
 export async function syncStudentProfile({
+  createOnly = false,
   userId,
   universityId,
   matricNumber,
@@ -239,6 +241,7 @@ export async function syncStudentProfile({
   semesterNumber,
   currentTermId,
 }: {
+  createOnly?: boolean;
   userId: string;
   universityId?: string | null;
   matricNumber: string;
@@ -252,6 +255,11 @@ export async function syncStudentProfile({
   semesterNumber?: number | null;
   currentTermId?: string | null;
 }) {
+  // Clerk metadata can lag behind Settings. Only repair a missing profile.
+  if (createOnly) {
+    const existing = await prisma.studentProfile.findUnique({ where: { userId } });
+    if (existing) return existing;
+  }
   const matricValidation = validateMatricNumberPolicy(matricNumber);
 
   if (!matricValidation.ok) {
@@ -383,7 +391,7 @@ export async function syncStudentProfile({
       matricNumber: normalizedMatricNumber,
       ...academicData,
     },
-    update: {
+    update: createOnly ? {} : {
       universityId: universityRecord.id,
       matricNumber: normalizedMatricNumber,
       ...academicData,

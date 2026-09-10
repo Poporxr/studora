@@ -98,7 +98,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({ courses, levels }, {
       headers: {
-        "Cache-Control": "private, max-age=300", // 5 minutes cache
+        "Cache-Control": "private, no-store",
       },
     });
   } catch (error: unknown) {

@@ -145,6 +145,9 @@ export async function PATCH(request: Request) {
             ? {
                 currentTermId: currentTerm?.id ?? null,
                 universityId: institutionId,
+                ...(institutionId !== user.studentProfile!.universityId
+                  ? { departmentId: null, facultyId: null, semester: null }
+                  : {}),
               }
             : {}),
           ...(departmentId
