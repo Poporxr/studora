@@ -71,10 +71,13 @@ including `subscription.not_renew`, `subscription.disable`, `subscription.create
 Register `/api/webhooks/revenuecat` for all lifecycle events, purchases, renewals,
 refunds and transfers. Configure Apple/Google server notifications in RevenueCat.
 
-The recovery schedule is every 15 minutes in `vercel.json`. This requires Vercel
-Pro/Enterprise. On Hobby, keep a daily Vercel entry and arrange a separate
-authenticated scheduler to call the recovery endpoint every 15 minutes;
-otherwise a subdaily Vercel cron expression prevents deployment.
+The recovery schedule in `vercel.json` runs daily during the 06:00–06:59 UTC
+window (07:00–07:59 in Nigeria), compatible with Vercel Hobby. All four configured
+jobs run once per day. Webhooks and checkout verification still process payments
+as they arrive; this job is the fallback for missed events and pending payments.
+An eligible recovery attempt may wait until the next daily run, and a backlog can
+take additional runs. For faster recovery, configure a separate authenticated
+scheduler or use Vercel Pro/Enterprise before changing this entry to every 15 minutes.
 All cron requests require `Authorization: Bearer <CRON_SECRET>`.
 
 ## Recovery and limitations
