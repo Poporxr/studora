@@ -1,5 +1,5 @@
 import prisma from "@/lib/prisma";
-import { isPaidUser } from "@/lib/subscription";
+import { getEntitledSubscription } from "@/lib/subscription";
 
 export const SAGE_FREE_RETENTION_DAYS = 3;
 export const SAGE_FREE_MAX_SESSIONS = 30;
@@ -44,8 +44,8 @@ export async function deleteExpiredSageSessionsForUser(userId: string, now: Date
  * "never expires").
  */
 export async function enforceSageRetentionAndGetExpiry(userId: string): Promise<Date | null> {
-  const paid = await isPaidUser(userId);
-  if (paid) return null;
+  const subscription = await getEntitledSubscription(userId);
+  if (subscription) return subscription.plan.sageChatRetentionDays === null ? null : addDays(new Date(), subscription.plan.sageChatRetentionDays);
 
   const now = new Date();
   await deleteExpiredSageSessionsForUser(userId, now);

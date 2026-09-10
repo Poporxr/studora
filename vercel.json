@@ -1,6 +1,10 @@
 {
   "crons": [
     {
+      "path": "/api/cron/paystack-recovery",
+      "schedule": "0 4 * * *"
+    },
+    {
       "path": "/api/cron/admin-messages",
       "schedule": "0 8 * * *"
     },

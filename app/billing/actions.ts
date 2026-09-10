@@ -1,13 +1,12 @@
 "use server";
 
-import { randomUUID } from "crypto";
+import { BillingConflict, reserveBillingCheckout } from "@/lib/billing-checkout";
+import { getBillingManagementUrl } from "@/lib/billing-management";
 import { redirect } from "next/navigation";
 
 import {
-  PaymentProvider,
   PaymentStatus,
   PlanTier,
-  SubscriptionStatus,
 } from "@/app/generated/prisma/client";
 import { getPublicAppBaseUrl } from "@/lib/app-url";
 import { requireStudentUser } from "@/lib/auth/current-user";
@@ -51,32 +50,13 @@ export async function startCheckout(
     redirect(checkoutErrorPath("invalid-plan"));
   }
 
-  const existingSubscription = await prisma.subscription.findFirst({
-    where: {
-      userId: user.id,
-      planId: plan.id,
-      status: { in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING] },
-    },
-    select: { id: true },
-  });
-
-  if (existingSubscription) {
-    redirect(checkoutErrorPath("already-subscribed"));
+  let reference: string;
+  try {
+    reference = (await reserveBillingCheckout(user.id, plan)).reference;
+  } catch (error) {
+    if (error instanceof BillingConflict) redirect(checkoutErrorPath("billing-conflict"));
+    throw error;
   }
-
-  const reference = `studora_${randomUUID()}`;
-
-  await prisma.payment.create({
-    data: {
-      userId: user.id,
-      planId: plan.id,
-      provider: PaymentProvider.PAYSTACK,
-      status: PaymentStatus.PENDING,
-      amountCents: plan.priceCents,
-      currency: plan.currency,
-      reference,
-    },
-  });
 
   let authorizationUrl: string;
 
@@ -117,4 +97,12 @@ export async function startCheckout(
   }
 
   redirect(authorizationUrl);
+}
+
+export async function manageSubscription() {
+  const user = await requireStudentUser();
+  let url: string;
+  try { url = await getBillingManagementUrl(user.id); }
+  catch { redirect("/student/settings/billing?managementError=unavailable"); }
+  redirect(url);
 }

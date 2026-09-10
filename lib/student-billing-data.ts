@@ -4,7 +4,9 @@ import {
   type SubscriptionStatus,
 } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
-import { ENTITLED_SUBSCRIPTION_STATUSES } from "@/lib/subscription";
+import { getEntitledSubscription } from "@/lib/subscription";
+import { subscriptionState, subscriptionAccessUntil } from "@/lib/subscription-policy";
+import { getStoreProducts, storeBillingConfigured } from "@/lib/store-billing-config";
 
 export type SagePlanDisplay = {
   id?: string;
@@ -26,6 +28,7 @@ export type SagePlanDisplay = {
   subscriptionBadge: boolean;
   features: string[];
   providerPriceId?: string | null;
+  currency?: string;
 };
 
 export const DEFAULT_SAGE_PLANS: SagePlanDisplay[] = [
@@ -124,6 +127,7 @@ export type BillingPaymentRow = {
 };
 
 export type StudentBillingData = {
+  userId: string;
   activeSubscription: {
     id: string;
     status: SubscriptionStatus;
@@ -131,12 +135,14 @@ export type StudentBillingData = {
     currentPeriodEnd: Date | null;
     canceledAt: Date | null;
     provider: string | null;
+    providerSubscriptionId: string | null;
     plan: {
       name: string;
       slug: string;
       tier: PlanTier;
       priceCents: number;
       currency: string;
+      interval: string;
     };
   } | null;
   creditBalance: {
@@ -147,11 +153,11 @@ export type StudentBillingData = {
   } | null;
   plans: SagePlanDisplay[];
   recentPayments: BillingPaymentRow[];
+  currentPlan: SagePlanDisplay;
 };
 
-function formatNaira(priceCents: number) {
-  const naira = Math.floor(priceCents / 100);
-  return `NGN ${naira.toLocaleString("en-NG")}`;
+function formatNaira(priceCents: number, currency = "NGN") {
+  return new Intl.NumberFormat("en-NG", { style: "currency", currency, maximumFractionDigits: 2 }).format(priceCents / 100);
 }
 
 function readPositiveInt(value: unknown) {
@@ -170,6 +176,7 @@ function mergePlanWithFallback(plan: {
   name: string;
   tier: PlanTier;
   priceCents: number;
+  currency?: string;
   sageBookmarkContextEnabled?: boolean;
   sageChatRetentionDays?: number | null;
   sageDailyMessageLimit?: number;
@@ -190,14 +197,15 @@ function mergePlanWithFallback(plan: {
     : null;
   const limitObject = isObject(limits) ? limits : {};
 
-  return {
+  const result = {
     ...fallback,
     id: plan.id,
     slug: plan.slug,
-    name: fallback.name,
+    name: plan.name,
     tier: plan.tier,
     priceCents: plan.priceCents,
-    priceFormatted: formatNaira(plan.priceCents),
+    currency: plan.currency ?? "NGN",
+    priceFormatted: formatNaira(plan.priceCents, plan.currency),
     interval: typeof plan.interval === "string" ? plan.interval.toLowerCase() : fallback.interval,
     dailyMessages:
       readPositiveInt(plan.sageDailyMessageLimit) ??
@@ -222,34 +230,20 @@ function mergePlanWithFallback(plan: {
     subscriptionBadge: plan.subscriptionBadgeEnabled ?? fallback.subscriptionBadge,
     providerPriceId: plan.providerPriceId,
   };
+  result.features = [
+    `${result.dailyMessages} Sage messages per day`,
+    `${result.monthlyCredits.toLocaleString("en-NG")} Sage credits per month`,
+    result.canUploadDocuments ? "Sage document uploads and analysis" : "Text-only Sage conversations",
+    result.canAskAboutPosts && result.canOpenBookmarks ? "Ask about posts and starred items" : result.canAskAboutPosts ? "Ask about posts" : result.canOpenBookmarks ? "Ask about starred items" : "Basic study context",
+    result.chatRetentionDays === null ? "Long-term Sage chat history" : `${result.chatRetentionDays}-day Sage chat history`,
+    result.subscriptionBadge ? "Pro subscriber badge included" : "Standard profile",
+  ];
+  return result;
 }
 
 export async function getStudentBillingData(userId: string): Promise<StudentBillingData> {
   const [activeSubscription, dbPlans, creditBalance, recentPayments] = await Promise.all([
-    prisma.subscription.findFirst({
-      where: {
-        userId,
-        status: { in: ENTITLED_SUBSCRIPTION_STATUSES },
-      },
-      orderBy: [{ currentPeriodEnd: "desc" }, { startedAt: "desc" }],
-      select: {
-        id: true,
-        status: true,
-        currentPeriodStart: true,
-        currentPeriodEnd: true,
-        canceledAt: true,
-        provider: true,
-        plan: {
-          select: {
-            name: true,
-            slug: true,
-            tier: true,
-            priceCents: true,
-            currency: true,
-          },
-        },
-      },
-    }),
+    getEntitledSubscription(userId),
     prisma.plan.findMany({
       where: { isActive: true },
       orderBy: { priceCents: "asc" },
@@ -260,6 +254,7 @@ export async function getStudentBillingData(userId: string): Promise<StudentBill
         tier: true,
         interval: true,
         priceCents: true,
+        currency: true,
         toolLimits: true,
         providerPriceId: true,
         sageBookmarkContextEnabled: true,
@@ -305,9 +300,11 @@ export async function getStudentBillingData(userId: string): Promise<StudentBill
   ]);
 
   return {
+    userId,
     activeSubscription,
     creditBalance,
-    plans: (dbPlans.length > 0 ? dbPlans : DEFAULT_SAGE_PLANS).map(mergePlanWithFallback),
+    currentPlan: mergePlanWithFallback(activeSubscription?.plan ?? dbPlans.find((plan) => plan.tier === PlanTier.FREE) ?? DEFAULT_SAGE_PLANS[0]),
+    plans: dbPlans.map(mergePlanWithFallback),
     recentPayments,
   };
 }
@@ -323,6 +320,7 @@ export async function getPublicSagePlans(): Promise<SagePlanDisplay[]> {
       tier: true,
       interval: true,
       priceCents: true,
+      currency: true,
       toolLimits: true,
       providerPriceId: true,
       sageBookmarkContextEnabled: true,
@@ -340,7 +338,18 @@ export async function getPublicSagePlans(): Promise<SagePlanDisplay[]> {
 }
 
 export function toMobileBillingPayload(data: StudentBillingData) {
+  const state = subscriptionState(data.activeSubscription);
+  const now = new Date();
+  const resetAt = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+  const used = data.creditBalance && data.creditBalance.resetAt > now ? data.creditBalance.usedCredits : 0;
   return {
+    billingUserId: data.userId,
+    apiVersion: 2,
+    storeBilling: { configured: storeBillingConfigured(), products: getStoreProducts() },
+    state,
+    currentPlan: data.currentPlan,
+    accessUntil: data.activeSubscription ? subscriptionAccessUntil(data.activeSubscription)?.toISOString() ?? null : null,
+    canManage: Boolean(data.activeSubscription?.providerSubscriptionId) && ["PAYSTACK", "APPLE", "GOOGLE"].includes(data.activeSubscription?.provider ?? ""),
     subscription: data.activeSubscription
       ? {
           id: data.activeSubscription.id,
@@ -358,7 +367,11 @@ export function toMobileBillingPayload(data: StudentBillingData) {
       name: plan.name,
       tier: plan.tier,
       priceCents: plan.priceCents,
-      currency: "NGN",
+      currency: plan.currency ?? "NGN",
+      checkout: {
+        allowed: !data.activeSubscription && Boolean(plan.id && plan.providerPriceId) && plan.tier !== PlanTier.FREE,
+        reason: data.activeSubscription ? "Manage your existing subscription before starting another plan. Your paid access stays available until its end date." : !plan.providerPriceId ? "This plan is not available for checkout." : null,
+      },
       priceFormatted: plan.priceFormatted,
       interval: plan.interval,
       description: plan.description,
@@ -375,14 +388,7 @@ export function toMobileBillingPayload(data: StudentBillingData) {
       subscriptionBadge: plan.subscriptionBadge,
       features: plan.features,
     })),
-    sageCredits: data.creditBalance
-      ? {
-          monthly: data.creditBalance.monthlyCredits,
-          remaining: Math.max(0, data.creditBalance.monthlyCredits - data.creditBalance.usedCredits),
-          resetAt: data.creditBalance.resetAt.toISOString(),
-          used: data.creditBalance.usedCredits,
-        }
-      : null,
+    sageCredits: { monthly: data.currentPlan.monthlyCredits, remaining: Math.max(0, data.currentPlan.monthlyCredits - used), used, resetAt: resetAt.toISOString() },
     recentPayments: data.recentPayments.map((payment) => ({
       id: payment.id,
       reference: payment.reference,

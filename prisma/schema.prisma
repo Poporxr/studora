@@ -361,6 +361,8 @@ enum PaymentStatus {
 
 enum PaymentProvider {
   PAYSTACK
+  APPLE
+  GOOGLE
   FLUTTERWAVE
   STRIPE
   MANUAL

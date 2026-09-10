@@ -9,7 +9,7 @@ export function entitledSubscriptionWhere(now = new Date()): Prisma.Subscription
   return {
     OR: [
       { status: { in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING, SubscriptionStatus.CANCELED] }, currentPeriodEnd: { gt: now } },
-      { status: { in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING, SubscriptionStatus.PAST_DUE] }, canceledAt: null,
+      { provider: "PAYSTACK", status: { in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING, SubscriptionStatus.PAST_DUE] }, canceledAt: null,
         currentPeriodEnd: { gt: new Date(now.getTime() - SUBSCRIPTION_GRACE_DAYS * DAY_MS), lte: now } },
       // Existing manually granted plans may intentionally have no end date.
       { provider: "MANUAL", status: { in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING] }, currentPeriodEnd: null },
@@ -31,8 +31,8 @@ export function subscriptionState(subscription: {
   return "active" as const;
 }
 
-export function subscriptionAccessUntil(subscription: { currentPeriodEnd: Date | null; canceledAt: Date | null; status: string }) {
+export function subscriptionAccessUntil(subscription: { currentPeriodEnd: Date | null; canceledAt: Date | null; status: string; provider?: string | null }) {
   if (!subscription.currentPeriodEnd) return null;
-  if (subscription.canceledAt || subscription.status === "CANCELED") return subscription.currentPeriodEnd;
+  if (subscription.canceledAt || subscription.status === "CANCELED" || subscription.provider !== "PAYSTACK") return subscription.currentPeriodEnd;
   return new Date(subscription.currentPeriodEnd.getTime() + SUBSCRIPTION_GRACE_DAYS * DAY_MS);
 }

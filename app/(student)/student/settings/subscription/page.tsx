@@ -16,7 +16,8 @@ import {
   PlanTier,
   SubscriptionStatus,
 } from "@/app/generated/prisma/client";
-import { startCheckout } from "@/app/billing/actions";
+import { startCheckout, manageSubscription } from "@/app/billing/actions";
+import { subscriptionState } from "@/lib/subscription-policy";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import {
   getStudentBillingData,
@@ -56,19 +57,21 @@ function StatusBadge({ status }: { status: SubscriptionStatus | "FREE" }) {
 
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-1 text-[12px] font-semibold text-[var(--student-text-muted)]">
-      Free Plan
+      {status === "TRIALING" ? "Trial" : status === "CANCELED" ? "Renewal off" : "Free Plan"}
     </span>
   );
 }
 
 function PlanCard({
-  currentTier,
+  currentSlug,
+  hasSubscription,
   plan,
 }: {
-  currentTier: PlanTier;
+  currentSlug: string | null;
+  hasSubscription: boolean;
   plan: SagePlanDisplay;
 }) {
-  const isCurrent = currentTier === plan.tier;
+  const isCurrent = currentSlug === plan.slug || (!hasSubscription && plan.tier === PlanTier.FREE);
 
   return (
     <article
@@ -149,6 +152,8 @@ function PlanCard({
           >
             Active plan
           </button>
+        ) : hasSubscription ? (
+          <Link href="/student/settings/billing" className="inline-flex w-full justify-center rounded-[14px] border border-[var(--student-border)] px-4 py-3 text-sm font-semibold">Manage current subscription</Link>
         ) : plan.tier === PlanTier.FREE ? (
           <Link
             href="/student/sage"
@@ -156,6 +161,8 @@ function PlanCard({
           >
             Continue free
           </Link>
+        ) : !plan.providerPriceId ? (
+          <p className="text-sm text-[var(--student-text-muted)]">Not available for checkout</p>
         ) : (
           <form action={startCheckout.bind(null, plan.slug, "/student/settings/subscription")}>
             <CheckoutSubmitButton label={`Upgrade to ${plan.name.replace("Studora ", "")}`} />
@@ -176,8 +183,8 @@ export default async function StudentSubscriptionPage({
   const { activeSubscription, plans } = await getStudentBillingData(user.id);
 
   const currentTier = activeSubscription?.plan.tier ?? PlanTier.FREE;
+  const state = subscriptionState(activeSubscription);
   const currentPlanName =
-    plans.find((plan) => plan.tier === currentTier)?.name ??
     activeSubscription?.plan.name ??
     "Studora Free";
 
@@ -211,6 +218,8 @@ export default async function StudentSubscriptionPage({
               ? "Too many checkout attempts. Please wait a bit before trying again."
               : params.checkoutError === "already-subscribed"
                 ? "You already have an active subscription to this plan."
+                : params.checkoutError === "billing-conflict"
+                  ? "You have a current subscription or a pending payment. Open Billing before starting another checkout."
                 : params.checkoutError === "invalid-plan"
                   ? "Selected plan is currently unavailable for checkout."
                   : "We could not start your checkout transaction. Please try again."}
@@ -246,7 +255,7 @@ export default async function StudentSubscriptionPage({
 
           <div className="rounded-[18px] border border-[var(--student-border)] bg-[var(--student-surface)] p-4 lg:min-w-[260px]">
             <div className="flex items-center justify-between gap-3">
-              <StatusBadge status={activeSubscription?.status ?? "FREE"} />
+              <StatusBadge status={state === "past_due" ? "PAST_DUE" : state === "ending" ? "CANCELED" : activeSubscription?.status ?? "FREE"} />
               <Link
                 href="/student/settings/billing"
                 className="text-[13px] font-semibold text-[var(--student-accent)] hover:underline"
@@ -282,7 +291,7 @@ export default async function StudentSubscriptionPage({
 
         <div className="grid gap-5 lg:grid-cols-3">
           {plans.map((plan) => (
-            <PlanCard key={plan.slug} currentTier={currentTier} plan={plan} />
+            <PlanCard key={plan.slug} currentSlug={activeSubscription?.plan.slug ?? null} hasSubscription={Boolean(activeSubscription)} plan={plan} />
           ))}
         </div>
       </section>

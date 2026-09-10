@@ -23,6 +23,8 @@ async function paystackRequest<T>(
 ): Promise<T> {
   const response = await fetch(`${PAYSTACK_API_BASE_URL}${path}`, {
     method: init.method ?? "GET",
+    cache: "no-store",
+    signal: AbortSignal.timeout(20_000),
     headers: {
       Authorization: `Bearer ${getSecretKey()}`,
       "Content-Type": "application/json",
@@ -243,4 +245,8 @@ export async function disableSubscription({
       token: emailToken,
     },
   });
+}
+
+export async function generateSubscriptionManagementLink(code: string) {
+  return paystackRequest<{ link: string }>(`/subscription/${encodeURIComponent(code)}/manage/link`);
 }

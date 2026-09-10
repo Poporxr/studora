@@ -1,11 +1,10 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 
-import { PaymentStatus, SubscriptionStatus } from "@/app/generated/prisma/client";
+import { SubscriptionStatus } from "@/app/generated/prisma/client";
 import { toInputJson } from "@/lib/auth/sync-clerk-user";
 import { completePaystackSubscriptionPayment } from "@/lib/paystack-finalize";
 import prisma from "@/lib/prisma";
-import { SAGE_FREE_RETENTION_DAYS } from "@/lib/sage-retention";
 
 export const runtime = "nodejs";
 
@@ -40,14 +39,15 @@ function getExternalId(payload: PaystackWebhookPayload) {
   const identifier =
     payload.data.id ?? payload.data.reference ?? payload.data.subscription_code ?? "unknown";
 
-  return `${payload.event}:${identifier}`;
+  return `${payload.event}:${identifier}:${String(payload.data.paid ?? payload.data.status ?? "")}`;
 }
 
 async function handleChargeSuccess(data: PaystackWebhookPayload["data"]) {
   const reference = typeof data.reference === "string" ? data.reference : null;
   if (!reference) return;
 
-  await completePaystackSubscriptionPayment(reference);
+  const result = await completePaystackSubscriptionPayment(reference);
+  if (result.status === "failed" || result.status === "pending") throw new Error(`Payment reconciliation incomplete: ${result.reason}`);
 }
 
 async function handleSubscriptionCreate(data: PaystackWebhookPayload["data"]) {
@@ -65,13 +65,10 @@ async function handleSubscriptionCreate(data: PaystackWebhookPayload["data"]) {
 
   if (!user || !plan) return;
 
-  const nextPaymentDate =
-    typeof data.next_payment_date === "string" ? new Date(data.next_payment_date) : null;
-
   const existing = await prisma.subscription.findFirst({
     where: {
       OR: [
-        { provider: "PAYSTACK", providerSubscriptionId: subscriptionCode },
+        { provider: "PAYSTACK", providerSubscriptionId: subscriptionCode, userId: user.id },
         {
           planId: plan.id,
           provider: "PAYSTACK",
@@ -88,36 +85,15 @@ async function handleSubscriptionCreate(data: PaystackWebhookPayload["data"]) {
     await prisma.subscription.update({
       where: { id: existing.id },
       data: {
-        status: SubscriptionStatus.ACTIVE,
-        currentPeriodEnd: nextPaymentDate,
-        canceledAt: null,
         providerSubscriptionId: subscriptionCode,
       },
     });
     return;
   }
 
-  const subscription = await prisma.subscription.create({
-    data: {
-      userId: user.id,
-      planId: plan.id,
-      status: SubscriptionStatus.ACTIVE,
-      provider: "PAYSTACK",
-      providerCustomerId:
-        typeof data.customer === "object" && data.customer && "customer_code" in data.customer
-          ? String((data.customer as { customer_code?: unknown }).customer_code ?? "")
-          : null,
-      providerSubscriptionId: subscriptionCode,
-      currentPeriodStart: new Date(),
-      currentPeriodEnd: nextPaymentDate,
-    },
-  });
-
-  // Link the payment that initiated this subscription, if we can find one.
-  await prisma.payment.updateMany({
-    where: { userId: user.id, planId: plan.id, subscriptionId: null, status: PaymentStatus.SUCCESSFUL },
-    data: { subscriptionId: subscription.id },
-  });
+  // charge.success may arrive after subscription.create. Retry this event;
+  // never create access solely because a recurring mandate was registered.
+  throw new Error("Waiting for the initial verified payment before linking subscription.");
 }
 
 /**
@@ -129,21 +105,6 @@ async function handleSubscriptionCreate(data: PaystackWebhookPayload["data"]) {
  * only starts applying going forward, at their next new session — nothing
  * gets deleted here.
  */
-async function applySageDowngradeGracePeriod(subscriptionCode: string) {
-  const subscription = await prisma.subscription.findFirst({
-    where: { provider: "PAYSTACK", providerSubscriptionId: subscriptionCode },
-    select: { userId: true },
-  });
-  if (!subscription) return;
-
-  const graceExpiry = new Date();
-  graceExpiry.setDate(graceExpiry.getDate() + SAGE_FREE_RETENTION_DAYS);
-
-  await prisma.sageChatSession.updateMany({
-    where: { expiresAt: null, toolSession: { userId: subscription.userId, deletedAt: null } },
-    data: { expiresAt: graceExpiry },
-  });
-}
 
 async function handleSubscriptionDisable(data: PaystackWebhookPayload["data"]) {
   const subscriptionCode =
@@ -158,7 +119,6 @@ async function handleSubscriptionDisable(data: PaystackWebhookPayload["data"]) {
     },
   });
 
-  await applySageDowngradeGracePeriod(subscriptionCode);
 }
 
 async function handleInvoicePaymentFailed(data: PaystackWebhookPayload["data"]) {
@@ -170,15 +130,17 @@ async function handleInvoicePaymentFailed(data: PaystackWebhookPayload["data"]) 
   if (!subscriptionCode) return;
 
   await prisma.subscription.updateMany({
-    where: { provider: "PAYSTACK", providerSubscriptionId: subscriptionCode },
+    where: { provider: "PAYSTACK", providerSubscriptionId: subscriptionCode, canceledAt: null, status: { in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING] }, currentPeriodEnd: { lte: new Date() } },
     data: { status: SubscriptionStatus.PAST_DUE },
   });
 }
 
 async function handleInvoicePaymentSuccess(data: PaystackWebhookPayload["data"]) {
-  const reference = typeof data.reference === "string" ? data.reference : null;
+  if (data.paid === false) return;
+  const transaction = data.transaction as { reference?: string } | undefined;
+  const reference = typeof data.reference === "string" ? data.reference : transaction?.reference;
   if (reference) {
-    await completePaystackSubscriptionPayment(reference);
+    await handleChargeSuccess({ reference });
   }
 }
 

@@ -4,7 +4,7 @@ import { ChevronRight, UserRound } from "lucide-react";
 import { SubscriptionStatus } from "@/app/generated/prisma/client";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
-import { ENTITLED_SUBSCRIPTION_STATUSES } from "@/lib/subscription";
+import { getEntitledSubscription } from "@/lib/subscription";
 
 import { StudentLogoutRow } from "../_components/student-logout-row";
 import {
@@ -100,22 +100,7 @@ function AppearanceSection() {
 }
 
 async function getPlanLabel(userId: string) {
-	const subscription = await prisma.subscription.findFirst({
-		where: {
-			userId,
-			status: { in: ENTITLED_SUBSCRIPTION_STATUSES },
-		},
-		orderBy: [{ currentPeriodEnd: "desc" }, { startedAt: "desc" }],
-		select: {
-			status: true,
-			plan: {
-				select: {
-					name: true,
-					tier: true,
-				},
-			},
-		},
-	});
+	const subscription = await getEntitledSubscription(userId);
 
 	return {
 		name: subscription?.plan.name ?? "Free Plan",

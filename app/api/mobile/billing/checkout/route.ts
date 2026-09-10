@@ -1,12 +1,10 @@
 import { safeMobileBillingReturnUrl } from "@/lib/mobile-billing-return-url";
-import { randomUUID } from "crypto";
+import { BillingConflict, reserveBillingCheckout } from "@/lib/billing-checkout";
 import { NextResponse } from "next/server";
 
 import {
-  PaymentProvider,
   PaymentStatus,
   PlanTier,
-  SubscriptionStatus,
 } from "@/app/generated/prisma/client";
 import { getPublicAppBaseUrl } from "@/lib/app-url";
 import { toInputJson } from "@/lib/auth/sync-clerk-user";
@@ -44,7 +42,11 @@ export async function POST(request: Request) {
     const body = (await request.json().catch(() => null)) as {
       mobileReturnUrl?: unknown;
       planSlug?: unknown;
+      channel?: unknown;
     } | null;
+    if (body?.channel === "store" || process.env.MOBILE_PAYSTACK_ENABLED === "false") {
+      return NextResponse.json({ error: "Paystack checkout is unavailable in this build." }, { status: 403 });
+    }
     const planSlug = typeof body?.planSlug === "string" ? body.planSlug.trim() : "";
     const mobileReturnUrl = safeMobileBillingReturnUrl(body?.mobileReturnUrl);
     if (!planSlug) {
@@ -56,33 +58,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "This plan is not available for checkout." }, { status: 400 });
     }
 
-    const existingSubscription = await prisma.subscription.findFirst({
-      where: {
-        planId: plan.id,
-        status: { in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING] },
-        userId: user.id,
-      },
-      select: { id: true },
-    });
-
-    if (existingSubscription) {
-      return NextResponse.json({ error: "This plan is already active." }, { status: 409 });
-    }
-
-    const reference = `studora_${randomUUID()}`;
-
-    await prisma.payment.create({
-      data: {
-        amountCents: plan.priceCents,
-        currency: plan.currency,
-        metadata: toInputJson({ channel: "mobile", planId: plan.id, userId: user.id }),
-        planId: plan.id,
-        provider: PaymentProvider.PAYSTACK,
-        reference,
-        status: PaymentStatus.PENDING,
-        userId: user.id,
-      },
-    });
+    const { reference } = await reserveBillingCheckout(user.id, plan);
 
     let result;
 
@@ -140,6 +116,7 @@ export async function POST(request: Request) {
       { headers: { "Cache-Control": "private, no-store" } },
     );
   } catch (error) {
+    if (error instanceof BillingConflict) return NextResponse.json({ error: error.message }, { status: 409 });
     console.error("[mobile-billing-checkout]", error);
     return NextResponse.json({ error: "Could not start checkout." }, { status: 500 });
   }

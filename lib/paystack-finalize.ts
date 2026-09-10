@@ -1,5 +1,4 @@
 import {
-  BillingInterval,
   PaymentMethod,
   PaymentProvider,
   PaymentStatus,
@@ -10,6 +9,7 @@ import { toInputJson } from "@/lib/auth/sync-clerk-user";
 import { sendSubscriptionPaymentEmail } from "@/lib/email/send-subscription-payment-email";
 import { verifyTransaction, type PaystackTransaction as VerifiedPaystackTransaction } from "@/lib/paystack";
 import prisma from "@/lib/prisma";
+import { billingPeriodEnd } from "@/lib/billing-period";
 import { createStudentNotification } from "@/lib/student-notification-delivery";
 
 export type PaystackFinalizeResult =
@@ -18,22 +18,6 @@ export type PaystackFinalizeResult =
   | { status: "pending"; paymentId: string; reason: string }
   | { status: "failed"; paymentId?: string; reason: string };
 
-function periodEndFromInterval(interval: BillingInterval, startedAt: Date) {
-  const result = new Date(startedAt);
-
-  if (interval === BillingInterval.YEARLY) {
-    result.setFullYear(result.getFullYear() + 1);
-    return result;
-  }
-
-  if (interval === BillingInterval.TERMLY) {
-    result.setMonth(result.getMonth() + 3);
-    return result;
-  }
-
-  result.setMonth(result.getMonth() + 1);
-  return result;
-}
 
 function getTransactionPlanCode(transaction: VerifiedPaystackTransaction) {
   if (typeof transaction.plan === "string") {
@@ -82,8 +66,8 @@ async function markPaymentFromUnsuccessfulVerification({
 }) {
   const nextStatus = getFailureStatus(transaction.status);
 
-  await prisma.payment.update({
-    where: { id: paymentId },
+  await prisma.payment.updateMany({
+    where: { id: paymentId, status: { notIn: [PaymentStatus.SUCCESSFUL, PaymentStatus.REFUNDED] } },
     data: {
       channel: transaction.channel ?? undefined,
       failureReason: reason,
@@ -108,8 +92,8 @@ async function markPaymentVerificationFailed({
   reason: string;
   transaction: VerifiedPaystackTransaction;
 }) {
-  await prisma.payment.update({
-    where: { id: paymentId },
+  await prisma.payment.updateMany({
+    where: { id: paymentId, status: { notIn: [PaymentStatus.SUCCESSFUL, PaymentStatus.REFUNDED] } },
     data: {
       channel: transaction.channel ?? undefined,
       failureReason: reason,
@@ -126,7 +110,7 @@ async function markPaymentVerificationFailed({
 export async function completePaystackSubscriptionPayment(
   reference: string,
 ): Promise<PaystackFinalizeResult> {
-  const payment = await prisma.payment.findUnique({
+  let payment = await prisma.payment.findUnique({
     where: { reference },
     include: {
       plan: true,
@@ -136,7 +120,26 @@ export async function completePaystackSubscriptionPayment(
   });
 
   if (!payment) {
-    return { status: "failed", reason: "Payment reference was not found." };
+    // Renewals have provider-generated references. Only ingest a verified
+    // payment tied to an existing customer + plan subscription.
+    const verified = await verifyTransaction(reference);
+    if (verified.status !== "success" || verified.reference !== reference) return { status: "pending", paymentId: "", reason: "Renewal is not confirmed." };
+    const planCode = getTransactionPlanCode(verified);
+    if (!planCode || !verified.customer?.customer_code) return { status: "failed", reason: "Unrecognized renewal." };
+    const matches = await prisma.subscription.findMany({
+      where: { provider: PaymentProvider.PAYSTACK, providerCustomerId: verified.customer.customer_code,
+        ...(verified.subscription ? { providerSubscriptionId: verified.subscription } : {}), plan: { providerPriceId: planCode } },
+      include: { plan: true, user: { select: { email: true } } }, take: 2,
+    });
+    if (matches.length !== 1) return { status: "failed", reason: "Renewal subscription could not be identified uniquely." };
+    const subscription = matches[0];
+    if (verified.currency !== subscription.plan.currency || verified.customer.email.toLowerCase() !== subscription.user.email.toLowerCase()) return { status: "failed", reason: "Renewal customer or currency mismatch." };
+    const previous = await prisma.payment.findFirst({ where: { subscriptionId: subscription.id, status: PaymentStatus.SUCCESSFUL }, orderBy: { paidAt: "desc" } });
+    if (verified.amount !== (previous?.amountCents ?? subscription.plan.priceCents)) return { status: "failed", reason: "Renewal amount mismatch." };
+    payment = await prisma.payment.upsert({ where: { reference }, update: {}, create: {
+      reference, userId: subscription.userId, planId: subscription.planId, subscriptionId: subscription.id,
+      provider: PaymentProvider.PAYSTACK, status: PaymentStatus.PENDING, amountCents: verified.amount, currency: verified.currency,
+    }, include: { plan: true, subscription: { select: { id: true } }, user: { select: { email: true, firstName: true, id: true, lastName: true, username: true } } } });
   }
 
   if (payment.provider !== PaymentProvider.PAYSTACK) {
@@ -150,6 +153,7 @@ export async function completePaystackSubscriptionPayment(
       subscriptionId: payment.subscriptionId,
     };
   }
+  if (payment.status === PaymentStatus.REFUNDED || payment.status === PaymentStatus.CANCELED) return { status: "failed", paymentId: payment.id, reason: "Payment is no longer eligible for activation." };
 
   if (!payment.plan) {
     return { status: "failed", paymentId: payment.id, reason: "Payment has no plan." };
@@ -234,13 +238,14 @@ export async function completePaystackSubscriptionPayment(
   const paidAt = transaction.paid_at ? new Date(transaction.paid_at) : new Date();
   const providerSubscriptionId =
     typeof transaction.subscription === "string" ? transaction.subscription : null;
-  const currentPeriodEnd = periodEndFromInterval(payment.plan.interval, paidAt);
+  const currentPeriodEnd = billingPeriodEnd(payment.plan.interval, paidAt);
 
   const finalization = await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${payment.userId}))`;
     const claimedPayment = await tx.payment.updateMany({
       where: {
         id: payment.id,
-        status: { not: PaymentStatus.SUCCESSFUL },
+        status: { notIn: [PaymentStatus.SUCCESSFUL, PaymentStatus.REFUNDED, PaymentStatus.CANCELED] },
       },
       data: {
         channel: transaction.channel ?? undefined,
@@ -273,12 +278,12 @@ export async function completePaystackSubscriptionPayment(
             provider: PaymentProvider.PAYSTACK,
             providerSubscriptionId,
           },
-          select: { id: true },
+          select: { id: true, currentPeriodStart: true, currentPeriodEnd: true, canceledAt: true, status: true },
         })
       : payment.subscriptionId
         ? await tx.subscription.findUnique({
             where: { id: payment.subscriptionId },
-            select: { id: true },
+            select: { id: true, currentPeriodStart: true, currentPeriodEnd: true, canceledAt: true, status: true },
           })
         : await tx.subscription.findFirst({
             where: {
@@ -296,20 +301,24 @@ export async function completePaystackSubscriptionPayment(
               userId: payment.userId,
             },
             orderBy: { createdAt: "desc" },
-            select: { id: true },
+            select: { id: true, currentPeriodStart: true, currentPeriodEnd: true, canceledAt: true, status: true },
           });
 
-    const subscription = existingSubscription
+    const isOlderPayment = existingSubscription?.currentPeriodStart && existingSubscription.currentPeriodStart > paidAt;
+    const renewalStopped = existingSubscription?.canceledAt && existingSubscription.canceledAt >= paidAt;
+    const subscription = existingSubscription && isOlderPayment
+      ? existingSubscription
+      : existingSubscription
       ? await tx.subscription.update({
           where: { id: existingSubscription.id },
           data: {
-            canceledAt: null,
-            currentPeriodEnd,
+            canceledAt: renewalStopped ? existingSubscription.canceledAt : null,
+            currentPeriodEnd: existingSubscription.currentPeriodEnd && existingSubscription.currentPeriodEnd > currentPeriodEnd ? existingSubscription.currentPeriodEnd : currentPeriodEnd,
             currentPeriodStart: paidAt,
             planId: payment.plan!.id,
             providerCustomerId: transaction.customer?.customer_code ?? null,
             providerSubscriptionId: providerSubscriptionId ?? undefined,
-            status: SubscriptionStatus.ACTIVE,
+            status: renewalStopped ? SubscriptionStatus.CANCELED : SubscriptionStatus.ACTIVE,
           },
           select: { id: true },
         })
