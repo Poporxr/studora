@@ -32,7 +32,7 @@ function getStageCopy(stage: SubscriptionOverdueEmailInput["stage"], planName: s
     return {
       body: `Your ${planName} renewal is still unpaid. Please renew through Paystack to keep your paid Studora access active.`,
       footerNote:
-        "If you use bank transfer, USSD, or another Paystack method, start a new checkout and complete the payment there.",
+        "Paystack does not automatically retry the missed charge. Open Billing and choose Restart subscription. This stops the old renewal schedule and starts a new paid period after verification.",
       headline: "Your Studora renewal is still due",
       intro: "Your paid access is still in its grace period.",
       subject: "Reminder: renew your Studora plan",
@@ -42,7 +42,7 @@ function getStageCopy(stage: SubscriptionOverdueEmailInput["stage"], planName: s
   return {
     body: `Your ${planName} renewal payment did not complete. Please renew through Paystack to keep your paid Studora access active.`,
     footerNote:
-      "This message covers card, bank transfer, USSD, and other Paystack methods. Access is restored after Studora verifies a successful payment.",
+      "Studora provides five days from the renewal date to resolve this payment. Paystack does not automatically retry it. Open Billing to restart your subscription.",
     headline: "Your Studora renewal needs attention",
     intro: "Your plan is overdue, but you still have a short grace period.",
     subject: "Your Studora renewal needs attention",
@@ -70,8 +70,8 @@ export async function sendSubscriptionOverdueEmail({
       ])}
     `,
     cta: {
-      href: getAppUrl("/student/settings/subscription"),
-      label: stage === "expired" ? "Resubscribe" : "Renew subscription",
+      href: getAppUrl("/student/settings/billing"),
+      label: "Open billing",
     },
     eyebrow: "Subscription",
     footerNote: copy.footerNote,

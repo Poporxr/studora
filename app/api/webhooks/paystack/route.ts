@@ -5,6 +5,8 @@ import { SubscriptionStatus } from "@/app/generated/prisma/client";
 import { toInputJson } from "@/lib/auth/sync-clerk-user";
 import { completePaystackSubscriptionPayment } from "@/lib/paystack-finalize";
 import prisma from "@/lib/prisma";
+import { fetchSubscription } from "@/lib/paystack";
+import { applySageDowngradeGracePeriodForUser } from "@/lib/subscription-downgrade";
 
 export const runtime = "nodejs";
 
@@ -88,6 +90,7 @@ async function handleSubscriptionCreate(data: PaystackWebhookPayload["data"]) {
         providerSubscriptionId: subscriptionCode,
       },
     });
+    await handleSubscriptionDisable(data);
     return;
   }
 
@@ -111,14 +114,23 @@ async function handleSubscriptionDisable(data: PaystackWebhookPayload["data"]) {
     typeof data.subscription_code === "string" ? data.subscription_code : null;
   if (!subscriptionCode) return;
 
-  await prisma.subscription.updateMany({
-    where: { provider: "PAYSTACK", providerSubscriptionId: subscriptionCode },
-    data: {
-      status: SubscriptionStatus.CANCELED,
-      canceledAt: new Date(),
-    },
-  });
-
+  const subscriptions = await prisma.subscription.findMany({ where: { provider: "PAYSTACK", providerSubscriptionId: subscriptionCode }, select: { id: true, userId: true } });
+  if (!subscriptions.length) throw new Error("Subscription has not been linked yet. Retry this event.");
+  for (const subscription of subscriptions) {
+    await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${subscription.userId}))`;
+      // Read current provider state so a delayed cancellation cannot overwrite
+      // a later reactivation. Registration alone never creates entitlement.
+      const remote = await fetchSubscription(subscriptionCode);
+      const ending = ["non-renewing", "cancelled", "complete"].includes(remote.status);
+      const scheduled = remote.next_payment_date ? new Date(remote.next_payment_date) : null;
+      await tx.subscription.update({ where: { id: subscription.id }, data: {
+        ...(ending ? { status: SubscriptionStatus.CANCELED, canceledAt: new Date() } : remote.status === "active" ? { status: SubscriptionStatus.ACTIVE, canceledAt: null } : {}),
+        ...(scheduled && Number.isFinite(scheduled.getTime()) ? { currentPeriodEnd: scheduled } : {}),
+      } });
+      await applySageDowngradeGracePeriodForUser(subscription.userId, tx);
+    }, { timeout: 25_000 });
+  }
 }
 
 async function handleInvoicePaymentFailed(data: PaystackWebhookPayload["data"]) {
@@ -191,6 +203,8 @@ export async function POST(request: NextRequest) {
         await handleSubscriptionCreate(payload.data);
         break;
       case "subscription.disable":
+      case "subscription.not_renew":
+      case "subscription.enable":
         await handleSubscriptionDisable(payload.data);
         break;
       case "invoice.payment_failed":

@@ -7,7 +7,7 @@ import {
 } from "@/app/generated/prisma/client";
 import { toInputJson } from "@/lib/auth/sync-clerk-user";
 import { sendSubscriptionPaymentEmail } from "@/lib/email/send-subscription-payment-email";
-import { verifyTransaction, type PaystackTransaction as VerifiedPaystackTransaction } from "@/lib/paystack";
+import { fetchSubscription, verifyTransaction, type PaystackTransaction as VerifiedPaystackTransaction } from "@/lib/paystack";
 import prisma from "@/lib/prisma";
 import { billingPeriodEnd } from "@/lib/billing-period";
 import { createStudentNotification } from "@/lib/student-notification-delivery";
@@ -238,7 +238,14 @@ export async function completePaystackSubscriptionPayment(
   const paidAt = transaction.paid_at ? new Date(transaction.paid_at) : new Date();
   const providerSubscriptionId =
     typeof transaction.subscription === "string" ? transaction.subscription : null;
-  const currentPeriodEnd = billingPeriodEnd(payment.plan.interval, paidAt);
+  let currentPeriodEnd = billingPeriodEnd(payment.plan.interval, paidAt);
+  const linked = payment.subscriptionId ? await prisma.subscription.findUnique({ where: { id: payment.subscriptionId }, select: { providerSubscriptionId: true } }) : null;
+  const scheduleCode = providerSubscriptionId ?? linked?.providerSubscriptionId;
+  if (scheduleCode) {
+    const schedule = await fetchSubscription(scheduleCode);
+    const scheduled = schedule.next_payment_date ? new Date(schedule.next_payment_date) : null;
+    if (scheduled && Number.isFinite(scheduled.getTime()) && scheduled > paidAt) currentPeriodEnd = scheduled;
+  }
 
   const finalization = await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${payment.userId}))`;
@@ -256,6 +263,7 @@ export async function completePaystackSubscriptionPayment(
         providerPayload: toInputJson(transaction),
         providerRef: getProviderRef(transaction) ?? undefined,
         status: PaymentStatus.SUCCESSFUL,
+        nextVerificationAt: null,
         verifiedAt: new Date(),
       },
     });
@@ -450,14 +458,20 @@ export async function recoverPendingPaystackPayments({
       createdAt: { lt: cutoff },
       provider: PaymentProvider.PAYSTACK,
       status: PaymentStatus.PENDING,
+      nextVerificationAt: { lte: new Date() },
     },
-    orderBy: { createdAt: "asc" },
-    select: { reference: true },
+    orderBy: [{ nextVerificationAt: "asc" }, { createdAt: "asc" }],
+    select: { reference: true, id: true, verificationAttempts: true },
     take: limit,
   });
 
   const results = [];
   for (const payment of payments) {
+    // Move the attempt to the back of the queue even if the provider times out.
+    // Never declare an uncertain charge failed just because it is old.
+    const delayMinutes = Math.min(360, 5 * 2 ** Math.min(payment.verificationAttempts, 7));
+    const claimed = await prisma.payment.updateMany({ where: { id: payment.id, status: PaymentStatus.PENDING, nextVerificationAt: { lte: new Date() } }, data: { verificationAttempts: { increment: 1 }, nextVerificationAt: new Date(Date.now() + delayMinutes * 60_000) } });
+    if (!claimed.count) continue;
     try {
       results.push({
         reference: payment.reference,

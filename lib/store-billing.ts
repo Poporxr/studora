@@ -1,6 +1,8 @@
 import { PaymentProvider } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import { getStoreProducts, storeBillingConfigured } from "@/lib/store-billing-config";
+import { applySageDowngradeGracePeriodForUser } from "@/lib/subscription-downgrade";
+import { entitledSubscriptionWhere } from "@/lib/subscription-policy";
 
 type StoreSubscription = {
   store: string; expires_date: string | null; purchase_date: string;
@@ -37,7 +39,7 @@ export async function syncStoreSubscription(userId: string) {
       const providerSubscriptionId = `rc:${userId}:${productId}`;
       synchronized.push(providerSubscriptionId);
       const canceledAt = purchase.unsubscribe_detected_at ? new Date(purchase.unsubscribe_detected_at) : null;
-      const status = expires <= now ? "EXPIRED" as const : canceledAt ? "CANCELED" as const : "ACTIVE" as const;
+      const status = expires <= now ? "EXPIRED" as const : purchase.billing_issues_detected_at ? "PAST_DUE" as const : canceledAt ? "CANCELED" as const : "ACTIVE" as const;
       const existing = await tx.subscription.findFirst({ where: { userId, provider, providerSubscriptionId } });
       const data = { planId: plan.id, provider, providerSubscriptionId, providerCustomerId: userId,
         currentPeriodStart: started, currentPeriodEnd: expires, canceledAt, status };
@@ -46,6 +48,10 @@ export async function syncStoreSubscription(userId: string) {
     }
     await tx.subscription.updateMany({ where: { userId, provider: { in: [PaymentProvider.APPLE, PaymentProvider.GOOGLE] },
       providerSubscriptionId: { notIn: synchronized }, status: { not: "EXPIRED" } }, data: { status: "EXPIRED", currentPeriodEnd: now } });
+    await applySageDowngradeGracePeriodForUser(userId, tx, now);
+    if (await tx.subscription.findFirst({ where: { userId, provider: { in: ["APPLE", "GOOGLE"] }, ...entitledSubscriptionWhere(now) } })) {
+      await tx.billingCheckoutReservation.deleteMany({ where: { userId } });
+    }
     return { synced: true };
   }, { timeout: 20_000, maxWait: 10_000 });
 }

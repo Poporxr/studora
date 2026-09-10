@@ -6,12 +6,14 @@ import {
 import { toInputJson } from "@/lib/auth/sync-clerk-user";
 import { sendSubscriptionOverdueEmail } from "@/lib/email/send-subscription-overdue-email";
 import prisma from "@/lib/prisma";
-import { applySageDowngradeGracePeriodForUser } from "@/lib/subscription-downgrade";
+import { reconcileSubscriptionExpiry } from "@/lib/billing-reconciliation";
+import { getEntitledSubscription } from "@/lib/subscription";
+import { SUBSCRIPTION_GRACE_DAYS } from "@/lib/subscription-policy";
 import { createStudentNotification } from "@/lib/student-notification-delivery";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const REMINDER_AFTER_DAYS = 2;
-const EXPIRE_AFTER_DAYS = 5;
+const EXPIRE_AFTER_DAYS = SUBSCRIPTION_GRACE_DAYS;
 
 type OverdueStage = "initial" | "reminder" | "expired";
 
@@ -36,7 +38,7 @@ function recipientName(user: {
   return [user.firstName, user.lastName].filter(Boolean).join(" ") || user.username || "there";
 }
 
-async function hasSentStage(subscriptionId: string, stage: OverdueStage) {
+async function hasSentStage(subscriptionId: string, stage: OverdueStage, overdueSince: Date) {
   const notification = await prisma.notification.findFirst({
     where: {
       eventType: NotificationEventType.PAYMENT,
@@ -44,6 +46,7 @@ async function hasSentStage(subscriptionId: string, stage: OverdueStage) {
         path: ["subscriptionId"],
         equals: subscriptionId,
       },
+      createdAt: { gte: overdueSince },
       title:
         stage === "expired"
           ? "Your Studora plan moved to Free"
@@ -76,7 +79,7 @@ async function sendOverdueNotice({
     username: string | null;
   };
 }) {
-  if (await hasSentStage(subscriptionId, stage)) {
+  if (await hasSentStage(subscriptionId, stage, overdueSince)) {
     return { emailSent: false, notificationSent: false, skipped: true };
   }
 
@@ -90,11 +93,11 @@ async function sendOverdueNotice({
     stage === "expired"
       ? "Your renewal was not completed within the grace period, so your plan has been moved back to Free."
       : stage === "reminder"
-        ? "Your renewal is still unpaid. Renew through Paystack to keep your paid Studora access active."
-        : "Your renewal payment did not complete. Renew through Paystack to keep your paid Studora access active.";
+        ? "Your renewal is still unpaid. Open Billing to restart your subscription. Paystack will not retry this charge automatically."
+        : "Your renewal payment did not complete. Open Billing to restart your subscription during Studora's five-day grace period.";
 
   await createStudentNotification({
-    actionUrl: "/student/settings/subscription",
+    actionUrl: "/student/settings/billing",
     body,
     eventType: NotificationEventType.PAYMENT,
     metadata: toInputJson({
@@ -134,12 +137,13 @@ export async function processOverdueSubscriptions({
   batchSize = 100,
   now = new Date(),
 }: ProcessOverdueSubscriptionsOptions = {}) {
+  const reconciliation = await reconcileSubscriptionExpiry(now);
   const subscriptions = await prisma.subscription.findMany({
-    where: { status: SubscriptionStatus.PAST_DUE },
+    where: { provider: "PAYSTACK", canceledAt: null, status: { in: [SubscriptionStatus.PAST_DUE, SubscriptionStatus.EXPIRED] }, currentPeriodEnd: { lte: now } },
     orderBy: { updatedAt: "asc" },
     select: {
       id: true,
-      updatedAt: true,
+      currentPeriodEnd: true,
       user: {
         select: {
           email: true,
@@ -156,28 +160,19 @@ export async function processOverdueSubscriptions({
 
   let emailsFailed = 0;
   let emailsSent = 0;
-  let expired = 0;
+  const expired = reconciliation.expired;
   let initialNoticesSent = 0;
   let reminderNoticesSent = 0;
   let skipped = 0;
 
   for (const subscription of subscriptions) {
-    const overdueSince = subscription.updatedAt;
+    const overdueSince = subscription.currentPeriodEnd!;
     const overdueDays = daysSince(overdueSince, now);
+    // Rotate bounded batches without changing the grace-period anchor.
+    await prisma.subscription.update({ where: { id: subscription.id }, data: { updatedAt: now } });
 
     if (overdueDays >= EXPIRE_AFTER_DAYS) {
-      const updated = await prisma.subscription.updateMany({
-        where: { id: subscription.id, status: SubscriptionStatus.PAST_DUE },
-        data: {
-          canceledAt: now,
-          status: SubscriptionStatus.EXPIRED,
-        },
-      });
-
-      if (updated.count > 0) {
-        await applySageDowngradeGracePeriodForUser(subscription.user.id);
-        expired += 1;
-      }
+      if (await getEntitledSubscription(subscription.user.id)) { skipped += 1; continue; }
 
       const result = await sendOverdueNotice({
         overdueSince,

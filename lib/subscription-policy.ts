@@ -3,12 +3,12 @@ import { SubscriptionStatus, type Prisma } from "@/app/generated/prisma/client";
 export const SUBSCRIPTION_GRACE_DAYS = 5;
 const DAY_MS = 86_400_000;
 
-// A canceled renewal keeps access through the paid period. A retry has a
-// bounded grace period; repeated webhook deliveries cannot extend it.
+// A canceled renewal keeps access through the paid period. Studora grants
+// five days to resolve a missed Paystack renewal; Paystack does not retry it.
 export function entitledSubscriptionWhere(now = new Date()): Prisma.SubscriptionWhereInput {
   return {
     OR: [
-      { status: { in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING, SubscriptionStatus.CANCELED] }, currentPeriodEnd: { gt: now } },
+      { status: { in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING, SubscriptionStatus.CANCELED, SubscriptionStatus.PAST_DUE] }, currentPeriodEnd: { gt: now } },
       { provider: "PAYSTACK", status: { in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING, SubscriptionStatus.PAST_DUE] }, canceledAt: null,
         currentPeriodEnd: { gt: new Date(now.getTime() - SUBSCRIPTION_GRACE_DAYS * DAY_MS), lte: now } },
       // Existing manually granted plans may intentionally have no end date.

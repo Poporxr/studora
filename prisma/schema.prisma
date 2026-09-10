@@ -481,6 +481,7 @@ model User {
   gpaSessions            GpaSession[]
   timetables             Timetable[]
   subscriptions          Subscription[]
+  billingCheckoutReservation BillingCheckoutReservation?
   payments               Payment[]
   sageCreditBalance      SageCreditBalance?
   sageCreditEvents       SageCreditEvent[]
@@ -2023,6 +2024,7 @@ model Payment {
   method          PaymentMethod?
   status          PaymentStatus   @default(PENDING)
   amountCents     Int
+  amountKnown     Boolean         @default(true)
   currency        String          @default("NGN")
   reference       String          @unique
   providerRef     String?
@@ -2033,6 +2035,8 @@ model Payment {
   metadata        Json?
   providerPayload Json?
   verifiedAt      DateTime?
+  verificationAttempts Int        @default(0)
+  nextVerificationAt DateTime?     @default(now())
   failureReason   String?
   paidAt          DateTime?
   createdAt       DateTime        @default(now())
@@ -2047,6 +2051,18 @@ model Payment {
   @@index([userId, status, createdAt])
   @@index([provider, providerRef])
   @@index([status, createdAt])
+  @@index([status, nextVerificationAt])
+}
+
+// A native purchase is external work: keep a durable reservation until its
+// result is known, so web/another device cannot open competing checkout.
+model BillingCheckoutReservation {
+  id        String          @id @default(uuid()) @db.Uuid
+  userId    String          @unique @db.Uuid
+  planSlug  String
+  provider  PaymentProvider
+  createdAt DateTime        @default(now())
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Invoice {

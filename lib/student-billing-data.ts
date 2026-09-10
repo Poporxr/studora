@@ -5,7 +5,7 @@ import {
 } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import { getEntitledSubscription } from "@/lib/subscription";
-import { subscriptionState, subscriptionAccessUntil } from "@/lib/subscription-policy";
+import { subscriptionState, subscriptionAccessUntil, entitledSubscriptionWhere, subscriptionOrder } from "@/lib/subscription-policy";
 import { getStoreProducts, storeBillingConfigured } from "@/lib/store-billing-config";
 
 export type SagePlanDisplay = {
@@ -110,6 +110,8 @@ export const DEFAULT_SAGE_PLANS: SagePlanDisplay[] = [
 ];
 
 export type BillingPaymentRow = {
+  amountKnown: boolean;
+  provider: string;
   id: string;
   reference: string;
   amountCents: number;
@@ -127,6 +129,9 @@ export type BillingPaymentRow = {
 };
 
 export type StudentBillingData = {
+  checkoutReservation: { id: string; provider: string; planSlug: string; createdAt: Date } | null;
+  pendingPayment: { reference: string } | null;
+  billingSubscriptions: NonNullable<StudentBillingData["activeSubscription"]>[];
   userId: string;
   activeSubscription: {
     id: string;
@@ -242,7 +247,7 @@ function mergePlanWithFallback(plan: {
 }
 
 export async function getStudentBillingData(userId: string): Promise<StudentBillingData> {
-  const [activeSubscription, dbPlans, creditBalance, recentPayments] = await Promise.all([
+  const [activeSubscription, dbPlans, creditBalance, recentPayments, checkoutReservation, billingSubscriptions, pendingPayment] = await Promise.all([
     getEntitledSubscription(userId),
     prisma.plan.findMany({
       where: { isActive: true },
@@ -284,6 +289,8 @@ export async function getStudentBillingData(userId: string): Promise<StudentBill
         id: true,
         reference: true,
         amountCents: true,
+        amountKnown: true,
+        provider: true,
         currency: true,
         status: true,
         method: true,
@@ -297,10 +304,16 @@ export async function getStudentBillingData(userId: string): Promise<StudentBill
         invoice: { select: { invoiceNo: true, pdfUrl: true } },
       },
     }),
+    prisma.billingCheckoutReservation.findUnique({ where: { userId }, select: { id: true, provider: true, planSlug: true, createdAt: true } }),
+    prisma.subscription.findMany({ where: { userId, OR: [entitledSubscriptionWhere(), { provider: "PAYSTACK", providerSubscriptionId: { not: null }, canceledAt: null }] }, include: { plan: true }, orderBy: subscriptionOrder }),
+    prisma.payment.findFirst({ where: { userId, status: "PENDING" }, orderBy: { createdAt: "asc" }, select: { reference: true } }),
   ]);
 
   return {
     userId,
+    checkoutReservation,
+    billingSubscriptions,
+    pendingPayment,
     activeSubscription,
     creditBalance,
     currentPlan: mergePlanWithFallback(activeSubscription?.plan ?? dbPlans.find((plan) => plan.tier === PlanTier.FREE) ?? DEFAULT_SAGE_PLANS[0]),
@@ -342,9 +355,15 @@ export function toMobileBillingPayload(data: StudentBillingData) {
   const now = new Date();
   const resetAt = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
   const used = data.creditBalance && data.creditBalance.resetAt > now ? data.creditBalance.usedCredits : 0;
+  const restart = data.billingSubscriptions.length === 1 ? data.billingSubscriptions[0] : null;
+  const restartPlanSlug = restart?.provider === "PAYSTACK" && restart.providerSubscriptionId && !restart.canceledAt && restart.currentPeriodEnd && restart.currentPeriodEnd <= now ? restart.plan.slug : null;
   return {
     billingUserId: data.userId,
-    apiVersion: 2,
+    apiVersion: 3,
+    restartPlanSlug,
+    pendingPayment: data.pendingPayment,
+    checkoutReservation: data.checkoutReservation ? { ...data.checkoutReservation, createdAt: data.checkoutReservation.createdAt.toISOString() } : null,
+    billingSubscriptions: data.billingSubscriptions.map((subscription) => ({ id: subscription.id, name: subscription.plan.name, provider: subscription.provider, state: subscriptionState(subscription), accessUntil: subscriptionAccessUntil(subscription)?.toISOString() ?? null, canManage: Boolean(subscription.providerSubscriptionId) && ["PAYSTACK", "APPLE", "GOOGLE"].includes(subscription.provider ?? "") })),
     storeBilling: { configured: storeBillingConfigured(), products: getStoreProducts() },
     state,
     currentPlan: data.currentPlan,
@@ -369,8 +388,8 @@ export function toMobileBillingPayload(data: StudentBillingData) {
       priceCents: plan.priceCents,
       currency: plan.currency ?? "NGN",
       checkout: {
-        allowed: !data.activeSubscription && Boolean(plan.id && plan.providerPriceId) && plan.tier !== PlanTier.FREE,
-        reason: data.activeSubscription ? "Manage your existing subscription before starting another plan. Your paid access stays available until its end date." : !plan.providerPriceId ? "This plan is not available for checkout." : null,
+        allowed: !data.checkoutReservation && !data.pendingPayment && (!data.billingSubscriptions.length || plan.slug === restartPlanSlug) && Boolean(plan.id && plan.providerPriceId) && plan.tier !== PlanTier.FREE,
+        reason: data.checkoutReservation || data.pendingPayment ? "A checkout is awaiting confirmation. Open Billing before paying again." : data.billingSubscriptions.length && plan.slug !== restartPlanSlug ? "Manage your existing subscription before starting another plan." : !plan.providerPriceId ? "This plan is not available for checkout." : null,
       },
       priceFormatted: plan.priceFormatted,
       interval: plan.interval,
@@ -393,6 +412,8 @@ export function toMobileBillingPayload(data: StudentBillingData) {
       id: payment.id,
       reference: payment.reference,
       amountCents: payment.amountCents,
+      amountKnown: payment.amountKnown,
+      provider: payment.provider,
       currency: payment.currency,
       status: payment.status,
       method: payment.method,

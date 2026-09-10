@@ -99,10 +99,11 @@ export async function startCheckout(
   redirect(authorizationUrl);
 }
 
-export async function manageSubscription() {
+export async function manageSubscription(formData: FormData) {
   const user = await requireStudentUser();
   let url: string;
-  try { url = await getBillingManagementUrl(user.id); }
+  const subscriptionId = formData.get("subscriptionId");
+  try { url = await getBillingManagementUrl(user.id, typeof subscriptionId === "string" ? subscriptionId : undefined); }
   catch { redirect("/student/settings/billing?managementError=unavailable"); }
   redirect(url);
 }
