@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { PaymentProvider } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import { getStoreProducts } from "@/lib/store-billing-config";
 import { toInputJson } from "@/lib/auth/sync-clerk-user";
@@ -19,7 +20,7 @@ export function storePaymentDetails(event: StorePaymentEvent) {
   const refunded = event.type === "CANCELLATION" && event.cancel_reason === "CUSTOMER_SUPPORT";
   if (!["INITIAL_PURCHASE", "RENEWAL", "REFUND_REVERSED"].includes(event.type) && !refunded) return null;
   if (!event.transaction_id || !event.product_id || !event.purchased_at_ms || !event.event_timestamp_ms) throw new Error("Store transaction identifiers or dates are missing.");
-  const provider = event.store === "APP_STORE" ? "APPLE" : event.store === "PLAY_STORE" ? "GOOGLE" : null;
+  const provider = event.store === "APP_STORE" ? PaymentProvider.APPLE : event.store === "PLAY_STORE" ? PaymentProvider.GOOGLE : null;
   if (!provider) return null;
   const amountKnown = typeof event.price_in_purchased_currency === "number" && Boolean(event.currency);
   const amountCents = amountKnown ? Math.round(Math.abs(event.price_in_purchased_currency!) * 100) : 0;

@@ -16,7 +16,7 @@ import {
   PlanTier,
   SubscriptionStatus,
 } from "@/app/generated/prisma/client";
-import { startCheckout, manageSubscription } from "@/app/billing/actions";
+import { startCheckout } from "@/app/billing/actions";
 import { subscriptionState } from "@/lib/subscription-policy";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import {
@@ -266,7 +266,7 @@ export default async function StudentSubscriptionPage({
             <p className="mt-3 text-[13px] leading-5 text-[var(--student-text-muted)]">
               {activeSubscription?.currentPeriodEnd ? (
                 <>
-                  Renews on{" "}
+                  {state === "ending" ? "Access ends " : state === "past_due" ? "Renewal was due " : "Renews on "}
                   <span className="font-semibold text-[var(--student-text)]">
                     {formatDate(activeSubscription.currentPeriodEnd)}
                   </span>

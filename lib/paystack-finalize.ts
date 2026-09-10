@@ -356,6 +356,7 @@ export async function completePaystackSubscriptionPayment(
         providerRef: getProviderRef(transaction) ?? undefined,
         status: PaymentStatus.SUCCESSFUL,
         subscriptionId: subscription.id,
+        nextVerificationAt: null,
         verifiedAt: new Date(),
       },
     });

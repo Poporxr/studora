@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "test:billing": "node --test tests/billing.test.cjs",
+    "check:billing": "node scripts/check-billing-config.cjs",
     "dev": "next dev",
     "dispatch:admin-messages": "tsx scripts/dispatch-admin-messages.ts",
     "build": "next build",
