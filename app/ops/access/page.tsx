@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { OpsAccessForm } from "./_components/OpsAccessForm";
 
 export const metadata: Metadata = {
@@ -12,5 +13,9 @@ export const metadata: Metadata = {
 };
 
 export default function OpsAccessPage() {
-  return <OpsAccessForm />;
+  return (
+    <Suspense fallback={<div className="min-h-dvh bg-[#090D16]" />}>
+      <OpsAccessForm />
+    </Suspense>
+  );
 }
