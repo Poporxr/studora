@@ -10,19 +10,16 @@ const ALLOWED_PUBLIC_PATHS = new Set([
   "/contact",
   "/cookies",
   "/faqs",
-  "/login",
   "/pricing",
   "/privacy",
-  "/signup",
   "/terms",
   "/tools",
   "/waitlist",
   "/api/waitlist",
   "/ops/access",
+  "/sso-callback",
   "/billing/mobile-callback",
   "/billing/callback",
-  "/api/webhooks/paystack",
-  "/api/internal/chat-notifications",
   "/api/auth/complete-onboarding",
   "/api/auth/student-metadata",
 ]);
@@ -33,6 +30,26 @@ function isStaticAsset(pathname: string) {
   return /\.[a-zA-Z0-9]+$/.test(pathname);
 }
 
+function isExemptFromWaitlist(pathname: string): boolean {
+  if (ALLOWED_PUBLIC_PATHS.has(pathname) || isStaticAsset(pathname)) {
+    return true;
+  }
+
+  return (
+    pathname.startsWith("/admin") ||
+    pathname.startsWith("/ops/access") ||
+    pathname.startsWith("/billing") ||
+    pathname.startsWith("/sso-callback") ||
+    pathname.startsWith("/api/mobile") ||
+    pathname.startsWith("/api/qstash") ||
+    pathname.startsWith("/api/webhooks") ||
+    pathname.startsWith("/api/cron") ||
+    pathname.startsWith("/api/internal") ||
+    pathname.startsWith("/api/moderation") ||
+    pathname.startsWith("/api/admin")
+  );
+}
+
 export default clerkMiddleware(async (auth, request) => {
   const { pathname } = request.nextUrl;
   const waitlistEnabled = process.env.NEXT_PUBLIC_WAITLIST_ENABLED === "true";
@@ -41,14 +58,7 @@ export default clerkMiddleware(async (auth, request) => {
     return NextResponse.redirect(new URL("/waitlist", request.url));
   }
 
-  if (
-    waitlistEnabled &&
-    !ALLOWED_PUBLIC_PATHS.has(pathname) &&
-    !isStaticAsset(pathname) &&
-    !pathname.startsWith("/api/mobile") &&
-    !pathname.startsWith("/admin") &&
-    !pathname.startsWith("/ops/access")
-  ) {
+  if (waitlistEnabled && !isExemptFromWaitlist(pathname)) {
     return NextResponse.redirect(new URL("/waitlist", request.url));
   }
 
