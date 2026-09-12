@@ -44,7 +44,8 @@ export default clerkMiddleware(async (auth, request) => {
     waitlistEnabled &&
     !ALLOWED_PUBLIC_PATHS.has(pathname) &&
     !isStaticAsset(pathname) &&
-    !pathname.startsWith("/api/mobile")
+    !pathname.startsWith("/api/mobile") &&
+    !pathname.startsWith("/admin")
   ) {
     return NextResponse.redirect(new URL("/waitlist", request.url));
   }
