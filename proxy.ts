@@ -18,6 +18,7 @@ const ALLOWED_PUBLIC_PATHS = new Set([
   "/tools",
   "/waitlist",
   "/api/waitlist",
+  "/ops/access",
   "/billing/mobile-callback",
   "/billing/callback",
   "/api/webhooks/paystack",
@@ -45,7 +46,8 @@ export default clerkMiddleware(async (auth, request) => {
     !ALLOWED_PUBLIC_PATHS.has(pathname) &&
     !isStaticAsset(pathname) &&
     !pathname.startsWith("/api/mobile") &&
-    !pathname.startsWith("/admin")
+    !pathname.startsWith("/admin") &&
+    !pathname.startsWith("/ops/access")
   ) {
     return NextResponse.redirect(new URL("/waitlist", request.url));
   }
@@ -62,10 +64,16 @@ export default clerkMiddleware(async (auth, request) => {
     }
 
     if (!isAuthenticated) {
+      if (waitlistEnabled) {
+        return NextResponse.redirect(new URL("/waitlist", request.url));
+      }
       return redirectToSignIn();
     }
 
     if (!userId) {
+      if (waitlistEnabled) {
+        return NextResponse.redirect(new URL("/waitlist", request.url));
+      }
       return redirectToSignIn();
     }
   }
