@@ -22,6 +22,7 @@ type CacheScope =
 
 type CacheOptions<T> = {
   key: string;
+  ownerId?: string;
   onTiming?: (event: {
     durationMs: number;
     phase: "redis-version" | "redis-read" | "redis-write";
@@ -33,24 +34,25 @@ type CacheOptions<T> = {
   getFresh: () => Promise<T>;
 };
 
-function versionKey(scope: CacheScope) {
-  return `studora:cache:v:${scope}`;
+function versionKey(scope: CacheScope, ownerId?: string) {
+  return `studora:cache:v:${scope}${ownerId ? `:user:${ownerId}` : ""}`;
 }
 
-async function getScopeVersion(scope: CacheScope) {
+async function getScopeVersion(scope: CacheScope, ownerId?: string) {
   if (!redis) return "0";
 
   try {
-    return String((await redis.get<number | string>(versionKey(scope))) ?? "0");
+    return String((await redis.get<number | string>(versionKey(scope, ownerId))) ?? "0");
   } catch (error) {
     console.error("Redis cache version read failed", scope, error);
-    return "0";
+    return null;
   }
 }
 
 export async function cachedJson<T>({
   getFresh,
   key,
+  ownerId,
   onTiming,
   scope,
   ttlSeconds,
@@ -66,13 +68,18 @@ export async function cachedJson<T>({
   }
 
   const versionStart = performance.now();
-  const version = versioned ? await getScopeVersion(scope) : "ttl";
+  const [version, ownerVersion] = await Promise.all([
+    versioned ? getScopeVersion(scope) : Promise.resolve("ttl"),
+    ownerId ? getScopeVersion(scope, ownerId) : Promise.resolve("shared"),
+  ]);
+  // Never resurrect version-zero data when an invalidation-version read fails.
+  if (version === null || ownerVersion === null) return getFresh();
   onTiming?.({
     durationMs: versioned ? performance.now() - versionStart : 0,
     phase: "redis-version",
     status: versioned ? "ok" : "skipped",
   });
-  const cacheKey = `studora:cache:${scope}:${version}:${key}`;
+  const cacheKey = `studora:cache:${scope}:${version}:${ownerId ?? "shared"}:${ownerVersion}:${key}`;
 
   try {
     const readStart = performance.now();
@@ -114,13 +121,13 @@ export async function cachedJson<T>({
   return fresh;
 }
 
-export async function invalidateCacheScopes(scopes: CacheScope[]) {
+export async function invalidateCacheScopes(scopes: CacheScope[], ownerId?: string) {
   if (!redis) return;
 
   await Promise.all(
     scopes.map(async (scope) => {
       try {
-        await redis.incr(versionKey(scope));
+        await redis.incr(versionKey(scope, ownerId));
       } catch (error) {
         console.error("Redis cache invalidation failed", scope, error);
       }

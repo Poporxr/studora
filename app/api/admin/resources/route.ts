@@ -292,7 +292,7 @@ export async function POST(request: Request) {
       return resource;
     });
 
-    await invalidateCacheScopes(["student-home", "student-search"]);
+    await invalidateCacheScopes(["student-home", "student-search", "mobile-search"]);
 
     return NextResponse.json(
       { resource: uploadedResource },

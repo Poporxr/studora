@@ -1,6 +1,5 @@
 import {
   PostKind,
-  ResourceStatus,
   ResourceType,
   ResourceVisibility,
   type Prisma,
@@ -10,6 +9,10 @@ import { api } from "@/convex/_generated/api";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
 import { cachedJson, redis } from "@/lib/redis";
+import { publishedResourceWhere, resourceVisibilityWhere } from "@/lib/resource-eligibility";
+import { getStudentCourseIds } from "@/lib/student-resource-access";
+import { RECORD_FEED_IMPRESSIONS } from "@/lib/feed-impressions";
+import { encodeFeedCursor, feedCursorWhere } from "@/lib/feed-cursor";
 import {
   getLatestProfileImageUrls,
   getResolvedProfileImageUrl,
@@ -359,7 +362,7 @@ export async function getStudentHomeContext({
   const departmentId = resolvedUser.studentProfile?.departmentId;
   const studentUniversityId = resolvedUser.studentProfile?.universityId;
 
-  const [department, studentUniversity] = await Promise.all([
+  const [department, studentUniversity, courseIds] = await Promise.all([
     departmentId
       ? prisma.department.findUnique({
           where: { id: departmentId },
@@ -372,9 +375,11 @@ export async function getStudentHomeContext({
           select: { name: true, shortName: true },
         })
       : Promise.resolve(null),
+    getStudentCourseIds(resolvedUser),
   ]);
 
   const context = {
+    courseIds,
     department,
     departmentId,
     registeredUniversityName: getRegisteredUniversityName(resolvedUser),
@@ -599,11 +604,7 @@ async function getViewerQuizAnswers(resourceIds: string[], userId: string) {
 }
 
 function getBaseWhere(now = new Date()): Prisma.ResourceWhereInput {
-  return {
-    deletedAt: null,
-    status: ResourceStatus.APPROVED,
-    OR: [{ publishedAt: null }, { publishedAt: { lte: now } }],
-  };
+  return publishedResourceWhere(now);
 }
 
 function getFeedSeenKey(userId: string) {
@@ -616,8 +617,9 @@ export async function getStudentFeedSeenResourceIds(userId: string) {
   try {
     return await redis.zrange<string[]>(
       getFeedSeenKey(userId),
-      -FEED_SEEN_MAX_IDS,
-      -1,
+      Date.now() - FEED_SEEN_TTL_SECONDS * 1000,
+      "+inf",
+      { byScore: true },
     );
   } catch (error) {
     console.error("[student-home] feed seen read failed", error);
@@ -757,7 +759,7 @@ function getFeedWhere({
         }
       : {};
 
-  return tab === "across-universities"
+  const scopedWhere = tab === "across-universities"
     ? {
         ...baseWhere,
         ...seenFilter,
@@ -804,6 +806,7 @@ function getFeedWhere({
             : { slug: "__no_department_match__" },
         ],
       };
+  return { AND: [baseWhere, scopedWhere, resourceVisibilityWhere(context.courseIds)], notInterestedUsers: { none: { userId: context.userId } } };
 }
 
 /**
@@ -837,6 +840,7 @@ export async function recordStudentHomeFeedImpressions({
   const uniqueResourceIds = Array.from(
     new Set(
       resourceIds
+        .filter((resourceId) => typeof resourceId === "string")
         .map((resourceId) => resourceId.trim())
         .filter(Boolean),
     ),
@@ -846,7 +850,7 @@ export async function recordStudentHomeFeedImpressions({
     return { accepted: 0, stored: false };
   }
 
-  const context = await getStudentHomeContext({ user });
+  const context = source === "mobile" && user ? null : await getStudentHomeContext({ user });
   const validResources = await prisma.resource.findMany({
     where:
       source === "mobile"
@@ -854,8 +858,8 @@ export async function recordStudentHomeFeedImpressions({
         : {
             id: { in: uniqueResourceIds },
             OR: [
-              getFeedWhere({ context, tab: "my-university" }),
-              getFeedWhere({ context, tab: "across-universities" }),
+              getFeedWhere({ context: context!, tab: "my-university" }),
+              getFeedWhere({ context: context!, tab: "across-universities" }),
             ],
           },
     select: { id: true },
@@ -868,24 +872,15 @@ export async function recordStudentHomeFeedImpressions({
 
   try {
     const now = Date.now();
-    const seenKey = getFeedSeenKey(context.userId);
+    const seenKey = getFeedSeenKey(user?.id ?? context!.userId);
 
     // Only ids that weren't already in the "seen" set count as a fresh
     // impression for view-count purposes — otherwise scrolling back and
     // forth over the same card would inflate Resource.viewCount every time
     // it re-enters the viewport, since the client-side batcher has no
     // "already sent this session" memory of its own.
-    const existingScores = (await redis.zmscore(seenKey, validResourceIds)) ?? validResourceIds.map(() => null);
-    const newlySeenResourceIds = validResourceIds.filter((_, index) => existingScores[index] === null);
-
-    const pipeline = redis.pipeline();
-    for (const resourceId of validResourceIds) {
-      pipeline.zadd(seenKey, { member: resourceId, score: now });
-    }
-    await pipeline
-      .zremrangebyrank(seenKey, 0, -(FEED_SEEN_MAX_IDS + 1))
-      .expire(seenKey, FEED_SEEN_TTL_SECONDS)
-      .exec();
+    const newlySeenResourceIds = await redis.eval<string[], string[]>(RECORD_FEED_IMPRESSIONS, [seenKey],
+      [String(now), String(FEED_SEEN_TTL_SECONDS), String(FEED_SEEN_MAX_IDS), ...validResourceIds]);
 
     if (newlySeenResourceIds.length > 0) {
       await prisma.resource.updateMany({
@@ -1021,8 +1016,8 @@ export async function getStudentHomeFeedItemForResource({
   forceUniversity?: boolean;
   resourceId: string;
 }) {
-  const resource = await prisma.resource.findUnique({
-    where: { id: resourceId },
+  const resource = await prisma.resource.findFirst({
+    where: { id: resourceId, AND: [publishedResourceWhere(), resourceVisibilityWhere(context.courseIds)] },
     include: resourceInclude,
   });
 
@@ -1096,17 +1091,19 @@ export async function getStudentHomeFeedPage({
       timing,
     });
 
-  const page =
+  let page =
     includeSeen || seenResourceIds.length > 0
       ? await getFresh()
       : await cachedJson({
           key: [
             tab,
+            resolvedContext.userId,
             resolvedContext.studentUniversityId ?? "no-university",
             resolvedContext.departmentId ?? "no-department",
+            [...resolvedContext.courseIds].sort().join(","),
             cursor ?? "first",
             pageSize,
-            "file-preview-v1",
+            "eligibility-v2",
           ].join(":"),
           onTiming: (event) =>
             timing?.record({
@@ -1118,6 +1115,16 @@ export async function getStudentHomeFeedPage({
           ttlSeconds: 45,
           getFresh,
         });
+  // Cached content never bypasses current moderation/enrollment/dismissal rules.
+  if (page.items.length) {
+    const visible = await prisma.resource.findMany({
+      where: { id: { in: page.items.map((item) => item.id) }, notInterestedUsers: { none: { userId: resolvedContext.userId } },
+        AND: [publishedResourceWhere(), resourceVisibilityWhere(resolvedContext.courseIds)] },
+      select: { id: true },
+    });
+    const visibleIds = new Set(visible.map((item) => item.id));
+    page = { ...page, items: page.items.filter((item) => visibleIds.has(item.id)) };
+  }
   const pageResourceIds = page.items.map((item) => item.id);
   const [likedResourceIds, bookmarkedResourceIds, viewerPollVotes, viewerQuizAnswers] = await Promise.all([
     getViewerLikedResourceIds(pageResourceIds, resolvedContext.userId),
@@ -1160,10 +1167,9 @@ async function getStudentHomeFeedPageFresh({
 
   const prismaStart = performance.now();
   const resources = await prisma.resource.findMany({
-    where,
+    where: { AND: [where, await feedCursorWhere(cursor)] },
     include: resourceInclude,
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     take: pageSize + 1,
   });
   timing?.record({
@@ -1191,7 +1197,7 @@ async function getStudentHomeFeedPageFresh({
       viewerQuizAnswers: new Map(),
       verifiedUserIds,
     }),
-    nextCursor: resources.length > pageSize ? pageResources.at(-1)?.id ?? null : null,
+    nextCursor: resources.length > pageSize ? encodeFeedCursor(pageResources[pageResources.length - 1]) : null,
   };
 }
 

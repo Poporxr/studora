@@ -289,6 +289,7 @@ async function getPeoplePool({
 }): Promise<MobileSearchPerson[]> {
   return cachedJson({
     key: ["people", viewerId, departmentId ?? "no-department", query.toLowerCase() || "empty"].join(":"),
+    ownerId: viewerId,
     scope: "mobile-search",
     ttlSeconds: query ? 45 : 120,
     getFresh: async () => {

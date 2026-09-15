@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireMobileAuth } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
 import { hydrateMobileResources, mobileResourceInclude } from "@/lib/mobile-home-feed";
+import { buildAccessibleResourceWhere, getStudentCourseIds } from "@/lib/student-resource-access";
 
 /**
  * Single hydrated resource, same shape as a feed item. Exists so the client
@@ -19,7 +20,7 @@ export async function GET(
 
     const user = await prisma.user.findFirst({
       where: { clerkId: clerkId! },
-      select: { id: true }
+      select: { id: true, studentProfile: { select: { id: true } } }
     });
 
     if (!user) {
@@ -27,11 +28,7 @@ export async function GET(
     }
 
     const resource = await prisma.resource.findFirst({
-      where: {
-        id: params.resourceId,
-        status: "APPROVED",
-        deletedAt: null,
-      },
+      where: buildAccessibleResourceWhere(params.resourceId, await getStudentCourseIds(user)),
       include: mobileResourceInclude,
     });
 

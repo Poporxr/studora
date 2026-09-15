@@ -305,7 +305,7 @@ export async function verifyAdminStudent(userId: string) {
     "student-home",
     "student-post",
     "student-resource",
-    "student-search",
+    "student-search", "mobile-search",
   ]);
   revalidatePath("/admin/users");
   revalidatePath(`/admin/users/${targetUser.id}`);
@@ -413,7 +413,7 @@ export async function revokeAdminStudentVerification(userId: string, reason: str
     "student-home",
     "student-post",
     "student-resource",
-    "student-search",
+    "student-search", "mobile-search",
   ]);
   revalidatePath("/admin/users");
   revalidatePath(`/admin/users/${targetUser.id}`);

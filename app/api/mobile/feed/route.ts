@@ -2,11 +2,15 @@ import { NextResponse } from "next/server";
 import { getMobileHomeFeedPage, type MobileHomeFeedScope, type MobileHomeFeedTab } from "@/lib/mobile-home-feed";
 import { requireMobileAuth } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
+import { checkApiRateLimit } from "@/lib/api-rate-limit";
+import { isFeedCursor } from "@/lib/feed-cursor";
 
 export async function GET(request: Request) {
   try {
     const { userId: clerkId, errorResponse } = await requireMobileAuth(request);
     if (errorResponse) return errorResponse;
+    const limited = await checkApiRateLimit({ key: `mobile-feed:${clerkId}`, limit: 90, windowSeconds: 60, message: "Too many feed requests." });
+    if (limited) return limited;
 
     const user = await prisma.user.findFirst({
       where: { clerkId: clerkId! },
@@ -19,7 +23,10 @@ export async function GET(request: Request) {
 
     const { searchParams } = new URL(request.url);
     const cursor = searchParams.get("cursor");
-    const limit = parseInt(searchParams.get("limit") || "10", 10);
+    const limit = Number(searchParams.get("limit") ?? "10");
+    if (!Number.isInteger(limit) || limit < 1 || limit > 20 || (cursor && !isFeedCursor(cursor))) {
+      return NextResponse.json({ error: "Invalid feed pagination." }, { status: 400 });
+    }
     const tabParam = searchParams.get("tab") || "for-you";
     const scopeParam = searchParams.get("scope") || "fresh";
     

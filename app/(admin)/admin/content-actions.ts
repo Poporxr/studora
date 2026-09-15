@@ -135,7 +135,7 @@ export async function moderateAdminPost(formData: FormData): Promise<AdminCommen
     });
   }
 
-  await invalidateCacheScopes(["student-home", "student-search", "student-post"]);
+  await invalidateCacheScopes(["student-home", "student-search", "mobile-search", "student-post"]);
   revalidatePath("/admin/posts");
   revalidatePath(`/admin/posts/${resource.id}`);
   return { message: `${action === "FLAG" ? "Post flagged" : "Post removed"}; the user was notified.`, ok: true };

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { requireMobileActiveUser } from "@/lib/mobile-auth";
 import prisma from "@/lib/prisma";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
+import { invalidateCacheScopes } from "@/lib/redis";
 
 /**
  * Toggles a Follow row — the same model the profile endpoint's
@@ -51,11 +52,13 @@ export async function POST(
 
     if (existing) {
       await prisma.follow.delete({ where: { id: existing.id } });
+      await Promise.all([invalidateCacheScopes(["mobile-search"], me.id), invalidateCacheScopes(["mobile-search"], targetId)]);
       const followerCount = await prisma.follow.count({ where: { followingId: targetId } });
       return NextResponse.json({ following: false, followerCount });
     }
 
     await prisma.follow.create({ data: { followerId: me.id, followingId: targetId } });
+    await Promise.all([invalidateCacheScopes(["mobile-search"], me.id), invalidateCacheScopes(["mobile-search"], targetId)]);
     await notifyNewFollower(me.id, targetId);
     const followerCount = await prisma.follow.count({ where: { followingId: targetId } });
     return NextResponse.json({ following: true, followerCount });

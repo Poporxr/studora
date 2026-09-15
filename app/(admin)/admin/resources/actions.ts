@@ -172,7 +172,7 @@ async function revalidateResourceDescription(resourceId: string) {
   revalidatePath("/student/resources");
   await invalidateCacheScopes([
     "student-home",
-    "student-search",
+    "student-search", "mobile-search",
     "student-post",
     "student-resource",
     "student-course",

@@ -204,7 +204,7 @@ export async function approveSubmission(
   revalidatePath("/student/courses");
   await invalidateCacheScopes([
     "student-home",
-    "student-search",
+    "student-search", "mobile-search",
     "student-post",
     "student-resource",
     "student-course",

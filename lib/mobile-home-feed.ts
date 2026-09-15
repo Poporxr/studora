@@ -1,11 +1,13 @@
 import {
-  ResourceStatus,
   ResourceVisibility,
   type Prisma,
 } from "@/app/generated/prisma/client";
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "@/convex/_generated/api";
 import prisma from "@/lib/prisma";
+import { publishedResourceWhere } from "@/lib/resource-eligibility";
+import { rankForYouPage } from "@/lib/feed-ranking";
+import { encodeFeedCursor, feedCursorWhere } from "@/lib/feed-cursor";
 import {
   getLatestProfileImageUrls,
   getResolvedProfileImageUrl,
@@ -38,6 +40,8 @@ export const mobileResourceInclude = {
   },
   course: {
     select: {
+      departmentId: true,
+      levelId: true,
       code: true,
       title: true,
       department: {
@@ -228,11 +232,7 @@ async function getViewerBookmarkedPostIds(resourceIds: string[], userId: string)
 }
 
 export function getBaseWhere(now = new Date()): Prisma.ResourceWhereInput {
-  return {
-    deletedAt: null,
-    status: ResourceStatus.APPROVED,
-    OR: [{ publishedAt: null }, { publishedAt: { lte: now } }],
-  };
+  return publishedResourceWhere(now);
 }
 
 const MAX_CONSECUTIVE_SAME_KIND = 3;
@@ -279,15 +279,12 @@ function declusterByKind<T extends { kind: string }>(items: T[]): T[] {
  */
 export async function hydrateMobileResources(resources: MobileHomeResource[], userId: string) {
   const authorIds = resources.map((resource) => resource.author?.id).filter(Boolean) as string[];
+  const resourceIds = resources.map((item) => item.id);
 
-  const [verifiedUserIds, profileImageUrls, subscriptionBadgeUserIds] = await Promise.all([
+  const [verifiedUserIds, profileImageUrls, subscriptionBadgeUserIds, reactionSummaries, commentCounts, bookmarkedResourceIds, viewerPollVotes, viewerQuizAnswers] = await Promise.all([
     getApprovedVerificationUserIds(authorIds),
     getLatestProfileImageUrls(authorIds),
     getProSubscriptionBadgeUserIds(authorIds),
-  ]);
-
-  const resourceIds = resources.map((item) => item.id);
-  const [reactionSummaries, commentCounts, bookmarkedResourceIds, viewerPollVotes, viewerQuizAnswers] = await Promise.all([
     getResourceReactionSummaries(resourceIds, userId),
     getCommentCountSummaries(resourceIds),
     getViewerBookmarkedPostIds(resourceIds, userId),
@@ -319,7 +316,7 @@ export async function hydrateMobileResources(resources: MobileHomeResource[], us
         likes: reactionSummary?.count ?? resource.reactionCount,
         comments: commentCounts.get(resource.id) ?? resource.commentCount,
         bookmarks: resource.bookmarkCount + resource._count.bookmarks,
-        views: resource.viewCount + resource._count.views,
+        views: resource.viewCount,
         reposts: resource.repostCount
       }
     };
@@ -381,37 +378,26 @@ export async function getMobileHomeFeedPage({
   // feed (marking it "seen") would silently stop seeing it on their own
   // profile forever.
   if (tab !== "user-posts") {
-    const notInterestedList = await prisma.resourceNotInterested.findMany({
-      where: { userId },
-      select: { resourceId: true }
-    });
-
     const { getStudentFeedSeenResourceIds } = await import("@/lib/student-home-feed");
     const seenIds = scope === "fresh" ? await getStudentFeedSeenResourceIds(userId) : [];
-    const excludedIds = [...notInterestedList.map(n => n.resourceId), ...seenIds];
-
-    if (excludedIds.length > 0) where.id = { notIn: excludedIds };
+    where.notInterestedUsers = { none: { userId } };
+    if (seenIds.length > 0) where.id = { notIn: seenIds };
     if (scope === "fresh") where.views = { none: { userId } };
   }
 
+  if (tab === "university" && !studentUniversityId) return { items: [], nextCursor: null, scope };
   if (tab === "university" && studentUniversityId) {
     where.universityId = studentUniversityId;
   } else if (tab === "following") {
-    const following = await prisma.follow.findMany({
-      where: { followerId: userId },
-      select: { followingId: true }
-    });
-    const followingIds = following.map(f => f.followingId);
-    where.authorId = { in: followingIds };
+    where.author = { followers: { some: { followerId: userId } } };
   } else if (tab === "user-posts" && authorId) {
     where.authorId = authorId;
   }
 
   const resources = await prisma.resource.findMany({
-    where,
+    where: { AND: [where, await feedCursorWhere(cursor)] },
     include: mobileResourceInclude,
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     take: pageSize + 1,
   });
 
@@ -419,11 +405,20 @@ export async function getMobileHomeFeedPage({
   // Cursor is derived from the raw (createdAt desc, id desc) order — BEFORE
   // declustering reorders the page for display — so pagination stays exact
   // regardless of how these same pageSize items get shuffled below.
-  const nextCursor = resources.length > pageSize ? pageResources.at(-1)?.id ?? null : null;
+  const nextCursor = resources.length > pageSize ? encodeFeedCursor(pageResources[pageResources.length - 1]) : null;
 
-  // A user's own post history should read as strictly chronological, not
-  // reshuffled for feed variety — decluster only applies to discovery tabs.
-  const displayResources = tab === "user-posts" ? pageResources : declusterByKind(pageResources);
+  // Following, University, and profile history remain chronological.
+  let displayResources = pageResources;
+  if (tab === "for-you") {
+    const profile = await prisma.studentProfile.findUnique({
+      where: { userId },
+      select: { departmentId: true, levelId: true, courseEnrollments: { where: { status: "ACTIVE" }, select: { courseId: true } } },
+    });
+    displayResources = declusterByKind(rankForYouPage(pageResources, {
+      departmentId: profile?.departmentId, levelId: profile?.levelId,
+      courseIds: profile?.courseEnrollments.map((enrollment) => enrollment.courseId) ?? [],
+    }));
+  }
   const items = await hydrateMobileResources(displayResources, userId);
 
   return { items, nextCursor, scope };

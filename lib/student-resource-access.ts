@@ -1,11 +1,10 @@
 import {
   EnrollmentStatus,
   Prisma,
-  ResourceStatus,
-  ResourceVisibility,
 } from "@/app/generated/prisma/client";
 import type { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
+import { publishedResourceWhere, resourceVisibilityWhere } from "@/lib/resource-eligibility";
 
 type StudentUser = Awaited<ReturnType<typeof requireStudentUser>>;
 
@@ -37,7 +36,7 @@ export function getRequestIpAddress(request: Request) {
   );
 }
 
-export async function getStudentCourseIds(user: StudentUser) {
+export async function getStudentCourseIds(user: { studentProfile?: { id: string } | null }) {
   const profileId = user.studentProfile?.id;
 
   if (!profileId) {
@@ -60,39 +59,11 @@ export function buildAccessibleResourceWhere(
   courseIds: string[],
 ): Prisma.ResourceWhereInput {
   return {
-    deletedAt: null,
-    status: ResourceStatus.APPROVED,
     OR: [
       ...(isResourceLookupValue(resourceId) ? [{ id: resourceId }] : []),
       { slug: resourceId },
     ],
-    AND: [
-      {
-        OR: [
-          { visibility: ResourceVisibility.PUBLIC },
-          { visibility: ResourceVisibility.STUDENTS_ONLY },
-          ...(courseIds.length > 0
-            ? [
-                {
-                  visibility: ResourceVisibility.COURSE_ONLY,
-                  courseId: { in: courseIds },
-                },
-              ]
-            : []),
-        ],
-      },
-      {
-        OR: [
-          { courseId: null },
-          {
-            course: {
-              isActive: true,
-              deletedAt: null,
-            },
-          },
-        ],
-      },
-    ],
+    AND: [publishedResourceWhere(), resourceVisibilityWhere(courseIds)],
   };
 }
 

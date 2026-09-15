@@ -1,9 +1,8 @@
-import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
-import { invalidateCacheScopes, rateLimit } from "@/lib/redis";
+import { rateLimit } from "@/lib/redis";
 import {
   getAccessibleStudentResource,
   getRequestIpAddress,
@@ -74,14 +73,6 @@ export async function POST(request: Request) {
     }),
   ]);
 
-  revalidateTag("student-resources", "max");
-  revalidateTag("student-courses", "max");
-  await invalidateCacheScopes([
-    "student-home",
-    "student-post",
-    "student-resource",
-    "student-search",
-  ]);
 
   return NextResponse.json({ ok: true, counted: true });
 }

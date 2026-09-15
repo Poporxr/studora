@@ -34,7 +34,7 @@ export async function POST(request: Request) {
       })
     : [];
 
-  if (resourceIds.length === 0) {
+  if (resourceIds.length === 0 || resourceIds.length > 20 || resourceIds.some((id) => !/^[0-9a-f-]{36}$/i.test(id))) {
     return NextResponse.json(
       { error: "At least one resource id is required." },
       { status: 400 },
@@ -42,6 +42,7 @@ export async function POST(request: Request) {
   }
 
   const result = await recordStudentHomeFeedImpressions({ resourceIds, user });
+  if (result.accepted > 0 && !result.stored) return NextResponse.json({ error: "Impression storage unavailable." }, { status: 503 });
 
   return NextResponse.json({ ok: true, ...result });
 }

@@ -157,7 +157,7 @@ async function applyModerationReviewDecision(formData: FormData): Promise<Modera
     });
   }
 
-  await invalidateCacheScopes(["student-home", "student-search", "student-post", "student-resource"]);
+  await invalidateCacheScopes(["student-home", "student-search", "mobile-search", "student-post", "student-resource"]);
   revalidatePath("/admin/moderation");
   revalidatePath(`/admin/moderation/${review.id}`);
   if (review.resourceId) revalidatePath(`/admin/resources/${review.resourceId}`);

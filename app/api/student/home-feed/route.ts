@@ -8,6 +8,7 @@ import {
 } from "@/lib/student-home-feed";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { requireStudentUser } from "@/lib/auth/current-user";
+import { isFeedCursor } from "@/lib/feed-cursor";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +36,9 @@ export async function GET(request: Request) {
 
   const limitParam = Number(searchParams.get("limit") ?? "12");
   const cursor = searchParams.get("cursor");
+  if (!Number.isInteger(limitParam) || limitParam < 1 || limitParam > 20 || (cursor && !isFeedCursor(cursor))) {
+    return NextResponse.json({ error: "Invalid feed pagination." }, { status: 400 });
+  }
   const includeSeen = searchParams.get("includeSeen") === "1";
   const data = await getStudentHomeFeedPage({
     cursor,
