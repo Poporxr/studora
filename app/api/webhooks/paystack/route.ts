@@ -67,36 +67,39 @@ async function handleSubscriptionCreate(data: PaystackWebhookPayload["data"]) {
 
   if (!user || !plan) return;
 
-  const existing = await prisma.subscription.findFirst({
-    where: {
-      OR: [
-        { provider: "PAYSTACK", providerSubscriptionId: subscriptionCode, userId: user.id },
-        {
-          planId: plan.id,
-          provider: "PAYSTACK",
-          providerSubscriptionId: null,
-          status: { in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING, SubscriptionStatus.PAST_DUE] },
-          userId: user.id,
-        },
-      ],
-    },
-    select: { id: true },
-  });
+  await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${user.id}))`;
+    const exact = await tx.subscription.findFirst({
+      where: { provider: "PAYSTACK", providerSubscriptionId: subscriptionCode, userId: user.id },
+      select: { id: true },
+    });
+    if (exact) return;
 
-  if (existing) {
-    await prisma.subscription.update({
-      where: { id: existing.id },
+    const candidates = await tx.subscription.findMany({
+      where: {
+        planId: plan.id,
+        provider: "PAYSTACK",
+        providerSubscriptionId: null,
+        canceledAt: null,
+        status: { in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING, SubscriptionStatus.PAST_DUE] },
+        userId: user.id,
+      },
+      select: { id: true },
+      take: 2,
+    });
+    // Retry early or ambiguous events rather than granting access or choosing
+    // an arbitrary row when legacy duplicates require reconciliation.
+    if (candidates.length !== 1) {
+      throw new Error("Waiting for one verified subscription before linking subscription.");
+    }
+    await tx.subscription.update({
+      where: { id: candidates[0].id },
       data: {
         providerSubscriptionId: subscriptionCode,
       },
     });
-    await handleSubscriptionDisable(data);
-    return;
-  }
-
-  // charge.success may arrive after subscription.create. Retry this event;
-  // never create access solely because a recurring mandate was registered.
-  throw new Error("Waiting for the initial verified payment before linking subscription.");
+  });
+  await handleSubscriptionDisable(data);
 }
 
 /**

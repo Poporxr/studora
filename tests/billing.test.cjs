@@ -19,6 +19,134 @@ function load(file, dependencies = {}) {
   return module.exports;
 }
 const mockDefault = value => ({ __esModule: true, default: value });
+
+function paystackFixture({ linked = false, providerCode = 'SUB_new', existing = true } = {}) {
+  const rows = existing ? [{ id: 'sub', userId: 'user', planId: 'plus', provider: 'PAYSTACK', providerSubscriptionId: null, status: 'ACTIVE', canceledAt: null }] : [];
+  const payment = { id: 'payment', reference: 'ref', userId: 'user', provider: 'PAYSTACK', status: 'PENDING', subscriptionId: linked ? 'sub' : null,
+    amountCents: 250000, currency: 'NGN', plan: { id: 'plus', name: 'Plus', interval: 'MONTHLY', providerPriceId: 'PLN_plus' }, user: { email: 'user@example.test' } };
+  const matches = (row, where) => Object.entries(where).every(([key, value]) => {
+    if (key === 'OR') return value.some(condition => matches(row, condition));
+    if (value && typeof value === 'object' && 'in' in value) return value.in.includes(row[key]);
+    return row[key] === value;
+  });
+  let invoices = 0;
+  const db = database({
+    payment: {
+      findUnique: async () => ({ ...payment }),
+      updateMany: async ({ where, data }) => {
+        if (where.status.notIn.includes(payment.status)) return { count: 0 };
+        Object.assign(payment, data); return { count: 1 };
+      },
+      update: async ({ data }) => Object.assign(payment, data),
+    },
+    subscription: {
+      findFirst: async ({ where }) => rows.find(row => matches(row, where)) ?? null,
+      findUnique: async ({ where }) => rows.find(row => row.id === where.id) ?? null,
+      findMany: async ({ where, take }) => rows.filter(row => matches(row, where)).slice(0, take),
+      create: async ({ data }) => { const row = { id: `created-${rows.length}`, canceledAt: null, ...data }; rows.push(row); return row; },
+      update: async ({ where, data }) => { const row = rows.find(row => row.id === where.id); Object.assign(row, Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined))); return row; },
+    },
+    invoice: { upsert: async () => { invoices++; } },
+  });
+  const provider = {
+    verifyTransaction: async () => ({ status: 'success', reference: 'ref', amount: 250000, currency: 'NGN', plan: 'PLN_plus', subscription: providerCode, paid_at: '2026-09-16T12:00:00Z', customer: { email: 'user@example.test', customer_code: 'CUS_user' } }),
+    fetchSubscription: async () => ({ status: 'active', next_payment_date: '2026-10-16T12:00:00Z' }),
+  };
+  const { completePaystackSubscriptionPayment: finalize } = load('lib/paystack-finalize.ts', {
+    '@/lib/prisma': mockDefault(db), '@/lib/paystack': provider,
+    '@/lib/auth/sync-clerk-user': { toInputJson: value => value },
+    '@/lib/email/send-subscription-payment-email': { sendSubscriptionPaymentEmail: async () => {} },
+    '@/lib/billing-period': load('lib/billing-period.ts'),
+    '@/lib/student-notification-delivery': { createStudentNotification: async () => {} },
+  });
+  return { finalize, rows, payment, db, provider, invoices: () => invoices };
+}
+
+test('verification reuses the local subscription when the provider code arrives later', async () => {
+  for (const linked of [false, true]) {
+    const fixture = paystackFixture({ linked });
+    const result = await fixture.finalize('ref');
+    assert.equal(result.subscriptionId, 'sub');
+    assert.equal(fixture.rows.length, 1);
+    assert.equal(fixture.rows[0].providerSubscriptionId, 'SUB_new');
+  }
+});
+
+test('concurrent callback, webhook and recovery finalize a payment only once', async () => {
+  const fixture = paystackFixture({ existing: false });
+  const results = await Promise.all(Array.from({ length: 3 }, () => fixture.finalize('ref')));
+  assert.equal(results.filter(result => result.status === 'success').length, 1);
+  assert.equal(fixture.rows.length, 1);
+  assert.equal(fixture.invoices(), 1);
+  assert.equal((await fixture.finalize('ref')).status, 'already_successful');
+});
+
+test('linked renewal without a provider code reuses its subscription', async () => {
+  const fixture = paystackFixture({ linked: true, providerCode: null });
+  fixture.rows[0].providerSubscriptionId = 'SUB_existing';
+  assert.equal((await fixture.finalize('ref')).subscriptionId, 'sub');
+  assert.equal(fixture.rows.length, 1);
+  assert.equal(fixture.rows[0].providerSubscriptionId, 'SUB_existing');
+});
+
+test('replacement checkout preserves the previous canceled mandate as history', async () => {
+  const fixture = paystackFixture();
+  fixture.rows[0].providerSubscriptionId = 'SUB_old';
+  fixture.rows[0].status = 'CANCELED';
+  await fixture.finalize('ref');
+  assert.equal(fixture.rows.length, 2);
+  assert.equal(fixture.rows[0].providerSubscriptionId, 'SUB_old');
+  assert.equal(fixture.rows[1].providerSubscriptionId, 'SUB_new');
+});
+
+test('verification rejects a linked subscription belonging to a different mandate', async () => {
+  const fixture = paystackFixture({ linked: true });
+  fixture.rows[0].providerSubscriptionId = 'SUB_other';
+  await assert.rejects(fixture.finalize('ref'), /does not match/);
+  assert.equal(fixture.rows.length, 1);
+});
+
+test('subscription webhooks arriving before or alongside verification never create another row', async () => {
+  const fixture = paystackFixture({ existing: false, providerCode: null });
+  const events = new Map();
+  fixture.db.user = { findUnique: async () => ({ id: 'user' }) };
+  fixture.db.plan = { findFirst: async () => ({ id: 'plus' }) };
+  fixture.db.webhookEvent = {
+    findUnique: async ({ where }) => events.get(where.provider_externalId.externalId) ?? null,
+    upsert: async ({ where, create, update }) => {
+      const key = where.provider_externalId.externalId;
+      events.set(key, events.has(key) ? { ...events.get(key), ...update } : create);
+    },
+  };
+  let locks = 0;
+  fixture.db.$executeRaw = async () => { locks++; };
+  const { POST } = load('app/api/webhooks/paystack/route.ts', {
+    'next/server': { NextResponse: { json: (body, options) => ({ body, status: options?.status ?? 200 }) } },
+    '@/lib/prisma': mockDefault(fixture.db), '@/lib/paystack': fixture.provider,
+    '@/lib/paystack-finalize': { completePaystackSubscriptionPayment: fixture.finalize },
+    '@/lib/auth/sync-clerk-user': { toInputJson: value => value },
+    '@/lib/subscription-downgrade': { applySageDowngradeGracePeriodForUser: async () => {} },
+  });
+  const previousSecret = process.env.PAYSTACK_SECRET_KEY;
+  process.env.PAYSTACK_SECRET_KEY = 'test-only-secret';
+  const body = JSON.stringify({ event: 'subscription.create', data: { subscription_code: 'SUB_new', customer: { email: 'user@example.test' }, plan: { plan_code: 'PLN_plus' } } });
+  const send = () => POST({ text: async () => body, headers: { get: () => require('node:crypto').createHmac('sha512', 'test-only-secret').update(body).digest('hex') } });
+  try {
+    assert.equal((await send()).status, 500);
+    assert.equal(fixture.rows.length, 0);
+    assert.equal(locks, 1, 'webhook linking takes the same user lock as verification');
+    await fixture.finalize('ref');
+    const results = await Promise.all([send(), send(), fixture.finalize('ref')]);
+    assert.equal(results[0].status, 200);
+    assert.equal(results[1].status, 200);
+    assert.equal(fixture.rows.length, 1);
+    assert.equal(fixture.rows[0].providerSubscriptionId, 'SUB_new');
+    assert.equal((await send()).body.duplicate, true);
+  } finally {
+    if (previousSecret === undefined) delete process.env.PAYSTACK_SECRET_KEY;
+    else process.env.PAYSTACK_SECRET_KEY = previousSecret;
+  }
+});
 function database(tables) {
   const db = { ...tables, $executeRaw: async () => 1 };
   let queue = Promise.resolve();

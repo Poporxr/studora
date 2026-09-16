@@ -280,37 +280,53 @@ export async function completePaystackSubscriptionPayment(
       };
     }
 
-    const existingSubscription = providerSubscriptionId
+    const subscriptionSelect = { id: true, currentPeriodStart: true, currentPeriodEnd: true, canceledAt: true, status: true } as const;
+    // A verification response can introduce the provider code after the local
+    // row was created. An unsuccessful code lookup must still reuse that row.
+    let existingSubscription = providerSubscriptionId
       ? await tx.subscription.findFirst({
           where: {
             provider: PaymentProvider.PAYSTACK,
             providerSubscriptionId,
+            userId: payment.userId,
           },
-          select: { id: true, currentPeriodStart: true, currentPeriodEnd: true, canceledAt: true, status: true },
+          select: subscriptionSelect,
         })
-      : payment.subscriptionId
-        ? await tx.subscription.findUnique({
-            where: { id: payment.subscriptionId },
-            select: { id: true, currentPeriodStart: true, currentPeriodEnd: true, canceledAt: true, status: true },
-          })
-        : await tx.subscription.findFirst({
-            where: {
-              planId: payment.plan!.id,
-              provider: PaymentProvider.PAYSTACK,
-              providerSubscriptionId: null,
-              status: {
-                in: [
-                  SubscriptionStatus.ACTIVE,
-                  SubscriptionStatus.TRIALING,
-                  SubscriptionStatus.PAST_DUE,
-                  SubscriptionStatus.EXPIRED,
-                ],
-              },
-              userId: payment.userId,
-            },
-            orderBy: { createdAt: "desc" },
-            select: { id: true, currentPeriodStart: true, currentPeriodEnd: true, canceledAt: true, status: true },
-          });
+      : null;
+
+    if (!existingSubscription && payment.subscriptionId) {
+      existingSubscription = await tx.subscription.findFirst({
+        where: {
+          id: payment.subscriptionId,
+          userId: payment.userId,
+          provider: PaymentProvider.PAYSTACK,
+          ...(providerSubscriptionId ? { OR: [{ providerSubscriptionId }, { providerSubscriptionId: null }] } : {}),
+        },
+        select: subscriptionSelect,
+      });
+      if (!existingSubscription) throw new Error("Payment subscription does not match the verified Paystack subscription.");
+    }
+
+    if (!existingSubscription) {
+      existingSubscription = await tx.subscription.findFirst({
+        where: {
+          planId: payment.plan!.id,
+          provider: PaymentProvider.PAYSTACK,
+          providerSubscriptionId: null,
+          status: {
+            in: [
+              SubscriptionStatus.ACTIVE,
+              SubscriptionStatus.TRIALING,
+              SubscriptionStatus.PAST_DUE,
+              SubscriptionStatus.EXPIRED,
+            ],
+          },
+          userId: payment.userId,
+        },
+        orderBy: { createdAt: "desc" },
+        select: subscriptionSelect,
+      });
+    }
 
     const isOlderPayment = existingSubscription?.currentPeriodStart && existingSubscription.currentPeriodStart > paidAt;
     const renewalStopped = existingSubscription?.canceledAt && existingSubscription.canceledAt >= paidAt;
