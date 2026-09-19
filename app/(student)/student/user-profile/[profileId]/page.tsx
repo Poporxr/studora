@@ -1399,7 +1399,7 @@ export async function StudentPublicProfileView({
                           <Settings className="h-4 w-4" strokeWidth={2} />
                         </Link>
                         <Link
-                          href="/student/settings/edit"
+                          href="/student/profile/edit"
                           className="inline-flex h-9 items-center rounded-[10px] bg-slate-950 px-5 text-[13px] font-bold text-white transition hover:opacity-90 dark:bg-white dark:text-slate-950"
                         >
                           Edit profile

@@ -1,0 +1,4 @@
+import { SettingsScreen, settingsSurface } from "../_components/settings-screen";
+export default function ChatsPage() {
+  return <SettingsScreen title="Chats"><h2 className="px-4 text-xs font-semibold uppercase tracking-widest text-[var(--student-text-muted)]">Messaging</h2><div className={settingsSurface}><h2 className="font-bold">Read receipts</h2><p className="mt-1 text-[13px] text-[var(--student-text-muted)]">Sent and read states appear automatically in conversations.</p></div><div className={settingsSurface}><h2 className="font-bold">Media downloads</h2><p className="mt-1 text-[13px] text-[var(--student-text-muted)]">Files download only when you choose to save them.</p></div><div className={settingsSurface}><h2 className="font-bold">Message requests</h2><p className="mt-1 text-[13px] text-[var(--student-text-muted)]">New conversations remain visible in your inbox.</p></div></SettingsScreen>;
+}

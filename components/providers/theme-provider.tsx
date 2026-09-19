@@ -23,7 +23,7 @@ export function ThemeProvider({
       const resolvedTheme =
         storedTheme === "dark" || storedTheme === "light"
           ? storedTheme
-          : getFallbackTheme();
+          : storedTheme === "system" ? mediaQuery.matches ? "dark" : "light" : getFallbackTheme();
 
       document.documentElement.classList.toggle(
         "dark",

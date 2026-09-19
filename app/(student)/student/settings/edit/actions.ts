@@ -253,6 +253,8 @@ async function uploadProfileImage(file: File, userId: string) {
 async function revalidateSettingsEdit() {
   revalidatePath("/student/settings");
   revalidatePath("/student/settings/profile");
+  revalidatePath("/student/profile/edit");
+  revalidatePath("/student/profile");
   revalidatePath("/student/settings/academic");
   revalidatePath("/student/settings/security");
   revalidatePath("/student/settings/preferences");

@@ -1,0 +1,4 @@
+import { SettingsRow, SettingsScreen, settingsSurface } from "../_components/settings-screen";
+export default function StoragePage() {
+  return <SettingsScreen title="Storage and data"><h2 className="px-4 text-xs font-semibold uppercase tracking-widest text-[var(--student-text-muted)]">Downloaded files</h2><div className="overflow-hidden rounded-[26px] border border-[var(--student-border)]"><SettingsRow href="/student/downloads">Downloads</SettingsRow></div><div className={settingsSurface}><h2 className="font-bold">Temporary cache</h2><p className="mt-1 text-[13px] text-[var(--student-text-muted)]">Previews and query data are managed automatically.</p></div><div className={settingsSurface}><h2 className="font-bold">Download location</h2><p className="mt-1 text-[13px] text-[var(--student-text-muted)]">Files are saved to your browser's download location. Review or remove saved files using your device's file manager.</p></div></SettingsScreen>;
+}

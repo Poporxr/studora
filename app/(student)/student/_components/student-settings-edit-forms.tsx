@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Cropper, { type Area } from "react-easy-crop";
 import {
@@ -571,11 +572,11 @@ export function PersonalProfileForm({
 
   return (
     <form action={formAction} onSubmit={handleSubmit} className="space-y-5">
-      <SettingsBackLink />
+      <Link href="/student/profile" className="inline-flex min-h-11 items-center text-sm font-semibold">Back to profile</Link>
       <input ref={payloadRef} type="hidden" name="payload" />
       <FormCard
         icon={UserRound}
-        title="Personal Profile"
+        title="Edit profile"
         description="Update your profile identity. These details appear on resource and contributor pages."
       >
         <div className="flex flex-col gap-5 sm:flex-row">

@@ -28,6 +28,8 @@ import { StudentSageChatMarkdown } from "../_components/tools/sage/student-sage-
 import { consumeNdjsonTextStream } from "../_components/tools/shared/consume-text-stream";
 import { matchCannedSageReply } from "@/lib/sage-canned-responses";
 import dynamic from "next/dynamic";
+import { readSageError, sageClientError, type SageClientError } from "@/lib/sage-client-error";
+import { SageAccessBanner } from "./sage-access-banner";
 
 const FeedPdfThumbnail = dynamic(
   () => import("../_components/student-feed-pdf-thumbnail").then((mod) => mod.FeedPdfThumbnail),
@@ -197,6 +199,7 @@ export function SageClient({
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const messagesScrollRef = useRef<HTMLDivElement>(null);
   const [resourceLoading, setResourceLoading] = useState(Boolean(initialResourceId && !initialSessionId));
+  const [requestError, setRequestError] = useState<SageClientError | null>(null);
   const [resourceError, setResourceError] = useState<string | null>(null);
   const [resourceAttempt, setResourceAttempt] = useState(0);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -241,7 +244,11 @@ export function SageClient({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ resourceId: initialResourceId }),
         });
-        if (!res.ok) throw new Error("This document could not be opened in Sage. Please try again.");
+        if (!res.ok) {
+          const error = await readSageError(res);
+          if (!cancelled) setRequestError(error);
+          throw new Error(error.message);
+        }
         const data = await res.json();
         if (cancelled) return;
         setCurrentSessionId(data.session.id);
@@ -323,9 +330,11 @@ export function SageClient({
         setSessionTitle("Sage");
         setDocumentSubTitle(data.session.isGeneral ? "Ask questions from your uploaded document" : (data.session.title || "Resource session"));
         setMessages(data.messages ?? []);
+      } else {
+        setRequestError(await readSageError(res));
       }
     } catch {
-      // Ignore
+      setRequestError(sageClientError("Couldn't load this conversation. Check your connection and try again."));
     }
   }
 
@@ -334,6 +343,8 @@ export function SageClient({
     streamAbortControllerRef.current = null;
     setCurrentSessionId(null);
     setCurrentTemporarySessionId(null);
+    setRequestError(null);
+    setResourceError(null);
     setMessages([]);
     setSessionTitle("Sage");
     setDocumentSubTitle("Ask questions from your uploaded document");
@@ -397,7 +408,9 @@ export function SageClient({
       if (preparationRequestRef.current !== requestId) return;
       setTemporaryPdfStatus("failed");
       setTemporaryPdfProgress(0);
-      setTemporaryPdfError(error instanceof Error ? error.message : "Could not process PDF.");
+      const message = error instanceof Error ? error.message : "Could not process PDF.";
+      setTemporaryPdfError(message);
+      setRequestError(sageClientError(message));
     } finally {
       if (preparationRequestRef.current === requestId) stopPreparationProgress();
     }
@@ -417,6 +430,7 @@ export function SageClient({
     if ((!text && !stagedAttachment) || sending || sendInFlightRef.current || resourceLoading || resourceError) return;
 
     sendInFlightRef.current = true;
+    setRequestError(null);
     try {
     let activeSessionId = currentSessionId;
     let activeTemporarySessionId = currentTemporarySessionId;
@@ -442,9 +456,12 @@ export function SageClient({
           activeSessionId = data.session.id;
           setCurrentSessionId(data.session.id);
         } else {
+          const error = await readSageError(res);
+          if (mountedRef.current) setRequestError(error);
           return;
         }
       } catch {
+        if (mountedRef.current) setRequestError(sageClientError("Couldn't connect to Sage. Check your connection and try again."));
         return;
       }
     }
@@ -506,13 +523,11 @@ export function SageClient({
       });
 
       if (!res.ok) {
-        setMessages((prev) =>
-          prev.map((m) =>
-            m.id === tempAiId
-              ? { ...m, text: `⚠️ Error: Could not generate response.`, streaming: false }
-              : m,
-          ),
-        );
+        const error = await readSageError(res);
+        setRequestError(error);
+        setMessages(prev => prev.filter(message => message.id !== tempAiId && message.id !== userMsg.id));
+        setInputMessage(userMsgText);
+        setStagedAttachment(userMsg.attachment ?? null);
         setSending(false);
         return;
       }
@@ -616,6 +631,7 @@ export function SageClient({
           {/* ── CENTER CHAT COLUMN ── */}
           <main className={`flex min-w-0 flex-1 flex-col ${embedded ? "" : "md:border-x md:border-slate-200/80 dark:md:border-white/[0.06]"}`}>
             
+            {requestError && <SageAccessBanner error={requestError} onClose={() => setRequestError(null)} />}
             {/* Messages Feed */}
             <div ref={messagesScrollRef} className={`no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain ${embedded ? "px-4" : "px-4 sm:px-6"}`}>
               <div className="mx-auto flex min-h-full w-full max-w-[760px] flex-col xl:max-w-[820px]">

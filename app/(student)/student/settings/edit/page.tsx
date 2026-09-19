@@ -1,5 +1,2 @@
 import { redirect } from "next/navigation";
-
-export default function SettingsEditPage() {
-  redirect("/student/settings/profile");
-}
+export default function LegacyProfilePage() { redirect("/student/profile/edit"); }
