@@ -9,13 +9,13 @@ export function ExpandableDescription({
   threshold = 120,
 }: {
   className?: string;
-  collapsedLines?: 1 | 2;
+  collapsedLines?: 1 | 2 | 3;
   text: string;
   threshold?: number;
 }) {
   const [expanded, setExpanded] = useState(false);
   const canExpand = text.trim().length > threshold;
-  const clampClass = collapsedLines === 2 ? "line-clamp-2" : "line-clamp-1";
+  const clampClass = collapsedLines === 3 ? "line-clamp-3" : collapsedLines === 2 ? "line-clamp-2" : "line-clamp-1";
 
   return (
     <div className={className}>

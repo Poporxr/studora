@@ -12,7 +12,7 @@ import { isFeedCursor } from "@/lib/feed-cursor";
 
 export const dynamic = "force-dynamic";
 
-const tabs = new Set<StudentHomeFeedTab>(["my-university", "across-universities"]);
+const tabs = new Set<StudentHomeFeedTab>(["for-you", "my-university", "across-universities"]);
 
 export async function GET(request: Request) {
   const user = await requireStudentUser();
@@ -28,7 +28,7 @@ export async function GET(request: Request) {
   const timing = createStudentHomeTiming();
   const responseStart = performance.now();
   const { searchParams } = new URL(request.url);
-  const tabParam = searchParams.get("tab") ?? "my-university";
+  const tabParam = searchParams.get("tab") ?? "for-you";
 
   if (!tabs.has(tabParam as StudentHomeFeedTab)) {
     return NextResponse.json({ error: "Invalid feed tab." }, { status: 400 });

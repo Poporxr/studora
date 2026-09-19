@@ -96,7 +96,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Resource not found." }, { status: 404 });
   }
 
-  const comments = await getResourceComments(resource.id);
+  const comments = await getResourceComments(resource.id, user.id);
 
   return NextResponse.json(
     { comments },

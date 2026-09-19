@@ -26,7 +26,6 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useStudentMobileNavVisibility } from "../_components/use-student-mobile-nav-visibility";
 import { StudentSageChatMarkdown } from "../_components/tools/sage/student-sage-markdown";
 import { consumeNdjsonTextStream } from "../_components/tools/shared/consume-text-stream";
-import { extractTemporaryPdfText } from "../_components/tools/shared/temporary-pdf-extraction";
 import { matchCannedSageReply } from "@/lib/sage-canned-responses";
 import dynamic from "next/dynamic";
 
@@ -163,11 +162,17 @@ function ToolIconButton({
 export function SageClient({
   initialSessionId,
   initialResourceId,
+  initialPrompt = "",
+  embedded = false,
+  onClose,
 }: {
   initialSessionId?: string;
   initialResourceId?: string;
+  initialPrompt?: string;
+  embedded?: boolean;
+  onClose?: () => void;
 }) {
-  useStudentMobileNavVisibility(true);
+  useStudentMobileNavVisibility(!embedded);
 
   const [sessions, setSessions] = useState<SageSessionSummary[]>([]);
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(initialSessionId ?? null);
@@ -176,7 +181,7 @@ export function SageClient({
   const [sessionTitle, setSessionTitle] = useState("Sage");
   const [documentSubTitle, setDocumentSubTitle] = useState<string | null>("Ask questions from your uploaded document");
 
-  const [inputMessage, setInputMessage] = useState("");
+  const [inputMessage, setInputMessage] = useState(initialPrompt);
   const [stagedAttachment, setStagedAttachment] = useState<SageAttachment | null>(null);
 
   const [sending, setSending] = useState(false);
@@ -190,15 +195,21 @@ export function SageClient({
   const [temporaryPdfFileUrl, setTemporaryPdfFileUrl] = useState<string | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesScrollRef = useRef<HTMLDivElement>(null);
+  const [resourceLoading, setResourceLoading] = useState(Boolean(initialResourceId && !initialSessionId));
+  const [resourceError, setResourceError] = useState<string | null>(null);
+  const [resourceAttempt, setResourceAttempt] = useState(0);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const streamAbortControllerRef = useRef<AbortController | null>(null);
   const preparationRequestRef = useRef(0);
+  const mountedRef = useRef(true);
+  const sendInFlightRef = useRef(false);
   const preparationTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    fetchSessions();
-  }, [currentSessionId]);
+    if (!embedded || mobileDrawerOpen) void fetchSessions();
+  }, [currentSessionId, embedded, mobileDrawerOpen]);
 
   useEffect(() => {
     if (initialSessionId) {
@@ -210,8 +221,11 @@ export function SageClient({
     if (!initialResourceId || initialSessionId) return;
 
     let cancelled = false;
+    const controller = new AbortController();
     const loadingTimer = window.setTimeout(() => {
       if (cancelled) return;
+      setResourceLoading(true);
+      setResourceError(null);
       setStagedAttachment({
         category: "Opening resource...",
         id: initialResourceId,
@@ -223,10 +237,11 @@ export function SageClient({
       try {
         const res = await fetch("/api/sage/session", {
           method: "POST",
+          signal: controller.signal,
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ resourceId: initialResourceId }),
         });
-        if (!res.ok) return;
+        if (!res.ok) throw new Error("This document could not be opened in Sage. Please try again.");
         const data = await res.json();
         if (cancelled) return;
         setCurrentSessionId(data.session.id);
@@ -247,8 +262,10 @@ export function SageClient({
               }
             : null,
         );
-      } catch {
-        // The session creation path will surface any real resource error on send.
+      } catch (error) {
+        if (!cancelled) setResourceError(error instanceof Error ? error.message : "Could not open Sage.");
+      } finally {
+        if (!cancelled) setResourceLoading(false);
       }
     }
 
@@ -256,18 +273,28 @@ export function SageClient({
 
     return () => {
       cancelled = true;
+      controller.abort();
       window.clearTimeout(loadingTimer);
     };
-  }, [initialResourceId, initialSessionId]);
+  }, [initialResourceId, initialSessionId, resourceAttempt]);
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
       streamAbortControllerRef.current?.abort();
+      preparationRequestRef.current += 1;
+      if (preparationTimerRef.current !== null) clearInterval(preparationTimerRef.current);
     };
   }, []);
 
+  useEffect(() => () => {
+    if (temporaryPdfFileUrl) URL.revokeObjectURL(temporaryPdfFileUrl);
+  }, [temporaryPdfFileUrl]);
+
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    const container = messagesScrollRef.current;
+    if (container) container.scrollTo({ top: container.scrollHeight, behavior: "auto" });
   }, [messages.length, sending]);
 
   async function fetchSessions() {
@@ -354,6 +381,7 @@ export function SageClient({
     }, 650);
 
     try {
+      const { extractTemporaryPdfText } = await import("../_components/tools/shared/temporary-pdf-extraction");
       const extracted = await extractTemporaryPdfText({ file, source: "sage-upload" });
       if (preparationRequestRef.current !== requestId) return;
       setStagedAttachment({
@@ -386,8 +414,10 @@ export function SageClient({
 
   async function handleSend(textToSend?: string) {
     const text = (textToSend ?? inputMessage).trim();
-    if ((!text && !stagedAttachment) || sending) return;
+    if ((!text && !stagedAttachment) || sending || sendInFlightRef.current || resourceLoading || resourceError) return;
 
+    sendInFlightRef.current = true;
+    try {
     let activeSessionId = currentSessionId;
     let activeTemporarySessionId = currentTemporarySessionId;
 
@@ -408,6 +438,7 @@ export function SageClient({
         });
         if (res.ok) {
           const data = await res.json();
+          if (!mountedRef.current) return;
           activeSessionId = data.session.id;
           setCurrentSessionId(data.session.id);
         } else {
@@ -418,7 +449,7 @@ export function SageClient({
       }
     }
 
-    if (!activeSessionId) return;
+    if (!activeSessionId || !mountedRef.current) return;
 
     const userMsgText = text || (stagedAttachment ? `Tell me about ${stagedAttachment.title}` : "");
     const userMsg: SageMessage = {
@@ -487,17 +518,20 @@ export function SageClient({
       }
 
       let accumulated = "";
-      await consumeNdjsonTextStream(res, (delta) => {
+      let lastFlush = 0;
+      const result = await consumeNdjsonTextStream(res, (delta) => {
         accumulated += delta;
-        setMessages((prev) =>
-          prev.map((m) => (m.id === tempAiId ? { ...m, text: accumulated } : m)),
-        );
+        const now = performance.now();
+        if (now - lastFlush < 80) return;
+        lastFlush = now;
+        const text = accumulated;
+        setMessages((prev) => prev.map((m) => m.id === tempAiId ? { ...m, text } : m));
       });
 
       setMessages((prev) =>
-        prev.map((m) => (m.id === tempAiId ? { ...m, streaming: false } : m)),
+        prev.map((m) => (m.id === tempAiId ? { ...m, text: result.text || accumulated, streaming: false } : m)),
       );
-      fetchSessions();
+      if (!embedded || mobileDrawerOpen) void fetchSessions();
     } catch (err: unknown) {
       if (!(err instanceof Error) || err.name !== "AbortError") {
         setMessages((prev) =>
@@ -511,6 +545,9 @@ export function SageClient({
     } finally {
       setSending(false);
       streamAbortControllerRef.current = null;
+    }
+    } finally {
+      sendInFlightRef.current = false;
     }
   }
 
@@ -534,10 +571,11 @@ export function SageClient({
   }
 
   return (
-    <div className="fixed inset-x-0 top-0 z-40 flex h-dvh flex-col overflow-hidden bg-[#f5f5f5] text-[var(--student-text)] dark:bg-[#0d0d0d] md:left-[96px] lg:left-[264px]">
+    <div className={embedded ? "relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-[#f5f5f5] text-[var(--student-text)] dark:bg-[#0d0d0d]" : "fixed inset-x-0 top-0 z-40 flex h-dvh flex-col overflow-hidden bg-[#f5f5f5] text-[var(--student-text)] dark:bg-[#0d0d0d] md:left-[96px] lg:left-[264px]"}>
       {/* ── SAGE HEADER ── */}
       <header className="relative z-10 flex h-14 shrink-0 items-center justify-between border-b border-slate-200/80 bg-white px-4 dark:border-white/[0.06] dark:bg-[#111]">
         <div className="flex w-[40px] items-center justify-start">
+          {embedded ? <button type="button" onClick={onClose} aria-label="Close Sage" className="inline-flex h-9 w-9 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10"><X className="h-4 w-4" /></button> : (
           <Link
             href="/student/home"
             aria-label="Back to Sage history"
@@ -545,6 +583,7 @@ export function SageClient({
           >
             <ArrowLeft className="h-4 w-4" strokeWidth={2.5} />
           </Link>
+          )}
         </div>
 
         {/* Title */}
@@ -563,8 +602,8 @@ export function SageClient({
           <button
             type="button"
             onClick={() => setMobileDrawerOpen(true)}
-            aria-label="Open right sidebar"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] text-slate-400 transition hover:bg-black/5 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-white/[0.07] dark:hover:text-slate-300 lg:hidden"
+            aria-label="Open Sage history"
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-[10px] text-slate-400 transition hover:bg-black/5 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-white/[0.07] dark:hover:text-slate-300 ${embedded ? "" : "lg:hidden"}`}
           >
             <TextAlignEnd className="h-4 w-4" strokeWidth={2.5} />
           </button>
@@ -575,15 +614,15 @@ export function SageClient({
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <div className="mx-auto flex h-full w-full max-w-[1180px] xl:max-w-[1280px]">
           {/* ── CENTER CHAT COLUMN ── */}
-          <main className="flex min-w-0 flex-1 flex-col md:border-x md:border-slate-200/80 dark:md:border-white/[0.06]">
+          <main className={`flex min-w-0 flex-1 flex-col ${embedded ? "" : "md:border-x md:border-slate-200/80 dark:md:border-white/[0.06]"}`}>
             
             {/* Messages Feed */}
-            <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-4 sm:px-6">
+            <div ref={messagesScrollRef} className={`no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain ${embedded ? "px-4" : "px-4 sm:px-6"}`}>
               <div className="mx-auto flex min-h-full w-full max-w-[760px] flex-col xl:max-w-[820px]">
                 {!currentSessionId && messages.length === 0 ? (
                   /* Empty state (Exactly Sage) */
-                  <div className="flex min-h-[calc(100dvh-240px)] flex-col items-start justify-center px-0 py-8">
-                    <h1 className="text-[28px] font-black tracking-[-0.02em] text-slate-950 dark:text-slate-50 sm:text-[34px]">
+                  <div className={`flex flex-1 flex-col items-start justify-center px-0 py-8 ${embedded ? "min-h-40" : "min-h-[calc(100dvh-240px)]"}`}>
+                    <h1 className={`font-black tracking-[-0.02em] text-slate-950 dark:text-slate-50 ${embedded ? "text-[22px]" : "text-[28px] sm:text-[34px]"}`}>
                       What can I help with?
                     </h1>
                     <div className="mt-5 grid w-full grid-cols-2 gap-2 sm:flex sm:flex-wrap">
@@ -765,6 +804,8 @@ export function SageClient({
                     </div>
                   ) : null}
 
+                  {resourceLoading ? <p role="status" className="px-4 pt-2 text-xs text-slate-500">Opening document...</p> : null}
+                  {resourceError ? <div role="alert" className="px-4 pt-2 text-xs text-red-500">{resourceError} <button type="button" onClick={() => setResourceAttempt((attempt) => attempt + 1)} className="min-h-8 font-semibold underline">Retry</button></div> : null}
                   {/* Textarea */}
                   <div className={`px-4 ${(stagedAttachment || temporaryPdfStatus !== "idle") ? "pt-1" : "pt-3.5"}`}>
                     <textarea
@@ -808,7 +849,7 @@ export function SageClient({
                         if (sending) { handleStopStreaming(); return; }
                         handleSend();
                       }}
-                      disabled={(temporaryPdfStatus !== "idle" && temporaryPdfStatus !== "ready") || (!inputMessage.trim() && !stagedAttachment && !sending)}
+                      disabled={resourceLoading || Boolean(resourceError) || (temporaryPdfStatus !== "idle" && temporaryPdfStatus !== "ready") || (!inputMessage.trim() && !stagedAttachment && !sending)}
                       className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-slate-950 text-white shadow-[0_2px_8px_rgba(0,0,0,0.18)] transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-35 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
                     >
                       {sending ? (
@@ -829,7 +870,7 @@ export function SageClient({
           </main>
 
           {/* ── DESKTOP RIGHT RAIL ── */}
-          <aside className="hidden h-full w-[300px] shrink-0 overflow-y-auto px-4 py-4 lg:block xl:w-[336px] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {!embedded ? <aside className="hidden h-full w-[300px] shrink-0 overflow-y-auto px-4 py-4 lg:block xl:w-[336px] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <div className="space-y-3">
               {/* Card 1: Recent Conversations */}
               <RailSection
@@ -894,21 +935,21 @@ export function SageClient({
                 </div>
               </RailSection>
             </div>
-          </aside>
+          </aside> : null}
         </div>
       </div>
 
       {/* ── MOBILE RIGHT SIDEBAR DRAWER ── */}
       {mobileDrawerOpen ? (
-        <div className="fixed inset-0 z-50 lg:hidden">
+        <div className={embedded ? "absolute inset-0 z-50" : "fixed inset-0 z-50 lg:hidden"}>
           {/* Backdrop Overlay */}
           <div
-            className="fixed inset-0 bg-slate-950/40 backdrop-blur-xs transition-opacity"
+            className="absolute inset-0 bg-slate-950/40 backdrop-blur-xs transition-opacity"
             onClick={() => setMobileDrawerOpen(false)}
           />
 
           {/* Right Drawer Container */}
-          <div className="fixed inset-y-0 right-0 z-50 flex w-[300px] max-w-[85vw] flex-col border-l border-slate-200/80 bg-white p-4 shadow-2xl dark:border-white/[0.06] dark:bg-[#141416]">
+          <div className="absolute inset-y-0 right-0 z-50 flex w-[300px] max-w-[85vw] flex-col border-l border-slate-200/80 bg-white p-4 shadow-2xl dark:border-white/[0.06] dark:bg-[#141416]">
             <div className="flex items-center justify-between border-b border-slate-200/80 pb-3 dark:border-white/[0.06]">
               <div className="flex items-center gap-2">
                 <Clock className="h-4 w-4 text-slate-400 dark:text-slate-500" strokeWidth={2.2} />

@@ -353,6 +353,8 @@ export async function getMobileHomeFeedPage({
   tab,
   authorId,
   scope = "fresh",
+  seenWindowMs,
+  excludeOpenedResources = true,
 }: {
   userId: string;
   studentUniversityId?: string | null;
@@ -361,6 +363,8 @@ export async function getMobileHomeFeedPage({
   tab: MobileHomeFeedTab | "user-posts";
   authorId?: string;
   scope?: MobileHomeFeedScope;
+  seenWindowMs?: number;
+  excludeOpenedResources?: boolean;
 }) {
   const pageSize = Math.min(Math.max(limit, 1), MAX_PAGE_SIZE);
   const baseWhere = getBaseWhere();
@@ -379,10 +383,10 @@ export async function getMobileHomeFeedPage({
   // profile forever.
   if (tab !== "user-posts") {
     const { getStudentFeedSeenResourceIds } = await import("@/lib/student-home-feed");
-    const seenIds = scope === "fresh" ? await getStudentFeedSeenResourceIds(userId) : [];
+    const seenIds = scope === "fresh" ? await getStudentFeedSeenResourceIds(userId, seenWindowMs) : [];
     where.notInterestedUsers = { none: { userId } };
     if (seenIds.length > 0) where.id = { notIn: seenIds };
-    if (scope === "fresh") where.views = { none: { userId } };
+    if (scope === "fresh" && excludeOpenedResources) where.views = { none: { userId } };
   }
 
   if (tab === "university" && !studentUniversityId) return { items: [], nextCursor: null, scope };

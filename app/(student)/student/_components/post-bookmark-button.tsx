@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { Bookmark } from "lucide-react";
+import { Bookmark, Star, Plus } from "lucide-react";
 
 import { useToast } from "@/components/providers/toast-provider";
 import { clientRateLimitedFetch } from "@/lib/client-rate-limit";
@@ -14,6 +14,7 @@ type PostBookmarkButtonProps = {
   onChange?: (bookmarked: boolean) => void;
   resourceId: string;
   showLabel?: boolean;
+  variant?: "default" | "feed";
 };
 
 export function PostBookmarkButton({
@@ -23,10 +24,12 @@ export function PostBookmarkButton({
   onChange,
   resourceId,
   showLabel = false,
+  variant = "default",
 }: PostBookmarkButtonProps) {
   const [bookmarked, setBookmarked] = useState(initialBookmarked);
   const [pending, setPending] = useState(false);
   const { showToast } = useToast();
+  const Icon = variant === "feed" ? Star : Bookmark;
 
   async function toggleBookmark() {
     if (pending) return;
@@ -91,7 +94,7 @@ export function PostBookmarkButton({
   return (
     <button
       type="button"
-      aria-label={bookmarked ? "Remove post bookmark" : "Bookmark post"}
+      aria-label={variant === "feed" ? (bookmarked ? "Unstar post" : "Star post") : (bookmarked ? "Remove post bookmark" : "Bookmark post")}
       aria-pressed={bookmarked}
       disabled={pending}
       onClick={toggleBookmark}
@@ -101,14 +104,17 @@ export function PostBookmarkButton({
       }
     >
       {children ?? (
-        <Bookmark
-          className={`h-4 w-4 transition ${
+        <span className="relative inline-flex">
+        <Icon
+          className={`${variant === "feed" ? "h-[21px] w-[21px]" : "h-4 w-4"} transition ${
             bookmarked
               ? "fill-[var(--student-accent)] text-[var(--student-accent)]"
               : ""
           }`}
           strokeWidth={2}
         />
+        {variant === "feed" && !bookmarked ? <Plus aria-hidden="true" className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-white dark:bg-[#0d0d0d]" strokeWidth={2.5} /> : null}
+        </span>
       )}
       {showLabel ? <span>{bookmarked ? "Bookmarked" : "Bookmark"}</span> : null}
     </button>

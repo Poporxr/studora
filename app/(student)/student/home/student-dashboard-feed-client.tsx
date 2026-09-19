@@ -13,23 +13,25 @@ import type {
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowUpFromLine,
+  RefreshCw,
   BarChart3,
   BookOpenText,
   Check,
   Drone,
   SquarePen,
   MessageCircle,
-  MoreHorizontal,
+  CircleEllipsis,
+  Building2,
+  MessageCircleMore,
+  Upload,
   Eye,
   Flag,
-  Repeat2,
   TrendingUp,
   UsersRound,
   FileImage,
   Globe2,
   Link2,
   ListChecks,
-  School,
   Type,
   CalendarDays,
   X,
@@ -57,7 +59,8 @@ import { StudoraLogo } from "../_components/studora-logo";
 import { clientRateLimitedFetch } from "@/lib/client-rate-limit";
 import { useToast } from "@/components/providers/toast-provider";
 import type { StudentResourceUploadCourseOption } from "@/lib/student-resource-upload-options";
-import { StudentDocumentThumbnail } from "../_components/student-document-thumbnail";
+import { Dialog } from "radix-ui";
+import { StudentFeedPreview } from "./student-feed-preview";
 
 const StudentDashboardUploadClient = dynamic(
   () =>
@@ -66,6 +69,13 @@ const StudentDashboardUploadClient = dynamic(
     ),
   { loading: () => null, ssr: false },
 );
+
+const FeedSageClient = dynamic(
+  () => import("../tools/sage-client").then((mod) => mod.SageClient),
+  { ssr: false, loading: () => <div role="status" className="flex h-full items-center justify-center text-sm text-slate-500">Opening Sage?</div> },
+);
+
+type FeedSageTarget = { id: string; resourceId?: string; prefill?: string };
 
 const StudentPostPage = dynamic(
   () =>
@@ -76,7 +86,7 @@ const StudentPostPage = dynamic(
 );
 
 type FeedTab = {
-  id: "my-university" | "across-universities";
+  id: "my-university" | "for-you";
   label: string;
   icon: LucideIcon;
 };
@@ -148,6 +158,9 @@ export type StudentDashboardFeedItem = {
   universityName?: string;
   views: string;
   thumbnailUrl?: string | null;
+  departmentName?: string;
+  levelLabel?: string;
+  previewPages?: { imageUrl: string; width: number; height: number; pageNumber: number; blurhash?: string | null }[];
   kind: "RESOURCE" | "TEXT" | "POLL" | "QUIZ";
   mediaUrl?: string | null;
   pollOptions?: { id: string; text: string; voteCount: number }[];
@@ -215,6 +228,7 @@ type FeedPageState = {
 type FeedApiResponse = {
   items: StudentDashboardFeedItem[];
   nextCursor: string | null;
+  showingOlder?: boolean;
 };
 
 type StoredFeedSession = {
@@ -225,11 +239,11 @@ type StoredFeedSession = {
   scrollTop: number;
 };
 
-const feedSessionKeyPrefix = "studora:student-home-feed:v2";
+const feedSessionKeyPrefix = "studora:student-home-feed:v4";
 const feedSessionMaxAgeMs = 10 * 60 * 1000;
 const maxStoredFeedItemsPerTab = 48;
-const feedImpressionDwellMs = 1400;
-const feedImpressionMinRatio = 0.6;
+const feedImpressionDwellMs = 4000;
+const feedImpressionMinRatio = 0.75;
 const feedImpressionMinWidthRatio = 0.7;
 const feedImpressionMinVisibleHeightPx = 180;
 const feedImpressionBatchSize = 8;
@@ -240,8 +254,8 @@ function getFeedSessionKey(userId: string) {
 }
 
 const feedTabs: FeedTab[] = [
-  { id: "my-university", label: "My university", icon: School },
-  { id: "across-universities", label: "Across universities", icon: Globe2 },
+  { id: "for-you", label: "For you", icon: Globe2 },
+  { id: "my-university", label: "My university", icon: Building2 },
 ];
 
 const emptyFeedState = (): FeedPageState => ({
@@ -257,12 +271,12 @@ function getEmptyFeedPages(
   initialFeed?: FeedApiResponse,
 ): Record<FeedTabId, FeedPageState> {
   return {
-    "across-universities": emptyFeedState(),
-    "my-university": initialFeed
+    "my-university": emptyFeedState(),
+    "for-you": initialFeed
       ? {
           error: null,
           hasFetched: true,
-          showingOlder: false,
+          showingOlder: Boolean(initialFeed.showingOlder),
           items: initialFeed.items,
           nextCursor: initialFeed.nextCursor,
           status: "ready",
@@ -305,7 +319,7 @@ function trimStoredFeedPages(
   feedPages: Record<FeedTabId, FeedPageState>,
 ): Record<FeedTabId, FeedPageState> {
   return {
-    "across-universities": normalizeStoredFeedPage(feedPages["across-universities"]),
+    "for-you": normalizeStoredFeedPage(feedPages["for-you"]),
     "my-university": normalizeStoredFeedPage(feedPages["my-university"]),
   };
 }
@@ -325,7 +339,7 @@ function readStoredFeedSession(key: string): StoredFeedSession | null {
     }
     if (
       parsed.activeFeedTab !== "my-university" &&
-      parsed.activeFeedTab !== "across-universities"
+      parsed.activeFeedTab !== "for-you"
     ) {
       return null;
     }
@@ -568,6 +582,7 @@ const toneConfig: Record<
 function FeedAction({
   icon: Icon,
   label,
+  ariaLabel,
   accent,
   href,
   className: customClassName,
@@ -577,6 +592,7 @@ function FeedAction({
 }: {
   icon: LucideIcon;
   label?: string;
+  ariaLabel: string;
   accent?: boolean;
   href?: string;
   className?: string;
@@ -586,7 +602,7 @@ function FeedAction({
   onMouseEnter?: () => void;
   onTouchStart?: (event: ReactTouchEvent<HTMLAnchorElement>) => void;
 }) {
-  const baseClass = `group inline-flex min-w-0 items-center gap-1 rounded-full px-2 py-1.5 text-[12px] font-semibold transition-all duration-150`;
+  const baseClass = `group inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-2 text-[12px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2`;
   const colorClass = customClassName || (
     accent
       ? "text-[var(--student-accent)] hover:bg-[var(--student-accent-soft)] hover:text-[var(--student-accent-strong)]"
@@ -596,7 +612,7 @@ function FeedAction({
   const content = (
     <>
       <Icon
-        className="h-[15px] w-[15px] shrink-0 transition-transform duration-150 group-hover:scale-110"
+        className="h-[22px] w-[22px] shrink-0"
         strokeWidth={2}
       />
       {label ? <span className="text-[11px] tabular-nums">{label}</span> : null}
@@ -607,8 +623,9 @@ function FeedAction({
     return (
       <Link
         href={href}
+        prefetch={false}
         className={className}
-        aria-label="Open post comments"
+        aria-label={ariaLabel}
         onClick={onClick}
         onMouseEnter={onMouseEnter}
         onTouchStart={onTouchStart}
@@ -619,7 +636,7 @@ function FeedAction({
   }
 
   return (
-    <button type="button" className={className} onClick={onClick}>
+    <button type="button" aria-label={ariaLabel} className={className} onClick={onClick}>
       {content}
     </button>
   );
@@ -682,30 +699,7 @@ function DeptAvatar({
 }
 
 // ── PDF preview card ──────────────────────────────────────────────────────────
-function PdfPreview({ item }: { item: StudentDashboardFeedItem }) {
-  return (
-    <div className="mt-3">
-      <StudentDocumentThumbnail
-        fileUrl={item.fileUrl}
-        thumbnailUrl={item.thumbnailUrl}
-        fileType={item.category || (item.isPdf ? "PDF" : "Document")}
-        title={`${item.title}${item.isPdf ? '.pdf' : ''}`}
-        fileSize={item.fileSize}
-        pages={item.pages}
-        variant="feed"
-      />
-    </div>
-  );
-}
 
-// ── Badge pill ────────────────────────────────────────────────────────────────
-function BadgePill({ label }: { label: string; tone: StudentDashboardFeedItem["departmentTone"] }) {
-  return (
-    <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10.5px] font-bold text-slate-600 dark:bg-white/[0.06] dark:text-slate-400">
-      {label}
-    </span>
-  );
-}
 
 const untitledPostTitle = "Untitled post";
 
@@ -1351,7 +1345,7 @@ function DesktopRightRail({
   rightRail: StudentDashboardRightRailData;
 }) {
   return (
-    <aside className="hidden h-full w-[300px] shrink-0 overflow-y-auto border-l border-slate-200/80 px-4 py-4 dark:border-white/[0.06] lg:block xl:w-[336px] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <aside className="hidden h-full min-w-0 flex-1 overflow-y-auto border-l border-slate-200/80 px-4 py-4 dark:border-white/[0.06] lg:block [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       <div className="space-y-3">
 
         {/* Campus Trends */}
@@ -1514,7 +1508,7 @@ function DesktopRightRail({
 
 function DesktopRightRailSkeleton() {
   return (
-    <aside className="hidden h-full w-[300px] shrink-0 overflow-y-auto border-l border-slate-200/80 px-4 py-4 dark:border-white/[0.06] lg:block xl:w-[336px]">
+    <aside className="hidden h-full min-w-0 flex-1 overflow-y-auto border-l border-slate-200/80 px-4 py-4 dark:border-white/[0.06] lg:block">
       <div className="space-y-3">
         {Array.from({ length: 3 }, (_, section) => (
           <section
@@ -1548,12 +1542,14 @@ function FeedCard({
   active,
   item,
   onOpenPost,
+  onOpenSage,
   showUniversity,
   viewer,
 }: {
   active: boolean;
   item: StudentDashboardFeedItem;
   onOpenPost: (post: StudentPost, options?: { commentsActive?: boolean }) => void;
+  onOpenSage: (item: StudentDashboardFeedItem) => void;
   showUniversity: boolean;
   viewer: StudentDashboardViewer;
 }) {
@@ -1563,7 +1559,8 @@ function FeedCard({
   const [shareOpen, setShareOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const getPostSnapshot = () => buildStudentPostSnapshot({ item: feedItem, viewer });
-  const showMetadataChips = feedItem.kind === "RESOURCE" || feedItem.kind === "QUIZ";
+  const affiliation = showUniversity ? item.universityName : item.departmentName;
+  const level = item.levelLabel?.replace(/\blevel\b/gi, "").trim();
 
   const handlePostNavigation = () => {
     writeStudentPostSnapshot(getPostSnapshot());
@@ -1655,6 +1652,7 @@ function FeedCard({
   };
 
   useEffect(() => {
+    if (!menuOpen) return;
     function handlePointerDown(event: MouseEvent) {
       if (!menuRef.current?.contains(event.target as Node)) {
         setMenuOpen(false);
@@ -1669,202 +1667,89 @@ function FeedCard({
       document.removeEventListener("mousedown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, []);
+  }, [menuOpen]);
+
+  const actions = (
+    <div className="flex min-h-[52px] items-center justify-between gap-1">
+      <div className="flex items-center">
+        <LocalLikeButton
+          key={`like:${feedItem.viewerLiked}:${feedItem.likes}`}
+          icon="thumbs-up" ariaLabel="Like post"
+          initialLabel={feedItem.likes} initialLiked={Boolean(feedItem.viewerLiked)} live={false}
+          resourceId={feedItem.id} viewerUserId={viewer.userId}
+          onChange={(liked, likes) => setFeedItem((current) => ({ ...current, viewerLiked: liked, likes }))}
+          className="group inline-flex min-h-11 min-w-[72px] items-center justify-center gap-1.5 rounded-full text-xs font-semibold text-slate-500 transition-colors hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/[0.06]"
+          iconClassName="h-[22px] w-[22px]"
+        />
+        <FeedAction icon={MessageCircleMore} label={feedItem.comments} ariaLabel="Open comments"
+          className="min-w-[72px] text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/[0.06]"
+          onClick={() => onOpenPost(getPostSnapshot(), { commentsActive: true })} />
+      </div>
+      <div className="flex items-center">
+        {feedItem.kind === "RESOURCE" || feedItem.kind === "QUIZ" ? (
+          <FeedAction icon={Drone} ariaLabel="Ask Sage"
+            onClick={(event) => {
+              if (!window.matchMedia("(min-width: 1024px)").matches || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+              event.preventDefault();
+              onOpenSage(feedItem);
+            }}
+            href={feedItem.kind === "RESOURCE" ? `/student/sage?resourceId=${encodeURIComponent(feedItem.id)}` : `/student/sage?prefill=${encodeURIComponent(buildQuizSagePrompt(feedItem))}`}
+            className="text-violet-500 hover:bg-violet-50 dark:text-violet-400 dark:hover:bg-violet-500/10" />
+        ) : null}
+        <PostBookmarkButton key={`star:${feedItem.viewerBookmarked}`} variant="feed"
+          initialBookmarked={Boolean(feedItem.viewerBookmarked)} resourceId={feedItem.id}
+          onChange={(viewerBookmarked) => setFeedItem((current) => ({ ...current, viewerBookmarked }))}
+          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 disabled:opacity-70 dark:text-slate-400 dark:hover:bg-white/[0.06]" />
+        <FeedAction icon={Upload} ariaLabel="Share post" onClick={() => setShareOpen(true)} />
+      </div>
+    </div>
+  );
 
   return (
     <>
-      <article
-        data-feed-item-id={item.id}
-        data-active={active}
-        className={`group relative border-b border-slate-200/80 px-4 pb-2 pt-4 transition-colors duration-200 dark:border-white/[0.06] sm:px-5 ${
-          active ? "bg-slate-50/80 dark:bg-white/[0.025]" : "bg-white hover:bg-slate-50/80 dark:bg-transparent dark:hover:bg-white/[0.025]"
-        }`}
-      >
-        <div className="flex gap-3">
-          {/* Avatar */}
-          <div className="pt-0.5">
+      <article data-feed-item-id={item.id} data-active={active}
+        className="relative border-b border-slate-200/80 bg-white px-5 pt-4 dark:border-white/[0.08] dark:bg-[#0d0d0d]">
+        <div className="flex items-start gap-3">
+          <div className="shrink-0 pt-1">
             <DeptAvatar item={item} viewer={viewer} />
           </div>
-
-          <div className="min-w-0 flex-1 pb-0.5">
-            {/* Header row */}
-            <div className="flex min-w-0 items-start justify-between gap-2">
-              <div className="min-w-0 flex-1">
-                <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                  <Link
-                    href={item.authorProfileHref}
-                    className="truncate text-[13px] font-black text-slate-900 transition hover:text-[var(--student-accent)] dark:text-slate-100"
-                  >
-                    {item.author}
-                  </Link>
-                  {item.authorVerified ? (
-                    <span
-                      className="flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full bg-slate-950 text-white dark:bg-white dark:text-slate-950"
-                      title="Verified student"
-                    >
-                      <Check className="h-2 w-2" strokeWidth={3} />
-                    </span>
-                  ) : null}
-                  <span className="text-[12px] text-slate-400 dark:text-slate-600">
-                    {item.authorHandle}
-                  </span>
-                  <span className="text-slate-300 dark:text-slate-700">·</span>
-                  <span className="text-[12px] text-slate-400 dark:text-slate-600">
-                    {item.time}
-                  </span>
-                </div>
-
+          <div className="min-w-0 flex-1">
+            <div className="flex h-5 min-w-0 items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <Link href={item.authorProfileHref} className="truncate text-[15px] font-black leading-[18px] text-slate-900 dark:text-slate-100">{item.author}</Link>
+                {item.authorVerified ? <span title="Verified student" className="flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-white dark:text-black"><Check className="h-2.5 w-2.5" strokeWidth={3} /></span> : null}
               </div>
-
-              {/* Menu */}
-              <div className="relative shrink-0" ref={menuRef}>
-                <button
-                  type="button"
-                  aria-haspopup="menu"
-                  aria-expanded={menuOpen}
-                  aria-label="More options"
-                  onClick={() => setMenuOpen((v) => !v)}
-                  className="flex h-7 w-7 items-center justify-center rounded-full text-slate-400 opacity-100 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-600 dark:hover:bg-white/[0.06] dark:hover:text-slate-400 md:opacity-0 md:group-hover:opacity-100"
-                >
-                  <MoreHorizontal className="h-[15px] w-[15px]" strokeWidth={2} />
-                </button>
-                {menuOpen ? (
-                  <div
-                    role="menu"
-                    className="absolute right-0 top-8 z-40 w-44 overflow-hidden rounded-[14px] border border-slate-200/80 bg-white p-1 shadow-[0_8px_24px_rgba(15,23,42,0.12)] dark:border-white/[0.06] dark:bg-[#1a1a1a] dark:shadow-[0_8px_24px_rgba(0,0,0,0.4)]"
-                  >
-                    <Link
-                      href={item.previewHref}
-                      role="menuitem"
-                      className="flex w-full items-center gap-2 rounded-[9px] px-2.5 py-2 text-left text-[12px] font-semibold text-slate-700 transition hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-white/[0.06]"
-                      onClick={() => setMenuOpen(false)}
-                    >
-                      <Eye className="h-3.5 w-3.5" strokeWidth={2.2} />
-                      Preview resource
-                    </Link>
-                    <Link
-                      href={`/student/sage?resourceId=${encodeURIComponent(item.id)}`}
-                      role="menuitem"
-                      className="flex w-full items-center gap-2 rounded-[9px] px-2.5 py-2 text-left text-[12px] font-semibold text-violet-600 transition hover:bg-violet-50 dark:text-violet-400 dark:hover:bg-violet-500/10"
-                      onClick={() => setMenuOpen(false)}
-                    >
-                      <Drone className="h-3.5 w-3.5" strokeWidth={2.2} />
-                      Ask Sage
-                    </Link>
-                    <div className="my-0.5 h-px bg-slate-100 dark:bg-white/[0.06]" />
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className="flex w-full items-center gap-2 rounded-[9px] px-2.5 py-2 text-left text-[12px] font-semibold text-red-400 transition hover:bg-red-50 dark:hover:bg-red-500/10"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        setReportOpen(true);
-                      }}
-                    >
-                      <Flag className="h-3.5 w-3.5" strokeWidth={2.2} />
-                      Report resource
-                    </button>
-                  </div>
-                ) : null}
+              <div className="flex shrink-0 items-center gap-2 text-slate-500 dark:text-slate-400">
+                <span className="text-[13px] font-semibold">{item.time}</span>
+                <div className="relative" ref={menuRef}>
+                  <button type="button" aria-haspopup="menu" aria-expanded={menuOpen} aria-label="Post options" onClick={() => setMenuOpen((v) => !v)} className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-white/[0.06]">
+                    <CircleEllipsis className="h-[22px] w-[22px]" strokeWidth={1.8} />
+                  </button>
+                  {menuOpen ? <div role="menu" className="absolute right-0 top-9 z-40 w-44 rounded-xl border border-slate-200 bg-white p-1 shadow-lg dark:border-white/10 dark:bg-[#1a1a1a]">
+                    <Link href={feedItem.href} role="menuitem" onClick={(event) => { setMenuOpen(false); handlePostOpen(event); }} className="flex min-h-10 items-center gap-2 rounded-lg px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/5"><Eye className="h-4 w-4" />Open post</Link>
+                    <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); setReportOpen(true); }} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-xs font-semibold text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10"><Flag className="h-4 w-4" />Report post</button>
+                  </div> : null}
+                </div>
               </div>
             </div>
-
-            {/* Title */}
-            {feedItem.kind === "RESOURCE" ? (
-              <>
-                <Link
-                  href={feedItem.href}
-                  className="mt-2 block"
-                  onClick={(event) => handlePostOpen(event)}
-                  onMouseEnter={handlePostNavigation}
-                  onTouchStart={handlePostNavigation}
-                >
-                  <h2 className="text-[14px] font-black leading-snug tracking-tight text-slate-900 transition hover:text-slate-700 dark:text-slate-100 dark:hover:text-slate-300">
-                    {feedItem.title}
-                  </h2>
-                </Link>
-
-                <ExpandableDescription
-                  text={feedItem.description}
-                  className="mt-1 text-[12.5px] leading-[1.65] text-slate-500 dark:text-slate-500"
-                />
-
-                <Link
-                  href={feedItem.href}
-                  className="mt-2.5 block"
-                  onClick={(event) => handlePostOpen(event)}
-                  onMouseEnter={handlePostNavigation}
-                  onTouchStart={handlePostNavigation}
-                >
-                  <PdfPreview item={feedItem} />
-                </Link>
-              </>
-            ) : feedItem.kind === "POLL" ? (
-              <FeedPollContent item={feedItem} onVote={handlePollVote} />
-            ) : feedItem.kind === "QUIZ" ? (
-              <FeedQuizContent item={feedItem} onAnswer={handleQuizAnswer} />
-            ) : (
-              <FeedTextPostContent item={feedItem} />
-            )}
-
-            {showMetadataChips ? (
-              <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                {showUniversity && item.universityName ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[10.5px] font-bold text-slate-600 dark:bg-white/[0.06] dark:text-slate-400">
-                    <School className="h-3 w-3" strokeWidth={2.2} />
-                    {item.universityName}
-                  </span>
-                ) : null}
-                {[item.category, item.meta, item.badge].filter(Boolean).map((tag, index) => (
-                  <BadgePill
-                    key={`${tag}-${index}`}
-                    label={tag}
-                    tone={item.departmentTone}
-                  />
-                ))}
-              </div>
-            ) : null}
-
-            {/* Actions */}
-            <div className="mt-1 flex items-center gap-1">
-              <FeedAction
-                icon={MessageCircle}
-                label={item.comments}
-                href={item.href}
-                onClick={(event) =>
-                  handlePostOpen(event as ReactMouseEvent<HTMLAnchorElement>, {
-                    commentsActive: true,
-                  })
-                }
-                onMouseEnter={handlePostNavigation}
-                onTouchStart={handlePostNavigation}
-              />
-              <FeedAction icon={Repeat2} label={item.reposts} />
-              <LocalLikeButton
-                initialLabel={feedItem.likes}
-                initialLiked={Boolean(feedItem.viewerLiked)}
-                live={false}
-                resourceId={feedItem.id}
-                viewerUserId={viewer.userId}
-                className="group inline-flex min-w-0 items-center gap-1 rounded-full px-2 py-1.5 text-[12px] font-semibold text-slate-400 transition-all duration-150 hover:bg-slate-100 hover:text-slate-600 dark:text-slate-600 dark:hover:bg-white/[0.06] dark:hover:text-slate-400"
-                iconClassName="h-[15px] w-[15px]"
-              />
-              <FeedAction icon={BarChart3} label={item.views} />
-              <span className="flex-1" />
-              <PostBookmarkButton
-                initialBookmarked={Boolean(feedItem.viewerBookmarked)}
-                resourceId={feedItem.id}
-                className="group inline-flex min-w-0 items-center gap-1 rounded-full px-2 py-1.5 text-[12px] font-semibold text-slate-400 transition-all duration-150 hover:bg-slate-100 hover:text-slate-600 disabled:opacity-70 dark:text-slate-600 dark:hover:bg-white/[0.06] dark:hover:text-slate-400"
-              />
-              {feedItem.kind === "RESOURCE" ? (
-                <FeedAction icon={Drone} href={`/student/sage?resourceId=${encodeURIComponent(feedItem.id)}`} className="text-violet-500 hover:text-violet-600 dark:text-violet-400 dark:hover:text-violet-300 hover:bg-violet-50 dark:hover:bg-violet-500/10" />
-              ) : feedItem.kind === "QUIZ" ? (
-                <FeedAction icon={Drone} href={`/student/sage?prefill=${encodeURIComponent(buildQuizSagePrompt(feedItem))}`} className="text-violet-500 hover:text-violet-600 dark:text-violet-400 dark:hover:text-violet-300 hover:bg-violet-50 dark:hover:bg-violet-500/10" />
-              ) : null}
-              <FeedAction icon={ArrowUpFromLine} accent onClick={() => setShareOpen(true)} />
+            <div className="mt-0.5 flex min-w-0 flex-col items-start gap-0.5">
+              {level ? <span className="rounded-md bg-slate-500/10 px-1.5 py-0.5 text-[10px] font-bold leading-3 text-slate-500 dark:bg-slate-400/20 dark:text-slate-300">{level} Level</span> : null}
+              {!showUniversity && item.kind !== "RESOURCE" ? <p className="max-w-full truncate text-xs font-medium leading-4 text-slate-500 dark:text-slate-400">{item.authorHandle}</p> : null}
+              {affiliation ? <p className="flex max-w-full items-center gap-1 text-[11px] leading-4 text-slate-500 dark:text-slate-400"><Building2 className="h-3 w-3 shrink-0" /><span className="truncate">{affiliation}</span></p> : null}
             </div>
           </div>
         </div>
+        <div className="mt-3">
+          {feedItem.kind === "RESOURCE" ? <>
+            {feedItem.description ? <ExpandableDescription text={feedItem.description} collapsedLines={3} className="text-sm leading-5 text-slate-600 dark:text-slate-400" /> : null}
+            <div className={feedItem.description ? "mt-3" : ""}>
+              <StudentFeedPreview item={feedItem} actions={actions} />
+            </div>
+          </> : feedItem.kind === "POLL" ? <FeedPollContent item={feedItem} onVote={handlePollVote} />
+            : feedItem.kind === "QUIZ" ? <FeedQuizContent item={feedItem} onAnswer={handleQuizAnswer} />
+            : <FeedTextPostContent item={feedItem} />}
+        </div>
+        {actions}
       </article>
 
       {shareOpen ? (
@@ -1945,19 +1830,14 @@ function FeedShareModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/35 px-3 pb-3 pt-10 backdrop-blur-[2px] md:items-center md:p-6">
-      <button
-        type="button"
-        aria-label="Close share modal"
-        className="absolute inset-0 cursor-default"
-        onClick={onClose}
-      />
+    <Dialog.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-[90] bg-black/40" />
+        <Dialog.Content aria-describedby={undefined} className="fixed left-1/2 top-1/2 z-[91] w-[calc(100%-32px)] max-w-[420px] -translate-x-1/2 -translate-y-1/2 outline-none">
       <div className="relative w-full max-w-[420px] overflow-hidden rounded-[18px] border border-slate-200/80 bg-white shadow-[0_18px_44px_rgba(15,23,42,0.18)] dark:border-white/[0.08] dark:bg-[#111]">
         <div className="flex items-center justify-between border-b border-slate-200/80 px-4 py-3 dark:border-white/[0.06]">
           <div className="min-w-0">
-            <p className="text-[13px] font-black text-slate-900 dark:text-slate-100">
-              Share post
-            </p>
+            <Dialog.Title className="text-[13px] font-black text-slate-900 dark:text-slate-100">Share post</Dialog.Title>
             <p className="mt-0.5 truncate text-[11.5px] font-semibold text-slate-400 dark:text-slate-600">
               {item.title}
             </p>
@@ -1965,6 +1845,7 @@ function FeedShareModal({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Close share dialog"
             className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-white/[0.06] dark:hover:text-slate-200"
           >
             <X className="h-4 w-4" strokeWidth={2.4} />
@@ -2000,14 +1881,16 @@ function FeedShareModal({
           </div>
         ) : null}
       </div>
-    </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
 
-function EmptyFeed({ tab }: { tab: FeedTab["id"] }) {
+function EmptyFeed({ tab, onRefresh, onViewOlder, showingOlder }: { tab: FeedTab["id"]; onRefresh: () => void; onViewOlder: () => void; showingOlder: boolean }) {
   const message =
-    tab === "across-universities"
-      ? "No resources from other universities match your department yet."
+    tab === "for-you"
+      ? "No posts to show yet. Check back for new posts from across universities."
       : "No resources are available for your university feed yet.";
 
   return (
@@ -2020,6 +1903,10 @@ function EmptyFeed({ tab }: { tab: FeedTab["id"] }) {
         <p className="mt-1.5 text-[12px] leading-5 text-slate-400 dark:text-slate-600">
           {message}
         </p>
+        <div className="mt-4 flex justify-center gap-2">
+          <button type="button" onClick={onRefresh} className="min-h-10 rounded-full border border-slate-200 px-4 text-xs font-semibold dark:border-white/15">Refresh feed</button>
+          {!showingOlder ? <button type="button" onClick={onViewOlder} className="min-h-10 rounded-full bg-slate-950 px-4 text-xs font-semibold text-white dark:bg-white dark:text-black">View older posts</button> : null}
+        </div>
       </div>
     </div>
   );
@@ -2192,22 +2079,18 @@ function UploadOptionsOverlay({
 // ── Mobile feed header ────────────────────────────────────────────────────────
 function MobileFeedHeader({
   activeFeedTab,
-  chromeHidden,
   onAccountOpen,
   onFeedTabChange,
   viewer,
 }: {
   activeFeedTab: FeedTabId;
-  chromeHidden: boolean;
   onAccountOpen: () => void;
   onFeedTabChange: (tab: FeedTabId) => void;
   viewer: StudentDashboardViewer;
 }) {
   return (
     <header
-      className={`fixed inset-x-0 top-0 z-40 border-b border-slate-200/80 bg-[#f5f5f5]/90 backdrop-blur-xl transition-transform duration-300 ease-out will-change-transform dark:border-white/[0.06] dark:bg-[#0d0d0d]/90 md:hidden ${
-        chromeHidden ? "-translate-y-full" : "translate-y-0"
-      }`}
+      className="fixed inset-x-0 top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-xl dark:border-white/[0.08] dark:bg-[#0d0d0d]/95 md:hidden"
     >
       {/* Top bar */}
       <div className="flex h-[52px] items-center justify-between gap-3 px-4">
@@ -2234,22 +2117,9 @@ function MobileFeedHeader({
         />
       </div>
 
-      {viewer.academic ? (
-        <div className="flex min-h-9 items-center gap-1.5 overflow-x-auto border-t border-slate-200/70 px-3 pb-2 pt-1.5 dark:border-white/[0.05]">
-          {[viewer.academic.university, viewer.academic.department, viewer.academic.level].map((item) => (
-            <span
-              key={item}
-              className="shrink-0 rounded-full border border-slate-200/80 bg-white px-2.5 py-1 text-[10.5px] font-black text-slate-600 shadow-[0_1px_3px_rgba(15,23,42,0.04)] dark:border-white/[0.06] dark:bg-white/[0.04] dark:text-slate-300"
-            >
-              {item}
-            </span>
-          ))}
-        </div>
-      ) : null}
-
       {/* Tab bar */}
       <nav
-        className="grid h-9 grid-cols-2 items-stretch px-2"
+        className="grid h-12 grid-cols-2 items-stretch"
         aria-label="Feed filters"
       >
         {feedTabs.map((tab) => {
@@ -2306,6 +2176,7 @@ function StudentFeedList({
   activeFeedTab,
   loadMoreRef,
   onOpenPost,
+  onOpenSage,
   onRetry,
   onViewOlder,
   showUniversity,
@@ -2317,6 +2188,7 @@ function StudentFeedList({
   activeFeedTab: FeedTabId;
   loadMoreRef: RefObject<HTMLDivElement | null>;
   onOpenPost: (post: StudentPost, options?: { commentsActive?: boolean }) => void;
+  onOpenSage: (item: StudentDashboardFeedItem) => void;
   onRetry: (mode: "append" | "replace") => void;
   onViewOlder: () => void;
   showUniversity: boolean;
@@ -2340,12 +2212,13 @@ function StudentFeedList({
             active={activeFeedItemId === item.id}
             item={item}
             onOpenPost={onOpenPost}
+            onOpenSage={onOpenSage}
             showUniversity={showUniversity}
             viewer={viewer}
           />
         ))
       ) : (
-        <EmptyFeed tab={activeFeedTab} />
+        <EmptyFeed tab={activeFeedTab} onRefresh={() => onRetry("replace")} onViewOlder={onViewOlder} showingOlder={activeFeedPage.showingOlder} />
       )}
       {loadingMore ? <FeedSkeletonList count={2} /> : null}
       {activeFeedPage.error && activeFeedItems.length > 0 ? (
@@ -2386,6 +2259,7 @@ function StudentFeedColumn({
   newPostCount,
   onFeedTabChange,
   onOpenPost,
+  onOpenSage,
   onRefresh,
   onRetry,
   onUploadOpen,
@@ -2402,6 +2276,7 @@ function StudentFeedColumn({
   newPostCount: number;
   onFeedTabChange: (tab: FeedTabId) => void;
   onOpenPost: (post: StudentPost, options?: { commentsActive?: boolean }) => void;
+  onOpenSage: (item: StudentDashboardFeedItem) => void;
   onRefresh: () => void;
   onRetry: (mode: "append" | "replace") => void;
   onUploadOpen: () => void;
@@ -2412,10 +2287,14 @@ function StudentFeedColumn({
   return (
     <section
       ref={feedRef}
-      className="relative min-w-0 flex-1 md:h-full md:overflow-y-auto md:border-x md:border-slate-200/80 dark:md:border-white/[0.06] md:[-ms-overflow-style:none] md:[scrollbar-width:none] md:[&::-webkit-scrollbar]:hidden"
+      className="relative min-w-0 flex-1 md:h-full md:overflow-y-auto lg:w-[min(600px,calc(100%_-_320px))] lg:flex-none md:[-ms-overflow-style:none] md:[scrollbar-width:none] md:[&::-webkit-scrollbar]:hidden"
     >
       <FeedRefreshBar count={newPostCount} onClick={onRefresh} />
       <DesktopFeedTabs activeFeedTab={activeFeedTab} onFeedTabChange={onFeedTabChange} />
+      <div className="flex min-h-10 items-center justify-between gap-3 border-b border-slate-200/60 bg-white px-5 text-xs dark:border-white/[0.06] dark:bg-[#0d0d0d]">
+        <span className="text-slate-500 dark:text-slate-400">{activeFeedPage.showingOlder ? "Showing older posts" : "Latest posts"}</span>
+        <button type="button" onClick={() => onRetry("replace")} disabled={activeFeedPage.status === "loading"} className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-slate-600 hover:text-slate-950 disabled:opacity-50 dark:text-slate-300 dark:hover:text-white"><RefreshCw className={`h-3.5 w-3.5 ${activeFeedPage.status === "loading" ? "motion-safe:animate-spin" : ""}`} />Refresh</button>
+      </div>
       <DesktopComposer onUploadOpen={onUploadOpen} viewer={viewer} />
       <StudentFeedList
         activeFeedItemId={activeFeedItemId}
@@ -2424,6 +2303,7 @@ function StudentFeedColumn({
         activeFeedTab={activeFeedTab}
         loadMoreRef={loadMoreRef}
         onOpenPost={onOpenPost}
+            onOpenSage={onOpenSage}
         onRetry={onRetry}
         onViewOlder={onViewOlder}
         showUniversity={showUniversity}
@@ -2471,6 +2351,18 @@ function PostOverlay({
   selectedPost: SelectedPostState | null;
 }) {
   if (!selectedPost) return null;
+  if (selectedPost.commentsActive) {
+    return <Dialog.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-[85] bg-black/45 backdrop-blur-sm" />
+        <Dialog.Content aria-describedby={undefined} className="fixed inset-x-0 bottom-0 z-[86] h-[min(82dvh,760px)] overflow-hidden rounded-t-2xl bg-white outline-none dark:bg-[#111] sm:inset-x-auto sm:left-1/2 sm:bottom-auto sm:top-1/2 sm:w-[min(560px,calc(100vw-32px))] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl">
+          <Dialog.Title className="sr-only">Comments</Dialog.Title>
+          <StudentPostPage key={selectedPost.post.id} initialPost={selectedPost.post} initialCommentsActive mode="comments" onClose={onClose} postId={selectedPost.post.id} showRightRail={false} />
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>;
+  }
+
 
   return (
     <div className="fixed inset-0 z-[70] overflow-y-auto bg-[#f5f5f5] dark:bg-[#0d0d0d] md:absolute md:inset-0 md:overflow-hidden md:bg-[#f5f5f5] dark:md:bg-[#0d0d0d]">
@@ -2753,10 +2645,11 @@ export function StudentDashboardFeedClient({
   const accountDrawer = useStudentAccountDrawer();
   const feedSessionKey = getFeedSessionKey(viewer.userId);
   const storedFeedSessionRef = useRef<StoredFeedSession | null>(null);
-  const [activeFeedTab, setActiveFeedTab] = useState<FeedTabId>("my-university");
+  const [activeFeedTab, setActiveFeedTab] = useState<FeedTabId>("for-you");
   const [feedPages, setFeedPages] = useState<Record<FeedTabId, FeedPageState>>(
     () => getEmptyFeedPages(initialFeed),
   );
+  const [sageTarget, setSageTarget] = useState<FeedSageTarget | null>(null);
   const [rightRail, setRightRail] = useState<StudentDashboardRightRailData | null>(null);
   const [activeFeedItemId, setActiveFeedItemId] = useState<string | null>(
     initialFeed?.items[0]?.id ?? null,
@@ -2767,7 +2660,7 @@ export function StudentDashboardFeedClient({
   const [pendingRefresh, setPendingRefresh] = useState<FeedApiResponse | null>(null);
 
   const activeFeedPage = feedPages[activeFeedTab];
-  const acrossUniversitiesFeedPage = feedPages["across-universities"];
+  const universityFeedPage = feedPages["my-university"];
   const activeFeedItems = activeFeedPage.items;
   const pendingRefreshCount = pendingRefresh
     ? Math.max(1, (() => {
@@ -2777,7 +2670,7 @@ export function StudentDashboardFeedClient({
         return currentFirstIndex > 0 ? currentFirstIndex : pendingRefresh.items.length;
       })())
     : 0;
-  const showUniversity = activeFeedTab === "across-universities";
+  const showUniversity = activeFeedTab === "for-you";
 
   const feedRef = useRef<HTMLDivElement>(null);
   const activeFeedTabRef = useRef(activeFeedTab);
@@ -2787,7 +2680,7 @@ export function StudentDashboardFeedClient({
   const lastScrollTopRef = useRef(0);
   const storageWriteTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const scrollByTabRef = useRef<Record<FeedTabId, number>>({
-    "across-universities": storedFeedSessionRef.current?.scrollByTab?.["across-universities"] ?? 0,
+    "for-you": storedFeedSessionRef.current?.scrollByTab?.["for-you"] ?? 0,
     "my-university":
       storedFeedSessionRef.current?.scrollByTab?.["my-university"] ??
       (storedFeedSessionRef.current?.activeFeedTab === "my-university"
@@ -2825,7 +2718,7 @@ export function StudentDashboardFeedClient({
     if (!storedSession) return;
     storedFeedSessionRef.current = storedSession;
     scrollByTabRef.current = {
-      "across-universities": storedSession.scrollByTab?.["across-universities"] ?? 0,
+      "for-you": storedSession.scrollByTab?.["for-you"] ?? 0,
       "my-university":
         storedSession.scrollByTab?.["my-university"] ??
         (storedSession.activeFeedTab === "my-university" ? storedSession.scrollTop : 0),
@@ -2845,9 +2738,10 @@ export function StudentDashboardFeedClient({
   const loadFeedPage = useCallback(
     async (tab: FeedTabId, mode: "append" | "replace", options: { includeSeen?: boolean } = {}) => {
       const current = feedPagesRef.current[tab];
-      const includeSeen = Boolean(options.includeSeen);
+      if (mode === "replace" && activeFeedTabRef.current === tab) setPendingRefresh(null);
+      const includeSeen = Boolean(options.includeSeen || (mode === "append" && current.showingOlder));
       const cursor = mode === "append"
-        ? includeSeen ? current.nextCursor ?? current.items.at(-1)?.id ?? null : current.nextCursor
+        ? includeSeen && !current.showingOlder ? null : current.nextCursor
         : null;
       const requestKey = `${tab}:${mode}:${includeSeen ? "seen" : "fresh"}:${cursor ?? "first"}`;
       if (current.status === "loading") return;
@@ -2871,7 +2765,7 @@ export function StudentDashboardFeedClient({
           [tab]: {
             error: null,
             hasFetched: true,
-            showingOlder: includeSeen || (mode === "append" && pages[tab].showingOlder),
+            showingOlder: Boolean(payload.showingOlder || includeSeen || (mode === "append" && pages[tab].showingOlder)),
             items: mode === "append"
               ? dedupeFeedItems([...pages[tab].items, ...payload.items])
               : dedupeFeedItems(payload.items),
@@ -2896,7 +2790,7 @@ export function StudentDashboardFeedClient({
     [],
   );
 
-  const { chromeHidden, getFeedScrollTop, setFeedScrollTop } = useStudentFeedScroll({
+  const { getFeedScrollTop, setFeedScrollTop } = useStudentFeedScroll({
     activeFeedItems, activeFeedPage, activeFeedTab, feedRef,
     lastScrollTopRef, loadFeedPage, loadMoreRef, persistFeedSession,
     scrollByTabRef, setActiveFeedItemId, storedFeedSessionRef,
@@ -2969,6 +2863,19 @@ export function StudentDashboardFeedClient({
     window.requestAnimationFrame(() => { setFeedScrollTop(storedScrollTop); });
   }, [activeFeedTab, setFeedScrollTop]);
 
+  const openSage = useCallback((item: StudentDashboardFeedItem) => {
+    setSageTarget({ id: item.id, resourceId: item.kind === "RESOURCE" ? item.id : undefined, prefill: item.kind === "QUIZ" ? buildQuizSagePrompt(item) : undefined });
+  }, []);
+  const closeSage = useCallback(() => setSageTarget(null), []);
+
+  // Unmount hidden chat work when switching to a narrow window.
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const handleResize = () => { if (!desktop.matches) setSageTarget(null); };
+    desktop.addEventListener("change", handleResize);
+    return () => desktop.removeEventListener("change", handleResize);
+  }, []);
+
   const handleFeedTabChange = useCallback(
     (tab: FeedTabId) => {
       if (tab === activeFeedTab) return;
@@ -2999,8 +2906,9 @@ export function StudentDashboardFeedClient({
       );
       if (!response.ok) return;
       const payload = (await response.json()) as FeedApiResponse;
+      if (payload.showingOlder) return;
       const nextFirstId = payload.items[0]?.id;
-      if (nextFirstId && nextFirstId !== currentFirstId) setPendingRefresh(payload);
+      if (activeFeedTabRef.current === tab && nextFirstId && nextFirstId !== currentFirstId) setPendingRefresh(payload);
     } catch {
       // Refresh checks are secondary.
     }
@@ -3067,13 +2975,13 @@ export function StudentDashboardFeedClient({
       globalThis.clearTimeout(handle);
     };
     const handle = schedule(() => {
-      const page = feedPagesRef.current["across-universities"];
+      const page = feedPagesRef.current["my-university"];
       if (!page.hasFetched && page.status === "idle") {
-        void loadFeedPage("across-universities", "replace");
+        void loadFeedPage("my-university", "replace");
       }
     });
     return () => cancel(handle);
-  }, [acrossUniversitiesFeedPage.hasFetched, acrossUniversitiesFeedPage.status, loadFeedPage]);
+  }, [universityFeedPage.hasFetched, universityFeedPage.status, loadFeedPage]);
 
   useEffect(() => {
     persistFeedSession("immediate");
@@ -3084,15 +2992,14 @@ export function StudentDashboardFeedClient({
       {/* Mobile header */}
       <MobileFeedHeader
         activeFeedTab={activeFeedTab}
-        chromeHidden={chromeHidden}
         onAccountOpen={accountDrawer.open}
         onFeedTabChange={handleFeedTabChange}
         viewer={viewer}
       />
 
       {/* Body */}
-      <div className="pt-[128px] md:flex md:min-h-0 md:flex-1 md:overflow-hidden md:pt-0">
-        <div className="md:mx-auto md:flex md:h-full md:w-full md:max-w-[1180px] xl:max-w-[1280px]">
+      <div className="pt-[100px] md:flex md:min-h-0 md:flex-1 md:overflow-hidden md:pt-0">
+        <div className="md:flex md:h-full md:w-full">
           <StudentFeedColumn
             activeFeedItemId={activeFeedItemId}
             activeFeedItems={activeFeedItems}
@@ -3103,6 +3010,7 @@ export function StudentDashboardFeedClient({
             newPostCount={selectedPost ? 0 : pendingRefreshCount}
             onFeedTabChange={handleFeedTabChange}
             onOpenPost={openPost}
+            onOpenSage={openSage}
             onRefresh={applyPendingRefresh}
             onRetry={(mode) => void loadFeedPage(activeFeedTab, mode)}
             onUploadOpen={openCreateActions}
@@ -3110,7 +3018,11 @@ export function StudentDashboardFeedClient({
             showUniversity={showUniversity}
             viewer={viewer}
           />
-          {rightRail ? <DesktopRightRail rightRail={rightRail} /> : <DesktopRightRailSkeleton />}
+          {sageTarget ? (
+            <aside aria-label="Sage study assistant" className="hidden h-full min-w-0 flex-1 overflow-hidden border-l border-slate-200/80 dark:border-white/[0.06] lg:block">
+              <FeedSageClient key={sageTarget.id} embedded initialResourceId={sageTarget.resourceId} initialPrompt={sageTarget.prefill} onClose={closeSage} />
+            </aside>
+          ) : rightRail ? <DesktopRightRail rightRail={rightRail} /> : <DesktopRightRailSkeleton />}
         </div>
       </div>
 

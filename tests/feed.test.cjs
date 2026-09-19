@@ -215,3 +215,83 @@ test('University cannot fall back to a global feed without a university', async 
   const page = await getMobileHomeFeedPage({ userId: 'viewer', tab: 'university' });
   assert.deepEqual(page.items, []);
 });
+
+test('web discovery can retain opened posts without changing mobile defaults or dismissal rules', async () => {
+  const row = resource(1, { views: [{ userId: 'viewer' }] });
+  const { getMobileHomeFeedPage } = mobileFeedHarness([row]);
+  assert.equal((await getMobileHomeFeedPage({ userId: 'viewer', tab: 'for-you' })).items.length, 0);
+  assert.equal((await getMobileHomeFeedPage({ userId: 'viewer', tab: 'for-you', excludeOpenedResources: false })).items.length, 1);
+  row.notInterestedUsers = [{ userId: 'viewer' }];
+  assert.equal((await getMobileHomeFeedPage({ userId: 'viewer', tab: 'for-you', excludeOpenedResources: false })).items.length, 0);
+});
+
+function webFeedHarness(getMobileHomeFeedPage, redis = null) {
+  return load('lib/student-home-feed.ts', {
+    '@/lib/mobile-home-feed': { getMobileHomeFeedPage },
+    '@/lib/auth/current-user': {},
+    '@/lib/prisma': {},
+    '@/lib/redis': { redis },
+    '@/lib/resource-eligibility': load('lib/resource-eligibility.ts'),
+    '@/lib/student-resource-access': {},
+    '@/lib/feed-impressions': {},
+    '@/lib/feed-cursor': {},
+    '@/convex/_generated/api': { api: {} },
+    '@/lib/profile-images': { getResolvedProfileImageUrl: () => null },
+    '@/lib/user-verifications': {},
+  });
+}
+
+test('empty fresh web feed falls back to older posts with the shared cursor, previews, and viewer state', async () => {
+  const calls = [];
+  const previewPages = [{ pageNumber: 1, imageUrl: 'https://example.invalid/page.webp', width: 210, height: 297 }];
+  const item = resource(1, {
+    title: 'Course notes', description: 'Study material', tags: [],
+    university: { name: 'University', shortName: 'UNI' },
+    files: [{ mimeType: 'application/pdf', url: 'https://example.invalid/notes.pdf', uploadedDocument: { previewPages } }],
+    stats: { likes: 17, comments: 3 }, viewerLiked: true, viewerBookmarked: true,
+  });
+  const { getStudentHomeFeedPage } = webFeedHarness(async (args) => {
+    calls.push(args);
+    return { scope: args.scope, items: args.scope === 'fresh' ? [] : [item], nextCursor: args.scope === 'fresh' ? null : 'older-cursor' };
+  });
+  const page = await getStudentHomeFeedPage({ context: { userId: 'viewer', studentUniversityId: 'university' }, tab: 'for-you' });
+  assert.deepEqual(calls.map(call => call.scope), ['fresh', 'older']);
+  assert.equal(calls[0].seenWindowMs, 24 * 60 * 60 * 1000);
+  assert.equal(calls[0].excludeOpenedResources, false);
+  assert.equal(page.showingOlder, true);
+  assert.equal(page.nextCursor, 'older-cursor');
+  assert.equal(page.items[0].likes, '17');
+  assert.equal(page.items[0].viewerLiked, true);
+  assert.equal(page.items[0].viewerBookmarked, true);
+  assert.deepEqual(page.items[0].previewPages, previewPages);
+  assert.equal(page.items[0].thumbnailUrl, null); // Never try to render a PDF URL as an image.
+});
+
+test('older pagination preserves its cursor and university scope without retrying the fresh stream', async () => {
+  const calls = [];
+  const { getStudentHomeFeedPage } = webFeedHarness(async (args) => {
+    calls.push(args);
+    return { scope: args.scope, items: [], nextCursor: null };
+  });
+  const context = { userId: 'viewer', studentUniversityId: 'university' };
+  const page = await getStudentHomeFeedPage({ context, tab: 'my-university', includeSeen: true, cursor: 'older-cursor' });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].tab, 'university');
+  assert.equal(calls[0].studentUniversityId, 'university');
+  assert.equal(calls[0].cursor, 'older-cursor');
+  assert.equal(page.showingOlder, true);
+  calls.length = 0;
+  await getStudentHomeFeedPage({ context, tab: 'for-you', cursor: 'fresh-cursor' });
+  assert.equal(calls.length, 1); // Do not restart pagination from inside an exhausted fresh page.
+  assert.equal(calls[0].scope, 'fresh');
+});
+
+test('web recent impressions use a one-day window while default retention remains thirty days', async () => {
+  const scores = [];
+  const { getStudentFeedSeenResourceIds } = webFeedHarness(null, { zrange: async (_key, since) => { scores.push(since); return []; } });
+  const now = Date.now();
+  await getStudentFeedSeenResourceIds('viewer', 24 * 60 * 60 * 1000);
+  await getStudentFeedSeenResourceIds('viewer');
+  assert.ok(Math.abs(scores[0] - (now - 86400000)) < 1000);
+  assert.ok(Math.abs(scores[1] - (now - 30 * 86400000)) < 1000);
+});

@@ -18,18 +18,19 @@ import {
   getResolvedProfileImageUrl,
 } from "@/lib/profile-images";
 import { getApprovedVerificationUserIds } from "@/lib/user-verifications";
-import { getBaseWhere as getMobileFeedBaseWhere } from "@/lib/mobile-home-feed";
+import { getBaseWhere as getMobileFeedBaseWhere, getMobileHomeFeedPage } from "@/lib/mobile-home-feed";
 import type {
   StudentDashboardContributor,
   StudentDashboardFeedItem,
   StudentDashboardRightRailData,
 } from "@/app/(student)/student/home/student-dashboard-feed-client";
 
-export type StudentHomeFeedTab = "my-university" | "across-universities";
+export type StudentHomeFeedTab = "for-you" | "my-university" | "across-universities";
 
 export type StudentHomeFeedPage = {
   items: StudentDashboardFeedItem[];
   nextCursor: string | null;
+  showingOlder?: boolean;
 };
 
 type StudentUser = Awaited<ReturnType<typeof requireStudentUser>>;
@@ -87,7 +88,7 @@ export async function getStudentHomePageData() {
   const context = await getStudentHomeContext({ timing, user });
   const initialFeed = await getStudentHomeFeedPage({
     context,
-    tab: "my-university",
+    tab: "for-you",
     timing,
   });
   timing.record({
@@ -455,6 +456,15 @@ const resourceInclude = {
       pageCount: true,
       sizeBytes: true,
       url: true,
+      uploadedDocument: {
+        select: {
+          previewPages: {
+            orderBy: { pageNumber: "asc" as const },
+            select: { blurhash: true, height: true, imageUrl: true, pageNumber: true, width: true },
+            take: 10,
+          },
+        },
+      },
     },
     take: 1,
   },
@@ -611,13 +621,13 @@ function getFeedSeenKey(userId: string) {
   return `studora:feed:seen:${userId}`;
 }
 
-export async function getStudentFeedSeenResourceIds(userId: string) {
+export async function getStudentFeedSeenResourceIds(userId: string, seenWindowMs = FEED_SEEN_TTL_SECONDS * 1000) {
   if (!redis) return [];
 
   try {
     return await redis.zrange<string[]>(
       getFeedSeenKey(userId),
-      Date.now() - FEED_SEEN_TTL_SECONDS * 1000,
+      Date.now() - seenWindowMs,
       "+inf",
       { byScore: true },
     );
@@ -858,6 +868,7 @@ export async function recordStudentHomeFeedImpressions({
         : {
             id: { in: uniqueResourceIds },
             OR: [
+              getMobileFeedValidityWhere(uniqueResourceIds),
               getFeedWhere({ context: context!, tab: "my-university" }),
               getFeedWhere({ context: context!, tab: "across-universities" }),
             ],
@@ -967,6 +978,9 @@ function mapResources({
       authorVerified: resource.author?.id
         ? verifiedUserIds.has(resource.author.id)
         : false,
+      departmentName: resource.course?.department?.name ?? resource.course?.department?.code ?? "",
+      levelLabel: resource.course?.level?.name ?? resource.course?.level?.code ?? "",
+      previewPages: firstFile?.uploadedDocument?.previewPages ?? [],
       badge: kindLabel,
       category: courseCode,
       code: courseTitle,
@@ -1000,7 +1014,7 @@ function mapResources({
         resourceKind === PostKind.TEXT && firstFile?.url ? firstFile.url : null,
       pollOptions: resource.pollOptions,
       quizOptions: resource.quizOptions,
-      thumbnailUrl: resource.thumbnailUrl ?? firstFile?.url ?? null,
+      thumbnailUrl: resource.thumbnailUrl ?? (firstFile?.mimeType?.startsWith("image/") ? firstFile.url : null),
       viewerPollVoteOptionId: viewerPollVotes.get(resource.id) ?? null,
       viewerQuizAnswer: viewerQuizAnswers.get(resource.id) ?? null,
     };
@@ -1078,6 +1092,47 @@ export async function getStudentHomeFeedPage({
   const resolvedContext =
     context ?? (await getStudentHomeContext({ timing }));
   const pageSize = Math.min(Math.max(limit, 1), MAX_PAGE_SIZE);
+  // Use the same discovery query and hydration as native, including ranking,
+  // university scope, live counts, visibility, and chronological cursors.
+  if (tab === "for-you" || tab === "my-university") {
+    const feedOptions = {
+      userId: resolvedContext.userId,
+      studentUniversityId: resolvedContext.studentUniversityId,
+      cursor,
+      limit: pageSize,
+      tab: tab === "for-you" ? "for-you" as const : "university" as const,
+      seenWindowMs: 24 * 60 * 60 * 1000,
+      excludeOpenedResources: false,
+    };
+    let page = await getMobileHomeFeedPage({
+      ...feedOptions,
+      scope: includeSeen ? "older" : "fresh",
+    });
+    // A depleted discovery pool is not an empty library. Keep the first screen
+    // useful, and preserve the older cursor stream for subsequent requests.
+    if (!includeSeen && !cursor && page.items.length === 0) {
+      page = await getMobileHomeFeedPage({ ...feedOptions, scope: "older" });
+    }
+    const items = mapResources({
+      forceUniversity: true,
+      resources: page.items,
+      profileImageUrls: new Map(),
+      verifiedUserIds: new Set(page.items.flatMap((item) => item.author?.isVerified ? [item.author.id] : [])),
+      viewerPollVotes: new Map(page.items.flatMap((item) => item.viewerPollVoteOptionId ? [[item.id, item.viewerPollVoteOptionId]] : [])),
+      viewerQuizAnswers: new Map(page.items.flatMap((item) => item.viewerQuizAnswer ? [[item.id, item.viewerQuizAnswer]] : [])),
+    });
+    return {
+      nextCursor: page.nextCursor,
+      showingOlder: page.scope === "older",
+      items: items.map((item, index) => ({
+        ...item,
+        likes: formatCompactNumber(page.items[index].stats.likes),
+        comments: formatCompactNumber(page.items[index].stats.comments),
+        viewerLiked: page.items[index].viewerLiked,
+        viewerBookmarked: page.items[index].viewerBookmarked,
+      })),
+    };
+  }
   const seenResourceIds = includeSeen
     ? []
     : await getStudentFeedSeenResourceIds(resolvedContext.userId);

@@ -209,6 +209,7 @@ export type StudentPostReply = {
   profileHref?: string;
   body: string;
   likes: string;
+  viewerLiked?: boolean;
   time: string;
 };
 
@@ -374,7 +375,7 @@ function getAuthorHandle(author: { email: string; username: string | null } | nu
   return emailHandle ? `@${emailHandle}` : "@studora";
 }
 
-export async function getResourceComments(resourceId: string): Promise<StudentPostComment[]> {
+export async function getResourceComments(resourceId: string, viewerUserId?: string): Promise<StudentPostComment[]> {
   const convex = getConvexClient();
 
   if (!convex) {
@@ -390,6 +391,11 @@ export async function getResourceComments(resourceId: string): Promise<StudentPo
     if (comments.length === 0) {
       return [];
     }
+
+    const reactions = viewerUserId ? await convex.query(api.commentReactions.getSummaryMany, {
+      commentIds: comments.map((comment) => comment._id as import("@/convex/_generated/dataModel").Id<"comments">),
+      userId: viewerUserId,
+    }) : {};
 
     const users = await prisma.user.findMany({
       where: {
@@ -426,7 +432,8 @@ export async function getResourceComments(resourceId: string): Promise<StudentPo
         avatarInitials: getInitials(getAuthorName(author)),
         profileHref: author ? `/student/user-profile/${author.id}` : undefined,
         body: comment.body,
-        likes: "0",
+        likes: formatCompactNumber(reactions[comment._id]?.count ?? 0),
+        viewerLiked: reactions[comment._id]?.viewerLiked ?? false,
         time: formatRelativeTime(new Date(comment.createdAt)),
       };
 

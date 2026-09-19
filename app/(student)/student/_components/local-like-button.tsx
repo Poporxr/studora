@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { useQuery } from "convex/react";
-import { Heart } from "lucide-react";
+import { Heart, ThumbsUp } from "lucide-react";
 
 import { api } from "@/convex/_generated/api";
 import { clientRateLimitedFetch } from "@/lib/client-rate-limit";
@@ -34,22 +34,28 @@ export function LocalLikeButton({
   ariaLabel = "Like resource",
   className,
   iconClassName = "h-4 w-4",
+  icon = "heart",
+  onChange,
   initialLabel,
   initialLiked = false,
   labelClassName = "tabular-nums",
   live = true,
   resourceId,
+  commentId,
   showLabel = true,
   viewerUserId,
 }: {
   ariaLabel?: string;
   className: string;
   iconClassName?: string;
+  icon?: "heart" | "thumbs-up";
+  onChange?: (liked: boolean, label: string) => void;
   initialLabel?: string;
   initialLiked?: boolean;
   labelClassName?: string;
   live?: boolean;
   resourceId?: string;
+  commentId?: string;
   showLabel?: boolean;
   viewerUserId?: string;
 }) {
@@ -70,7 +76,7 @@ export function LocalLikeButton({
   const count =
     override?.count ??
     liveSummary?.count ??
-    (initialCount === null ? null : initialCount + (liked ? 1 : 0));
+    (initialCount === null ? null : initialCount + Number(liked) - Number(initialLiked));
   const showBurst = burstKey > 0 && liveLiked;
   const label =
     count === null
@@ -100,9 +106,9 @@ export function LocalLikeButton({
 
     try {
       const response = await clientRateLimitedFetch(
-        "/api/student/resource-reactions",
+        commentId ? "/api/student/comment-reactions" : "/api/student/resource-reactions",
         {
-          body: JSON.stringify({ liked: nextLiked, resourceId }),
+          body: JSON.stringify({ liked: nextLiked, resourceId, commentId }),
           keepalive: true,
           method: "POST",
           headers: {
@@ -110,7 +116,7 @@ export function LocalLikeButton({
           },
         },
         {
-          key: `resource-reaction:${resourceId}`,
+          key: `resource-reaction:${commentId ?? resourceId}`,
           limit: 12,
           minIntervalMs: 350,
           windowMs: 30_000,
@@ -127,6 +133,7 @@ export function LocalLikeButton({
 
       setLiked(payload.liked ?? nextLiked);
       setOverride({ count: payload.count, liked: payload.liked ?? nextLiked });
+      onChange?.(payload.liked ?? nextLiked, formatCompactNumber(payload.count));
     } catch {
       setLiked(liveLiked);
       if (count !== null) {
@@ -138,6 +145,7 @@ export function LocalLikeButton({
     }
   }
 
+  const Icon = icon === "thumbs-up" ? ThumbsUp : Heart;
   return (
     <button
       type="button"
@@ -167,7 +175,7 @@ export function LocalLikeButton({
             )}
           </span>
         ) : null}
-        <Heart
+        <Icon
           className={`${iconClassName} relative shrink-0 transition duration-200 ${
             liveLiked ? "scale-125 fill-current" : "group-hover:scale-110"
           }`}

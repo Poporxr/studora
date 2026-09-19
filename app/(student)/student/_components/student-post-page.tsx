@@ -149,7 +149,7 @@ export function StudentPostPage({
 }: {
   initialCommentsActive?: boolean;
   initialPost?: StudentPost | null;
-  mode?: "overlay" | "page";
+  mode?: "overlay" | "page" | "comments";
   onClose?: () => void;
   postId: string;
   showRightRail?: boolean;
@@ -815,7 +815,8 @@ function CommentMoreMenu({ canDelete, commentId, deleting, onDelete }: {
 }
 
 // ── Comment card ──────────────────────────────────────────────────────────────
-function CommentCard({ comment, deletingCommentIds, onDelete, onReply, onRetry, viewerUserId }: {
+function CommentCard({ comment, deletingCommentIds, onDelete, onReply, onRetry, viewerUserId, resourceId }: {
+  resourceId?: string;
   comment: DisplayComment;
   deletingCommentIds?: Set<string>;
   onDelete?: (commentId: string) => void;
@@ -844,9 +845,9 @@ function CommentCard({ comment, deletingCommentIds, onDelete, onReply, onRetry, 
           ) : (
             <p className="truncate text-[13px] font-bold text-slate-900 dark:text-slate-100">{comment.author}</p>
           )}
-          <span className="text-[12px] text-slate-400 dark:text-slate-600">{comment.handle}</span>
+          <span className="hidden text-[12px] text-slate-400 dark:text-slate-600 sm:inline">{comment.handle}</span>
           <span className="text-slate-300 dark:text-slate-700">·</span>
-          <span className="text-[12px] text-slate-400 dark:text-slate-600">{comment.time}</span>
+          <span className="shrink-0 text-[11px] text-slate-400 dark:text-slate-500">{comment.time}</span>
           <CommentStatusLabel comment={comment} onRetry={onRetry} />
           <CommentMoreMenu
             canDelete={comment.authorUserId === viewerUserId && !("status" in comment)}
@@ -869,8 +870,7 @@ function CommentCard({ comment, deletingCommentIds, onDelete, onReply, onRetry, 
           >
             Reply{comment.replies.length > 0 ? ` ${comment.replies.length}` : ""}
           </button>
-          <ActionButton icon={Repeat2} />
-          <ActionButton icon={Heart} label={comment.likes} />
+          {resourceId ? (!comment.status || comment.status === "sent") ? <LocalLikeButton ariaLabel="Like comment" icon="thumbs-up" live={false} resourceId={resourceId} commentId={comment.id} initialLiked={comment.viewerLiked} initialLabel={comment.likes} className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-xs text-slate-500 dark:text-slate-400" /> : null : <ActionButton icon={Heart} label={comment.likes} />}
         </div>
 
         {comment.replies.map((reply) => (
@@ -885,9 +885,9 @@ function CommentCard({ comment, deletingCommentIds, onDelete, onReply, onRetry, 
                 ) : (
                   <p className="truncate text-[13px] font-bold text-slate-900 dark:text-slate-100">{reply.author}</p>
                 )}
-                <span className="text-[12px] text-slate-400 dark:text-slate-600">{reply.handle}</span>
+                <span className="hidden text-[12px] text-slate-400 dark:text-slate-600 sm:inline">{reply.handle}</span>
                 <span className="text-slate-300 dark:text-slate-700">·</span>
-                <span className="text-[12px] text-slate-400 dark:text-slate-600">{reply.time}</span>
+                <span className="shrink-0 text-[11px] text-slate-400 dark:text-slate-500">{reply.time}</span>
                 <CommentStatusLabel comment={reply} onRetry={onRetry} />
                 <CommentMoreMenu
                   canDelete={reply.authorUserId === viewerUserId && !("status" in reply)}
@@ -908,8 +908,7 @@ function CommentCard({ comment, deletingCommentIds, onDelete, onReply, onRetry, 
                 >
                   Reply
                 </button>
-                <ActionButton icon={Repeat2} />
-                <ActionButton icon={Heart} label={reply.likes} />
+                {resourceId ? (!reply.status || reply.status === "sent") ? <LocalLikeButton ariaLabel="Like comment" icon="thumbs-up" live={false} resourceId={resourceId} commentId={reply.id} initialLiked={reply.viewerLiked} initialLabel={reply.likes} className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-xs text-slate-500 dark:text-slate-400" /> : null : <ActionButton icon={Heart} label={reply.likes} />}
               </div>
             </div>
           </div>
@@ -1163,7 +1162,7 @@ function StudentPostContent({
   initialCommentsActive, mode, onClose, post, showRightRail,
 }: {
   initialCommentsActive: boolean;
-  mode: "overlay" | "page";
+  mode: "overlay" | "page" | "comments";
   onClose?: () => void;
   post: StudentPost;
   showRightRail: boolean;
@@ -1177,7 +1176,7 @@ function StudentPostContent({
   const [replyingTo, setReplyingTo] = useState<DisplayComment | DisplayReply | null>(null);
   const submitLockRef = useRef(false);
   const [loadedComments, setLoadedComments] = useState<StudentPostComment[] | null>(
-    () => readStudentCommentsSnapshot(post.id),
+    () => mode === "comments" ? null : readStudentCommentsSnapshot(post.id),
   );
   const [commentsActive, setCommentsActive] = useState(initialCommentsActive);
   const [commentsError, setCommentsError] = useState<string | null>(null);
@@ -1267,9 +1266,9 @@ function StudentPostContent({
     }
   }
 
-  function submitComment() {
+  function submitComment(submittedBody?: string) {
     if (submitLockRef.current) return;
-    const body = draftComment.trim();
+    const body = (submittedBody ?? draftComment).trim();
     if (!body) { setComposerError("Write a comment before sending."); return; }
     submitLockRef.current = true;
     window.setTimeout(() => { submitLockRef.current = false; }, 0);
@@ -1287,8 +1286,8 @@ function StudentPostContent({
     void sendOptimisticComment({ body: comment.body, commentId: comment.id, parentCommentId: comment.parentCommentId });
   }
 
-  function submitReply() {
-    const body = replyDraft.trim();
+  function submitReply(submittedBody?: string) {
+    const body = (submittedBody ?? replyDraft).trim();
     if (!body || !replyingTo) return;
     const parentCommentId = "parentCommentId" in replyingTo && replyingTo.parentCommentId
       ? replyingTo.parentCommentId
@@ -1330,6 +1329,29 @@ function StudentPostContent({
       window.dispatchEvent(new CustomEvent("student-mobile-nav-visibility", { detail: { hidden: false } }));
     };
   }, []);
+
+  if (mode === "comments") {
+    return (
+      <div className="flex h-full min-h-0 flex-col bg-white text-slate-900 dark:bg-[#111] dark:text-slate-100">
+        <header className="flex h-14 shrink-0 items-center justify-between border-b border-slate-200 px-5 dark:border-white/10">
+          <h2 className="text-[15px] font-bold">Comments <span className="ml-1 text-xs font-medium text-slate-500">{commentCountLabel}</span></h2>
+          <button type="button" aria-label="Close comments" onClick={onClose} className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-white/5"><X className="h-5 w-5" /></button>
+        </header>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
+          {commentsError ? <div role="alert" className="py-4 text-sm text-red-500"><p>{commentsError}</p><button type="button" onClick={reloadComments} className="mt-2 min-h-11 font-semibold underline">Retry loading comments</button></div>
+            : commentsLoading ? <CommentSkeletonList />
+            : commentsList.length ? commentsList.map((comment) => <div key={comment.id} className="py-3">
+              <CommentCard resourceId={post.id} comment={comment} deletingCommentIds={deletingCommentIds} onDelete={deleteComment}
+                onReply={(target) => setReplyingTo(target)} onRetry={retryComment} viewerUserId={post.viewerUserId} />
+            </div>)
+            : <div className="py-12 text-center"><MessageCircle className="mx-auto mb-3 h-6 w-6 text-slate-400" /><p className="text-sm font-bold">No comments yet</p><p className="mt-1 text-xs text-slate-500">Be the first to start a discussion.</p></div>}
+        </div>
+        <FeedCommentComposer key={replyingTo?.id ?? "comment"} replyingTo={replyingTo?.author ?? null}
+          onCancelReply={() => setReplyingTo(null)} error={composerError}
+          onSubmit={(body) => { if (replyingTo) submitReply(body); else submitComment(body); }} />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-full w-full max-w-full overflow-x-hidden bg-[#f5f5f5] pb-[5.5rem] dark:bg-[#0d0d0d] md:flex md:h-full md:flex-col md:overflow-hidden md:pb-0">
@@ -1567,4 +1589,34 @@ function StudentPostContent({
       </div>
     </div>
   );
+}
+
+function FeedCommentComposer({ replyingTo, onCancelReply, onSubmit, error }: {
+  replyingTo: string | null;
+  onCancelReply: () => void;
+  onSubmit: (body: string) => void;
+  error: string | null;
+}) {
+  const [draft, setDraft] = useState("");
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => { if (replyingTo) inputRef.current?.focus(); }, [replyingTo]);
+  function send() {
+    const body = draft.trim();
+    if (!body) return;
+    onSubmit(body);
+    setDraft("");
+    if (inputRef.current) inputRef.current.style.height = "auto";
+  }
+  return <form onSubmit={(event) => { event.preventDefault(); send(); }} className="shrink-0 border-t border-slate-200 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 dark:border-white/10">
+    {replyingTo ? <div className="mb-2 flex items-center justify-between gap-2 text-xs text-slate-500"><span className="truncate">Replying to {replyingTo}</span><button type="button" onClick={onCancelReply} aria-label="Cancel reply" className="flex h-8 w-8 shrink-0 items-center justify-center"><X className="h-4 w-4" /></button></div> : null}
+    <div className="flex items-end gap-2 rounded-3xl border border-slate-200 bg-slate-50 py-1.5 pl-4 pr-1.5 dark:border-white/10 dark:bg-white/5">
+      <textarea ref={inputRef} aria-label={replyingTo ? "Write a reply" : "Write a comment"} value={draft} maxLength={2000} rows={1}
+        placeholder={replyingTo ? "Write a reply" : "Start a discussion"}
+        onChange={(event) => { setDraft(event.target.value); event.target.style.height = "auto"; event.target.style.height = `${Math.min(event.target.scrollHeight, 120)}px`; }}
+        onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); send(); } }}
+        className="min-h-11 min-w-0 flex-1 resize-none bg-transparent py-2.5 text-base leading-6 outline-none placeholder:text-slate-500 sm:text-sm" />
+      <button type="submit" disabled={!draft.trim()} aria-label={replyingTo ? "Send reply" : "Send comment"} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-950 text-white disabled:opacity-30 dark:bg-white dark:text-black"><SendHorizonal className="h-5 w-5" /></button>
+    </div>
+    {error ? <p role="alert" className="mt-2 text-xs text-red-500">{error}</p> : null}
+  </form>;
 }
