@@ -1,14 +1,12 @@
 import Link from "next/link";
-import { ArrowLeft, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 
-export function SettingsScreen({ title, children, back = "/student/settings", action }: { title: string; children: ReactNode; back?: string; action?: ReactNode }) {
-  return <section className="mx-auto w-full max-w-[640px] text-[var(--student-text)]">
-    <header className="mb-5 flex min-h-14 items-center gap-3 border-b border-[var(--student-border)] pb-3">
-      <Link href={back} aria-label="Go back" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-[var(--student-surface-alt)]"><ArrowLeft size={22} /></Link>
-      <h1 className="min-w-0 flex-1 text-[20px] font-bold">{title}</h1>{action}
-    </header>
-    <div className="space-y-4 pb-8">{children}</div>
+export function SettingsScreen({ title, children, action, footer }: { title: string; children: ReactNode; back?: string; action?: ReactNode; footer?: ReactNode }) {
+  return <section aria-label={title} className="flex h-full min-h-0 w-full flex-col text-[var(--student-text)]">
+    {action && <div className="absolute right-2 top-[calc(env(safe-area-inset-top)+6px)] z-30">{action}</div>}
+    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain"><div className="mx-auto w-full max-w-[640px] space-y-4 px-5 pt-5 pb-[max(24px,env(safe-area-inset-bottom))]">{children}</div></div>
+    {footer && <footer className="shrink-0 border-t border-[var(--student-border)] bg-[var(--student-surface)] px-5 pt-3 pb-[max(16px,env(safe-area-inset-bottom))]"><div className="mx-auto w-full max-w-[600px]">{footer}</div></footer>}
   </section>;
 }
 

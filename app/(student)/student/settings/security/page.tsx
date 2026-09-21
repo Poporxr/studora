@@ -1,3 +1,4 @@
+import { SettingsScreen } from "../_components/settings-screen";
 import { clerkClient } from "@clerk/nextjs/server";
 import { requireStudentUser } from "@/lib/auth/current-user";
 
@@ -17,7 +18,7 @@ export default async function StudentSettingsSecurityPage() {
     null;
 
   return (
-    <AccountSecurityForm
+    <SettingsScreen title="Account and security"><AccountSecurityForm
       initialValues={{
         connectedProviders: clerkUser.externalAccounts.map(
           (account) => account.provider,
@@ -32,6 +33,6 @@ export default async function StudentSettingsSecurityPage() {
         phone: user.phone ?? primaryPhone?.phoneNumber ?? "",
         phoneVerified: primaryPhone?.verification?.status === "verified",
       }}
-    />
+    /></SettingsScreen>
   );
 }

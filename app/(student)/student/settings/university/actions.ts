@@ -16,8 +16,8 @@ export async function searchAcademicOptions(field: string, query = "", offset = 
   const name = q ? { contains: q, mode: "insensitive" as const } : undefined;
   let rows: { id: string; name: string; subtitle?: string }[];
   if (field === "institution") {
-    const items = await prisma.institution.findMany({ where: { deletedAt: null, isActive: true, name }, orderBy: [{ name: "asc" }, { id: "asc" }], skip, take: 36, select: { id: true, name: true, state: true, city: true, type: true } });
-    rows = items.map(item => ({ id: item.id, name: item.name, subtitle: [item.state, item.city].filter(Boolean).join(" · ") || item.type }));
+    const items = await prisma.institution.findMany({ where: { deletedAt: null, isActive: true, name }, orderBy: [{ name: "asc" }, { id: "asc" }], skip, take: 36, select: { id: true, name: true } });
+    rows = items.map(item => ({ id: item.id, name: item.name }));
   } else if (field === "department") {
     if (!user.studentProfile?.universityId) return { rows: [], hasMore: false };
     const offered = await prisma.universityDepartment.findMany({ where: { universityId: user.studentProfile.universityId }, select: { departmentId: true } });

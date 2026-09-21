@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Cropper, { type Area } from "react-easy-crop";
 import {
   useActionState,
@@ -265,6 +265,8 @@ function FormCard({
 }
 
 function SettingsBackLink() {
+  const pathname = usePathname();
+  if (pathname.startsWith("/student/settings")) return null;
   return (
     <StudentBackButton
       label="Go back to settings"

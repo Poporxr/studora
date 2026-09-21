@@ -1,5 +1,3 @@
-import { StudentSettingsSkeleton } from "../_components/student-loading-skeletons";
-
-export default function SettingsLoading() {
-  return <StudentSettingsSkeleton />;
-}
+import { SettingsScreen } from "./_components/settings-screen";
+import { LoadingBar, LoadingCard } from "./_components/loading-parts";
+export default function Loading() { return <SettingsScreen title="Settings"><div role="status" aria-label="Loading settings" className="space-y-4"><div className="space-y-2"><LoadingBar className="ml-4 h-3 w-20" /><LoadingCard><LoadingBar className="h-12 w-full" /><LoadingBar className="h-12 w-full" /></LoadingCard></div><div className="space-y-2"><LoadingBar className="ml-4 h-3 w-20" /><LoadingCard><LoadingBar className="h-12 w-full" /><LoadingBar className="h-12 w-full" /></LoadingCard></div><div className="space-y-2"><LoadingBar className="ml-4 h-3 w-20" /><LoadingCard><LoadingBar className="h-12 w-full" /><LoadingBar className="h-12 w-full" /></LoadingCard></div><div className="space-y-2"><LoadingBar className="ml-4 h-3 w-20" /><LoadingCard><LoadingBar className="h-12 w-full" /><LoadingBar className="h-12 w-full" /></LoadingCard></div></div></SettingsScreen>; }

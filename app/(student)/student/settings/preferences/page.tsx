@@ -1,3 +1,4 @@
+import { SettingsScreen } from "../_components/settings-screen";
 import type { Prisma } from "@/app/generated/prisma/client";
 import { requireStudentUser } from "@/lib/auth/current-user";
 
@@ -31,7 +32,7 @@ export default async function StudentSettingsPreferencesPage() {
   const feedPreference = getString(metadata.feedPreference);
 
   return (
-    <NotificationPreferencesForm
+    <SettingsScreen title="Preferences"><NotificationPreferencesForm
       initialValues={{
         accountSecurity: getBoolean(notificationPreferences.accountSecurity),
         emailDigest: getBoolean(notificationPreferences.emailDigest),
@@ -46,6 +47,6 @@ export default async function StudentSettingsPreferencesPage() {
             : "system",
         toolReminders: getBoolean(notificationPreferences.toolReminders),
       }}
-    />
+    /></SettingsScreen>
   );
 }

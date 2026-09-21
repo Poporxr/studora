@@ -1,0 +1,3 @@
+import { SettingsScreen } from "../_components/settings-screen";
+import { LoadingBar, LoadingCard } from "../_components/loading-parts";
+export default function Loading() { return <SettingsScreen title="Account and security"><div role="status" aria-label="Loading account and security" className="space-y-4"><LoadingCard><LoadingBar className="h-6 w-44" /><LoadingBar className="h-12 w-full" /><LoadingBar className="h-12 w-full" /></LoadingCard><LoadingCard><LoadingBar className="h-6 w-28" /><LoadingBar className="h-12 w-full" /><LoadingBar className="h-12 w-full" /><LoadingBar className="h-12 w-full" /></LoadingCard></div></SettingsScreen>; }
