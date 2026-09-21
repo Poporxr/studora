@@ -1,5 +1,3 @@
-import { StudentCoursesSkeleton } from "../_components/student-loading-skeletons";
-
 export default function CoursesLoading() {
-  return <StudentCoursesSkeleton />;
+ return <div role="status" aria-label="Loading courses" className="mx-auto max-w-[800px] animate-pulse px-4 pt-3 pb-24"><div className="flex items-center justify-between"><div className="h-8 w-28 rounded-lg bg-[var(--student-surface-alt)]" /><div className="h-10 w-10 rounded-full bg-[var(--student-surface-alt)]" /></div><div className="mt-4 h-12 rounded-2xl bg-[var(--student-surface-alt)]" /><div className="mt-3 flex gap-2 overflow-hidden">{[0,1,2,3].map(i => <div key={i} className="h-11 w-24 shrink-0 rounded-full bg-[var(--student-surface-alt)]" />)}</div><div className="mt-4 grid gap-3 md:grid-cols-2">{[0,1,2,3,4,5].map(i => <div key={i} className="space-y-3 rounded-2xl border border-[var(--student-border)] p-4"><div className="h-5 w-24 rounded bg-[var(--student-surface-alt)]" /><div className="h-4 w-3/4 rounded bg-[var(--student-surface-alt)]" /><div className="h-3 w-28 rounded bg-[var(--student-surface-alt)]" /></div>)}</div></div>;
 }

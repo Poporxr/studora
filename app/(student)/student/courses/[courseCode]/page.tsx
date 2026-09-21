@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getStudentCourseDetail } from "../../_components/student-course-detail-data";
 import { StudentCourseDetailPage } from "../../_components/student-course-detail";
 
-export const revalidate = 300;
+export const dynamic = "force-dynamic";
 
 export default async function CourseDetailsPage({
   params,
@@ -11,10 +11,7 @@ export default async function CourseDetailsPage({
   params: Promise<{ courseCode: string }>;
 }) {
   const { courseCode } = await params;
-  const course = await getStudentCourseDetail(courseCode, {
-    bookmarkTake: 50,
-    resourceTake: 60,
-  });
+  const course = await getStudentCourseDetail(courseCode);
 
   if (!course) {
     notFound();

@@ -1,9 +1,6 @@
 "use server";
 
-import {
-  ResourceStatus,
-  ResourceVisibility,
-} from "@/app/generated/prisma/client";
+import { getAccessibleStudentResource } from "@/lib/student-resource-access";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
 import { invalidateCacheScopes } from "@/lib/redis";
@@ -18,36 +15,7 @@ export async function bookmarkStudentCourseResource(
   clipped = true,
 ): Promise<BookmarkResult> {
   const user = await requireStudentUser();
-  const departmentId = user.studentProfile?.departmentId;
-
-  if (!departmentId) {
-    return {
-      ok: false,
-      bookmarked: false,
-      message: "Complete your student profile before saving materials.",
-    };
-  }
-
-  const resource = await prisma.resource.findFirst({
-    where: {
-      id: resourceId,
-      deletedAt: null,
-      status: ResourceStatus.APPROVED,
-      visibility: {
-        in: [
-          ResourceVisibility.PUBLIC,
-          ResourceVisibility.STUDENTS_ONLY,
-          ResourceVisibility.COURSE_ONLY,
-        ],
-      },
-      course: {
-        departmentId,
-        isActive: true,
-        deletedAt: null,
-      },
-    },
-    select: { id: true },
-  });
+  const resource = await getAccessibleStudentResource(resourceId, user);
 
   if (!resource) {
     return {

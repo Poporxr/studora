@@ -1,0 +1,3 @@
+"use client";
+import Link from "next/link";
+export default function CourseError({ reset }: { reset: () => void }) { return <div className="flex h-full flex-col items-center justify-center gap-4 px-6 py-16 text-center"><h1 className="text-lg font-bold">Couldn&apos;t load courses</h1><p className="text-sm text-[var(--student-text-muted)]">Check your connection and try again.</p><button onClick={reset} className="min-h-11 rounded-full bg-[var(--student-text)] px-6 text-sm font-bold text-[var(--student-surface)]">Try again</button><Link href="/student/courses" className="py-3 text-sm underline">Back to courses</Link></div>; }

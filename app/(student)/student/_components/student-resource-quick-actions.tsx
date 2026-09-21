@@ -7,6 +7,7 @@ import {
   Eye,
   Flag,
   MoreVertical,
+  MoreHorizontal,
   Paperclip,
   Sparkles,
 } from "lucide-react";
@@ -25,6 +26,7 @@ type StudentResourceQuickActionsProps = {
   downloadUrl?: string;
   isBookmarked?: boolean;
   buttonClassName?: string;
+  inlineClip?: boolean;
 };
 
 export function StudentResourceQuickActions({
@@ -34,6 +36,7 @@ export function StudentResourceQuickActions({
   downloadUrl,
   isBookmarked,
   buttonClassName,
+  inlineClip = false,
 }: StudentResourceQuickActionsProps) {
   const { showToast } = useToast();
   const [open, setOpen] = useState(false);
@@ -45,6 +48,7 @@ export function StudentResourceQuickActions({
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    if (!open) return;
     function handlePointerDown(event: MouseEvent) {
       if (!menuRef.current) return;
       if (!menuRef.current.contains(event.target as Node)) {
@@ -65,7 +69,7 @@ export function StudentResourceQuickActions({
       document.removeEventListener("mousedown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, []);
+  }, [open]);
 
   function handleSaveBookmark() {
     if (isPending) {
@@ -76,7 +80,9 @@ export function StudentResourceQuickActions({
     const nextSaved = !saved;
 
     startTransition(async () => {
-      const result = await bookmarkStudentCourseResource(resourceId, nextSaved);
+      let result;
+      try { result = await bookmarkStudentCourseResource(resourceId, nextSaved); }
+      catch { showToast({ title: "Couldn't save material", description: "Check your connection and try again.", variant: "error" }); return; }
 
       if (result.ok) {
         setSaved(result.bookmarked);
@@ -134,16 +140,17 @@ export function StudentResourceQuickActions({
   const materialHref = `/student/resource/${resourceId}`;
 
   return (
-    <div className="relative z-20" ref={menuRef}>
+    <div className={`relative ${open ? "z-30" : "z-0"} ${inlineClip ? "mt-2 flex items-center justify-between gap-1" : ""}`} ref={menuRef}>
+      {inlineClip && <button type="button" aria-pressed={saved} disabled={isPending} onClick={handleSaveBookmark} className={`inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-full px-2 text-xs font-medium disabled:opacity-50 ${saved ? "text-[var(--student-accent)]" : "text-[var(--student-text-muted)]"}`}><Paperclip size={16} />{isPending ? "Saving..." : saved ? "Clipped" : "Clip"}</button>}
       <button
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Open actions for ${title}`}
         onClick={() => setOpen((current) => !current)}
-        className={triggerClassName}
+        className={inlineClip ? "flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--student-text-muted)]" : triggerClassName}
       >
-        <MoreVertical className="h-[15px] w-[15px]" strokeWidth={2} />
+        {inlineClip ? <MoreHorizontal size={18} /> : <MoreVertical className="h-[15px] w-[15px]" strokeWidth={2} />}
       </button>
 
       {open ? (

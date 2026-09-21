@@ -43,6 +43,9 @@ export function StudentShellClient({
   const isDashboardHome = pathname === "/student/home";
   const isDashboardSecondary = pathname.startsWith("/student/home/");
   const isSettingsPage = pathname === "/student/settings" || pathname.startsWith("/student/settings/");
+  const isCoursesPage = pathname === "/student/courses" || pathname.startsWith("/student/courses/");
+  const isCourseDetailPage = pathname.startsWith("/student/courses/");
+  const isFullHeightPage = isSettingsPage || isCourseDetailPage;
   const isSearchPage = pathname === "/student/search";
   const isPostPage = pathname.startsWith("/student/post/");
   const isBookmarksPage =
@@ -77,14 +80,14 @@ export function StudentShellClient({
               <StudentSidebar user={user} />
 
               <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
-                {useFeedChrome || isSettingsPage ? null : (
+                {useFeedChrome || isSettingsPage || isCoursesPage ? null : (
                   <StudentTopbar user={user} />
                 )}
 
                 <main
                   ref={mainRef}
                   className={`min-w-0 flex-1 overflow-y-auto overflow-x-hidden md:h-full ${
-                    isSettingsPage ? "overflow-hidden !p-0" : useFeedChrome
+                    isFullHeightPage ? "overflow-hidden !p-0" : isCoursesPage ? "!p-0" : useFeedChrome
                       ? `px-0 pb-0 pt-0 ${useDashboardChrome ? "md:overflow-hidden" : ""}`
                       : `px-4 pb-28 pt-4 sm:px-5 md:pb-8 ${
                           isSearchPage
@@ -94,7 +97,7 @@ export function StudentShellClient({
                   }`}
                 >
                   <div
-                    className={isSettingsPage ? "h-full w-full" : `mx-auto w-full max-w-[430px] sm:max-w-[720px] ${
+                    className={isFullHeightPage ? "h-full w-full" : isCoursesPage ? "w-full" : `mx-auto w-full max-w-[430px] sm:max-w-[720px] ${
                       useFeedChrome ? "md:max-w-none md:h-full" : "lg:max-w-[1180px]"
                     }`}
                   >
@@ -105,7 +108,7 @@ export function StudentShellClient({
             </div>
           </div>
 
-          {!isSettingsPage && <StudentMobileBottomNav />}
+          {!isSettingsPage && !isCourseDetailPage && <StudentMobileBottomNav />}
         </div>
       </StudentAccountDrawerProvider>
     </StudentNotificationsProvider>

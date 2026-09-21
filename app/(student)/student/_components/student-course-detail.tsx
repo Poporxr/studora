@@ -1,128 +1,22 @@
 "use client";
-
-import { useMemo, useState } from "react";
-import { BookOpen } from "lucide-react";
-
+import { useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { ArrowLeft, Download, FileText, GraduationCap, Hash, Share2, Star } from "lucide-react";
 import type { StudentCourseDetail } from "./student-course-data";
-import { StudentCourseResourceCard } from "./student-course-resource-card";
-import { StudentCourseResourcesPagination } from "./student-course-resources-pagination";
-import { StudentCourseShell } from "./student-course-shell";
-import { usePaginatedItems } from "./use-paginated-items";
-
-const ALL_RESOURCES_PAGE_SIZE = 6;
-const TOP_RESOURCES_LIMIT = 4;
-
-type CourseDetailTab = "resources" | "all-resources";
-
-export function StudentCourseDetailPage({
-  course,
-  courseCode,
-}: {
-  course: StudentCourseDetail;
-  courseCode: string;
-}) {
-  const [activeTab, setActiveTab] = useState<CourseDetailTab>("resources");
-
-  const topResources = useMemo(
-    () => course.resources.slice(0, TOP_RESOURCES_LIMIT),
-    [course.resources],
-  );
-
-  const { paginatedItems: paginatedResources, safePage, setCurrentPage, totalPages } =
-    usePaginatedItems(course.resources, ALL_RESOURCES_PAGE_SIZE);
-
-  return (
-    <StudentCourseShell
-      course={course}
-      courseCode={courseCode}
-      activeTab={activeTab}
-      onTabChange={setActiveTab}
-    >
-      {activeTab === "resources" ? (
-        <section className="space-y-3">
-          <div className="flex items-center justify-between pb-1">
-            <p className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-slate-400 dark:text-white/25">
-              Curated picks
-            </p>
-            <span className="text-[11px] text-slate-400 dark:text-white/25">
-              Top {TOP_RESOURCES_LIMIT}
-            </span>
-          </div>
-
-          <ResourcesFeed
-            resources={topResources}
-            emptyTitle="No top resources yet"
-            emptyMessage="Approved materials for this course will appear here."
-          />
-        </section>
-      ) : null}
-
-      {activeTab === "all-resources" ? (
-        <section className="space-y-3">
-          {/* Header card */}
-          <div className="rounded-xl border border-slate-200/80 bg-white px-4 py-3.5 shadow-sm dark:border-white/[0.07] dark:bg-[#141416] dark:shadow-none">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h2 className="text-[15px] font-semibold text-slate-950 dark:text-white">
-                  All resources
-                </h2>
-                <p className="mt-0.5 text-[12px] leading-5 text-slate-500 dark:text-white/40">
-                  Every approved {course.code} material in one feed.
-                </p>
-              </div>
-              {course.notesFound ? (
-                <span className="shrink-0 rounded-lg border border-slate-200/80 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:border-white/[0.07] dark:bg-white/[0.04] dark:text-white/55">
-                  {course.notesFound}
-                </span>
-              ) : null}
-            </div>
-          </div>
-
-          <ResourcesFeed
-            resources={paginatedResources}
-            emptyTitle="No resources yet"
-            emptyMessage="Approved materials for this course will appear here."
-          />
-
-          <StudentCourseResourcesPagination
-            currentPage={safePage}
-            totalPages={totalPages}
-            onPageChange={setCurrentPage}
-          />
-        </section>
-      ) : null}
-    </StudentCourseShell>
-  );
-}
-
-function ResourcesFeed({
-  resources,
-  emptyTitle,
-  emptyMessage,
-}: {
-  resources: StudentCourseDetail["resources"];
-  emptyTitle: string;
-  emptyMessage: string;
-}) {
-  if (resources.length === 0) {
-    return (
-      <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-slate-200/80 bg-white px-6 py-12 text-center dark:border-white/[0.08] dark:bg-white/[0.02]">
-        <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200/80 bg-slate-50 dark:border-white/[0.08] dark:bg-white/[0.04]">
-          <BookOpen className="h-5 w-5 text-slate-400 dark:text-white/25" strokeWidth={2} />
-        </span>
-        <div>
-          <h3 className="text-[14px] font-semibold text-slate-700 dark:text-white/65">{emptyTitle}</h3>
-          <p className="mt-0.5 text-[12px] leading-5 text-slate-400 dark:text-white/30">{emptyMessage}</p>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-2">
-      {resources.map((resource) => (
-        <StudentCourseResourceCard key={resource.id} resource={resource} />
-      ))}
-    </div>
-  );
+export function StudentCourseDetailPage({ course }: { course: StudentCourseDetail; courseCode: string }) {
+ const [tab, setTab] = useState("contributors");
+ const [shareMessage, setShareMessage] = useState("");
+ async function share() { try { const url = window.location.href; if (navigator.share) await navigator.share({ title: `${course.code} - ${course.title}`, url }); else { await navigator.clipboard.writeText(url); setShareMessage("Course link copied."); } } catch (error) { if (!(error instanceof Error && error.name === "AbortError")) setShareMessage("Couldn't share. Copy the page address from your browser."); } }
+ return <div className="mx-auto flex h-full min-h-0 max-w-[900px] flex-col">
+  <div className="relative h-[28dvh] min-h-[140px] max-h-[260px] shrink-0 overflow-hidden bg-[var(--student-surface-alt)]"><Image src="https://images.unsplash.com/photo-1517694712202-14dd9538aa97?q=80&w=1200&auto=format&fit=crop" alt="" fill sizes="(max-width: 768px) 100vw, 900px" unoptimized className="object-cover" /><div className="absolute inset-x-0 top-0 flex justify-between bg-gradient-to-b from-black/20 to-transparent p-4"><Link href="/student/courses" aria-label="Back to courses" className="flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-[#111]"><ArrowLeft size={22} /></Link><button onClick={share} aria-label="Share course" className="flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-[#111]"><Share2 size={19} /></button></div></div>
+  <div className="relative -mt-[30px] flex min-h-0 flex-1 flex-col rounded-t-[32px] bg-[var(--student-surface)] pt-5">
+   <div className="shrink-0 px-5"><h1 className="text-[22px] font-black leading-7">{course.title}</h1><div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] font-semibold text-[var(--student-text-muted)]"><span className="flex items-center gap-1.5"><Hash size={13} />{course.code}</span>{course.lecturer && <span className="flex items-center gap-1.5"><GraduationCap size={13} />{course.lecturer}</span>}</div><h2 className="mt-5 text-[15px] font-extrabold">About Course</h2><p className="mt-1.5 line-clamp-2 text-[13.5px] leading-[19px] text-[var(--student-text-muted)]">{course.description || "Resources, notes, and past questions for this course, shared by students."}</p>{shareMessage && <p role="status" className="mt-2 text-xs">{shareMessage}</p>}</div>
+   <div role="tablist" aria-label="Course highlights" className="mt-4 flex shrink-0 border-b border-[var(--student-border)]">{[{ id: "contributors", label: "Top Contributors" }, { id: "resources", label: "Top Resources" }].map(item => <button key={item.id} id={`tab-${item.id}`} role="tab" aria-selected={tab === item.id} aria-controls="course-highlights" onClick={() => setTab(item.id)} className={`min-h-12 flex-1 border-b-2 px-3 text-sm font-bold ${tab === item.id ? "border-[var(--student-accent)] text-[var(--student-text)]" : "border-transparent text-[var(--student-text-muted)]"}`}>{item.label}</button>)}</div>
+   <div id="course-highlights" role="tabpanel" aria-labelledby={`tab-${tab}`} className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+    {tab === "contributors" ? <div className="space-y-3">{course.contributors.map((author, index) => <Link key={author.id} href={`/student/user-profile/${author.id}`} className="flex items-center gap-3 rounded-2xl border border-[var(--student-border)] p-3"><span className="w-4 text-xs font-bold text-[var(--student-text-muted)]">{index + 1}</span>{author.imageUrl ? <Image src={author.imageUrl} alt="" width={44} height={44} unoptimized className="h-11 w-11 rounded-full object-cover" /> : <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--student-surface-alt)] font-bold">{author.name.slice(0, 1)}</span>}<div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{author.name}</p><p className="mt-1 text-xs text-[var(--student-text-muted)]">{author.contributions} {author.contributions === 1 ? "contribution" : "contributions"}</p></div></Link>)}{!course.contributors.length && <p className="py-6 text-center text-[13px] text-[var(--student-text-muted)]">No contributors yet for this course.</p>}</div> : <div className="space-y-2.5">{course.resources.map(resource => <Link key={resource.id} href={resource.fileUrl ? `/student/resource/${resource.id}` : `/student/post/${resource.id}`} className="flex items-center gap-3 rounded-2xl border border-[var(--student-border)] p-3"><span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-[var(--student-accent-soft)] text-[var(--student-accent)]"><FileText size={22} /></span><div className="min-w-0 flex-1"><p className="truncate text-[13.5px] font-bold">{resource.title}</p><p className="mt-0.5 truncate text-[11px] text-[var(--student-text-muted)]">{resource.author} &middot; {resource.label}</p><div className="mt-1.5 flex items-center gap-3 text-[11px] text-[var(--student-text-soft)]"><span className="flex items-center gap-1"><Download size={11} />{resource.downloadCount}</span><span className="flex items-center gap-1"><Star size={11} />{resource.bookmarkCount}</span><span>{resource.viewCount} views</span></div></div></Link>)}{!course.resources.length && <p className="py-6 text-center text-[13px] text-[var(--student-text-muted)]">No resources yet for this course.</p>}</div>}
+   </div>
+   <footer className="shrink-0 border-t border-[var(--student-border)] px-5 pt-3 pb-[max(16px,env(safe-area-inset-bottom))]"><Link href={`/student/courses/${encodeURIComponent(course.code)}/resources`} className="flex min-h-[52px] items-center justify-center rounded-2xl bg-[var(--student-accent)] px-4 py-3 text-[15px] font-extrabold text-white">View Resources</Link></footer>
+  </div>
+ </div>;
 }

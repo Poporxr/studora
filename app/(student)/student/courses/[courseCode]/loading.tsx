@@ -1,5 +1,3 @@
-import { StudentDetailSkeleton } from "../../_components/student-loading-skeletons";
-
 export default function CourseDetailLoading() {
-  return <StudentDetailSkeleton />;
+ return <div role="status" aria-label="Loading course overview" className="mx-auto flex h-full max-w-[900px] animate-pulse flex-col"><div className="h-[28dvh] min-h-[140px] max-h-[260px] shrink-0 bg-[var(--student-surface-alt)]" /><div className="relative -mt-[30px] flex min-h-0 flex-1 flex-col rounded-t-[32px] bg-[var(--student-surface)] p-5"><div className="h-7 w-3/4 rounded bg-[var(--student-surface-alt)]" /><div className="mt-3 h-4 w-1/2 rounded bg-[var(--student-surface-alt)]" /><div className="mt-5 h-5 w-28 rounded bg-[var(--student-surface-alt)]" /><div className="mt-2 h-10 w-full rounded bg-[var(--student-surface-alt)]" /><div className="my-4 h-12 w-full rounded bg-[var(--student-surface-alt)]" /><div className="min-h-0 flex-1 space-y-3 overflow-hidden">{[0,1,2].map(i => <div key={i} className="flex gap-3 rounded-2xl border border-[var(--student-border)] p-3"><div className="h-11 w-11 rounded-full bg-[var(--student-surface-alt)]" /><div className="h-10 w-1/2 rounded bg-[var(--student-surface-alt)]" /></div>)}</div><div className="mt-4 h-[52px] shrink-0 rounded-2xl bg-[var(--student-surface-alt)]" /></div></div>;
 }
