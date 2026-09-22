@@ -108,7 +108,7 @@ export function StudentShellClient({
             </div>
           </div>
 
-          {!isSettingsPage && !isCourseDetailPage && <StudentMobileBottomNav />}
+          {!isSettingsPage && !isCourseDetailPage && !isPublicProfilePage && !pathname.startsWith("/student/profile/") && <StudentMobileBottomNav />}
         </div>
       </StudentAccountDrawerProvider>
     </StudentNotificationsProvider>

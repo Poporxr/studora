@@ -1,66 +1,26 @@
 "use client";
 
+import { StudentFeedCard } from "./student-feed-card";
+import { buildStudentFeedItem } from "./student-post-transfer";
+
 import Image from "next/image";
 import Link from "next/link";
-import dynamic from "next/dynamic";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent as ReactMouseEvent } from "react";
 import type { LucideIcon } from "lucide-react";
-import {
-  ArrowUpFromLine,
-  ArrowLeft,
-  BarChart3,
-  Check,
-  ChevronDown,
-  Download,
-  Eye,
-  Flag,
-  FileText,
-  Heart,
-  Image as ImageIcon,
-  MessageSquareText,
-  MessageCircle,
-  MoreHorizontal,
-  Repeat2,
-  SendHorizonal,
-  School,
-  Sparkles,
-  TrendingUp,
-  UsersRound,
-  RefreshCw,
-  X,
-} from "lucide-react";
+import { ArrowLeft, ChevronDown, Eye, FileText, Heart, Image as ImageIcon, MessageSquareText, MessageCircle, MoreHorizontal, SendHorizonal, Sparkles, TrendingUp, UsersRound, RefreshCw, X } from "lucide-react";
 
 import { clientRateLimitedFetch, clampRateLimitedInput } from "@/lib/client-rate-limit";
-import { ExpandableDescription } from "./expandable-description";
-import { LocalLikeButton } from "./local-like-button";
-import { PostBookmarkButton } from "./post-bookmark-button";
-import { StudentBackButton } from "./student-back-button";
-import { StudentResourceAiToolDialog } from "./student-resource-ai-tool-dialog";
-import { StudentResourceReportDialog } from "./student-resource-report-dialog";
-import { StudentDocumentThumbnail } from "./student-document-thumbnail";
-import type { StudentPost, StudentPostComment } from "./student-post-data";
-import {
-  readStudentCommentsSnapshot,
-  readStudentPostSnapshot,
-  writeStudentCommentsSnapshot,
-  writeStudentPostSnapshot,
-} from "./student-post-transfer";
 
-const StudentDocViewerClient = dynamic(
-  () =>
-    import("./student-doc-viewer-client").then(
-      (mod) => mod.StudentDocViewerClient,
-    ),
-  {
-    loading: () => (
-      <div className="flex h-full min-h-[280px] items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-[2.5px] border-slate-200 border-t-slate-950 dark:border-white/10 dark:border-t-white" />
-      </div>
-    ),
-    ssr: false,
-  },
-);
+import { LocalLikeButton } from "./local-like-button";
+
+import { StudentBackButton } from "./student-back-button";
+
+
+
+import type { StudentPost, StudentPostComment } from "./student-post-data";
+import { readStudentCommentsSnapshot, readStudentPostSnapshot, writeStudentCommentsSnapshot, writeStudentPostSnapshot } from "./student-post-transfer";
 
 type CommentStatus = "sending" | "sent" | "failed";
 
@@ -245,462 +205,9 @@ function ActionButton({
   );
 }
 
-// ── Post menu ─────────────────────────────────────────────────────────────────
-function PostMenu({ post }: { post: StudentPost }) {
-  const [open, setOpen] = useState(false);
-  const [aiOpen, setAiOpen] = useState(false);
-  const [reportOpen, setReportOpen] = useState(false);
-  const ref = useRef<HTMLDivElement | null>(null);
-  const isResource = post.kind === "RESOURCE";
-
-  useEffect(() => {
-    function handlePointerDown(event: MouseEvent) {
-      if (!ref.current?.contains(event.target as Node)) setOpen(false);
-    }
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
-    }
-    document.addEventListener("mousedown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, []);
-
-  return (
-    <div className="relative" ref={ref}>
-      <button
-        type="button"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label="Post actions"
-        onClick={() => setOpen((v) => !v)}
-        className="flex h-9 w-9 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-600 dark:hover:bg-white/[0.06] dark:hover:text-slate-400"
-      >
-        <MoreHorizontal className="h-[18px] w-[18px]" strokeWidth={2} />
-      </button>
-
-      {open ? (
-        <div
-          role="menu"
-          className="absolute right-0 top-10 z-40 w-48 overflow-hidden rounded-[14px] border border-slate-200/80 bg-white p-1 shadow-[0_8px_24px_rgba(15,23,42,0.12)] dark:border-white/[0.06] dark:bg-[#1a1a1a] dark:shadow-[0_8px_24px_rgba(0,0,0,0.4)]"
-        >
-          {isResource ? (
-            <>
-              {[
-                { href: post.previewHref, icon: Eye, label: "Preview resource" },
-                { href: post.previewHref, icon: Download, label: "Open material" },
-              ].map(({ href, icon: Icon, label: itemLabel }) => (
-                <Link
-                  key={itemLabel}
-                  href={href}
-                  role="menuitem"
-                  onClick={() => setOpen(false)}
-                  className="flex items-center gap-2 rounded-[9px] px-2.5 py-2 text-[12px] font-semibold text-slate-700 transition hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-white/[0.06]"
-                >
-                  <Icon className="h-3.5 w-3.5" strokeWidth={2.2} />
-                  {itemLabel}
-                </Link>
-              ))}
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => { setOpen(false); setAiOpen(true); }}
-                className="flex w-full items-center gap-2 rounded-[9px] px-2.5 py-2 text-left text-[12px] font-semibold text-slate-700 transition hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-white/[0.06]"
-              >
-                <Sparkles className="h-3.5 w-3.5" strokeWidth={2.2} />
-                Open with Sage
-              </button>
-              <div className="my-0.5 h-px bg-slate-100 dark:bg-white/[0.05]" />
-            </>
-          ) : null}
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => { setOpen(false); setReportOpen(true); }}
-            className="flex w-full items-center gap-2 rounded-[9px] px-2.5 py-2 text-left text-[12px] font-semibold text-red-400 transition hover:bg-red-50 dark:hover:bg-red-500/10"
-          >
-            <Flag className="h-3.5 w-3.5" strokeWidth={2.2} />
-            Report post
-          </button>
-        </div>
-      ) : null}
-
-      <StudentResourceReportDialog open={reportOpen} onClose={() => setReportOpen(false)} resourceId={post.id} resourceTitle={post.title} />
-      {isResource ? (
-        <StudentResourceAiToolDialog open={aiOpen} onClose={() => setAiOpen(false)} resourceId={post.id} title={post.title} />
-      ) : null}
-    </div>
-  );
-}
-
-// ── File card ─────────────────────────────────────────────────────────────────
-function FileCard({ post }: { post: StudentPost }) {
-  return (
-    <Link
-      href={post.previewHref}
-      className="mt-4 flex min-w-0 max-w-full items-center gap-3 overflow-hidden rounded-[14px] border border-slate-200/80 bg-white p-3 transition hover:border-slate-300 hover:shadow-[0_2px_8px_rgba(15,23,42,0.08)] dark:border-white/[0.06] dark:bg-white/[0.04] dark:hover:border-white/[0.12]"
-    >
-      <div className="relative flex h-11 w-9 shrink-0 items-center justify-center rounded-[10px] bg-red-500 text-[9px] font-black text-white shadow-sm">
-        <span className="absolute right-0 top-0 h-2.5 w-2.5 rounded-bl-md rounded-tr-[10px] bg-red-300" />
-        {post.fileType}
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[13.5px] font-bold text-slate-900 dark:text-slate-100">{post.fileName}</p>
-        <p className="mt-0.5 text-[11.5px] font-medium text-slate-400 dark:text-slate-600">
-          {post.fileSize} · {post.pages}
-        </p>
-      </div>
-      <Eye className="h-[15px] w-[15px] shrink-0 text-slate-400 dark:text-slate-600" strokeWidth={2.2} />
-    </Link>
-  );
-}
-
 // ── Comment merging ───────────────────────────────────────────────────────────
-const untitledPostTitle = "Untitled post";
 
-function TextPostBody({ post }: { post: StudentPost }) {
-  const hasVisibleTitle = post.title && post.title !== untitledPostTitle;
 
-  return (
-    <>
-      {hasVisibleTitle ? (
-        <h2 className="mt-3.5 text-[20px] font-black leading-tight tracking-tight text-slate-900 dark:text-white sm:text-[22px]">
-          {post.title}
-        </h2>
-      ) : null}
-      {post.description ? (
-        <ExpandableDescription
-          text={post.description}
-          threshold={220}
-          collapsedLines={2}
-          className={`${hasVisibleTitle ? "mt-2" : "mt-3.5"} text-[15px] leading-7 text-slate-700 dark:text-slate-300`}
-        />
-      ) : null}
-      {post.mediaUrl ? (
-        <div className="mt-4 overflow-hidden rounded-[16px] border border-slate-200/80 bg-slate-100 dark:border-white/[0.06] dark:bg-white/[0.04]">
-          <Image
-            src={post.mediaUrl}
-            alt={post.title || "Post media"}
-            width={860}
-            height={520}
-            className="max-h-[520px] w-full object-cover"
-            unoptimized
-          />
-        </div>
-      ) : null}
-    </>
-  );
-}
-void FileCard;
-
-function PollPostBody({ post }: { post: StudentPost }) {
-  const [options, setOptions] = useState(post.pollOptions);
-  const [viewerOptionId, setViewerOptionId] = useState(post.viewerPollVoteOptionId);
-  const totalVotes = options.reduce((sum, option) => sum + option.voteCount, 0);
-  const showResults = Boolean(viewerOptionId);
-
-  async function vote(optionId: string) {
-    const previousOptions = options;
-    const previousViewerOptionId = viewerOptionId;
-    setViewerOptionId(optionId);
-    setOptions((current) =>
-      current.map((option) => {
-        if (option.id === optionId) {
-          return { ...option, voteCount: option.voteCount + (previousViewerOptionId === optionId ? 0 : 1) };
-        }
-        if (option.id === previousViewerOptionId) {
-          return { ...option, voteCount: Math.max(0, option.voteCount - 1) };
-        }
-        return option;
-      }),
-    );
-
-    try {
-      const response = await clientRateLimitedFetch(
-        "/api/student/feed/actions/poll-vote",
-        {
-          body: JSON.stringify({ optionId, resourceId: post.id }),
-          cache: "no-store",
-          headers: { "Content-Type": "application/json" },
-          method: "POST",
-        },
-        { dedupe: false, key: `student-post-poll:${post.id}`, limit: 30, minIntervalMs: 150, windowMs: 60_000 },
-      );
-      const payload = (await response.json().catch(() => null)) as {
-        options?: StudentPost["pollOptions"];
-        viewerPollVoteOptionId?: string;
-      } | null;
-      if (!response.ok || !payload?.options) throw new Error("Poll vote failed.");
-      setOptions(payload.options);
-      setViewerOptionId(payload.viewerPollVoteOptionId ?? optionId);
-    } catch {
-      setOptions(previousOptions);
-      setViewerOptionId(previousViewerOptionId);
-    }
-  }
-
-  return (
-    <div className="mt-3.5">
-      <h2 className="text-[20px] font-black leading-tight tracking-tight text-slate-900 dark:text-white sm:text-[22px]">
-        {post.title}
-      </h2>
-      {post.description ? (
-        <p className="mt-2 text-[14px] leading-7 text-slate-500 dark:text-slate-500">
-          {post.description}
-        </p>
-      ) : null}
-      <div className="mt-4 space-y-2">
-        {options.map((option) => {
-          const percent = totalVotes > 0 ? Math.round((option.voteCount / totalVotes) * 100) : 0;
-          const mine = viewerOptionId === option.id;
-
-          return (
-            <button
-              key={option.id}
-              type="button"
-              onClick={() => void vote(option.id)}
-              className={`relative w-full overflow-hidden rounded-[14px] border px-4 py-3 text-left transition ${
-                mine
-                  ? "border-[var(--student-accent)] bg-[var(--student-accent-soft)]"
-                  : "border-slate-200 bg-white hover:bg-slate-50 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:bg-white/[0.06]"
-              }`}
-            >
-              {showResults ? (
-                <span
-                  className="absolute inset-y-0 left-0 bg-slate-100 dark:bg-white/[0.06]"
-                  style={{ width: `${percent}%` }}
-                />
-              ) : null}
-              <span className="relative flex items-center justify-between gap-3">
-                <span className="text-[13.5px] font-bold text-slate-800 dark:text-slate-200">
-                  {option.text}
-                </span>
-                {showResults ? (
-                  <span className="text-[12.5px] font-black text-slate-500 dark:text-slate-400">
-                    {percent}%
-                  </span>
-                ) : null}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-      <p className="mt-2 text-[12px] font-semibold text-slate-400 dark:text-slate-600">
-        {totalVotes} {totalVotes === 1 ? "vote" : "votes"} {showResults ? "- You voted" : "- Tap to vote"}
-      </p>
-    </div>
-  );
-}
-
-function QuizPostBody({ post }: { post: StudentPost }) {
-  const [answer, setAnswer] = useState(post.viewerQuizAnswer);
-
-  async function answerQuiz(optionId: string) {
-    if (answer) return;
-
-    try {
-      const response = await clientRateLimitedFetch(
-        "/api/student/feed/actions/quiz-answer",
-        {
-          body: JSON.stringify({ optionId, resourceId: post.id }),
-          cache: "no-store",
-          headers: { "Content-Type": "application/json" },
-          method: "POST",
-        },
-        { dedupe: false, key: `student-post-quiz:${post.id}`, limit: 30, minIntervalMs: 150, windowMs: 60_000 },
-      );
-      const payload = (await response.json().catch(() => null)) as StudentPost["viewerQuizAnswer"] | null;
-      if (!response.ok || !payload) throw new Error("Quiz answer failed.");
-      setAnswer(payload);
-    } catch {
-      // Keep the quiz answerable if the request fails.
-    }
-  }
-
-  return (
-    <div className="mt-3.5">
-      <h2 className="text-[20px] font-black leading-tight tracking-tight text-slate-900 dark:text-white sm:text-[22px]">
-        {post.title}
-      </h2>
-      {post.description ? (
-        <p className="mt-2 text-[14px] leading-7 text-slate-500 dark:text-slate-500">
-          {post.description}
-        </p>
-      ) : null}
-      <div className="mt-4 space-y-2">
-        {post.quizOptions.map((option) => {
-          const mine = answer?.optionId === option.id;
-          const correct = answer?.correctOptionId === option.id;
-          const answered = Boolean(answer);
-          const stateClass = !answered
-            ? "border-slate-200 bg-white hover:bg-slate-50 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:bg-white/[0.06]"
-            : correct
-              ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-200"
-              : mine
-                ? "border-red-300 bg-red-50 text-red-700 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-200"
-                : "border-slate-200 bg-white dark:border-white/[0.08] dark:bg-white/[0.03]";
-
-          return (
-            <button
-              key={option.id}
-              type="button"
-              onClick={() => void answerQuiz(option.id)}
-              disabled={answered}
-              className={`flex w-full items-center justify-between gap-3 rounded-[14px] border px-4 py-3 text-left transition ${stateClass}`}
-            >
-              <span className="text-[13.5px] font-bold">{option.text}</span>
-              {correct ? <Check className="h-4 w-4 shrink-0" strokeWidth={2.6} /> : null}
-              {mine && !correct ? <X className="h-4 w-4 shrink-0" strokeWidth={2.6} /> : null}
-            </button>
-          );
-        })}
-      </div>
-      <p className={`mt-2 text-[12px] font-bold ${answer ? answer.isCorrect ? "text-emerald-600 dark:text-emerald-300" : "text-red-500 dark:text-red-300" : "text-slate-400 dark:text-slate-600"}`}>
-        {answer ? answer.isCorrect ? "Correct." : "Not quite. The right answer is highlighted." : "Tap an option to answer"}
-      </p>
-    </div>
-  );
-}
-
-function DocumentPreviewOverlay({
-  onClose,
-  post,
-}: {
-  onClose: () => void;
-  post: StudentPost;
-}) {
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    const previousOverflow = window.document.body.style.overflow;
-    window.document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [onClose]);
-
-  const fileType = (post.fileType || "pdf").replace(/^\./, "").toLowerCase();
-  const viewerDocument = post.mediaUrl
-    ? {
-        fileName: post.fileName || post.title,
-        fileType,
-        uri: post.mediaUrl,
-      }
-    : null;
-
-  return (
-    <div className="fixed inset-0 z-[160] flex h-dvh flex-col bg-[#f5f5f5] dark:bg-[#0d0d0d] md:bg-black/45 md:p-6 md:backdrop-blur-sm">
-      <div className="flex min-h-0 w-full flex-1 flex-col bg-[#f5f5f5] dark:bg-[#0d0d0d] md:mx-auto md:max-w-[980px] md:overflow-hidden md:rounded-[22px] md:border md:border-slate-200/80 md:bg-white md:shadow-[0_18px_60px_rgba(15,23,42,0.22)] dark:md:border-white/[0.08] dark:md:bg-[#111]">
-        <header className="flex h-[54px] shrink-0 items-center justify-between border-b border-slate-200/80 px-4 dark:border-white/[0.06]">
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close document preview"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-white/[0.06] dark:hover:text-slate-300"
-          >
-            <X className="h-4 w-4" strokeWidth={2.4} />
-          </button>
-          <div className="min-w-0 flex-1 px-3 text-center">
-            <p className="truncate text-[13px] font-black text-slate-900 dark:text-white">
-              {post.fileName || post.title}
-            </p>
-            <p className="truncate text-[11px] font-semibold text-slate-400 dark:text-slate-600">
-              {post.fileSize} {post.pages ? `- ${post.pages}` : ""}
-            </p>
-          </div>
-          {post.mediaUrl ? (
-            <Link
-              href={post.mediaUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Open document in new tab"
-              className="flex h-9 w-9 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-white/[0.06] dark:hover:text-slate-300"
-            >
-              <Eye className="h-4 w-4" strokeWidth={2.2} />
-            </Link>
-          ) : (
-            <span className="h-9 w-9" />
-          )}
-        </header>
-        <div className="min-h-0 flex-1 overflow-hidden bg-white dark:bg-[#101010]">
-          {viewerDocument ? (
-            <StudentDocViewerClient document={viewerDocument} />
-          ) : (
-            <div className="flex h-full min-h-[320px] items-center justify-center px-6 text-center">
-              <div>
-                <p className="text-[13px] font-black text-slate-900 dark:text-white">
-                  File not available
-                </p>
-                <p className="mt-1.5 max-w-sm text-[12px] font-semibold leading-5 text-slate-500 dark:text-slate-500">
-                  This post does not have a viewable file URL yet.
-                </p>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function ResourcePostBody({ post }: { post: StudentPost }) {
-  const [viewerOpen, setViewerOpen] = useState(false);
-
-  return (
-    <>
-      <h2 className="mt-3.5 text-[20px] font-black leading-tight tracking-tight text-slate-900 dark:text-white sm:text-[22px]">
-        {post.title}
-      </h2>
-
-      <ExpandableDescription
-        text={post.description}
-        threshold={140}
-        collapsedLines={2}
-        className="mt-2 text-[14px] leading-7 text-slate-500 dark:text-slate-500"
-      />
-
-      <div className="mt-4">
-        <StudentDocumentThumbnail
-          fileSize={post.fileSize}
-          fileType={post.fileType}
-          fileUrl={post.mediaUrl}
-          pages={post.pages}
-          previewHeight={180}
-          thumbnailUrl={post.thumbnailUrl}
-          title={post.fileName || post.title}
-          variant="feed"
-        />
-        <button
-          type="button"
-          onClick={() => setViewerOpen(true)}
-          className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-[16px] border border-slate-200/80 bg-white py-3 text-[13.5px] font-bold text-slate-900 transition hover:bg-slate-50 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-white dark:hover:bg-white/[0.06]"
-        >
-          <FileText className="h-4 w-4" strokeWidth={2.2} />
-          View document
-        </button>
-      </div>
-
-      {viewerOpen ? (
-        <DocumentPreviewOverlay
-          onClose={() => setViewerOpen(false)}
-          post={post}
-        />
-      ) : null}
-    </>
-  );
-}
-
-function PostPrimaryBody({ post }: { post: StudentPost }) {
-  if (post.kind === "POLL") return <PollPostBody post={post} />;
-  if (post.kind === "QUIZ") return <QuizPostBody post={post} />;
-  if (post.kind === "TEXT") return <TextPostBody post={post} />;
-  return <ResourcePostBody post={post} />;
-}
 
 function mergeOptimisticComments({ deletedCommentIds, optimisticComments, savedComments }: {
   deletedCommentIds: Set<string>;
@@ -1167,6 +674,7 @@ function StudentPostContent({
   post: StudentPost;
   showRightRail: boolean;
 }) {
+  const feedItem = useMemo(() => buildStudentFeedItem(post), [post]);
   const [draftComment, setDraftComment] = useState("");
   const [composerError, setComposerError] = useState<string | null>(null);
   const [deletedCommentIds, setDeletedCommentIds] = useState<Set<string>>(() => new Set());
@@ -1385,79 +893,22 @@ function StudentPostContent({
                   </p>
                 </div>
 
-                <PostMenu post={post} />
+                <div className="w-8" aria-hidden="true" />
               </div>
             </header>
 
             {/* Main */}
             <main className="min-h-0 min-w-0 overflow-x-hidden md:overflow-y-auto md:[-ms-overflow-style:none] md:[scrollbar-width:none] md:[&::-webkit-scrollbar]:hidden">
 
-              {/* Post article */}
-              <article className="min-w-0 overflow-hidden border-b border-slate-200/80 px-4 py-5 dark:border-white/[0.06] sm:px-5">
-                <div className="flex gap-3">
-                  <Avatar imageUrl={post.authorImageUrl} initials={post.avatarInitials} href={post.authorProfileHref} />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex min-w-0 items-center gap-1.5">
-                      <Link
-                        href={post.authorProfileHref}
-                        className="truncate text-[13.5px] font-black text-slate-900 transition hover:text-slate-600 dark:text-slate-100 dark:hover:text-slate-300"
-                      >
-                        {post.author}
-                      </Link>
-                      {post.authorVerified ? (
-                        <span className="flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full bg-slate-950 text-white dark:bg-white dark:text-slate-950" title="Verified student">
-                          <Check className="h-2 w-2" strokeWidth={3} />
-                        </span>
-                      ) : null}
-                      <span className="truncate text-[12px] text-slate-400 dark:text-slate-600">{post.handle}</span>
-                      <span className="text-slate-300 dark:text-slate-700">·</span>
-                      <span className="shrink-0 text-[12px] text-slate-400 dark:text-slate-600">{post.postedAt}</span>
-                    </div>
-                    <p className="mt-0.5 flex items-start gap-1.5 text-[11.5px] font-semibold leading-5 text-slate-400 dark:text-slate-600">
-                      <School className="mt-0.5 h-3 w-3 shrink-0" strokeWidth={2} />
-                      <span>{post.universityName}</span>
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-3.5 flex flex-wrap gap-1.5">
-                  {post.tags.map((tag, index) => (
-                    <span key={`${tag}-${index}`} className="rounded-full bg-slate-100 px-2.5 py-1 text-[10.5px] font-bold text-slate-600 dark:bg-white/[0.06] dark:text-slate-400">
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-
-                <PostPrimaryBody post={post} />
-
-                <div className="mt-3.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[12.5px] font-medium text-slate-400 dark:text-slate-600">
-                  <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-[0.08em] text-slate-600 dark:bg-white/[0.06] dark:text-slate-400">
-                    {post.badge}
-                  </span>
-                  <span>{post.timestamp}</span>
-                  <span className="text-slate-200 dark:text-slate-700">·</span>
-                  <span>{post.views} Views</span>
-                </div>
-
-                <div className="mt-3.5 flex flex-wrap items-center justify-between gap-x-1 gap-y-1 border-y border-slate-200/80 py-2 dark:border-white/[0.06]">
-                  <ActionButton icon={MessageCircle} label={commentCountLabel} onClick={() => activateComments({ scroll: true })} />
-                  <ActionButton icon={Repeat2} label={post.reposts} />
-                  <LocalLikeButton
-                    initialLabel={post.likes}
-                    initialLiked={Boolean(post.viewerLiked)}
-                    resourceId={post.id}
-                    viewerUserId={post.viewerUserId}
-                    className="group inline-flex min-w-0 items-center gap-1.5 rounded-full px-2 py-1.5 text-[12px] font-semibold text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-600 dark:hover:bg-white/[0.06] dark:hover:text-slate-400"
-                  />
-                  <ActionButton icon={BarChart3} label={post.views} />
-                  <PostBookmarkButton
-                    initialBookmarked={Boolean(post.viewerBookmarked)}
-                    resourceId={post.id}
-                    className="group inline-flex min-w-0 items-center gap-1.5 rounded-full px-2 py-1.5 text-[12px] font-semibold text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-70 dark:text-slate-600 dark:hover:bg-white/[0.06] dark:hover:text-slate-400"
-                  />
-                  <ActionButton icon={ArrowUpFromLine} />
-                </div>
-              </article>
+              <StudentFeedCard
+                key={post.id}
+                active
+                item={feedItem}
+                commentLabel={commentCountLabel}
+                viewer={{ userId: post.viewerUserId, imageUrl: post.viewerImageUrl, initials: post.viewerInitials }}
+                showUniversity
+                onOpenPost={() => activateComments({ scroll: true })}
+              />
 
               {/* Comments section */}
               <section ref={commentsSectionRef} className="border-b border-slate-200/80 px-4 py-4 dark:border-white/[0.06] sm:px-5">
@@ -1511,6 +962,7 @@ function StudentPostContent({
                       commentsList.map((comment, index) => (
                         <div key={comment.id} className={index === 0 ? "pb-3" : "py-3"}>
                           <CommentCard
+                            resourceId={post.id}
                             comment={comment}
                             deletingCommentIds={deletingCommentIds}
                             onDelete={deleteComment}

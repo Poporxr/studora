@@ -27,11 +27,11 @@ export function AcademicPicker({ field, current, initial, needsInstitution }: { 
       catch { if (id === requestId.current) setError(`Couldn't load ${plural}. Check your connection and try again.`); }
       finally { if (id === requestId.current) setLoading(false); }
     }, 250);
-    return () => { clearTimeout(timer); requestId.current++; };
+    return () => { clearTimeout(timer); requestId.current = id + 1; };
   }, [query, field, plural, attempt]);
   const choose = (id: string) => {
     if (saving) return;
-    startSaving(async () => { setError(""); try { const result = await saveAcademicSelection(field, id); if (result.error) setError(result.error); else { router.push("/student/settings/university"); router.refresh(); } } catch { setError("Couldn't save. Check your connection and try again."); } });
+    startSaving(async () => { setError(""); try { const result = await saveAcademicSelection(field, id); if (result.error) setError(result.error); else { router.push(result.nextPath ?? "/student/settings/university"); router.refresh(); } } catch { setError("Couldn't save. Check your connection and try again."); } });
   };
   return <SettingsScreen title={`Choose ${label}`} back="/student/settings/university">
     <label className="flex min-h-12 items-center gap-3 rounded-full bg-[var(--student-surface-alt)] px-4"><Search size={19} className="shrink-0" /><input aria-label={`Search ${plural}`} placeholder={`Search ${plural}`} value={query} maxLength={100} onChange={event => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent py-3 text-[14px] outline-none" /></label>

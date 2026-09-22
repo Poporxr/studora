@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Dialog } from "radix-ui";
 import { ChevronLeft, ChevronRight, Download, FileText, X } from "lucide-react";
-import type { StudentDashboardFeedItem } from "./student-dashboard-feed-client";
+import type { StudentDashboardFeedItem } from "../_components/student-feed-card";
 
-export function StudentFeedPreview({ item, actions }: { item: StudentDashboardFeedItem; actions: ReactNode }) {
+export function StudentFeedPreview({ item, renderActions }: { item: StudentDashboardFeedItem; renderActions: (closePreview: () => void) => ReactNode }) {
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const pages = item.previewPages?.length ? item.previewPages : item.thumbnailUrl
@@ -48,7 +48,7 @@ export function StudentFeedPreview({ item, actions }: { item: StudentDashboardFe
         <Dialog.Overlay className="fixed inset-0 z-[75] bg-black/65 backdrop-blur-sm" />
         <Dialog.Content aria-describedby={undefined} onCloseAutoFocus={(event) => { event.preventDefault(); triggerRef.current?.focus({ preventScroll: true }); }}
           className="fixed inset-0 z-[76] flex h-dvh flex-col bg-white outline-none dark:bg-[#0d0d0d] md:inset-x-[max(24px,calc((100vw-1000px)/2))] md:inset-y-6 md:h-[calc(100dvh-48px)] md:overflow-hidden md:rounded-2xl">
-          <FeedPreviewViewer key={previewIndex} initialIndex={previewIndex ?? 0} item={item} pages={pages} actions={actions} />
+          <FeedPreviewViewer key={previewIndex} initialIndex={previewIndex ?? 0} item={item} pages={pages} actions={renderActions(() => setPreviewIndex(null))} />
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

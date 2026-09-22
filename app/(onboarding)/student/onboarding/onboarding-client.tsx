@@ -1,23 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import {
-  ArrowLeft,
-  Check,
-  ChevronDown,
-  Landmark,
-  Layers,
-  ListTree,
-  Loader2,
-  Search,
-  X,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Landmark, Layers, ListTree, Loader2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { StudoraLogo } from "@/app/(student)/student/_components/studora-logo";
 import { clientRateLimitedFetch, clampRateLimitedInput } from "@/lib/client-rate-limit";
 import { validateDisplayNamePart } from "@/lib/student-content-policy";
-
-// ─── Types ────────────────────────────────────────────────────────────────────
+import { OnboardingSelect } from "./onboarding-select";
 
 type InstitutionTypeValue = "UNIVERSITY" | "POLYTECHNIC" | "COLLEGE_OF_EDUCATION";
 
@@ -43,426 +32,34 @@ export type OnboardingCatalog = {
 
 type Step = 1 | 2 | 3;
 
-// Flat department with faculty name for display (mirrors mobile's flattenedDepartments)
 type FlatDepartment = { id: string; name: string; facultyName: string };
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
 
-const institutionTypeLabels: Record<InstitutionTypeValue, string> = {
-  UNIVERSITY: "University",
-  POLYTECHNIC: "Polytechnic",
-  COLLEGE_OF_EDUCATION: "College of Education",
-};
-
-function matches(text: string, query: string) {
-  return text.toLowerCase().includes(query.trim().toLowerCase());
-}
 
 function clearStoredHomeFeedSessions() {
   try {
     for (let i = window.sessionStorage.length - 1; i >= 0; i--) {
       const key = window.sessionStorage.key(i);
-      if (key?.startsWith("studora:student-home-feed")) {
-        window.sessionStorage.removeItem(key);
-      }
+      if (key?.startsWith("studora:student-home-feed")) window.sessionStorage.removeItem(key);
     }
   } catch {
-    // Session storage unavailable in restricted browser modes
+    // Storage may be unavailable in private browsing.
   }
 }
-
-// ─── Sub-components ───────────────────────────────────────────────────────────
-
-function OnboardingLogo() {
-  return (
-    <Link href="/student" aria-label="Studora home" className="inline-flex w-fit">
-      <StudoraLogo compact className="h-9 w-auto text-slate-950" />
-    </Link>
-  );
-}
-
-/** Animated 3-segment progress bar — mirrors the mobile StepLine component */
-function ProgressBar({ step }: { step: Step }) {
-  return (
-    <div className="flex gap-1.5">
-      {([1, 2, 3] as const).map((s) => (
-        <div
-          key={s}
-          className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200"
-        >
-          <div
-            className="h-full rounded-full bg-indigo-600 transition-[width] duration-300 ease-out"
-            style={{ width: step >= s ? "100%" : "0%" }}
-          />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function StepHeader({
-  step,
-  title,
-  subtitle,
-  onBack,
-}: {
-  step: Step;
-  title: string;
-  subtitle: string;
-  onBack?: () => void;
-}) {
-  return (
-    <div className="mb-8">
-      {/* Back button row */}
-      <div className="mb-5 flex items-center gap-3">
-        {onBack ? (
-          <button
-            type="button"
-            onClick={onBack}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200"
-            aria-label="Go back"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </button>
-        ) : (
-          <div className="h-9 w-9" />
-        )}
-        <ProgressBar step={step} />
-      </div>
-
-      {/* Step eyebrow */}
-      <p className="mb-2 text-[11px] font-black uppercase tracking-[0.12em] text-indigo-600">
-        Step {step} of 3
-      </p>
-
-      <h1 className="text-[1.85rem] font-black leading-[1.08] tracking-tight text-slate-950 sm:text-[2.2rem]">
-        {title}
-      </h1>
-      <p className="mt-2.5 text-[14px] leading-6 text-slate-500">{subtitle}</p>
-    </div>
-  );
-}
-
-/** Styled text input — mirrors mobile's AuthTextField */
-function TextField({
-  label,
-  value,
-  onChange,
-  placeholder,
-  autoComplete,
-  type = "text",
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  placeholder?: string;
-  autoComplete?: string;
-  type?: string;
-}) {
-  return (
-    <label className="block">
-      <span className="mb-2 block text-[12px] font-black uppercase tracking-[0.08em] text-slate-700">
-        {label} <span className="text-indigo-600">*</span>
-      </span>
-      <input
-        type={type}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        autoComplete={autoComplete}
-        className="h-14 w-full rounded-2xl border border-slate-200 bg-white px-4 text-[15px] font-medium text-slate-950 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
-      />
-    </label>
-  );
-}
-
-/** Agreement checkbox — mirrors mobile's AgreementCheckbox */
-function AgreementCheckbox({
-  checked,
-  onToggle,
-}: {
-  checked: boolean;
-  onToggle: (v: boolean) => void;
-}) {
-  return (
-    <label className="flex cursor-pointer items-start gap-3">
-      <div
-        onClick={() => onToggle(!checked)}
-        className={`mt-0.5 flex h-[22px] w-[22px] shrink-0 cursor-pointer items-center justify-center rounded-[7px] border transition ${
-          checked
-            ? "border-indigo-600 bg-indigo-600"
-            : "border-slate-300 bg-white"
-        }`}
-        role="checkbox"
-        aria-checked={checked}
-        tabIndex={0}
-        onKeyDown={(e) => {
-          if (e.key === " " || e.key === "Enter") onToggle(!checked);
-        }}
-      >
-        {checked ? <Check className="h-3.5 w-3.5 text-white" strokeWidth={3} /> : null}
-      </div>
-      <span className="text-[13px] font-medium leading-[20px] text-slate-500">
-        I agree to Studora&apos;s{" "}
-        <Link href="/terms" className="font-bold text-indigo-600 hover:underline">
-          Terms of Service
-        </Link>{" "}
-        and{" "}
-        <Link href="/privacy" className="font-bold text-indigo-600 hover:underline">
-          Privacy Policy
-        </Link>
-        .
-      </span>
-    </label>
-  );
-}
-
-/** Error banner — mirrors mobile's AuthErrorBanner */
 function ErrorBanner({ message }: { message: string }) {
-  if (!message) return null;
-  return (
-    <div className="mb-5 flex items-start gap-2.5 rounded-2xl bg-rose-50 px-4 py-3">
-      <X className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />
-      <p className="text-[13.5px] font-semibold text-rose-700">{message}</p>
-    </div>
-  );
+  return message ? <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-[13px] leading-5 text-rose-700">{message}</p> : null;
 }
-
-/** Primary action button */
-function PrimaryButton({
-  children,
-  onClick,
-  disabled,
-  loading,
-  id,
-}: {
-  children: React.ReactNode;
-  onClick: () => void;
-  disabled?: boolean;
-  loading?: boolean;
-  id?: string;
+function TextField({ label, value, onChange, autoComplete, placeholder }: {
+  label: string; value: string; onChange: (value: string) => void; autoComplete: string; placeholder: string;
 }) {
-  return (
-    <button
-      id={id}
-      type="button"
-      onClick={onClick}
-      disabled={disabled || loading}
-      className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-indigo-600 px-6 text-[15px] font-black text-white shadow-[0_4px_16px_rgba(79,70,229,0.28)] transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none"
-    >
-      {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-      {children}
-    </button>
-  );
+  return <label className="block"><span className="mb-1.5 block text-[13px] font-semibold text-slate-700 sm:mb-2 sm:text-sm">{label}</span><input required value={value} maxLength={60} onChange={event => onChange(event.target.value)} autoComplete={autoComplete} placeholder={placeholder} className="h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 sm:h-14 sm:px-4 sm:text-[15px]" /></label>;
 }
-
-/** Searchable combobox — mirrors mobile's SelectSheet but web-native */
-function SearchSelect({
-  label,
-  placeholder,
-  value,
-  options,
-  onSelect,
-  emptyMessage,
-}: {
-  label: string;
-  placeholder: string;
-  value: string; // display value of selected option
-  options: { id: string; label: string; sublabel?: string }[];
-  onSelect: (id: string) => void;
-  emptyMessage: string;
-}) {
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const rootRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  // Close on outside click / Escape
-  useEffect(() => {
-    if (!open) return;
-    function onPointerDown(e: PointerEvent) {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
-    }
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpen(false);
-    }
-    document.addEventListener("pointerdown", onPointerDown);
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open]);
-
-  const filtered = useMemo(
-    () =>
-      query.trim()
-        ? options.filter(
-            (o) => matches(o.label, query) || (o.sublabel ? matches(o.sublabel, query) : false),
-          )
-        : options,
-    [options, query],
-  );
-
-  function openDropdown() {
-    setOpen(true);
-    setQuery("");
-    setTimeout(() => inputRef.current?.focus(), 0);
-  }
-
-  function pick(id: string) {
-    onSelect(id);
-    setOpen(false);
-    setQuery("");
-  }
-
-  return (
-    <div ref={rootRef} className="relative">
-      <span className="mb-2 block text-[12px] font-black uppercase tracking-[0.08em] text-slate-700">
-        {label} <span className="text-indigo-600">*</span>
-      </span>
-
-      {/* Trigger */}
-      <button
-        type="button"
-        onClick={openDropdown}
-        className={`flex h-14 w-full items-center gap-3 rounded-2xl border bg-white px-4 text-left shadow-sm transition ${
-          open
-            ? "border-indigo-500 ring-2 ring-indigo-100"
-            : "border-slate-200 hover:border-indigo-300"
-        }`}
-      >
-        <Search className={`h-[18px] w-[18px] shrink-0 ${value ? "text-indigo-600" : "text-slate-400"}`} strokeWidth={2.4} />
-        <span className={`min-w-0 flex-1 truncate text-[15px] font-medium ${value ? "text-slate-950" : "text-slate-400"}`}>
-          {value || placeholder}
-        </span>
-        {value ? (
-          <Check className="h-[18px] w-[18px] shrink-0 text-indigo-600" strokeWidth={2.6} />
-        ) : (
-          <ChevronDown className="h-[18px] w-[18px] shrink-0 text-slate-400" strokeWidth={2.4} />
-        )}
-      </button>
-
-      {/* Dropdown */}
-      {open ? (
-        <div className="absolute left-0 right-0 top-[calc(100%+8px)] z-30 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_20px_48px_rgba(15,23,42,0.14)]">
-          {/* Search input inside dropdown */}
-          <div className="flex items-center gap-2 border-b border-slate-100 px-3 py-2.5">
-            <Search className="h-4 w-4 shrink-0 text-slate-400" strokeWidth={2.4} />
-            <input
-              ref={inputRef}
-              value={query}
-              onChange={(e) => setQuery(clampRateLimitedInput(e.target.value, 80))}
-              placeholder={`Search ${label.toLowerCase()}...`}
-              className="min-w-0 flex-1 bg-transparent text-[14px] font-medium text-slate-950 outline-none placeholder:text-slate-400"
-            />
-            {query ? (
-              <button type="button" onClick={() => setQuery("")} className="text-slate-400 hover:text-slate-600">
-                <X className="h-3.5 w-3.5" />
-              </button>
-            ) : null}
-          </div>
-
-          {/* Options list */}
-          <div className="max-h-[42dvh] overflow-y-auto">
-            {filtered.length === 0 ? (
-              <div className="px-4 py-8 text-center text-sm font-semibold text-slate-400">
-                {emptyMessage}
-              </div>
-            ) : (
-              filtered.map((o) => (
-                <button
-                  key={o.id}
-                  type="button"
-                  onClick={() => pick(o.id)}
-                  className="flex w-full items-center gap-3 border-b border-slate-50 px-4 py-3.5 text-left last:border-b-0 hover:bg-slate-50"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[14.5px] font-semibold text-slate-950">
-                      {o.label}
-                    </span>
-                    {o.sublabel ? (
-                      <span className="mt-0.5 block truncate text-[12px] font-medium text-slate-400">
-                        {o.sublabel}
-                      </span>
-                    ) : null}
-                  </span>
-                  {/* Selected checkmark */}
-                  <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition ${
-                    false ? "border-indigo-600 bg-indigo-600" : "border-slate-200"
-                  }`} />
-                </button>
-              ))
-            )}
-          </div>
-        </div>
-      ) : null}
-    </div>
-  );
+function PrimaryButton({ children, loading, disabled, id }: { children: React.ReactNode; loading?: boolean; disabled?: boolean; id: string }) {
+  return <button id={id} type="submit" disabled={disabled || loading} className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white transition hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 sm:h-14 sm:text-[15px]">{loading ? <Loader2 size={17} className="animate-spin" /> : null}{children}{!loading ? <ArrowRight size={16} /> : null}</button>;
 }
-
-/** Level option button — mirrors mobile's SelectSheet item for levels */
-function LevelButton({
-  label,
-  selected,
-  onClick,
-}: {
-  label: string;
-  selected: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`flex min-h-[56px] w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left transition ${
-        selected
-          ? "border-indigo-500 bg-indigo-50 shadow-[0_8px_20px_rgba(79,70,229,0.12)]"
-          : "border-slate-200 bg-white hover:border-indigo-300"
-      }`}
-    >
-      <span className="min-w-0 flex-1 text-[14.5px] font-bold text-slate-950">
-        {label}
-      </span>
-      <span
-        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition ${
-          selected ? "border-indigo-600 bg-indigo-600" : "border-slate-300"
-        }`}
-      >
-        {selected ? <Check className="h-3 w-3 text-white" strokeWidth={3} /> : null}
-      </span>
-    </button>
-  );
+function ReviewRow({ icon: Icon, label, value }: { icon: React.ElementType; label: string; value: string }) {
+  return <div className="flex items-start gap-3 border-b border-slate-100 px-3 py-3 last:border-0 sm:px-4 sm:py-4"><Icon size={18} className="mt-1 shrink-0 text-slate-400" /><div className="min-w-0"><p className="text-xs text-slate-500">{label}</p><p className="mt-1 text-sm font-medium leading-5 text-slate-950">{value}</p></div></div>;
 }
-
-/** Review row — mirrors mobile's finish.tsx card rows */
-function ReviewRow({
-  icon: Icon,
-  label,
-  value,
-  isLast,
-}: {
-  icon: React.ElementType;
-  label: string;
-  value: string;
-  isLast?: boolean;
-}) {
-  return (
-    <div
-      className={`flex items-center gap-3 px-4 py-4 ${!isLast ? "border-b border-slate-100" : ""}`}
-    >
-      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50">
-        <Icon className="h-[18px] w-[18px] text-indigo-600" strokeWidth={2.2} />
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="text-[11px] font-black uppercase tracking-wide text-slate-400">{label}</p>
-        <p className="mt-0.5 truncate text-[14.5px] font-bold text-slate-950">{value}</p>
-      </div>
-    </div>
-  );
-}
-
-// ─── Main component ───────────────────────────────────────────────────────────
 
 export function StudentOnboardingClient({
   catalog,
@@ -473,42 +70,41 @@ export function StudentOnboardingClient({
   initialFirstName: string;
   initialLastName: string;
 }) {
-  // ── Step state ──
   const [step, setStep] = useState<Step>(1);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    headingRef.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
+  }, [step]);
 
-  // ── Step 1: Profile basics ──
   const [firstName, setFirstName] = useState(initialFirstName);
   const [lastName, setLastName] = useState(initialLastName);
   const [agreed, setAgreed] = useState(false);
   const [step1Error, setStep1Error] = useState("");
   const [step1Loading, setStep1Loading] = useState(false);
 
-  // ── Step 2: Academic profile ──
   const [selectedInstitution, setSelectedInstitution] = useState<Institution | null>(null);
   const [selectedDepartment, setSelectedDepartment] = useState<FlatDepartment | null>(null);
   const [selectedLevel, setSelectedLevel] = useState<AcademicLevel | null>(null);
 
-  // ── Step 3: Finish ──
   const [finishError, setFinishError] = useState("");
   const [finishLoading, setFinishLoading] = useState(false);
   const [isComplete, setIsComplete] = useState(false);
 
-  // ── Derived catalog data ──
 
-  // Flat institution options with type + location sublabel (like mobile)
   const institutionOptions = useMemo(
     () =>
       catalog.institutions.map((i) => ({
         id: i.id,
         label: i.name,
-        sublabel: [institutionTypeLabels[i.type], i.city, i.state]
+        searchText: i.shortName ?? "",
+        sublabel: [i.city, i.state]
           .filter(Boolean)
           .join(" · "),
       })),
     [catalog.institutions],
   );
 
-  // Flat departments across all faculties (like mobile's flattenedDepartments)
   const flatDepartments = useMemo<FlatDepartment[]>(
     () =>
       catalog.faculties.flatMap((faculty) =>
@@ -533,9 +129,9 @@ export function StudentOnboardingClient({
 
   const isAcademicComplete = Boolean(selectedInstitution && selectedDepartment);
 
-  // ── Handlers ──
 
   async function handleStep1Continue() {
+    if (step1Loading) return;
     setStep1Error("");
     setStep1Loading(true);
 
@@ -579,7 +175,7 @@ export function StudentOnboardingClient({
   }
 
   async function handleComplete() {
-    if (!selectedInstitution || !selectedDepartment) return;
+    if (finishLoading || !selectedInstitution || !selectedDepartment) return;
     setFinishError("");
     setFinishLoading(true);
 
@@ -635,234 +231,57 @@ export function StudentOnboardingClient({
     }
   }
 
-  // ── Catalog error state ──
   if (catalog.error) {
-    return (
-      <main className="flex min-h-dvh items-center justify-center bg-white px-4 py-6 text-slate-950" style={{ colorScheme: "light" }}>
-        <div className="w-full max-w-md rounded-[20px] border border-rose-200 bg-white p-6 shadow-sm sm:p-8">
-          <OnboardingLogo />
-          <div className="mt-8 rounded-2xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
-            {catalog.error}
-          </div>
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-2xl bg-indigo-600 text-sm font-black text-white hover:bg-indigo-700"
-          >
-            Reload
-          </button>
-        </div>
-      </main>
-    );
+    return <main className="flex min-h-dvh items-center justify-center bg-white px-5 text-slate-950" style={{ colorScheme: "light" }}><div className="w-full max-w-md space-y-6"><StudoraLogo compact className="h-8 w-auto" /><h1 className="text-2xl font-bold">Let&apos;s get you set up</h1><ErrorBanner message={catalog.error} /><button type="button" onClick={() => window.location.reload()} className="h-11 w-full rounded-lg bg-indigo-600 text-sm font-semibold text-white sm:h-14">Try again</button></div></main>;
   }
-
-  // ── Complete state ──
   if (isComplete) {
-    return (
-      <main className="flex min-h-dvh items-center justify-center bg-white px-4 py-6" style={{ colorScheme: "light" }}>
-        <div className="w-full max-w-md rounded-[24px] border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50">
-            <Check className="h-6 w-6 text-emerald-600" strokeWidth={2.6} />
-          </div>
-          <h1 className="mt-5 text-2xl font-black tracking-tight text-slate-950">
-            {firstName ? `You're all set, ${firstName}` : "You're all set"}
-          </h1>
-          <p className="mt-2 text-sm text-slate-500">Redirecting you home...</p>
-          <div className="mt-5 flex items-center gap-2 text-sm text-indigo-600">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            <span className="font-semibold">Loading…</span>
-          </div>
-        </div>
-      </main>
-    );
+    return <main className="flex min-h-dvh items-center justify-center bg-white px-5 text-slate-950" style={{ colorScheme: "light" }}><div role="status" className="w-full max-w-md"><span className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-50 text-emerald-600"><Check size={22} /></span><h1 className="mt-5 text-2xl font-bold">You&apos;re ready, {firstName}</h1><p className="mt-2 text-sm text-slate-500">Opening your Studora feed...</p></div></main>;
   }
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  return (
-    <main className="min-h-dvh bg-white text-slate-950" style={{ colorScheme: "light" }}>
-      {/* Top nav */}
-      <header className="border-b border-slate-100 bg-white/80 px-4 py-3.5 backdrop-blur-sm sm:px-6">
-        <div className="flex items-center justify-between lg:px-2">
-          <OnboardingLogo />
-          <span className="text-[13px] font-semibold text-slate-400">
-            Step {step} of 3
-          </span>
+  return <main className="min-h-dvh bg-white text-slate-950" style={{ colorScheme: "light" }}>
+    <header className="sticky top-0 z-20 border-b border-slate-100 bg-white px-5 py-3 sm:px-8 sm:py-5">
+      <div className="mx-auto flex max-w-5xl items-center justify-between"><StudoraLogo compact className="h-7 w-auto sm:h-9" /><span className="text-xs font-medium text-slate-500 sm:text-sm">Account setup <span className="ml-2 text-slate-300">/</span> <span className="ml-2 text-slate-950">{step} of 3</span></span></div>
+    </header>
+    <div className="mx-auto grid max-w-5xl lg:min-h-[calc(100dvh-80px)] lg:grid-cols-[320px_minmax(0,1fr)]">
+      <aside className="hidden border-r border-slate-100 bg-slate-50/60 px-8 py-16 lg:block">
+        <p className="text-xs font-semibold uppercase tracking-widest text-indigo-600">Welcome to Studora</p>
+        <h2 className="mt-4 text-3xl font-bold leading-tight tracking-tight">Your campus.<br />Your study space.</h2>
+        <p className="mt-4 text-sm leading-6 text-slate-500">Set up your profile to find courses, shared resources, and people at your university.</p>
+        <ol className="mt-10 space-y-7">
+          {(["About you", "Your university", "Review & finish"] as const).map((label, index) => <li key={label} aria-current={step === index + 1 ? "step" : undefined} className="flex items-center gap-3"><span className={`flex h-8 w-8 items-center justify-center rounded-full border text-xs font-semibold ${step >= index + 1 ? "border-indigo-600 bg-indigo-600 text-white" : "border-slate-200 text-slate-400"}`}>{step > index + 1 ? <Check size={14} /> : index + 1}</span><span className={`text-sm ${step === index + 1 ? "font-semibold text-slate-950" : "text-slate-500"}`}>{label}</span></li>)}
+        </ol>
+      </aside>
+      <section className="mx-auto w-full max-w-lg px-5 pb-[max(24px,env(safe-area-inset-bottom))] pt-6 sm:px-8 sm:py-12 lg:py-16">
+        <div className="mb-6 flex items-center gap-3 sm:mb-8">
+          {step > 1 ? <button type="button" aria-label="Previous step" disabled={finishLoading} onClick={() => setStep(step === 3 ? 2 : 1)} className="-ml-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 disabled:opacity-50"><ArrowLeft size={18} /></button> : null}
+          <div className="flex flex-1 gap-1.5" aria-label={`Step ${step} of 3`}>{[1, 2, 3].map(value => <div key={value} className={`h-1 flex-1 rounded-sm ${step >= value ? "bg-indigo-600" : "bg-slate-100"}`} />)}</div>
         </div>
-      </header>
-
-      <section className="mx-auto w-full max-w-lg px-4 py-8 sm:px-6 sm:py-12">
-
-        {/* ─── STEP 1: Profile basics ──────────────────────────────────────── */}
-        {step === 1 ? (
-          <div>
-            <StepHeader
-              step={1}
-              title="Let's get you set up"
-              subtitle="Tell us a bit about yourself to personalise your Studora experience."
-            />
-
-            <div className="grid gap-4">
-              <ErrorBanner message={step1Error} />
-
-              <TextField
-                label="First name"
-                value={firstName}
-                onChange={(v) => setFirstName(clampRateLimitedInput(v, 60))}
-                placeholder="Ada"
-                autoComplete="given-name"
-              />
-              <TextField
-                label="Last name"
-                value={lastName}
-                onChange={(v) => setLastName(clampRateLimitedInput(v, 60))}
-                placeholder="Lovelace"
-                autoComplete="family-name"
-              />
-            </div>
-
-            <div className="mt-6">
-              <AgreementCheckbox checked={agreed} onToggle={setAgreed} />
-            </div>
-
-            <div className="mt-8">
-              <PrimaryButton
-                id="onboarding-step1-continue"
-                onClick={handleStep1Continue}
-                disabled={!firstName.trim() || !lastName.trim() || !agreed}
-                loading={step1Loading}
-              >
-                {step1Loading ? "Saving…" : "Continue"}
-              </PrimaryButton>
-            </div>
-          </div>
-        ) : null}
-
-        {/* ─── STEP 2: Academic profile ─────────────────────────────────────── */}
-        {step === 2 ? (
-          <div>
-            <StepHeader
-              step={2}
-              title="Your academic profile"
-              subtitle="This helps us show you the right courses and materials."
-              onBack={() => setStep(1)}
-            />
-
-            <div className="grid gap-6">
-              <SearchSelect
-                label="Institution"
-                placeholder="Search for your institution"
-                value={selectedInstitution?.name ?? ""}
-                options={institutionOptions}
-                onSelect={selectInstitution}
-                emptyMessage="No institutions match your search."
-              />
-
-              <SearchSelect
-                label="Department"
-                placeholder="Search for your department"
-                value={selectedDepartment?.name ?? ""}
-                options={departmentOptions}
-                onSelect={selectDepartment}
-                emptyMessage="No departments match your search."
-              />
-
-              {/* Academic level — optional, mirrors mobile */}
-              <div>
-                <span className="mb-2 block text-[12px] font-black uppercase tracking-[0.08em] text-slate-700">
-                  Academic level{" "}
-                  <span className="font-medium normal-case tracking-normal text-slate-400">
-                    (optional)
-                  </span>
-                </span>
-                {catalog.academicLevels.length === 0 ? (
-                  <p className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-5 text-center text-sm font-semibold text-slate-400">
-                    No academic levels available.
-                  </p>
-                ) : (
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {catalog.academicLevels.map((level) => (
-                      <LevelButton
-                        key={level.id}
-                        label={level.name}
-                        selected={selectedLevel?.id === level.id}
-                        onClick={() => selectLevel(level.id)}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="mt-8">
-              <PrimaryButton
-                id="onboarding-step2-continue"
-                onClick={() => setStep(3)}
-                disabled={!isAcademicComplete}
-              >
-                Continue
-              </PrimaryButton>
-            </div>
-          </div>
-        ) : null}
-
-        {/* ─── STEP 3: Review & finish ──────────────────────────────────────── */}
-        {step === 3 ? (
-          <div>
-            <StepHeader
-              step={3}
-              title={firstName ? `You're all set, ${firstName}` : "You're all set"}
-              subtitle="Review your academic profile before we finish setting up your account."
-              onBack={() => setStep(2)}
-            />
-
-            <ErrorBanner message={finishError} />
-
-            {/* Summary card — mirrors mobile finish.tsx card */}
-            <div className="overflow-hidden rounded-[20px] border border-slate-200 bg-white shadow-sm">
-              <ReviewRow
-                icon={Landmark}
-                label="Institution"
-                value={selectedInstitution?.name ?? ""}
-              />
-              <ReviewRow
-                icon={ListTree}
-                label="Department"
-                value={selectedDepartment?.name ?? ""}
-              />
-              {selectedLevel ? (
-                <ReviewRow
-                  icon={Layers}
-                  label="Academic level"
-                  value={selectedLevel.name}
-                  isLast
-                />
-              ) : (
-                <div className="flex items-center gap-3 px-4 py-4">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-50">
-                    <Layers className="h-[18px] w-[18px] text-slate-300" strokeWidth={2.2} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[11px] font-black uppercase tracking-wide text-slate-300">Academic level</p>
-                    <p className="mt-0.5 text-[13px] font-medium italic text-slate-300">Not selected</p>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="mt-8">
-              <PrimaryButton
-                id="onboarding-complete-setup"
-                onClick={handleComplete}
-                disabled={!isAcademicComplete || finishLoading}
-                loading={finishLoading}
-              >
-                {finishLoading ? "Setting up your account…" : "Complete setup"}
-              </PrimaryButton>
-            </div>
-          </div>
-        ) : null}
-
+        <h1 ref={headingRef} tabIndex={-1} className="text-[25px] font-bold leading-tight tracking-tight outline-none sm:text-[34px]">{step === 1 ? "Let's start with you" : step === 2 ? "Where do you study?" : "Check your details"}</h1>
+        <p className="mb-6 mt-2 text-[13px] leading-5 text-slate-500 sm:mb-8 sm:text-sm sm:leading-6">{step === 1 ? "The name your classmates will see on Studora." : step === 2 ? "Find courses and resources that fit your studies." : "Make sure everything looks right before you continue."}</p>
+        {step === 1 ? <form onSubmit={event => { event.preventDefault(); void handleStep1Continue(); }} className="space-y-4 sm:space-y-5">
+          <ErrorBanner message={step1Error} />
+          <TextField label="First name" value={firstName} onChange={value => setFirstName(clampRateLimitedInput(value, 60))} autoComplete="given-name" placeholder="Your first name" />
+          <TextField label="Last name" value={lastName} onChange={value => setLastName(clampRateLimitedInput(value, 60))} autoComplete="family-name" placeholder="Your last name" />
+          <div className="flex items-start gap-2.5 py-2 sm:py-3"><input id="onboarding-agreement" type="checkbox" checked={agreed} onChange={event => setAgreed(event.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-indigo-600" /><label htmlFor="onboarding-agreement" className="text-xs leading-5 text-slate-500 sm:text-[13px]">I agree to Studora&apos;s <Link href="/terms" className="font-medium text-indigo-600 underline underline-offset-2">Terms of Service</Link> and <Link href="/privacy" className="font-medium text-indigo-600 underline underline-offset-2">Privacy Policy</Link>.</label></div>
+          <PrimaryButton id="onboarding-step1-continue" loading={step1Loading} disabled={!firstName.trim() || !lastName.trim() || !agreed}>{step1Loading ? "Saving..." : "Continue"}</PrimaryButton>
+        </form> : null}
+        {step === 2 ? <form onSubmit={event => { event.preventDefault(); if (isAcademicComplete) setStep(3); }} className="space-y-4 sm:space-y-6">
+          <OnboardingSelect label="Institution" placeholder="Choose your institution" selectedId={selectedInstitution?.id} options={institutionOptions} onSelect={selectInstitution} />
+          <OnboardingSelect label="Department" placeholder="Choose your department" selectedId={selectedDepartment?.id} options={departmentOptions} onSelect={selectDepartment} />
+          <fieldset><legend className="mb-2 text-[13px] font-semibold text-slate-700 sm:text-sm">Academic level <span className="ml-1 text-xs font-normal text-slate-400">Optional</span></legend>
+            <div className="grid grid-cols-2 gap-2">{catalog.academicLevels.map(level => <button key={level.id} type="button" aria-pressed={selectedLevel?.id === level.id} onClick={() => selectLevel(level.id)} className={`flex min-h-10 items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-[13px] font-medium transition sm:min-h-14 sm:px-4 sm:text-sm ${selectedLevel?.id === level.id ? "border-indigo-600 bg-indigo-50 text-indigo-700" : "border-slate-200 text-slate-700 hover:border-slate-400"}`}><span>{level.name}</span><span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${selectedLevel?.id === level.id ? "border-indigo-600 bg-indigo-600 text-white" : "border-slate-300"}`}>{selectedLevel?.id === level.id ? <Check size={10} strokeWidth={3} /> : null}</span></button>)}</div>
+            {!catalog.academicLevels.length ? <p className="text-xs leading-5 text-slate-500">You can add your level later in settings.</p> : null}
+          </fieldset>
+          <div className="pt-2"><PrimaryButton id="onboarding-step2-continue" disabled={!isAcademicComplete}>Review details</PrimaryButton></div>
+        </form> : null}
+        {step === 3 ? <form onSubmit={event => { event.preventDefault(); void handleComplete(); }} className="space-y-5 sm:space-y-6">
+          <ErrorBanner message={finishError} />
+          <div className="flex items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-sm font-semibold text-indigo-600 sm:h-12 sm:w-12">{firstName[0]}{lastName[0]}</span><div className="min-w-0"><p className="break-words text-sm font-semibold sm:text-base">{firstName} {lastName}</p><button type="button" disabled={finishLoading} onClick={() => setStep(1)} className="py-1 text-xs font-medium text-indigo-600">Edit name</button></div></div>
+          <div className="overflow-hidden rounded-lg border border-slate-200"><ReviewRow icon={Landmark} label="Institution" value={selectedInstitution?.name ?? ""} /><ReviewRow icon={ListTree} label="Department" value={selectedDepartment?.name ?? ""} /><ReviewRow icon={Layers} label="Academic level" value={selectedLevel?.name ?? "Not selected"} /></div>
+          <button type="button" disabled={finishLoading} onClick={() => setStep(2)} className="text-xs font-semibold text-indigo-600 sm:text-sm">Edit academic details</button>
+          <div className="pt-1"><PrimaryButton id="onboarding-complete-setup" loading={finishLoading} disabled={!isAcademicComplete}>{finishLoading ? "Finishing setup..." : "Start using Studora"}</PrimaryButton></div>
+        </form> : null}
       </section>
-    </main>
-  );
+    </div>
+  </main>;
 }

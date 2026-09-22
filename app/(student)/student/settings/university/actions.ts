@@ -57,6 +57,11 @@ export async function saveAcademicSelection(field: string, id: string) {
     }
     await invalidateCacheScopes(["student-home", "student-search", "student-post", "student-resource"]);
     revalidatePath("/student", "layout");
-    return { error: null };
+    return {
+      error: null,
+      nextPath: field === "institution" && id !== profile.universityId
+        ? "/student/settings/university/department"
+        : "/student/settings/university",
+    };
   } catch { return { error: "Couldn't update your academic profile. Please try again." }; }
 }

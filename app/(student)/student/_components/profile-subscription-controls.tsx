@@ -34,7 +34,7 @@ export function ProfileSubscriptionControls({
       } | null;
 
       if (!response.ok || typeof payload?.subscribed !== "boolean") {
-        throw new Error(payload?.error ?? "Could not update subscription.");
+        throw new Error(payload?.error ?? "Could not update follow status.");
       }
 
       setSubscribed(payload.subscribed);
@@ -56,7 +56,7 @@ export function ProfileSubscriptionControls({
             : "bg-slate-950 text-white hover:opacity-90 dark:bg-white dark:text-slate-950"
         }`}
       >
-        {subscribed ? "Subscribed" : "Subscribe"}
+        {subscribed ? "Following" : "Follow"}
       </button>
   );
 }

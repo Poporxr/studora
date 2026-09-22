@@ -1,52 +1,29 @@
+import { ProfileFeedCard } from "../../_components/profile-feed-card";
+
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
-import {
-  ArrowUpFromLine,
-  BarChart3,
-  Bookmark,
-  Check,
-  Download,
-  FileText,
-  Heart,
-  Mail,
-  MessageCircle,
-  MoreHorizontal,
-  Paperclip,
-  Settings,
-  Repeat2,
-  ShieldCheck,
-  Star,
-  UserPlus,
-  UsersRound,
-} from "lucide-react";
+import { Check, Download, FileText, Heart, Mail, MessageCircle, MoreHorizontal, Paperclip, Settings, Repeat2, ShieldCheck, Star, UserPlus, UsersRound } from "lucide-react";
 
-import {
-  PostKind,
-  ResourceStatus,
-  ResourceVisibility,
-} from "@/app/generated/prisma/client";
+import { PostKind, ResourceStatus, ResourceVisibility } from "@/app/generated/prisma/client";
 import { ConvexHttpClient } from "convex/browser";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
-import {
-  getLatestProfileImageUrls,
-  getResolvedProfileImageUrl,
-} from "@/lib/profile-images";
+import { getLatestProfileImageUrls, getResolvedProfileImageUrl } from "@/lib/profile-images";
 import { isUserApprovedVerified } from "@/lib/user-verifications";
 import { api } from "@/convex/_generated/api";
 
 import { DefaultImage } from "../../_components/default-image";
-import { ExpandableDescription } from "../../_components/expandable-description";
-import { LocalLikeButton } from "../../_components/local-like-button";
+
+
 import { ProfilePostPanelController } from "../../_components/profile-post-panel-controller";
-import { ProfilePostCommentsTrigger } from "../../_components/profile-post-comments-trigger";
+
 import { ProfileImageZoom } from "../../_components/profile-image-zoom";
-import { ProfileSocialPostBody } from "../../_components/profile-social-post-body";
+
 import { ProfileSubscriptionControls } from "../../_components/profile-subscription-controls";
 import { ProfileTwoColumnLayout } from "../../profile/ProfileLayout";
-import { StudentDocumentThumbnail } from "../../_components/student-document-thumbnail";
+
 import { StudentBackButton } from "../../_components/student-back-button";
 import { PublicProfileScrollChrome } from "./public-profile-scroll-chrome";
 
@@ -64,7 +41,7 @@ const visibleResourceWhere = {
   },
 };
 
-const tabs = ["Uploads", "Liked", "Comments"] as const;
+const tabs = ["Uploads", "Comments"] as const;
 
 type ProfileTab = (typeof tabs)[number];
 
@@ -94,6 +71,11 @@ export type StudentPublicProfileResource = {
   badge: string;
   kind: PostKind;
   mediaUrl: string | null;
+  fileUrl: string | null;
+  thumbnailUrl: string | null;
+  previewPages: { imageUrl: string; width: number; height: number; pageNumber: number; blurhash?: string | null }[];
+  viewerLiked: boolean;
+  viewerBookmarked: boolean;
   pollOptions: { id: string; text: string; voteCount: number }[];
   quizOptions: { answerCount: number; id: string; text: string }[];
   viewerPollVoteOptionId: string | null;
@@ -315,6 +297,11 @@ function mapResource(
     badge: resource.type ? formatResourceType(resource.type) : "Post",
     kind: resource.kind,
     mediaUrl: resource.thumbnailUrl ?? file?.url ?? null,
+    fileUrl: file?.url ?? null,
+    thumbnailUrl: resource.thumbnailUrl,
+    previewPages: file?.uploadedDocument?.previewPages ?? [],
+    viewerLiked: false,
+    viewerBookmarked: resource.postBookmarks.length > 0,
     pollOptions: resource.pollOptions.map((option) => ({
       id: option.id,
       text: option.text,
@@ -380,9 +367,15 @@ async function getProfileResources(where: {
           pageCount: true,
           sizeBytes: true,
           url: true,
+          uploadedDocument: { select: { previewPages: {
+            orderBy: { pageNumber: "asc" },
+            select: { imageUrl: true, width: true, height: true, pageNumber: true, blurhash: true },
+            take: 10,
+          } } },
         },
         take: 1,
       },
+      postBookmarks: { where: { userId: viewerId ?? "" }, select: { id: true }, take: 1 },
       pollOptions: {
         orderBy: { sortOrder: "asc" },
         select: { id: true, text: true, voteCount: true },
@@ -412,6 +405,7 @@ async function getProfileResources(where: {
 
 async function mapProfileResources(
   resources: ProfileResourceRecord[],
+  viewerId?: string,
 ) {
   const authorIds = resources
     .map((resource) => resource.author?.id)
@@ -421,6 +415,17 @@ async function mapProfileResources(
     mapResource(resource, profileImageUrls),
   );
 
+  const convex = getConvexClient();
+  if (convex && viewerId && mappedResources.length) {
+    try {
+      const likedIds = new Set(await convex.query(api.resourceReactions.getViewerLikedMany, {
+        resourceIds: mappedResources.map((resource) => resource.id), userId: viewerId,
+      }));
+      for (const resource of mappedResources) resource.viewerLiked = likedIds.has(resource.id);
+    } catch {
+      // Reactions can still be updated when the live service is unavailable.
+    }
+  }
   return mappedResources;
 }
 
@@ -625,7 +630,7 @@ async function getPublicProfile(
         stats: getStats(resources),
         social: { amISubscribed: false, subscribers: 0, subscriptions: 0 },
         badges: [`Top Uploader in ${department.code}`],
-        resources: await mapProfileResources(resources),
+        resources: await mapProfileResources(resources, viewerId),
         comments: [],
         suggestedPeople,
       };
@@ -731,7 +736,7 @@ async function getPublicProfile(
           ...(isVerified ? ["Verified Contributor"] : []),
           department?.code ? `Top Uploader in ${department.code}` : "Top Uploader",
         ],
-        resources: await mapProfileResources(resources),
+        resources: await mapProfileResources(resources, viewerId),
         comments,
         suggestedPeople,
       };
@@ -789,7 +794,7 @@ function ProfileRightRail({
                 {formatCompactNumber(profile.social.subscribers)}
               </span>
               <span className="text-[11px] font-bold text-[var(--student-text-muted)]">
-                subscribers
+                followers
               </span>
             </div>
             <div className="rounded-[10px] bg-[var(--student-surface-alt)] px-3 py-4">
@@ -800,7 +805,7 @@ function ProfileRightRail({
                 {formatCompactNumber(profile.social.subscriptions)}
               </span>
               <span className="text-[11px] font-bold text-[var(--student-text-muted)]">
-                subscriptions
+                following
               </span>
             </div>
           </div>
@@ -948,212 +953,6 @@ function ProfileRightRail({
 
       </div>
     </div>
-  );
-}
-
-// ── FEED COMPONENTS ───────────────────────────────────────────────────────────
-
-function ResourceFilePreview({
-  resource,
-}: {
-  resource: StudentPublicProfileResource;
-}) {
-  return (
-    <div className="mt-3">
-      <StudentDocumentThumbnail
-        fileUrl={resource.href} // Assuming resource.href is or can act as the file URL for thumbnail if available, or we just rely on type.
-        thumbnailUrl={undefined}
-        fileType={resource.fileType}
-        title={`${resource.title}${resource.fileType.toLowerCase().includes('pdf') ? '.pdf' : ''}`}
-        fileSize={resource.fileSize}
-        pages={resource.pages}
-        variant="feed"
-      />
-    </div>
-  );
-}
-
-function FeedAction({
-  icon: Icon,
-  label,
-  accent,
-  href,
-}: {
-  icon: LucideIcon;
-  label?: string;
-  accent?: boolean;
-  href?: string;
-}) {
-  const className = `group inline-flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12px] font-semibold transition-all duration-150 ${
-    accent
-      ? "text-[var(--student-accent)] hover:bg-[var(--student-accent-soft)] hover:text-[var(--student-accent)]"
-      : "text-[var(--student-text-soft)] hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text-muted)]"
-  }`;
-  const content = (
-    <>
-      <Icon
-        className="h-[15px] w-[15px] shrink-0 transition-transform duration-150 group-hover:scale-110"
-        strokeWidth={2}
-      />
-      {label ? <span className="tabular-nums">{label}</span> : null}
-    </>
-  );
-
-  if (href) {
-    return (
-      <Link href={href} className={className} aria-label="Open post comments">
-        {content}
-      </Link>
-    );
-  }
-
-  return (
-    <button type="button" className={className}>
-      {content}
-    </button>
-  );
-}
-
-function ProfileUploadCard({
-  profile,
-  resource,
-  viewerImageUrl,
-  viewerInitials,
-  viewerUserId,
-}: {
-  profile: StudentPublicProfileData;
-  resource: StudentPublicProfileResource;
-  viewerImageUrl: string | null;
-  viewerInitials: string;
-  viewerUserId: string;
-}) {
-  const uploaderName = resource.author || profile.name;
-  const uploaderHandle = resource.authorHandle || profile.handle;
-  const uploaderInitials = resource.authorInitials || profile.initials;
-
-  return (
-    <article className="group relative border-b border-[var(--student-border)] px-4 py-4 transition-colors hover:bg-[var(--student-surface-alt)] sm:px-6">
-      <div className="flex gap-3 sm:gap-4">
-        {resource.authorImageUrl ? (
-          <Image
-            src={resource.authorImageUrl}
-            alt={`${uploaderName} profile image`}
-            width={44}
-            height={44}
-            className="h-12 w-12 shrink-0 rounded-2xl object-cover transition-transform duration-150 hover:scale-105 sm:rounded-[14px]"
-            unoptimized
-          />
-        ) : (
-          <div
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--student-accent)] text-[12px] font-black text-white transition-transform duration-150 hover:scale-105 sm:rounded-[14px]"
-          >
-            {uploaderInitials}
-          </div>
-        )}
-
-        <div className="min-w-0 flex-1 pb-0.5">
-          <div className="flex min-w-0 items-start justify-between gap-2">
-            <div className="min-w-0 flex-1">
-              <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
-                <span className="truncate text-[13.5px] font-extrabold text-[var(--student-text)] sm:text-[14px]">
-                  {uploaderName}
-                </span>
-                {profile.isVerified ? (
-                  <span
-                    className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-white"
-                    title="Verified student"
-                  >
-                    <Check className="h-2.5 w-2.5" strokeWidth={3} />
-                  </span>
-                ) : null}
-                <span className="text-[12px] text-[var(--student-text-muted)]">
-                  {uploaderHandle}
-                </span>
-                <span className="text-[var(--student-text-soft)]">·</span>
-                <span className="text-[12px] text-[var(--student-text-muted)]">
-                  {resource.uploadedAt}
-                </span>
-              </div>
-
-              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                {[resource.courseCode, resource.level].map((tag, index) => (
-                  <span
-                    key={`${tag}-${index}`}
-                    className="rounded-full bg-slate-100 px-2.5 py-1 text-[10.5px] font-bold text-slate-600 dark:bg-white/[0.06] dark:text-slate-400"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            <Link
-              href={resource.previewHref}
-              aria-label="Preview resource"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] text-[var(--student-text-soft)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
-            >
-              <MoreHorizontal className="h-4 w-4" />
-            </Link>
-          </div>
-
-          {resource.kind === PostKind.RESOURCE ? (
-            <>
-              <Link href={resource.href} className="mt-2.5 block">
-                <h2 className="text-[15px] font-extrabold leading-snug tracking-tight text-[var(--student-text)] sm:text-[17px]">
-                  {resource.title}
-                </h2>
-              </Link>
-              <ExpandableDescription
-                text={resource.description}
-                className="mt-1.5 text-[13px] leading-[1.65] text-[var(--student-text-muted)]"
-              />
-              <Link href={resource.href} className="mt-2.5 block">
-                <ResourceFilePreview resource={resource} />
-              </Link>
-              <div className="mt-3">
-                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10.5px] font-bold text-slate-600 dark:bg-white/[0.06] dark:text-slate-400">
-                  {resource.badge}
-                </span>
-              </div>
-            </>
-          ) : (
-            <ProfileSocialPostBody
-              description={resource.description}
-              kind={resource.kind}
-              mediaUrl={resource.mediaUrl}
-              pollOptions={resource.pollOptions}
-              quizOptions={resource.quizOptions}
-              resourceId={resource.id}
-              title={resource.title}
-              viewerPollVoteOptionId={resource.viewerPollVoteOptionId}
-              viewerQuizAnswer={resource.viewerQuizAnswer}
-            />
-          )}
-
-          <div className="mt-2 flex items-center gap-0.5">
-            <ProfilePostCommentsTrigger
-              profile={profile}
-              resource={resource}
-              viewerImageUrl={viewerImageUrl}
-              viewerInitials={viewerInitials}
-              viewerUserId={viewerUserId}
-            />
-            <FeedAction icon={Repeat2} label={resource.reposts} />
-            <LocalLikeButton
-              initialLabel={resource.likes}
-              resourceId={resource.id}
-              viewerUserId={viewerUserId}
-              className="group inline-flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12px] font-semibold text-[var(--student-text-soft)] transition-all duration-150 hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text-muted)]"
-              iconClassName="h-[15px] w-[15px]"
-            />
-            <FeedAction icon={BarChart3} label={resource.views} />
-            <span className="flex-1" />
-            <FeedAction icon={Bookmark} accent />
-            <FeedAction icon={ArrowUpFromLine} accent />
-          </div>
-        </div>
-      </div>
-    </article>
   );
 }
 
@@ -1329,7 +1128,7 @@ export async function StudentPublicProfileView({
                 {profile.name}
               </p>
               <p className="truncate text-[12px] leading-tight text-[var(--student-text-muted)]">
-                {formatCompactNumber(profile.social.subscribers)} subscribers
+                {formatCompactNumber(profile.social.subscribers)} followers
               </p>
             </div>
             {viewingOwnProfile ? (
@@ -1461,13 +1260,13 @@ export async function StudentPublicProfileView({
                     <strong className="font-extrabold text-[var(--student-text)]">
                       {profile.social.subscribers}
                     </strong>{" "}
-                    <span className="text-[var(--student-text-muted)]">subscribers</span>
+                    <span className="text-[var(--student-text-muted)]">followers</span>
                   </span>
                   <span>
                     <strong className="font-extrabold text-[var(--student-text)]">
                       {profile.social.subscriptions}
                     </strong>{" "}
-                    <span className="text-[var(--student-text-muted)]">subscriptions</span>
+                    <span className="text-[var(--student-text-muted)]">following</span>
                   </span>
                 </div>
 
@@ -1523,12 +1322,13 @@ export async function StudentPublicProfileView({
             </nav>
 
             {/* Feed */}
-            <div className="mx-auto w-full max-w-[760px] pb-[8rem] md:pb-24">
+            <div className="mx-auto w-full max-w-[760px] pb-[env(safe-area-inset-bottom)] md:pb-8">
               {activeTab === "Uploads"
                 ? visibleResources.map((resource) => (
-                    <ProfileUploadCard
+                    <ProfileFeedCard
                       key={resource.id}
-                      profile={profile}
+                      profile={{ name: profile.name, handle: profile.handle, initials: profile.initials,
+                        isVerified: profile.isVerified, university: profile.university, program: profile.program, level: profile.level }}
                       resource={resource}
                       viewerImageUrl={viewer.imageUrl}
                       viewerInitials={viewerInitials}
@@ -1551,7 +1351,6 @@ export async function StudentPublicProfileView({
               {activeTab === "Comments" && visibleComments.length === 0 ? (
                 <EmptyTab tab={activeTab} />
               ) : null}
-              {activeTab === "Liked" ? <EmptyTab tab={activeTab} /> : null}
             </div>
               </ProfilePostPanelController>
             }

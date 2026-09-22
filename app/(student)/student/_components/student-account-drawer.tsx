@@ -276,8 +276,8 @@ function AccountDrawerContent({
           {/* Meta info */}
           <div className="mt-4 space-y-1 rounded-[12px] bg-white px-3 py-3 shadow-[0_1px_4px_rgba(15,23,42,0.06)] dark:bg-white/[0.04] dark:shadow-none">
             {[
-              { label: "Subscribers", value: user.subscriberCount.toLocaleString() },
-              { label: "Subscriptions", value: user.subscriptionCount.toLocaleString() },
+              { label: "Followers", value: user.subscriberCount.toLocaleString() },
+              { label: "Following", value: user.subscriptionCount.toLocaleString() },
             ].map(({ label, value }) => (
               <div key={label} className="flex min-w-0 items-center gap-2">
                 <span className="w-[92px] shrink-0 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-400 dark:text-slate-600">

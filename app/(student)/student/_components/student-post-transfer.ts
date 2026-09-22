@@ -1,7 +1,7 @@
 import type {
   StudentDashboardFeedItem,
   StudentDashboardViewer,
-} from "../home/student-dashboard-feed-client";
+} from "./student-feed-card";
 import type { StudentPost } from "./student-post-data";
 import type { StudentPostComment } from "./student-post-data";
 
@@ -156,6 +156,10 @@ export function buildStudentPostSnapshot({
     timestamp: item.meta,
     title: item.title,
     thumbnailUrl: item.thumbnailUrl ?? null,
+    fileUrl: item.fileUrl,
+    previewPages: item.previewPages,
+    levelLabel: item.levelLabel,
+    departmentName: item.departmentName,
     topContributors: [],
     universityName: item.universityName ?? item.universityAbbreviation ?? "Studora",
     views: item.views,
@@ -212,4 +216,50 @@ export function writeStudentCommentsSnapshot(
   } catch {
     // Session storage can be unavailable in restricted browser modes.
   }
+}
+
+export function buildStudentFeedItem(post: StudentPost): StudentDashboardFeedItem {
+  return {
+    id: post.id,
+    author: post.author,
+    authorId: post.authorId,
+    authorHandle: post.handle,
+    authorImageUrl: post.authorImageUrl,
+    authorProfileHref: post.authorProfileHref,
+    authorVerified: post.authorVerified,
+    badge: post.badge,
+    category: post.category,
+    code: post.courseTitle,
+    comments: post.comments,
+    description: post.description,
+    departmentInitials: post.avatarInitials,
+    departmentTone: "blue",
+    departmentName: post.departmentName,
+    levelLabel: post.levelLabel,
+    universityName: post.universityName,
+    fileSize: post.fileSize,
+    fileUrl: post.fileUrl ?? post.mediaUrl,
+    href: `/student/post/${post.id}`,
+    isPdf: post.fileType === "PDF",
+    likes: post.likes,
+    viewerLiked: post.viewerLiked,
+    viewerBookmarked: post.viewerBookmarked,
+    meta: post.authorMeta,
+    pages: post.pages,
+    previewHref: post.previewHref,
+    previewTitle: post.fileName,
+    previewBody: post.description,
+    previewPages: post.previewPages,
+    thumbnailUrl: post.thumbnailUrl,
+    reposts: post.reposts,
+    time: post.postedAt,
+    title: post.title,
+    views: post.views,
+    kind: post.kind,
+    mediaUrl: post.mediaUrl,
+    pollOptions: post.pollOptions,
+    quizOptions: post.quizOptions,
+    viewerPollVoteOptionId: post.viewerPollVoteOptionId,
+    viewerQuizAnswer: post.viewerQuizAnswer,
+  };
 }

@@ -35,8 +35,7 @@ export const getCurrentDbUser = cache(async function getCurrentDbUser() {
 	if (existingUser) {
 		const isProfileMissing =
 			!existingUser.onboardingDone ||
-			!existingUser.studentProfile?.universityId ||
-			!existingUser.studentProfile?.departmentId;
+			!existingUser.studentProfile?.universityId;
 
 		if (isProfileMissing) {
 			const clerkUser = await currentUser();
@@ -120,13 +119,7 @@ export function isStudentOnboardingComplete(
 ) {
 	const profile = user.studentProfile;
 
-	// levelId and currentTermId are optional in the mobile-mirrored flow —
-	// only require the fields that are always collected: universityId and
-	// departmentId. onboardingDone is the authoritative server-side flag set
-	// by the complete-onboarding endpoint via Clerk metadata + syncClerkUser.
-	return Boolean(
-		user.onboardingDone &&
-			profile?.universityId &&
-			profile.departmentId,
-	);
+	// Completed students may temporarily have no department after changing university.
+	// Initial onboarding validates the department before setting onboardingDone.
+	return Boolean(user.onboardingDone && profile?.universityId);
 }

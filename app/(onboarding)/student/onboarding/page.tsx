@@ -52,7 +52,7 @@ async function getOnboardingCatalog() {
   } catch (error) {
     console.error("Failed to load onboarding academic catalog", error);
     return {
-      error: "We could not load the academic catalog. Please check the production database configuration.",
+      error: "We could not load the academic catalog. Please check your Internet connection.",
       institutions: [],
       faculties: [],
       academicLevels: [],

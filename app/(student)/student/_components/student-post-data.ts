@@ -265,6 +265,10 @@ export type StudentPost = {
   tags: string[];
   timestamp: string;
   title: string;
+  fileUrl?: string | null;
+  levelLabel?: string;
+  departmentName?: string;
+  previewPages?: { imageUrl: string; width: number; height: number; pageNumber: number; blurhash?: string | null }[];
   thumbnailUrl?: string | null;
   universityName: string;
   views: string;
@@ -592,6 +596,11 @@ async function getStudentPostFresh(
           pageCount: true,
           sizeBytes: true,
           url: true,
+          uploadedDocument: { select: { previewPages: {
+            orderBy: { pageNumber: "asc" },
+            select: { imageUrl: true, width: true, height: true, pageNumber: true, blurhash: true },
+            take: 10,
+          } } },
         },
         take: 1,
       },
@@ -847,6 +856,10 @@ async function getStudentPostFresh(
         ? firstFile.url
         : null,
     thumbnailUrl: resource.thumbnailUrl ?? null,
+    fileUrl: firstFile?.url ?? null,
+    previewPages: firstFile?.uploadedDocument?.previewPages ?? [],
+    levelLabel: resource.course?.level?.code ?? resource.course?.level?.name ?? "",
+    departmentName: resource.course?.department?.name ?? "",
     pollOptions: resource.pollOptions,
     quizOptions: resource.quizOptions,
     relatedResources: relatedResources.map((item) => ({
