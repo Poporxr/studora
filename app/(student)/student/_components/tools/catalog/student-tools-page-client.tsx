@@ -62,8 +62,7 @@ export function StudentToolsPageClient() {
             />
             <StudentAccountMenuTrigger
               className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_4px_rgba(15,23,42,0.06)] transition hover:border-slate-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-slate-300 dark:border-white/[0.08] dark:bg-white/[0.04] dark:hover:bg-white/[0.08] dark:focus-visible:ring-white/20"
-              imageClassName="h-10 w-10 rounded-full object-cover"
-              fallbackClassName="h-10 w-10 rounded-full"
+              size={40}
             />
           </div>
         </div>

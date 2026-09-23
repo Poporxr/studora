@@ -1,3 +1,4 @@
+import { getProSubscriptionBadgeUserIds } from "@/lib/mobile-subscription-badge";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { ResourceStatus } from "@/app/generated/prisma/client";
@@ -25,7 +26,7 @@ export default async function StudentLayout({
     redirect("/student/onboarding");
   }
 
-  const [profileImageUrls, profileContext, totalUploads, subscriberCount, subscriptionCount, verified] =
+  const [profileImageUrls, profileContext, totalUploads, subscriberCount, subscriptionCount, verified, subscriptionBadgeUserIds] =
     await Promise.all([
       getLatestProfileImageUrls([user.id]),
       prisma.studentProfile.findUnique({
@@ -68,6 +69,7 @@ export default async function StudentLayout({
         },
       }),
       isUserApprovedVerified(user.id),
+      getProSubscriptionBadgeUserIds([user.id]),
     ]);
   const displayName =
     [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email;
@@ -92,6 +94,7 @@ export default async function StudentLayout({
       "University",
     username: user.username ? `@${user.username}` : `@${user.email.split("@")[0]}`,
     verified,
+    subscriptionBadge: subscriptionBadgeUserIds.has(user.id),
   };
 
   return (

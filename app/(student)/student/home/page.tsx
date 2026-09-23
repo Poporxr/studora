@@ -1,3 +1,4 @@
+import { getProSubscriptionBadgeUserIds } from "@/lib/mobile-subscription-badge";
 import {
   getLatestProfileImageUrls,
   getResolvedProfileImageUrl,
@@ -21,11 +22,12 @@ function getInitials(value: string) {
 
 export default async function HomePage() {
   const { initialFeed, user } = await getStudentHomePageData();
-  const [profileImageUrls, academicProfile] = await Promise.all([
+  const [profileImageUrls, academicProfile, subscriptionBadgeUserIds] = await Promise.all([
     getLatestProfileImageUrls([user.id]),
     user.studentProfile
       ? getStudentAcademicLabels(user.id)
       : Promise.resolve(null),
+    getProSubscriptionBadgeUserIds([user.id]),
   ]);
   const name =
     [user.firstName, user.lastName].filter(Boolean).join(" ") ||
@@ -36,6 +38,7 @@ export default async function HomePage() {
     <StudentDashboardFeedClient
       initialFeed={initialFeed}
       viewer={{
+        subscriptionBadge: subscriptionBadgeUserIds.has(user.id),
         imageUrl: getResolvedProfileImageUrl({
           fallbackUrl: user.imageUrl,
           latestImageUrls: profileImageUrls,

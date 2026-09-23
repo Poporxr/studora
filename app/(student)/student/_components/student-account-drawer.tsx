@@ -1,35 +1,17 @@
 "use client";
 
 import { useClerk } from "@clerk/nextjs";
-import Image from "next/image";
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  BarChart3,
-  Bell,
-  Bookmark,
-  CircleHelp,
-  Check,
-  Download,
-  LogOut,
-  Paperclip,
-  Settings,
-  UserRound,
-  type LucideIcon,
-} from "lucide-react";
-import {
-  createContext,
-  type ReactNode,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { BarChart3, Bell, Bookmark, CircleHelp, Check, Download, LogOut, Paperclip, Settings, UserRound, type LucideIcon } from "lucide-react";
+import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
 
 import { useToast } from "@/components/providers/toast-provider";
 import { Spinner } from "@/components/ui/spinner";
 import type { StudentSession } from "../../student-shell-client";
-import { DefaultImage } from "./default-image";
+import { StudentAvatar } from "./student-avatar";
+
 import { useStudentNotifications } from "./student-notifications";
 import { ThemeIconToggle } from "./theme-toggle";
 
@@ -234,24 +216,7 @@ function AccountDrawerContent({
         {/* User card */}
         <div className="border-b border-slate-200/80 px-4 pb-4 pt-[calc(env(safe-area-inset-top,0px)+1rem)] dark:border-white/[0.06]">
           <div className="flex items-center gap-3">
-            {user.imageUrl ? (
-              <Image
-                src={user.imageUrl}
-                alt="Student profile image"
-                width={44}
-                height={44}
-                className="h-11 w-11 shrink-0 rounded-full object-cover ring-2 ring-slate-200 dark:ring-white/10"
-                unoptimized
-              />
-            ) : (
-              <DefaultImage
-                alt="Student profile image"
-                variant="avatar"
-                initials={initials}
-                tone="violet"
-                className="h-11 w-11 shrink-0 rounded-full ring-2 ring-slate-200 dark:ring-white/10"
-              />
-            )}
+            <StudentAvatar name={user.name} initials={initials} imageUrl={user.imageUrl} size={44} subscriptionBadge={user.subscriptionBadge} />
 
             <div className="min-w-0">
               <div className="flex min-w-0 items-center gap-1.5">
@@ -279,14 +244,14 @@ function AccountDrawerContent({
               { label: "Followers", value: user.subscriberCount.toLocaleString() },
               { label: "Following", value: user.subscriptionCount.toLocaleString() },
             ].map(({ label, value }) => (
-              <div key={label} className="flex min-w-0 items-center gap-2">
+              <Link key={label} onClick={onClose} href={`/student/profile/connections?tab=${label.toLowerCase()}`} className="flex min-w-0 items-center gap-2">
                 <span className="w-[92px] shrink-0 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-400 dark:text-slate-600">
                   {label}
                 </span>
                 <span className="min-w-0 truncate text-[12px] font-semibold text-slate-700 dark:text-slate-300">
                   {value}
                 </span>
-              </div>
+              </Link>
             ))}
           </div>
         </div>
@@ -427,45 +392,10 @@ export function useStudentAccountDrawer() {
   return context;
 }
 
-export function StudentAccountMenuTrigger({
-  className,
-  imageClassName = "h-10 w-10 rounded-full object-cover",
-  fallbackClassName = "h-10 w-10 rounded-full",
-}: {
-  className?: string;
-  imageClassName?: string;
-  fallbackClassName?: string;
-}) {
+export function StudentAccountMenuTrigger({ className, size = 40 }: { className?: string; size?: number }) {
   const { open, user } = useStudentAccountDrawer();
   if (!user) return null;
-
-  return (
-    <button
-      type="button"
-      onClick={open}
-      aria-label="Open account menu"
-      aria-haspopup="dialog"
-      aria-controls="student-account-drawer"
-      className={className}
-    >
-      {user.imageUrl ? (
-        <Image
-          src={user.imageUrl}
-          alt="Student profile image"
-          width={44}
-          height={44}
-          className={imageClassName}
-          unoptimized
-        />
-      ) : (
-        <DefaultImage
-          alt="Student profile image"
-          variant="avatar"
-          initials={getInitials(user.name)}
-          tone="violet"
-          className={fallbackClassName}
-        />
-      )}
-    </button>
-  );
+  return <button type="button" onClick={open} aria-label="Open account menu" aria-haspopup="dialog" aria-controls="student-account-drawer" className={className}>
+    <StudentAvatar name={user.name} imageUrl={user.imageUrl} initials={getInitials(user.name)} size={size} subscriptionBadge={user.subscriptionBadge} />
+  </button>;
 }

@@ -1,10 +1,15 @@
+import { StudentAvatar } from "../../_components/student-avatar";
+import { LocalLikeButton } from "../../_components/local-like-button";
+import { ProfileShareButton } from "../../_components/profile-share-button";
+import { StudentProfileHeader } from "../../_components/student-profile-header";
+import { getProSubscriptionBadgeUserIds } from "@/lib/mobile-subscription-badge";
+import { getVisibleProfileBadges } from "@/lib/student-profile-badges";
 import { ProfileFeedCard } from "../../_components/profile-feed-card";
 
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
-import { Check, Download, FileText, Heart, Mail, MessageCircle, MoreHorizontal, Paperclip, Settings, Repeat2, ShieldCheck, Star, UserPlus, UsersRound } from "lucide-react";
+import { Check, Download, FileText, MessageCircle, Paperclip, Settings, Star, UserPlus, UsersRound } from "lucide-react";
 
 import { PostKind, ResourceStatus, ResourceVisibility } from "@/app/generated/prisma/client";
 import { ConvexHttpClient } from "convex/browser";
@@ -14,14 +19,14 @@ import { getLatestProfileImageUrls, getResolvedProfileImageUrl } from "@/lib/pro
 import { isUserApprovedVerified } from "@/lib/user-verifications";
 import { api } from "@/convex/_generated/api";
 
-import { DefaultImage } from "../../_components/default-image";
+
 
 
 import { ProfilePostPanelController } from "../../_components/profile-post-panel-controller";
 
-import { ProfileImageZoom } from "../../_components/profile-image-zoom";
 
-import { ProfileSubscriptionControls } from "../../_components/profile-subscription-controls";
+
+
 import { ProfileTwoColumnLayout } from "../../profile/ProfileLayout";
 
 import { StudentBackButton } from "../../_components/student-back-button";
@@ -41,12 +46,13 @@ const visibleResourceWhere = {
   },
 };
 
-const tabs = ["Uploads", "Comments"] as const;
+const tabs = ["Posts", "Uploads", "Comments"] as const;
 
 type ProfileTab = (typeof tabs)[number];
 
 export type StudentPublicProfileResource = {
   id: string;
+  subscriptionBadge?: boolean;
   authorId: string | null;
   author: string;
   authorHandle: string;
@@ -83,6 +89,8 @@ export type StudentPublicProfileResource = {
 };
 
 type StudentPublicProfileComment = {
+  resourceId: string;
+  viewerLiked: boolean;
   id: string;
   body: string;
   likes: string;
@@ -94,6 +102,9 @@ type StudentPublicProfileComment = {
 };
 
 export type StudentPublicProfileData = {
+  isPerson: boolean;
+  subscriptionBadge: boolean;
+  hasMore: boolean;
   id: string;
   name: string;
   handle: string;
@@ -105,6 +116,7 @@ export type StudentPublicProfileData = {
   bio: string;
   isVerified: boolean;
   stats: {
+    posts: string;
     uploads: string;
     downloads: string;
     saved: string;
@@ -326,10 +338,11 @@ function mapResource(
 async function getProfileResources(where: {
   authorId?: string;
   departmentId?: string;
-}, viewerId?: string) {
+}, viewerId?: string, tab: ProfileTab = "Uploads", page = 1) {
   return prisma.resource.findMany({
     where: {
       ...visibleResourceWhere,
+      kind: tab === "Posts" ? { not: PostKind.RESOURCE } : PostKind.RESOURCE,
       ...(where.authorId ? { authorId: where.authorId } : {}),
       ...(where.departmentId
         ? { course: { departmentId: where.departmentId } }
@@ -399,7 +412,8 @@ async function getProfileResources(where: {
       },
     },
     orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
-    take: 24,
+    skip: (page - 1) * 20,
+    take: 21,
   });
 }
 
@@ -410,9 +424,9 @@ async function mapProfileResources(
   const authorIds = resources
     .map((resource) => resource.author?.id)
     .filter(Boolean) as string[];
-  const profileImageUrls = await getLatestProfileImageUrls(authorIds);
-  const mappedResources = resources.slice(0, 12).map((resource) =>
-    mapResource(resource, profileImageUrls),
+  const [profileImageUrls, subscriptionBadgeUserIds] = await Promise.all([getLatestProfileImageUrls(authorIds), getProSubscriptionBadgeUserIds(authorIds)]);
+  const mappedResources = resources.slice(0, 20).map((resource) =>
+    ({ ...mapResource(resource, profileImageUrls), subscriptionBadge: Boolean(resource.author?.id && subscriptionBadgeUserIds.has(resource.author.id)) }),
   );
 
   const convex = getConvexClient();
@@ -429,24 +443,23 @@ async function mapProfileResources(
   return mappedResources;
 }
 
-function getStats(resources: ProfileResourceRecord[]) {
-  const downloads = resources.reduce(
-    (total, resource) => total + (resource.downloadCount || resource._count.downloads),
-    0,
-  );
-  const saved = resources.reduce(
-    (total, resource) => total + (resource.bookmarkCount || resource._count.bookmarks),
-    0,
-  );
-
-  return {
-    uploads: formatCompactNumber(resources.length),
-    downloads: formatCompactNumber(downloads),
-    saved: formatCompactNumber(saved),
-  };
+async function getStats(where: { authorId?: string; course?: { departmentId: string } }) {
+  const groups = await prisma.resource.groupBy({
+    by: ["kind"], where: { ...visibleResourceWhere, ...where },
+    _count: { _all: true }, _sum: { downloadCount: true, bookmarkCount: true },
+  });
+  let posts = 0, uploads = 0, downloads = 0, saved = 0;
+  for (const group of groups) {
+    if (group.kind === PostKind.RESOURCE) {
+      uploads += group._count._all;
+      downloads += group._sum.downloadCount ?? 0;
+      saved += group._sum.bookmarkCount ?? 0;
+    } else posts += group._count._all;
+  }
+  return { posts: formatCompactNumber(posts), uploads: formatCompactNumber(uploads), downloads: formatCompactNumber(downloads), saved: formatCompactNumber(saved), uploadCount: uploads };
 }
 
-async function getProfileComments(authorUserId: string): Promise<StudentPublicProfileComment[]> {
+async function getProfileComments(authorUserId: string, viewerUserId?: string): Promise<StudentPublicProfileComment[]> {
   const convex = getConvexClient();
 
   if (!convex) {
@@ -491,6 +504,9 @@ async function getProfileComments(authorUserId: string): Promise<StudentPublicPr
     });
 
     const resourcesById = new Map(resources.map((resource) => [resource.id, resource]));
+    const reactions = viewerUserId ? await convex.query(api.commentReactions.getSummaryMany, {
+      commentIds: visibleComments.map(comment => comment._id as import("@/convex/_generated/dataModel").Id<"comments">), userId: viewerUserId,
+    }) : {};
 
     return visibleComments
       .map((comment) => {
@@ -503,7 +519,9 @@ async function getProfileComments(authorUserId: string): Promise<StudentPublicPr
         return {
           id: comment._id,
           body: comment.body,
-          likes: "0",
+          likes: formatCompactNumber(reactions[comment._id]?.count ?? 0),
+          viewerLiked: reactions[comment._id]?.viewerLiked ?? false,
+          resourceId: resource.id,
           postedAt: formatRelativeTime(new Date(comment.createdAt)),
           replyCount: 0,
           resourceHref: `/student/post/${resource.id}`,
@@ -582,9 +600,13 @@ async function getPublicProfile(
   profileId: string,
   {
     includeComments = true,
+    tab = "Posts",
+    page = 1,
     viewerId,
   }: {
     includeComments?: boolean;
+    tab?: ProfileTab;
+    page?: number;
     viewerId?: string;
   } = {},
 ): Promise<StudentPublicProfileData | null> {
@@ -606,7 +628,7 @@ async function getPublicProfile(
 
     if (department) {
       const [resources, suggestedPeople] = await Promise.all([
-        getProfileResources({ departmentId: department.id }, viewerId),
+        getProfileResources({ departmentId: department.id }, viewerId, tab, page),
         getSuggestedPeople({
           departmentId: department.id,
         }),
@@ -618,6 +640,9 @@ async function getPublicProfile(
 
       return {
         id: department.id,
+        isPerson: false,
+        subscriptionBadge: false,
+        hasMore: resources.length > 20,
         name: `${department.name} Dept.`,
         handle: `@${department.code.toLowerCase()}`,
         imageUrl: null,
@@ -627,9 +652,9 @@ async function getPublicProfile(
         level: topLevel,
         bio: `${department.name} resources and uploads shared across levels.`,
         isVerified: false,
-        stats: getStats(resources),
+        stats: await getStats({ course: { departmentId: department.id } }),
         social: { amISubscribed: false, subscribers: 0, subscriptions: 0 },
-        badges: [`Top Uploader in ${department.code}`],
+        badges: [],
         resources: await mapProfileResources(resources, viewerId),
         comments: [],
         suggestedPeople,
@@ -650,7 +675,8 @@ async function getPublicProfile(
         imageUrl: true,
         lastName: true,
         username: true,
-        _count: { select: { followers: true, following: true } },
+        userBadges: { select: { badge: { select: { name: true, kind: true, isActive: true } } } },
+        _count: { select: { followers: { where: { follower: { deletedAt: null, status: "ACTIVE" } } }, following: { where: { following: { deletedAt: null, status: "ACTIVE" } } } } },
         followers: viewerId
           ? { where: { followerId: viewerId }, select: { id: true }, take: 1 }
           : false,
@@ -684,8 +710,8 @@ async function getPublicProfile(
 
     if (user) {
       const [resources, comments, suggestedPeople] = await Promise.all([
-        getProfileResources({ authorId: user.id }, viewerId),
-        includeComments ? getProfileComments(user.id) : Promise.resolve([]),
+        getProfileResources({ authorId: user.id }, viewerId, tab, page),
+        includeComments ? getProfileComments(user.id, viewerId) : Promise.resolve([]),
         getSuggestedPeople({
           excludeUserId: user.id,
           departmentId: user.studentProfile?.department?.id,
@@ -698,13 +724,18 @@ async function getPublicProfile(
         user.email;
       const department = user.studentProfile?.department;
       const university = user.studentProfile?.university;
-      const [isVerified, profileImageUrls] = await Promise.all([
+      const [isVerified, profileImageUrls, subscriptionBadgeUserIds, stats] = await Promise.all([
         isUserApprovedVerified(user.id),
         getLatestProfileImageUrls([user.id]),
+        getProSubscriptionBadgeUserIds([user.id]),
+        getStats({ authorId: user.id }),
       ]);
 
       return {
         id: user.id,
+        isPerson: true,
+        subscriptionBadge: subscriptionBadgeUserIds.has(user.id),
+        hasMore: resources.length > 20,
         name,
         handle: user.username ? `@${user.username}` : getHandle(name),
         imageUrl: getResolvedProfileImageUrl({
@@ -719,23 +750,20 @@ async function getPublicProfile(
           "University",
         program: department?.name ?? "Shared Resources",
         level:
-          user.studentProfile?.level?.code ??
           user.studentProfile?.level?.name ??
+          user.studentProfile?.level?.code ??
           "All levels",
         bio:
           user.studentProfile?.bio ??
-          "Student contributor on Studora.",
+          "",
         isVerified,
-        stats: getStats(resources),
+        stats,
         social: {
           amISubscribed: user.id === viewerId ? false : user.followers.length > 0,
           subscribers: user._count.followers,
           subscriptions: user._count.following,
         },
-        badges: [
-          ...(isVerified ? ["Verified Contributor"] : []),
-          department?.code ? `Top Uploader in ${department.code}` : "Top Uploader",
-        ],
+        badges: getVisibleProfileBadges(user.userBadges.map(item => item.badge), stats.uploadCount),
         resources: await mapProfileResources(resources, viewerId),
         comments,
         suggestedPeople,
@@ -761,13 +789,6 @@ const quickActions: { icon: LucideIcon; label: string; href: string; description
   { icon: Download, label: "My downloads", href: "/student/downloads", description: "Files you've saved locally" },
   { icon: Paperclip, label: "Clipped", href: "/student/clipped", description: "Resources you've clipped" },
 ];
-
-const achievementList: Array<{
-  icon: LucideIcon;
-  label: string;
-  color: string;
-  bg: string;
-}> = [];
 
 function ProfileRightRail({
   profile,
@@ -811,24 +832,7 @@ function ProfileRightRail({
           </div>
         </section>
 
-        {/* Achievements */}
-        <section className="rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface)] px-4 py-4">
-          <p className="mb-3 text-[13px] font-extrabold text-[var(--student-text)]">
-            Achievements
-          </p>
-          <div className="space-y-2">
-            {achievementList.map(({ icon: Icon, label, color, bg }) => (
-              <div key={label} className="flex items-center gap-3">
-                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${bg}`}>
-                  <Icon className={`h-4 w-4 ${color}`} strokeWidth={2.2} />
-                </span>
-                <span className="text-[12.5px] font-semibold text-[var(--student-text-muted)]">
-                  {label}
-                </span>
-              </div>
-            ))}
-          </div>
-        </section>
+        {profile.badges.length ? <section className="rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] p-4"><h2 className="mb-3 text-sm font-bold text-[var(--student-text)]">Achievements</h2>{profile.badges.map(badge => <p key={badge} className="flex items-center gap-2 py-1 text-xs text-[var(--student-text-muted)]"><Star size={14} />{badge}</p>)}</section> : null}
 
         {/* Quick actions — only for own profile */}
         {isOwnProfile ? (
@@ -999,22 +1003,7 @@ function ProfileCommentCard({
 }) {
   return (
     <article className="grid grid-cols-[36px_minmax(0,1fr)] gap-3 border-b border-[var(--student-border)] px-4 py-4 transition-colors hover:bg-[var(--student-surface-alt)] sm:px-6">
-      <div className="shrink-0">
-        {profile.imageUrl ? (
-          <Image
-            src={profile.imageUrl}
-            alt={`${profile.name} profile image`}
-            width={36}
-            height={36}
-            className="h-10 w-10 rounded-full object-cover"
-            unoptimized
-          />
-        ) : (
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--student-accent)] text-[11px] font-black text-white">
-            {profile.initials}
-          </div>
-        )}
-      </div>
+      <StudentAvatar name={profile.name} imageUrl={profile.imageUrl} initials={profile.initials} subscriptionBadge={profile.subscriptionBadge} size={36} />
 
       <div className="min-w-0">
         <div className="flex min-w-0 items-center gap-1.5">
@@ -1039,8 +1028,7 @@ function ProfileCommentCard({
             label={comment.replyCount > 0 ? String(comment.replyCount) : undefined}
             href={comment.resourceHref}
           />
-          <ProfileCommentAction icon={Repeat2} />
-          <ProfileCommentAction icon={Heart} label={comment.likes} />
+          <LocalLikeButton ariaLabel="Like comment" icon="thumbs-up" live={false} resourceId={comment.resourceId} commentId={comment.id} initialLiked={comment.viewerLiked} initialLabel={comment.likes} className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-xs text-[var(--student-text-muted)]" />
         </div>
 
         <Link
@@ -1079,22 +1067,25 @@ export async function StudentPublicProfileView({
   viewer: providedViewer,
 }: {
   profileId: string;
-  searchParams: Promise<{ tab?: string | string[] }>;
+  searchParams: Promise<{ tab?: string | string[]; page?: string }>;
   isOwnProfile?: boolean;
   viewer?: Awaited<ReturnType<typeof requireStudentUser>>;
 }) {
   const query = await searchParams;
   const selectedTab = Array.isArray(query.tab) ? query.tab[0] : query.tab;
-  const activeTab = tabs.find((tab) => tab.toLowerCase() === selectedTab) ?? "Uploads";
+  const activeTab = tabs.find((tab) => tab.toLowerCase() === selectedTab) ?? "Posts";
+  const page = Math.max(1, Math.min(500, Math.floor(Number(query.page) || 1)));
   const viewer = providedViewer ?? (await requireStudentUser());
   const profile = await getPublicProfile(profileId, {
     includeComments: activeTab === "Comments",
+    tab: activeTab,
+    page,
     viewerId: viewer.id,
   });
   if (!profile) {
     notFound();
   }
-  const visibleResources = activeTab === "Uploads" ? profile.resources : [];
+  const visibleResources = activeTab !== "Comments" ? profile.resources : [];
   const visibleComments = activeTab === "Comments" ? profile.comments : [];
   const viewerName =
     [viewer.firstName, viewer.lastName].filter(Boolean).join(" ") ||
@@ -1117,12 +1108,10 @@ export async function StudentPublicProfileView({
           className="sticky top-0 z-40 translate-y-0 border-b border-[var(--student-border)] bg-[var(--student-shell)] backdrop-blur-xl transition-transform duration-300 ease-out"
         >
           <div className="mx-auto flex h-[56px] w-full max-w-[1180px] items-center gap-2 px-3 sm:px-4 xl:max-w-[1280px]">
-            {viewingOwnProfile ? null : (
-              <StudentBackButton
+            {<StudentBackButton
                 label="Go back"
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
-              />
-            )}
+              />}
             <div className="min-w-0 flex-1">
               <p className="truncate text-[15px] font-extrabold leading-tight text-[var(--student-text)]">
                 {profile.name}
@@ -1140,13 +1129,7 @@ export async function StudentPublicProfileView({
                 <Settings className="h-5 w-5" strokeWidth={2} />
               </Link>
             ) : (
-              <button
-                type="button"
-                aria-label="More options"
-                className="flex h-9 w-9 items-center justify-center rounded-[10px] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
-              >
-                <MoreHorizontal className="h-5 w-5" strokeWidth={2} />
-              </button>
+              profile.isPerson ? <ProfileShareButton name={profile.name} userId={profile.id} /> : <span className="w-9" />
             )}
           </div>
         </header>
@@ -1161,137 +1144,7 @@ export async function StudentPublicProfileView({
             left={
               <ProfilePostPanelController>
 
-            {/* Hero / banner */}
-            <section className="mx-auto w-full max-w-[760px]">
-              <div className="relative h-[132px] w-full overflow-hidden border-b border-[var(--student-border)] bg-[var(--student-surface)] sm:h-[164px]">
-                <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(29,155,240,0.12),transparent_36%),linear-gradient(180deg,transparent,rgba(15,23,42,0.04))] dark:bg-[linear-gradient(135deg,rgba(29,155,240,0.14),transparent_38%),linear-gradient(180deg,transparent,rgba(255,255,255,0.03))]" />
-              </div>
-
-              <div className="relative px-4 pb-4 sm:px-6">
-                <div className="relative -mt-[46px] mb-3 flex items-end justify-between">
-                  {profile.imageUrl ? (
-                    <ProfileImageZoom
-                      src={profile.imageUrl}
-                      alt={`${profile.name} profile image`}
-                      width={100}
-                      height={100}
-                      className="h-[100px] w-[100px] rounded-full border-4 border-[var(--student-app-bg)] bg-[var(--student-accent-soft)] object-cover"
-                    />
-                  ) : (
-                    <DefaultImage
-                      alt={`${profile.name} profile image`}
-                      variant="avatar"
-                      initials={profile.initials}
-                      tone="violet"
-                      className="h-[100px] w-[100px] rounded-full border-4 border-[var(--student-app-bg)] bg-[var(--student-accent-soft)] [&>div>span]:text-[24px] [&>div>span]:font-black"
-                    />
-                  )}
-
-                  <div className="mb-1 flex items-center gap-2">
-                    {viewingOwnProfile ? (
-                      <>
-                        <Link
-                          href="/student/settings"
-                          aria-label="Open settings"
-                          className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
-                        >
-                          <Settings className="h-4 w-4" strokeWidth={2} />
-                        </Link>
-                        <Link
-                          href="/student/profile/edit"
-                          className="inline-flex h-9 items-center rounded-[10px] bg-slate-950 px-5 text-[13px] font-bold text-white transition hover:opacity-90 dark:bg-white dark:text-slate-950"
-                        >
-                          Edit profile
-                        </Link>
-                      </>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          aria-label={`Message ${profile.name}`}
-                          className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
-                        >
-                          <Mail className="h-4 w-4" strokeWidth={2} />
-                        </button>
-                        <ProfileSubscriptionControls
-                          initialSubscribed={profile.social.amISubscribed}
-                          userId={profile.id}
-                        />
-                      </>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex min-w-0 items-center gap-1.5">
-                  <h1 className="truncate text-[20px] font-extrabold leading-tight tracking-tight text-[var(--student-text)]">
-                    {profile.name}
-                  </h1>
-                  {profile.isVerified ? (
-                    <span
-                      className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)]"
-                      title="Verified student"
-                    >
-                      <Check className="h-3 w-3 text-white" strokeWidth={3} />
-                    </span>
-                  ) : null}
-                </div>
-                <p className="mt-0.5 text-[14px] text-[var(--student-text-muted)]">
-                  {profile.handle}
-                </p>
-
-                <p className="mt-3 text-[14px] leading-snug text-[var(--student-text-muted)]">
-                  <span className="font-semibold text-[var(--student-text)]">
-                    {profile.university}
-                  </span>
-                  {" · "}
-                  {profile.program}
-                  {" · "}
-                  <span className="text-[var(--student-text-muted)]">
-                    {profile.level}
-                  </span>
-                </p>
-
-                <p className="mt-2 text-[14px] leading-relaxed text-[var(--student-text-muted)]">
-                  {profile.bio}
-                </p>
-
-                <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[13px]">
-                  <span>
-                    <strong className="font-extrabold text-[var(--student-text)]">
-                      {profile.social.subscribers}
-                    </strong>{" "}
-                    <span className="text-[var(--student-text-muted)]">followers</span>
-                  </span>
-                  <span>
-                    <strong className="font-extrabold text-[var(--student-text)]">
-                      {profile.social.subscriptions}
-                    </strong>{" "}
-                    <span className="text-[var(--student-text-muted)]">following</span>
-                  </span>
-                </div>
-
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {profile.badges.map((badge) => {
-                    const isVerificationBadge = badge === "Verified Contributor";
-                    const BadgeIcon = isVerificationBadge ? ShieldCheck : Star;
-
-                    return (
-                      <span
-                        key={badge}
-                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                          isVerificationBadge
-                            ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400"
-                            : "bg-[var(--student-accent-soft)] text-[var(--student-accent)]"
-                        }`}
-                      >
-                        <BadgeIcon className="h-3 w-3" strokeWidth={2.5} />
-                        {badge}
-                      </span>
-                    );
-                  })}
-                </div>
-              </div>
-            </section>
+            <StudentProfileHeader profile={profile} own={viewingOwnProfile} />
 
             {/* Tab nav */}
             <nav
@@ -1323,7 +1176,7 @@ export async function StudentPublicProfileView({
 
             {/* Feed */}
             <div className="mx-auto w-full max-w-[760px] pb-[env(safe-area-inset-bottom)] md:pb-8">
-              {activeTab === "Uploads"
+              {activeTab !== "Comments"
                 ? visibleResources.map((resource) => (
                     <ProfileFeedCard
                       key={resource.id}
@@ -1345,12 +1198,16 @@ export async function StudentPublicProfileView({
                     />
                   ))
                 : null}
-              {activeTab === "Uploads" && visibleResources.length === 0 ? (
+              {activeTab !== "Comments" && visibleResources.length === 0 ? (
                 <EmptyTab tab={activeTab} />
               ) : null}
               {activeTab === "Comments" && visibleComments.length === 0 ? (
                 <EmptyTab tab={activeTab} />
               ) : null}
+              {activeTab !== "Comments" && (page > 1 || profile.hasMore) ? <nav aria-label="Profile posts pagination" className="flex items-center justify-between gap-3 px-5 py-4">
+                {page > 1 ? <Link href={`?tab=${activeTab.toLowerCase()}&page=${page - 1}`} className="text-sm font-semibold text-[var(--student-accent)]">Previous</Link> : <span />}
+                {profile.hasMore ? <Link href={`?tab=${activeTab.toLowerCase()}&page=${page + 1}`} className="text-sm font-semibold text-[var(--student-accent)]">Next</Link> : null}
+              </nav> : null}
             </div>
               </ProfilePostPanelController>
             }
@@ -1369,7 +1226,7 @@ export default async function PublicStudentProfilePage({
   searchParams,
 }: {
   params: Promise<{ profileId: string }>;
-  searchParams: Promise<{ tab?: string | string[] }>;
+  searchParams: Promise<{ tab?: string | string[]; page?: string }>;
 }) {
   const { profileId } = await params;
 

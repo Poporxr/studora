@@ -1,4 +1,5 @@
 "use client";
+import { StudentAvatar } from "../_components/student-avatar";
 
 import { StudentFeedCard, buildQuizSagePrompt, toneConfig } from "../_components/student-feed-card";
 import type { StudentDashboardFeedItem, StudentDashboardViewer } from "../_components/student-feed-card";
@@ -12,7 +13,7 @@ import type { MutableRefObject, RefObject } from "react";
 import type { LucideIcon } from "lucide-react";
 import { ArrowUpFromLine, RefreshCw, BarChart3, BookOpenText, Check, SquarePen, MessageCircle, Building2, TrendingUp, UsersRound, FileImage, Globe2, Link2, ListChecks, Type, CalendarDays, X } from "lucide-react";
 
-import { DefaultImage } from "../_components/default-image";
+
 
 
 
@@ -459,34 +460,8 @@ function useStudentFeedImpressionTracking({
 }
 
 // ── Viewer avatar ─────────────────────────────────────────────────────────────
-function ViewerAvatar({
-  viewer,
-  className,
-}: {
-  viewer: StudentDashboardViewer;
-  className: string;
-}) {
-  if (viewer.imageUrl) {
-    return (
-      <Image
-        src={viewer.imageUrl}
-        alt="Student profile image"
-        width={44}
-        height={44}
-        className={`${className} object-cover`}
-        unoptimized
-      />
-    );
-  }
-  return (
-    <DefaultImage
-      alt="Student profile image"
-      variant="avatar"
-      initials={viewer.initials}
-      tone="violet"
-      className={className}
-    />
-  );
+function ViewerAvatar({ viewer, className }: { viewer: StudentDashboardViewer; className: string }) {
+ return <span className={className}><StudentAvatar name="Your" imageUrl={viewer.imageUrl} initials={viewer.initials} size={className.includes('34px') ? 34 : 40} subscriptionBadge={viewer.subscriptionBadge} /></span>;
 }
 
 // ── Desktop composer ──────────────────────────────────────────────────────────

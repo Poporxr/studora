@@ -1,4 +1,5 @@
 "use client";
+import { StudentAvatar } from "./student-avatar";
 
 import { StudentFeedCard } from "./student-feed-card";
 import { buildStudentFeedItem } from "./student-post-transfer";
@@ -64,38 +65,16 @@ function createTemporaryComment({ body, parentCommentId, post }: {
     : `temp-${Date.now()}`;
   return {
     id, authorUserId: null, author: "You", handle: "",
-    avatarImageUrl: post.viewerImageUrl, avatarInitials: post.viewerInitials,
+    avatarImageUrl: post.viewerImageUrl, avatarInitials: post.viewerInitials, subscriptionBadge: post.viewerSubscriptionBadge,
     body, likes: "0", parentCommentId, profileHref: "/student/profile",
     replies: [], status: "sending", time: "Just now",
   };
 }
 
 // ── Avatar ────────────────────────────────────────────────────────────────────
-function Avatar({
-  imageUrl, initials, href, compact = false,
-}: {
-  imageUrl?: string | null;
-  initials: string;
-  href?: string;
-  compact?: boolean;
-}) {
-  const sizeClass = compact ? "h-9 w-9" : "h-11 w-11";
-  const avatar = imageUrl ? (
-    <Image
-      src={imageUrl}
-      alt="Contributor profile image"
-      width={compact ? 36 : 44}
-      height={compact ? 36 : 44}
-      className={`${sizeClass} shrink-0 rounded-full object-cover ring-2 ring-[#f5f5f5] dark:ring-[#0d0d0d]`}
-      unoptimized
-    />
-  ) : (
-    <div className={`flex ${sizeClass} shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-950 font-black text-white ring-2 ring-[#f5f5f5] dark:bg-white dark:text-slate-950 dark:ring-[#0d0d0d] ${compact ? "text-[11px]" : "text-[12px]"}`}>
-      {initials}
-    </div>
-  );
-  if (!href) return avatar;
-  return <Link href={href} aria-label="Open contributor profile" className="shrink-0">{avatar}</Link>;
+function Avatar({ imageUrl, initials, href, compact = false, subscriptionBadge = false }: { imageUrl?: string | null; initials: string; href?: string; compact?: boolean; subscriptionBadge?: boolean }) {
+ const avatar = <StudentAvatar name="Student" imageUrl={imageUrl} initials={initials} size={compact ? 36 : 44} subscriptionBadge={subscriptionBadge} />;
+ return href ? <Link href={href} aria-label="Open contributor profile" className="shrink-0">{avatar}</Link> : avatar;
 }
 
 // ── Post page entry ───────────────────────────────────────────────────────────
@@ -334,7 +313,7 @@ function CommentCard({ comment, deletingCommentIds, onDelete, onReply, onRetry, 
   return (
     <article className="grid grid-cols-[36px_minmax(0,1fr)] gap-3">
       <div className="flex flex-col items-center">
-        <Avatar imageUrl={comment.avatarImageUrl} initials={comment.avatarInitials} href={comment.profileHref} compact />
+        <Avatar subscriptionBadge={comment.subscriptionBadge} imageUrl={comment.avatarImageUrl} initials={comment.avatarInitials} href={comment.profileHref} compact />
         {comment.replies.length > 0 ? (
           <div className="mt-2 h-full w-px bg-slate-200/80 dark:bg-white/[0.06]" />
         ) : null}
@@ -382,7 +361,7 @@ function CommentCard({ comment, deletingCommentIds, onDelete, onReply, onRetry, 
 
         {comment.replies.map((reply) => (
           <div key={reply.id} className="mt-3 grid grid-cols-[36px_minmax(0,1fr)] gap-3">
-            <Avatar imageUrl={reply.avatarImageUrl} initials={reply.avatarInitials} href={reply.profileHref} compact />
+            <Avatar subscriptionBadge={reply.subscriptionBadge} imageUrl={reply.avatarImageUrl} initials={reply.avatarInitials} href={reply.profileHref} compact />
             <div className="min-w-0">
               <div className="flex min-w-0 items-center gap-1.5">
                 {reply.profileHref ? (
@@ -436,7 +415,7 @@ function ReplyComposer({ draft, onCancel, onChange, onSubmit, post, replyingTo }
 }) {
   return (
     <div className="mt-3 grid grid-cols-[36px_minmax(0,1fr)] gap-3 rounded-[14px] border border-slate-200/80 bg-white px-3 py-3 dark:border-white/[0.06] dark:bg-white/[0.03]">
-      <Avatar imageUrl={post.viewerImageUrl} initials={post.viewerInitials} compact />
+      <Avatar subscriptionBadge={post.viewerSubscriptionBadge} imageUrl={post.viewerImageUrl} initials={post.viewerInitials} compact />
       <div className="min-w-0">
         <p className="mb-1 text-[11px] font-semibold text-slate-400 dark:text-slate-600">
           Replying to{" "}
@@ -999,7 +978,7 @@ function StudentPostContent({
             {/* Comment composer */}
             <div className="fixed inset-x-0 bottom-0 z-40 w-full max-w-full border-t border-slate-200/80 bg-white/90 px-4 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] backdrop-blur-xl dark:border-white/[0.06] dark:bg-[#111]/90 sm:px-5 md:sticky md:inset-auto md:z-30">
               <div className="flex items-center gap-3">
-                <Avatar imageUrl={post.viewerImageUrl} initials={post.viewerInitials} compact />
+                <Avatar subscriptionBadge={post.viewerSubscriptionBadge} imageUrl={post.viewerImageUrl} initials={post.viewerInitials} compact />
                 <div className="flex min-w-0 flex-1 items-end rounded-[20px] border border-slate-200/80 bg-[#f5f5f5] px-3.5 py-2 dark:border-white/[0.06] dark:bg-white/[0.04]">
                   <textarea
                     value={draftComment}

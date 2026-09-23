@@ -21,7 +21,7 @@ export async function POST(
 
   if (!limit.allowed) {
     return NextResponse.json(
-      { error: "Too many subscription changes. Try again shortly." },
+      { error: "Too many follow changes. Try again shortly." },
       { headers: { "Retry-After": String(limit.resetSeconds) }, status: 429 },
     );
   }

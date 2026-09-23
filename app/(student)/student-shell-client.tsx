@@ -22,6 +22,7 @@ export type StudentSession = {
   department: string;
   level: string;
   role: string;
+  subscriptionBadge?: boolean;
   subscriberCount: number;
   subscriptionCount: number;
   totalUploads: number;
@@ -51,7 +52,7 @@ export function StudentShellClient({
   const isBookmarksPage =
     pathname === "/student/bookmarks" || pathname.startsWith("/student/bookmarks/");
   const isPublicProfilePage =
-    pathname === "/student/profile" || pathname.startsWith("/student/user-profile/");
+    pathname === "/student/profile" || pathname.startsWith("/student/profile/connections") || pathname.startsWith("/student/user-profile/");
   const useDashboardChrome = isDashboardHome || isDashboardSecondary;
   const useFeedChrome =
     useDashboardChrome || isPostPage || isBookmarksPage || isPublicProfilePage;

@@ -1,3 +1,4 @@
+import { getProSubscriptionBadgeUserIds } from "@/lib/mobile-subscription-badge";
 import {
   PostKind,
   ResourceType,
@@ -916,6 +917,7 @@ function mapResources({
   viewerPollVotes,
   viewerQuizAnswers,
   verifiedUserIds,
+  subscriptionBadgeUserIds = new Set<string>(),
 }: {
   forceUniversity?: boolean;
   profileImageUrls: Map<string, string>;
@@ -928,6 +930,7 @@ function mapResources({
     { correctOptionId: string | null; isCorrect: boolean; optionId: string }
   >;
   verifiedUserIds: Set<string>;
+  subscriptionBadgeUserIds?: Set<string>;
 }): StudentDashboardFeedItem[] {
   return resources.map((resource, index): StudentDashboardFeedItem => {
     const authorName = getAuthorName(resource.author);
@@ -978,6 +981,7 @@ function mapResources({
       authorVerified: resource.author?.id
         ? verifiedUserIds.has(resource.author.id)
         : false,
+      subscriptionBadge: Boolean(resource.author?.id && subscriptionBadgeUserIds.has(resource.author.id)),
       departmentName: resource.course?.department?.name ?? resource.course?.department?.code ?? "",
       levelLabel: resource.course?.level?.name ?? resource.course?.level?.code ?? "",
       previewPages: firstFile?.uploadedDocument?.previewPages ?? [],
@@ -1040,6 +1044,7 @@ export async function getStudentHomeFeedItemForResource({
   const authorIds = resource.author?.id ? [resource.author.id] : [];
   const [
     verifiedUserIds,
+    subscriptionBadgeUserIds,
     profileImageUrls,
     likedResourceIds,
     bookmarkedResourceIds,
@@ -1047,6 +1052,7 @@ export async function getStudentHomeFeedItemForResource({
     viewerQuizAnswers,
   ] = await Promise.all([
     getApprovedVerificationUserIds(authorIds),
+    getProSubscriptionBadgeUserIds(authorIds),
     getLatestProfileImageUrls(authorIds),
     getViewerLikedResourceIds([resource.id], context.userId),
     getViewerBookmarkedPostIds([resource.id], context.userId),
@@ -1063,6 +1069,7 @@ export async function getStudentHomeFeedItemForResource({
     viewerPollVotes,
     viewerQuizAnswers,
     verifiedUserIds,
+    subscriptionBadgeUserIds,
   });
 
   return item
@@ -1117,6 +1124,7 @@ export async function getStudentHomeFeedPage({
       forceUniversity: true,
       resources: page.items,
       profileImageUrls: new Map(),
+      subscriptionBadgeUserIds: new Set(page.items.flatMap(item => item.author?.subscriptionBadge ? [item.author.id] : [])),
       verifiedUserIds: new Set(page.items.flatMap((item) => item.author?.isVerified ? [item.author.id] : [])),
       viewerPollVotes: new Map(page.items.flatMap((item) => item.viewerPollVoteOptionId ? [[item.id, item.viewerPollVoteOptionId]] : [])),
       viewerQuizAnswers: new Map(page.items.flatMap((item) => item.viewerQuizAnswer ? [[item.id, item.viewerQuizAnswer]] : [])),
@@ -1236,8 +1244,9 @@ async function getStudentHomeFeedPageFresh({
   const authorIds = pageResources
     .map((resource) => resource.author?.id)
     .filter(Boolean) as string[];
-  const [verifiedUserIds, profileImageUrls] = await Promise.all([
+  const [verifiedUserIds, subscriptionBadgeUserIds, profileImageUrls] = await Promise.all([
     getApprovedVerificationUserIds(authorIds),
+    getProSubscriptionBadgeUserIds(authorIds),
     getLatestProfileImageUrls(authorIds),
   ]);
 
@@ -1251,6 +1260,7 @@ async function getStudentHomeFeedPageFresh({
       viewerPollVotes: new Map(),
       viewerQuizAnswers: new Map(),
       verifiedUserIds,
+      subscriptionBadgeUserIds,
     }),
     nextCursor: resources.length > pageSize ? encodeFeedCursor(pageResources[pageResources.length - 1]) : null,
   };

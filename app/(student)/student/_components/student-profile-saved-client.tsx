@@ -130,8 +130,7 @@ export function StudentProfileSavedClient({
 
             <StudentAccountMenuTrigger
               className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] transition hover:bg-[var(--student-surface-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)]"
-              imageClassName="h-9 w-9 rounded-full object-cover"
-              fallbackClassName="h-9 w-9 rounded-full"
+              size={36}
             />
           </div>
         </div>

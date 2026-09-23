@@ -369,11 +369,11 @@ export function StudentPublicProfileSkeleton() {
         <div className="bg-[var(--student-app-bg)] md:flex md:h-full md:min-h-0 md:overflow-hidden">
           <div className="min-w-0 flex-1 md:h-full md:min-h-0 md:overflow-hidden">
             <section className="mx-auto w-full max-w-[760px]">
-              <SkeletonBlock className="h-[132px] w-full rounded-none sm:h-[164px]" />
+              <SkeletonBlock className="h-[108px] w-full rounded-none sm:h-32" />
 
               <div className="relative px-4 pb-4 sm:px-6">
-                <div className="relative -mt-[46px] mb-3 flex items-end justify-between">
-                  <SkeletonBlock className="h-[92px] w-[92px] rounded-full border-4 border-[var(--student-app-bg)]" />
+                <div className="relative -mt-9 mb-3 flex items-end justify-between">
+                  <SkeletonBlock className="h-20 w-20 rounded-full border-4 border-[var(--student-app-bg)]" />
                   <div className="mb-1 flex items-center gap-2">
                     <SkeletonBlock className="h-9 w-9 rounded-full" />
                     <SkeletonBlock className="h-9 w-28 rounded-full" />

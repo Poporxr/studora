@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { clientRateLimitedFetch } from "@/lib/client-rate-limit";
@@ -13,6 +14,8 @@ export function ProfileSubscriptionControls({
 }) {
   const [subscribed, setSubscribed] = useState(initialSubscribed);
   const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const router = useRouter();
 
   async function toggleSubscription() {
     if (pending) return;
@@ -20,6 +23,7 @@ export function ProfileSubscriptionControls({
     const previousSubscribed = subscribed;
     setSubscribed(!previousSubscribed);
     setPending(true);
+    setError("");
 
     try {
       const response = await clientRateLimitedFetch(
@@ -38,19 +42,22 @@ export function ProfileSubscriptionControls({
       }
 
       setSubscribed(payload.subscribed);
+      router.refresh();
     } catch {
       setSubscribed(previousSubscribed);
+      setError("Could not update follow status. Try again.");
     } finally {
       setPending(false);
     }
   }
 
   return (
+    <div className="shrink-0">
       <button
         type="button"
         onClick={toggleSubscription}
         disabled={pending}
-        className={`h-9 rounded-[10px] px-5 text-[13px] font-bold transition disabled:cursor-wait disabled:opacity-60 ${
+        className={`h-[34px] rounded-full px-5 text-[13px] font-bold transition disabled:cursor-wait disabled:opacity-60 ${
           subscribed
             ? "border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-text)] hover:bg-[var(--student-surface-alt)]"
             : "bg-slate-950 text-white hover:opacity-90 dark:bg-white dark:text-slate-950"
@@ -58,5 +65,7 @@ export function ProfileSubscriptionControls({
       >
         {subscribed ? "Following" : "Follow"}
       </button>
+      {error ? <p role="alert" className="mt-1 max-w-36 text-xs text-red-500">{error}</p> : null}
+    </div>
   );
 }

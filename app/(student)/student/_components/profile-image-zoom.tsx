@@ -1,16 +1,18 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
 
 export function ProfileImageZoom({
+  children,
   alt,
   className,
   height,
   src,
   width,
 }: {
+  children?: ReactNode;
   alt: string;
   className: string;
   height: number;
@@ -48,14 +50,14 @@ export function ProfileImageZoom({
         }}
         className="inline-flex shrink-0 self-start rounded-full outline-none transition hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--student-accent-border)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--student-shell)]"
       >
-        <Image
+        {children ?? <Image
           src={src}
           alt={alt}
           width={width}
           height={height}
           className={className}
           unoptimized
-        />
+        />}
       </button>
 
       <div

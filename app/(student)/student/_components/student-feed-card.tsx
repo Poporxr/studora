@@ -1,5 +1,6 @@
 "use client";
 
+import { StudentAvatar } from "./student-avatar";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -24,6 +25,7 @@ export type StudentDashboardFeedItem = {
   authorImageUrl: string | null;
   authorProfileHref: string;
   authorVerified: boolean;
+  subscriptionBadge?: boolean;
   badge: string;
   category: string;
   code: string;
@@ -66,6 +68,7 @@ export type StudentDashboardFeedItem = {
 };
 
 export type StudentDashboardViewer = {
+  subscriptionBadge?: boolean;
   academic?: {
     department: string;
     level: string;
@@ -181,43 +184,8 @@ function getCardAvatarImageUrl(
   return item.authorImageUrl;
 }
 
-function DeptAvatar({
-  item,
-  viewer,
-}: {
-  item: StudentDashboardFeedItem;
-  viewer: StudentDashboardViewer;
-}) {
-  const avatarImageUrl = getCardAvatarImageUrl(item, viewer);
-
-  if (avatarImageUrl) {
-    return (
-      <Link
-        href={item.authorProfileHref}
-        aria-label={`Open ${item.author} profile`}
-        className="shrink-0"
-      >
-        <Image
-          src={avatarImageUrl}
-          alt={`${item.author} profile image`}
-          width={40}
-          height={40}
-          className="h-10 w-10 rounded-full object-cover transition-transform duration-150 hover:scale-105"
-          unoptimized
-        />
-      </Link>
-    );
-  }
-
-  return (
-    <Link
-      href={item.authorProfileHref}
-      aria-label={`Open ${item.author} profile`}
-      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[11px] font-black transition-transform duration-150 hover:scale-105 ${toneConfig[item.departmentTone].avatar}`}
-    >
-      {item.departmentInitials}
-    </Link>
-  );
+function DeptAvatar({ item, viewer }: { item: StudentDashboardFeedItem; viewer: StudentDashboardViewer }) {
+  return <Link href={item.authorProfileHref} aria-label={`Open ${item.author} profile`} className="shrink-0"><StudentAvatar imageUrl={getCardAvatarImageUrl(item, viewer)} name={item.author} initials={item.departmentInitials} size={40} subscriptionBadge={item.subscriptionBadge} /></Link>;
 }
 
 const untitledPostTitle = "Untitled post";

@@ -1,3 +1,4 @@
+import { getProSubscriptionBadgeUserIds } from "@/lib/mobile-subscription-badge";
 import {
   EnrollmentStatus,
   PostKind,
@@ -200,6 +201,7 @@ function getAuthorProfileHref({
 }
 
 export type StudentPostReply = {
+  subscriptionBadge?: boolean;
   id: string;
   authorUserId: string | null;
   author: string;
@@ -237,6 +239,7 @@ export type StudentPostContributor = {
 };
 
 export type StudentPost = {
+  subscriptionBadge?: boolean;
   id: string;
   authorMeta: string;
   author: string;
@@ -272,6 +275,7 @@ export type StudentPost = {
   thumbnailUrl?: string | null;
   universityName: string;
   views: string;
+  viewerSubscriptionBadge?: boolean;
   viewerImageUrl: string | null;
   viewerInitials: string;
   viewerUserId: string;
@@ -415,9 +419,7 @@ export async function getResourceComments(resourceId: string, viewerUserId?: str
       },
     });
     const usersById = new Map(users.map((user) => [user.id, user]));
-    const profileImageUrls = await getLatestProfileImageUrls(
-      users.map((user) => user.id),
-    );
+    const [profileImageUrls, subscriptionBadgeUserIds] = await Promise.all([getLatestProfileImageUrls(users.map(user => user.id)), getProSubscriptionBadgeUserIds(users.map(user => user.id))]);
     const repliesByParentId = new Map<string, StudentPostReply[]>();
     const rootComments: StudentPostComment[] = [];
 
@@ -426,6 +428,7 @@ export async function getResourceComments(resourceId: string, viewerUserId?: str
       const mappedComment = {
         id: comment._id,
         authorUserId: comment.authorUserId,
+        subscriptionBadge: subscriptionBadgeUserIds.has(comment.authorUserId),
         author: getAuthorName(author),
         handle: getAuthorHandle(author),
         avatarImageUrl: getResolvedProfileImageUrl({
@@ -751,6 +754,7 @@ async function getStudentPostFresh(
     resource.pastQuestion?.institutionName ||
     resource.university.shortName ||
     resource.university.name;
+  const subscriptionBadgeUserIds = await getProSubscriptionBadgeUserIds([user.id, ...(resource.author?.id ? [resource.author.id] : [])]);
   const authorVerified = resource.author?.id
     ? await isUserApprovedVerified(resource.author.id)
     : false;
@@ -808,6 +812,7 @@ async function getStudentPostFresh(
       fallback: author,
     }),
     authorVerified,
+    subscriptionBadge: Boolean(resource.author?.id && subscriptionBadgeUserIds.has(resource.author.id)),
     avatarInitials: getInitials(author),
     badge: kindLabel,
     category: resource.course?.code ?? kindLabel,
@@ -842,6 +847,7 @@ async function getStudentPostFresh(
     title: resource.title,
     universityName,
     views: formatCompactNumber(resource.viewCount || resource._count.views),
+    viewerSubscriptionBadge: subscriptionBadgeUserIds.has(user.id),
     viewerImageUrl: getResolvedProfileImageUrl({
       fallbackUrl: user.imageUrl,
       latestImageUrls: profileImageUrls,

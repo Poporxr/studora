@@ -18,7 +18,8 @@ export function StudentBackButton({
   const router = useRouter();
 
   function handleBack() {
-    router.back();
+    if (window.history.length > 1) router.back();
+    else router.push("/student/home");
   }
 
   if (href) {
