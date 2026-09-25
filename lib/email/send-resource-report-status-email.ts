@@ -1,7 +1,6 @@
 import {
   assertResendRecipientAllowed,
   escapeHtml,
-  renderEmailTable,
   renderStudoraEmail,
   sendResendEmail,
 } from "./email-template";
@@ -17,20 +16,16 @@ type ResourceReportStatusEmailInput = {
 function getCopy(status: "resolved" | "dismissed") {
   if (status === "resolved") {
     return {
-      eyebrow: "Report resolved",
-      headline: "Your resource report was reviewed",
-      intro:
-        "Thanks for helping keep Studora resources useful and trustworthy.",
-      subject: "Your resource report has been resolved",
+      headline: "We've reviewed your report.",
+      closing: "Reports like yours help us maintain the quality and reliability of resources available on Studora.",
+      footerNote: "If you believe something still needs our attention, you can contact Studora Support.",
     };
   }
 
   return {
-    eyebrow: "Report closed",
-    headline: "Your resource report was reviewed",
-    intro:
-      "The moderation team reviewed your report and closed the case.",
-    subject: "Your resource report has been closed",
+    headline: "We've completed our review.",
+    closing: "Thank you for taking the time to bring it to our attention.",
+    footerNote: "If you have additional information that may affect our review, contact Studora Support.",
   };
 }
 
@@ -47,22 +42,21 @@ export async function sendResourceReportStatusEmail({
   const html = renderStudoraEmail({
     body: `
       <p style="margin:0;">Hello ${escapeHtml(recipientName)},</p>
-      <p style="margin:22px 0 0;">Our moderation team finished reviewing your report.</p>
-      ${renderEmailTable([
-        { label: "Resource", value: resourceTitle },
-        { label: "Status", value: status === "resolved" ? "Resolved" : "Closed" },
-        { label: "Moderation note", value: resolutionNote },
-      ])}
+      ${status === "resolved" ? `
+        <p style="margin:22px 0 0;">Thanks for reporting <strong>${escapeHtml(resourceTitle)}</strong>.</p>
+        <p style="margin:22px 0 0;">We've completed our review and taken the appropriate action based on our resource guidelines.</p>
+      ` : `<p style="margin:22px 0 0;">We've reviewed your report concerning <strong>${escapeHtml(resourceTitle)}</strong> and have now closed the report.</p>`}
+      ${resolutionNote.trim() ? `<p style="margin:22px 0 0;white-space:pre-line;"><strong>Review note</strong><br />${escapeHtml(resolutionNote)}</p>` : ""}
+      <p style="margin:22px 0 0;">${escapeHtml(copy.closing)}</p>
     `,
-    footerNote: "If you still have concerns, contact Studora support.",
-    eyebrow: copy.eyebrow,
+    footerNote: copy.footerNote,
+    eyebrow: "Report update",
     headline: copy.headline,
-    intro: copy.intro,
   });
 
   await sendResendEmail({
     html,
-    subject: copy.subject,
+    subject: "An update on your resource report",
     to: recipientEmail,
   });
 }

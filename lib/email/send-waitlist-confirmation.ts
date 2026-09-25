@@ -1,5 +1,6 @@
 import {
   assertResendRecipientAllowed,
+  escapeHtml,
   renderEmailTable,
   renderStudoraEmail,
   resendAdminEmail,
@@ -22,23 +23,20 @@ export async function sendWaitlistConfirmationEmail({
   const html = renderStudoraEmail({
     body: `
       <p style="margin:0;">Hello,</p>
-      <p style="margin:22px 0 0;">Your waitlist signup is ready. We will use your details to plan early access and send useful launch updates.</p>
-      ${renderEmailTable([
-        { label: "Email", value: email },
-        { label: "University", value: universityName },
-        { label: "Department", value: department },
-      ])}
+      <p style="margin:22px 0 0;">We've received your waitlist registration. We'll keep you updated as Studora gets closer to launch and let you know when access becomes available to you.</p>
+      <p style="margin:22px 0 0;">We're building Studora to make finding resources, studying, and getting academic help simpler &mdash; all in one place.</p>
+      <p style="margin:22px 0 0;">Email: ${escapeHtml(email)}<br />University: ${escapeHtml(universityName)}<br />Department: ${escapeHtml(department)}</p>
     `,
-    eyebrow: "Waitlist",
+    eyebrow: "Welcome to Studora",
     footerNote:
-      "You do not need to do anything else right now. We will contact you when early access is ready.",
-    headline: "Welcome to Studora",
-    intro: "Your academic resources, organised in one place.",
+      "No action is needed. We'll email you when access becomes available.",
+    headline: "You're on the list.",
+    intro: "Thanks for joining Studora.",
   });
 
   await sendResendEmail({
     html,
-    subject: "Welcome to the Studora waitlist",
+    subject: "You're on the Studora waitlist",
     to: email,
   });
 }

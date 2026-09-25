@@ -39,11 +39,12 @@ export async function sendSubscriptionPaymentEmail({
   const html = renderStudoraEmail({
     body: `
       <p style="margin:0;">Hello ${escapeHtml(recipientName || "there")},</p>
-      <p style="margin:22px 0 0;">Your payment was successful and your ${escapeHtml(planName)} subscription is now active. Your Studora plan now includes the premium access attached to your tier.</p>
+      <p style="margin:22px 0 0;">Your payment was successful and your Studora account has been upgraded to ${escapeHtml(planName)}.</p>
+      <p style="margin:22px 0 0;">You now have access to all features included with your plan.</p>
       ${renderEmailTable([
         { label: "Plan", value: planName },
         { label: "Amount", value: amount },
-        { label: "Billing cycle", value: "Monthly" },
+        { label: "Billing", value: "Monthly" },
         { label: "Next billing date", value: renewalDate },
       ])}
     `,
@@ -51,11 +52,11 @@ export async function sendSubscriptionPaymentEmail({
       href: getAppUrl("/student/settings/subscription"),
       label: "Manage subscription",
     },
-    eyebrow: "Subscription",
+    eyebrow: "Subscription confirmed",
     footerNote:
-      "You can view your receipt, billing details, and renewal status from subscription settings.",
-    headline: `Your ${planName} subscription is active`,
-    intro: "Everything you need to study smarter, now unlocked.",
+      "You can manage your plan, review billing information, and view your subscription status at any time from Settings.",
+    headline: `Welcome to ${planName}.`,
+    intro: "Your subscription is active and your new features are ready to use.",
   });
 
   await sendResendEmail({

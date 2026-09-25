@@ -2,7 +2,6 @@ import {
   assertResendRecipientAllowed,
   escapeHtml,
   getAppUrl,
-  renderEmailTable,
   renderStudoraEmail,
   sendResendEmail,
 } from "./email-template";
@@ -19,30 +18,33 @@ type AccountModerationEmailInput = {
 function getCopy(kind: AccountModerationKind) {
   if (kind === "suspended") {
     return {
-      eyebrow: "Account",
-      headline: "Your Studora account has been suspended",
-      intro:
-        "Your account access was paused after a moderation review.",
+      eyebrow: "Account notice",
+      headline: "Your account has been suspended.",
+      body: "We've suspended access to your Studora account following a review under our platform guidelines.",
+      closing: "While your account is suspended, some or all Studora features may be unavailable.",
+      footerNote: "If you believe this decision was made in error, contact Studora Support for assistance.",
       subject: "Your Studora account has been suspended",
     };
   }
 
   if (kind === "deactivated") {
     return {
-      eyebrow: "Account",
-      headline: "Your Studora account has been deactivated",
-      intro:
-        "Your account access was closed after a moderation review.",
+      eyebrow: "Account notice",
+      headline: "Your account has been deactivated.",
+      body: "Your Studora account has been deactivated following a review under our platform guidelines.",
+      closing: "Access to the account and its associated features is no longer available.",
+      footerNote: "If you believe this decision was made in error or need more information, contact Studora Support.",
       subject: "Your Studora account has been deactivated",
     };
   }
 
   return {
-    eyebrow: "Verification",
-    headline: "Your verified badge has been removed",
-    intro:
-      "Your Studora verification was removed after a moderation review.",
-    subject: "Your Studora verification has been revoked",
+    eyebrow: "Verification update",
+    headline: "Your verification has been removed.",
+    body: "Your Studora verification status has been removed following a review of your account.",
+    closing: "This change removes the verified indicator from your profile but does not, by itself, prevent you from using your Studora account.",
+    footerNote: "If you believe this decision was made in error, contact Studora Support.",
+    subject: "Your Studora verification status has changed",
   };
 }
 
@@ -58,17 +60,17 @@ export async function sendAccountModerationEmail({
   const html = renderStudoraEmail({
     body: `
       <p style="margin:0;">Hello ${escapeHtml(recipientName)},</p>
-      <p style="margin:22px 0 0;">An admin reviewed your account activity against Studora community and verification rules.</p>
-      ${renderEmailTable([{ label: "Reason", value: reason }])}
+      <p style="margin:22px 0 0;">${escapeHtml(copy.body)}</p>
+      <p style="margin:22px 0 0;white-space:pre-line;"><strong>Reason</strong><br />${escapeHtml(reason)}</p>
+      <p style="margin:22px 0 0;">${escapeHtml(copy.closing)}</p>
     `,
     cta: {
       href: getAppUrl("/community-guidelines"),
-      label: "Review guidelines",
+      label: kind === "verification-revoked" ? "Review verification guidelines" : "Review guidelines",
     },
     eyebrow: copy.eyebrow,
-    footerNote: "If you believe this was a mistake, contact Studora support.",
+    footerNote: copy.footerNote,
     headline: copy.headline,
-    intro: copy.intro,
   });
 
   await sendResendEmail({

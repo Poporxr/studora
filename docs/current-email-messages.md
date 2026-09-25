@@ -36,7 +36,7 @@ Department: `{department}`
 
 **Footer note:**
 
-No action is needed. We’ll be in touch when there’s something worth sharing.
+No action is needed. We'll email you when access becomes available.
 
 ---
 
@@ -79,7 +79,7 @@ You can manage your plan, review billing information, and view your subscription
 
 **Eyebrow:** Billing update
 
-**Headline:** Your subscription needs your attention.
+**Headline:** Complete your renewal to keep using `{planName}`
 
 **Body:**
 
@@ -95,7 +95,7 @@ Plan: `{planName}`
 Payment status: Unsuccessful
 Renewal date: `{overdueSince}`
 
-**CTA:** Review billing
+**CTA:** Complete renewal
 
 **Footer note:**
 
@@ -105,11 +105,11 @@ If you’ve already completed your payment, you can disregard this message.
 
 # Subscription payment unsuccessful — reminder
 
-**Subject:** Reminder: your Studora subscription hasn’t renewed
+**Subject:** Reminder: renew your `{planName}` subscription
 
 **Eyebrow:** Billing reminder
 
-**Headline:** Your renewal is still pending.
+**Headline:** Renew your subscription to keep using `{planName}`
 
 **Body:**
 
@@ -119,7 +119,7 @@ Your `{planName}` subscription has not yet been renewed.
 
 If you’d like to continue with your current plan, open Billing to complete your payment and keep access to its included features.
 
-**CTA:** Review billing
+**CTA:** Complete renewal
 
 **Footer note:**
 
@@ -195,7 +195,9 @@ Good news — **{submissionTitle}** has been reviewed and approved for Studora.
 
 Thank you for contributing something that can help other students learn.
 
-**CTA:** View resources
+**CTA:** View your uploads
+
+**Destination:** `/student/profile?tab=uploads`
 
 **Footer note:**
 
@@ -223,7 +225,9 @@ We reviewed **{submissionTitle}**, but we’re unable to approve it in its curre
 
 You can make the necessary changes and submit the resource again for review.
 
-**CTA:** View submission
+**CTA:** Open Studora
+
+**Destination:** `/student/home`
 
 ---
 
@@ -241,7 +245,7 @@ Hello `{recipientName}`,
 
 Your student information has been successfully verified.
 
-Your verified status will now appear with your Studora profile where applicable, helping other students know that your account represents a verified member of the academic community.
+Your profile now has verified status, so other students can recognise you as a verified member of the Studora community.
 
 **CTA:** View profile
 

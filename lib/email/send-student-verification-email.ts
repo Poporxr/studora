@@ -20,20 +20,20 @@ export async function sendStudentVerificationApprovedEmail({
   const html = renderStudoraEmail({
     body: `
       <p style="margin:0;">Hello ${escapeHtml(recipientName)},</p>
-      <p style="margin:22px 0 0;">An admin has verified your student profile. Your verified badge can now appear across your Studora profile, feed posts, and search results.</p>
+      <p style="margin:22px 0 0;">Your student information has been successfully verified.</p>
+      <p style="margin:22px 0 0;">Your profile now has verified status, so other students can recognise you as a verified member of the Studora community.</p>
     `,
     cta: {
       href: getAppUrl("/student/profile"),
-      label: "Open profile",
+      label: "View profile",
     },
-    eyebrow: "Verification",
-    headline: "Your student profile is verified",
-    intro: "Your Studora identity is now confirmed.",
+    eyebrow: "Verification complete",
+    headline: "You're verified.",
   });
 
   await sendResendEmail({
     html,
-    subject: "Your Studora student profile is verified",
+    subject: "Your Studora profile is verified",
     to: recipientEmail,
   });
 }

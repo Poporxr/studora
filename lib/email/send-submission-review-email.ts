@@ -2,7 +2,6 @@ import {
   assertResendRecipientAllowed,
   escapeHtml,
   getAppUrl,
-  renderEmailTable,
   renderStudoraEmail,
   sendResendEmail,
 } from "./email-template";
@@ -16,7 +15,6 @@ type SubmissionReviewEmailInput = {
 };
 
 async function sendSubmissionReviewEmail({
-  courseCode,
   recipientEmail,
   recipientName,
   reason,
@@ -30,35 +28,29 @@ async function sendSubmissionReviewEmail({
   assertResendRecipientAllowed(recipientEmail, "submission review");
 
   const isApproved = variant === "approved";
-  const rows = [
-    { label: "Resource", value: submissionTitle },
-    { label: "Course", value: courseCode || "Not specified" },
-  ];
-
-  if (!isApproved) {
-    rows.push({ label: "Reason", value: reason || "No reason provided" });
-  }
-
   const html = renderStudoraEmail({
     body: `
       <p style="margin:0;">Hello ${escapeHtml(recipientName)},</p>
-      <p style="margin:22px 0 0;">Your submitted resource has been reviewed by a Studora admin.</p>
-      ${renderEmailTable(rows)}
+      ${isApproved ? `
+        <p style="margin:22px 0 0;">Good news &mdash; <strong>${escapeHtml(submissionTitle)}</strong> has been reviewed and approved for Studora.</p>
+        <p style="margin:22px 0 0;">Thank you for contributing something that can help other students learn.</p>
+      ` : `
+        <p style="margin:22px 0 0;">We reviewed <strong>${escapeHtml(submissionTitle)}</strong>, but we're unable to approve it in its current form.</p>
+        <p style="margin:22px 0 0;white-space:pre-line;"><strong>Reason</strong><br />${escapeHtml(reason || "We couldn't verify that this resource meets our current submission requirements.")}</p>
+        <p style="margin:22px 0 0;">You can make the necessary changes and submit the resource again for review.</p>
+      `}
     `,
     cta: {
-      href: getAppUrl("/student/resources"),
-      label: "Open resources",
+      href: getAppUrl(isApproved ? "/student/profile?tab=uploads" : "/student/home"),
+      label: isApproved ? "View your uploads" : "Open Studora",
     },
-    eyebrow: isApproved ? "Submission approved" : "Submission rejected",
+    eyebrow: isApproved ? "Submission approved" : "Submission update",
     footerNote: isApproved
-      ? "Approved resources can now be made available in the resource library."
-      : "You can update the resource and submit it again when it is ready.",
+      ? "Your approved resource can now be made available in the Studora resource library."
+      : undefined,
     headline: isApproved
-      ? "Your resource submission was approved"
-      : "Your resource submission was rejected",
-    intro: isApproved
-      ? "Thanks for contributing to Studora resources."
-      : "Your upload needs changes before it can appear in Studora resources.",
+      ? "Your contribution has been approved."
+      : "Your resource needs an update.",
   });
 
   await sendResendEmail({
@@ -71,7 +63,7 @@ async function sendSubmissionReviewEmail({
 export function sendSubmissionApprovedEmail(input: SubmissionReviewEmailInput) {
   return sendSubmissionReviewEmail({
     ...input,
-    subject: "Your Studora submission was approved",
+    subject: "Your resource is now approved",
     variant: "approved",
   });
 }
@@ -81,7 +73,7 @@ export function sendSubmissionRejectedEmail(
 ) {
   return sendSubmissionReviewEmail({
     ...input,
-    subject: "Your Studora submission was rejected",
+    subject: "An update on your resource submission",
     variant: "rejected",
   });
 }

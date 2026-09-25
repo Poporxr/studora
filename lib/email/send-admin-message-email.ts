@@ -43,12 +43,11 @@ export async function sendAdminMessageEmail({
     cta: absoluteActionUrl
       ? {
           href: absoluteActionUrl,
-          label: "Open Studora",
+          label: "View in Studora",
         }
       : undefined,
     eyebrow: formatType(type),
     headline: title,
-    intro: "A Studora admin sent you an update.",
   });
 
   await sendResendEmail({

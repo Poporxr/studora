@@ -62,14 +62,14 @@ export function renderEmailTable(rows: { label: string; value: string }[]) {
   if (rows.length === 0) return "";
 
   return `
-    <table class="studora-table" role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:20px 0 0;border:1px solid #3f3f46;border-collapse:separate;border-spacing:0;border-radius:6px;overflow:hidden;">
+    <table class="studora-table" role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:20px 0 0;table-layout:fixed;border:1px solid #e4e4e7;border-collapse:separate;border-spacing:0;border-radius:6px;overflow:hidden;">
       <tbody>
         ${rows
           .map(
             (row, index) => `
               <tr>
-                <td class="studora-table-label" style="width:44%;border-bottom:${index === rows.length - 1 ? "0" : "1px solid #3f3f46"};padding:10px 12px;font-size:13px;line-height:1.35;color:#ffffff;">${escapeHtml(row.label)}</td>
-                <td class="studora-table-value" style="width:56%;border-bottom:${index === rows.length - 1 ? "0" : "1px solid #3f3f46"};padding:10px 12px;font-size:13px;line-height:1.35;color:#d4d4d8;">${escapeHtml(row.value)}</td>
+                <td class="studora-table-label" style="width:40%;vertical-align:top;word-wrap:break-word;border-bottom:${index === rows.length - 1 ? "0" : "1px solid #e4e4e7"};padding:12px;font-size:14px;line-height:1.5;color:#52525b;">${escapeHtml(row.label)}</td>
+                <td class="studora-table-value" style="width:60%;vertical-align:top;word-wrap:break-word;border-bottom:${index === rows.length - 1 ? "0" : "1px solid #e4e4e7"};padding:12px;font-size:14px;line-height:1.5;color:#18181b;">${escapeHtml(row.value)}</td>
               </tr>
             `,
           )
@@ -117,31 +117,51 @@ export function renderStudoraEmail({
   intro?: string;
 }) {
   return `
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="supported-color-schemes" content="light dark" />
+    <title>${escapeHtml(headline)}</title>
     <style>
       :root {
         color-scheme: light dark;
         supported-color-schemes: light dark;
       }
 
-      @media (prefers-color-scheme: light) {
-        .studora-email-bg { background:#f4f4f5 !important; color:#000000 !important; }
-        .studora-email-shell { background:#ffffff !important; border-color:#d4d4d8 !important; }
-        .studora-email-divider { border-color:#d4d4d8 !important; }
+      .studora-email-body, .studora-email-heading, .studora-table td { overflow-wrap:anywhere; word-wrap:break-word; }
+      @media (prefers-color-scheme: dark) {
+        body, .studora-email-bg { background:#111113 !important; color:#f4f4f5 !important; }
+        .studora-email-shell { background:#18181b !important; border-color:#3f3f46 !important; }
+        .studora-email-divider { border-color:#3f3f46 !important; }
         .studora-email-logo-text,
         .studora-email-heading,
         .studora-table-label,
-        .studora-email-link { color:#000000 !important; }
+        .studora-email-link { color:#f4f4f5 !important; }
         .studora-email-eyebrow,
         .studora-email-intro,
         .studora-email-body,
         .studora-email-note,
         .studora-email-footer,
-        .studora-table-value { color:#27272a !important; }
-        .studora-table { border-color:#d4d4d8 !important; }
+        .studora-table-value { color:#d4d4d8 !important; }
+        .studora-table { border-color:#3f3f46 !important; }
         .studora-table-label,
-        .studora-table-value { border-color:#d4d4d8 !important; }
-        .studora-email-cta { background:#000000 !important; color:#ffffff !important; }
+        .studora-table-value { border-color:#3f3f46 !important; }
+        .studora-email-cta { background:#f4f4f5 !important; color:#18181b !important; }
       }
+
+      [data-ogsc] .studora-email-bg { background:#111113 !important; color:#f4f4f5 !important; }
+      [data-ogsc] .studora-email-shell { background:#18181b !important; border-color:#3f3f46 !important; }
+      [data-ogsc] .studora-email-logo-text, [data-ogsc] .studora-email-heading,
+      [data-ogsc] .studora-email-link { color:#f4f4f5 !important; }
+      [data-ogsc] .studora-email-body, [data-ogsc] .studora-email-intro,
+      [data-ogsc] .studora-email-eyebrow, [data-ogsc] .studora-email-note,
+      [data-ogsc] .studora-email-footer, [data-ogsc] .studora-table td { color:#d4d4d8 !important; }
+      [data-ogsc] .studora-email-divider, [data-ogsc] .studora-table,
+      [data-ogsc] .studora-table td { border-color:#3f3f46 !important; }
+      [data-ogsc] .studora-email-cta { background:#f4f4f5 !important; color:#18181b !important; }
 
       @media screen and (min-width: 640px) {
         .studora-email-bg { padding:40px 16px !important; }
@@ -151,7 +171,7 @@ export function renderStudoraEmail({
         .studora-logo-mark { width:26px !important; height:26px !important; }
         .studora-email-divider { margin-left:36px !important; margin-right:36px !important; }
         .studora-email-content { padding:34px 36px 24px !important; }
-        .studora-email-heading { font-size:34px !important; }
+        .studora-email-heading { font-size:28px !important; }
         .studora-email-intro { font-size:17px !important; }
         .studora-email-body { font-size:16px !important; }
         .studora-table-label,
@@ -159,64 +179,69 @@ export function renderStudoraEmail({
         .studora-email-footer { padding:28px 36px 30px !important; }
       }
     </style>
-    <div class="studora-email-bg" style="margin:0;background:#050505;padding:22px 10px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;color:#ffffff;">
-      <div class="studora-email-shell" style="margin:0 auto;max-width:420px;border:1px solid #3f3f46;border-radius:4px;background:#000000;">
-        <div class="studora-email-header" style="padding:28px 24px 16px;text-align:center;">
-          <div class="studora-email-logo-text" style="white-space:nowrap;font-size:24px;line-height:1;font-weight:800;letter-spacing:0.1em;color:#ffffff;">
+    </head>
+    <body style="margin:0;padding:0;background:#f4f4f5;">
+    <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${escapeHtml(intro || headline)}</div>
+    <div class="studora-email-bg" style="margin:0;background:#f4f4f5;padding:22px 10px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;color:#18181b;">
+      <div class="studora-email-shell" style="margin:0 auto;max-width:560px;border:1px solid #e4e4e7;border-radius:4px;background:#ffffff;">
+        <div class="studora-email-header" style="padding:28px 24px 16px;">
+          <div class="studora-email-logo-text" style="white-space:nowrap;font-size:24px;line-height:1;font-weight:800;letter-spacing:0;color:#18181b;">
             <span style="display:inline-block;margin-right:8px;letter-spacing:0;vertical-align:middle;">${renderStudoraLogoMark()}</span>STUDORA
           </div>
         </div>
 
-        <div class="studora-email-divider" style="margin:0 24px;border-top:1px solid #3f3f46;"></div>
+        <div class="studora-email-divider" style="margin:0 24px;border-top:1px solid #e4e4e7;"></div>
 
         <div class="studora-email-content" style="padding:28px 24px 22px;">
           ${
             eyebrow
-              ? `<p class="studora-email-eyebrow" style="margin:0 0 14px;font-size:12px;line-height:1.35;letter-spacing:0.14em;text-transform:uppercase;color:#d4d4d8;">${escapeHtml(eyebrow)}</p>`
+              ? `<p class="studora-email-eyebrow" style="margin:0 0 12px;font-size:13px;line-height:1.5;letter-spacing:0;color:#52525b;">${escapeHtml(eyebrow)}</p>`
               : ""
           }
-          <h1 class="studora-email-heading" style="margin:0;font-size:28px;line-height:1.14;font-weight:800;letter-spacing:0;color:#ffffff;">
+          <h1 class="studora-email-heading" style="margin:0;font-size:24px;line-height:1.3;font-weight:700;letter-spacing:0;color:#18181b;">
             ${escapeHtml(headline)}
           </h1>
           ${
             intro
-              ? `<p class="studora-email-intro" style="margin:14px 0 0;font-size:15px;line-height:1.45;color:#d4d4d8;">${escapeHtml(intro)}</p>`
+              ? `<p class="studora-email-intro" style="margin:14px 0 0;font-size:15px;line-height:1.6;color:#52525b;">${escapeHtml(intro)}</p>`
               : ""
           }
 
-          <div class="studora-email-body" style="margin-top:28px;font-size:15px;line-height:1.6;color:#f4f4f5;">
+          <div class="studora-email-body" style="margin-top:24px;font-size:15px;line-height:1.7;color:#3f3f46;">
             ${body}
           </div>
 
           ${
             cta
-              ? `<div style="margin:24px 0 0;text-align:center;">
-                  <a class="studora-email-cta" href="${escapeHtml(cta.href)}" style="display:block;border-radius:6px;background:#ffffff;padding:14px 18px;font-size:15px;font-weight:700;color:#000000;text-decoration:none;">${escapeHtml(cta.label)}</a>
+              ? `<div style="margin:24px 0 0;">
+                  <a class="studora-email-cta" href="${escapeHtml(cta.href)}" style="display:inline-block;max-width:100%;box-sizing:border-box;border-radius:6px;background:#18181b;padding:14px 22px;font-size:15px;line-height:1.4;font-weight:700;color:#ffffff;text-decoration:none;text-align:center;">${escapeHtml(cta.label)}</a>
                 </div>`
               : ""
           }
 
           ${
             footerNote
-              ? `<p class="studora-email-note" style="margin:22px 0 0;font-size:14px;line-height:1.5;color:#d4d4d8;">${escapeHtml(footerNote)}</p>`
+              ? `<p class="studora-email-note" style="margin:22px 0 0;font-size:14px;line-height:1.6;color:#52525b;">${escapeHtml(footerNote)}</p>`
               : ""
           }
         </div>
 
-        <div class="studora-email-divider" style="margin:0 24px;border-top:1px solid #3f3f46;"></div>
+        <div class="studora-email-divider" style="margin:0 24px;border-top:1px solid #e4e4e7;"></div>
 
-        <div class="studora-email-footer" style="padding:24px 24px 26px;text-align:center;color:#d4d4d8;">
-          <p style="margin:0;font-size:12px;line-height:1.5;">Studora &middot; Academic tools and resources for Nigerian students</p>
+        <div class="studora-email-footer" style="padding:24px 24px 26px;color:#52525b;">
+          <p style="margin:0;font-size:12px;line-height:1.5;">Studora &middot; Learn, organise, and get more from your academic life.</p>
           <p style="margin:18px 0 0;font-size:12px;line-height:1.5;">
-            <a class="studora-email-link" href="${escapeHtml(getAppUrl("/contact"))}" style="color:#ffffff;text-decoration:none;">Help Centre</a>
+            <a class="studora-email-link" href="${escapeHtml(getAppUrl("/contact"))}" style="color:#18181b;text-decoration:underline;">Help Centre</a>
             <span style="display:inline-block;width:24px;"></span>
-            <a class="studora-email-link" href="${escapeHtml(getAppUrl("/privacy"))}" style="color:#ffffff;text-decoration:none;">Privacy</a>
+            <a class="studora-email-link" href="${escapeHtml(getAppUrl("/privacy"))}" style="color:#18181b;text-decoration:underline;">Privacy</a>
             <span style="display:inline-block;width:24px;"></span>
-            <a class="studora-email-link" href="${escapeHtml(getAppUrl("/terms"))}" style="color:#ffffff;text-decoration:none;">Terms</a>
+            <a class="studora-email-link" href="${escapeHtml(getAppUrl("/terms"))}" style="color:#18181b;text-decoration:underline;">Terms</a>
           </p>
         </div>
       </div>
     </div>
+    </body>
+    </html>
   `;
 }
 
