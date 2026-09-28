@@ -1,6 +1,7 @@
 "use client";
 import { StudentAvatar } from "./student-avatar";
 
+import { CommentSkeletonList, StudentDiscussionsLoading } from "./student-discussions-loading";
 import { StudentFeedCard } from "./student-feed-card";
 import { buildStudentFeedItem } from "./student-post-transfer";
 
@@ -49,6 +50,7 @@ type DisplayComment = Omit<StudentPostComment, "replies"> & {
 };
 
 function formatCompactCount(value: number) {
+  if (value <= 0) return "";
   if (value < 1000) return value.toLocaleString();
   return new Intl.NumberFormat("en-US", { maximumFractionDigits: 1, notation: "compact" })
     .format(value)
@@ -161,7 +163,7 @@ export function StudentPostPage({
     );
   }
 
-  return <StudentPostShellSkeleton />;
+  return mode === "comments" ? <StudentDiscussionsLoading onClose={onClose} /> : <StudentPostShellSkeleton />;
 }
 
 // ── Action button ─────────────────────────────────────────────────────────────
@@ -311,7 +313,7 @@ function CommentCard({ comment, deletingCommentIds, onDelete, onReply, onRetry, 
   viewerUserId: string;
 }) {
   return (
-    <article className="grid grid-cols-[36px_minmax(0,1fr)] gap-3">
+    <article className="grid grid-cols-[36px_minmax(0,1fr)] gap-2">
       <div className="flex flex-col items-center">
         <Avatar subscriptionBadge={comment.subscriptionBadge} imageUrl={comment.avatarImageUrl} initials={comment.avatarInitials} href={comment.profileHref} compact />
         {comment.replies.length > 0 ? (
@@ -343,12 +345,12 @@ function CommentCard({ comment, deletingCommentIds, onDelete, onReply, onRetry, 
           />
         </div>
 
-        <p className="mt-1.5 text-[13px] leading-6 text-slate-700 dark:text-slate-300">{comment.body}</p>
+        <p className="mt-1 text-[13px] leading-5 text-slate-700 dark:text-slate-300">{comment.body}</p>
         {"status" in comment && comment.status === "failed" && comment.error ? (
           <p className="mt-1 text-[11px] font-medium text-red-400">{comment.error}</p>
         ) : null}
 
-        <div className="mt-1.5 flex items-center gap-4">
+        <div className="mt-0.5 flex items-center gap-3">
           <button
             type="button"
             onClick={() => onReply?.(comment)}
@@ -356,11 +358,11 @@ function CommentCard({ comment, deletingCommentIds, onDelete, onReply, onRetry, 
           >
             Reply{comment.replies.length > 0 ? ` ${comment.replies.length}` : ""}
           </button>
-          {resourceId ? (!comment.status || comment.status === "sent") ? <LocalLikeButton ariaLabel="Like comment" icon="thumbs-up" live={false} resourceId={resourceId} commentId={comment.id} initialLiked={comment.viewerLiked} initialLabel={comment.likes} className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-xs text-slate-500 dark:text-slate-400" /> : null : <ActionButton icon={Heart} label={comment.likes} />}
+          {resourceId ? (!comment.status || comment.status === "sent") ? <LocalLikeButton ariaLabel="Like comment" icon="heart" live={false} resourceId={resourceId} commentId={comment.id} initialLiked={comment.viewerLiked} initialLabel={comment.likes} className="ml-auto inline-flex min-h-8 min-w-8 items-center justify-center gap-1 rounded-full text-xs text-slate-500 dark:text-slate-400" /> : null : <ActionButton icon={Heart} label={comment.likes} />}
         </div>
 
         {comment.replies.map((reply) => (
-          <div key={reply.id} className="mt-3 grid grid-cols-[36px_minmax(0,1fr)] gap-3">
+          <div key={reply.id} className="mt-2 grid grid-cols-[36px_minmax(0,1fr)] gap-2">
             <Avatar subscriptionBadge={reply.subscriptionBadge} imageUrl={reply.avatarImageUrl} initials={reply.avatarInitials} href={reply.profileHref} compact />
             <div className="min-w-0">
               <div className="flex min-w-0 items-center gap-1.5">
@@ -382,11 +384,11 @@ function CommentCard({ comment, deletingCommentIds, onDelete, onReply, onRetry, 
                   onDelete={onDelete}
                 />
               </div>
-              <p className="mt-1.5 text-[13px] leading-6 text-slate-700 dark:text-slate-300">{reply.body}</p>
+              <p className="mt-1 text-[13px] leading-5 text-slate-700 dark:text-slate-300">{reply.body}</p>
               {"status" in reply && reply.status === "failed" && reply.error ? (
                 <p className="mt-1 text-[11px] font-medium text-red-400">{reply.error}</p>
               ) : null}
-              <div className="mt-1.5 flex items-center gap-4">
+              <div className="mt-0.5 flex items-center gap-3">
                 <button
                   type="button"
                   onClick={() => onReply?.(reply)}
@@ -394,7 +396,7 @@ function CommentCard({ comment, deletingCommentIds, onDelete, onReply, onRetry, 
                 >
                   Reply
                 </button>
-                {resourceId ? (!reply.status || reply.status === "sent") ? <LocalLikeButton ariaLabel="Like comment" icon="thumbs-up" live={false} resourceId={resourceId} commentId={reply.id} initialLiked={reply.viewerLiked} initialLabel={reply.likes} className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-xs text-slate-500 dark:text-slate-400" /> : null : <ActionButton icon={Heart} label={reply.likes} />}
+                {resourceId ? (!reply.status || reply.status === "sent") ? <LocalLikeButton ariaLabel="Like comment" icon="heart" live={false} resourceId={resourceId} commentId={reply.id} initialLiked={reply.viewerLiked} initialLabel={reply.likes} className="ml-auto inline-flex min-h-8 min-w-8 items-center justify-center gap-1 rounded-full text-xs text-slate-500 dark:text-slate-400" /> : null : <ActionButton icon={Heart} label={reply.likes} />}
               </div>
             </div>
           </div>
@@ -414,7 +416,7 @@ function ReplyComposer({ draft, onCancel, onChange, onSubmit, post, replyingTo }
   replyingTo: DisplayComment | DisplayReply;
 }) {
   return (
-    <div className="mt-3 grid grid-cols-[36px_minmax(0,1fr)] gap-3 rounded-[14px] border border-slate-200/80 bg-white px-3 py-3 dark:border-white/[0.06] dark:bg-white/[0.03]">
+    <div className="mt-2 grid grid-cols-[36px_minmax(0,1fr)] gap-2 rounded-[14px] border border-slate-200/80 bg-white px-3 py-3 dark:border-white/[0.06] dark:bg-white/[0.03]">
       <Avatar subscriptionBadge={post.viewerSubscriptionBadge} imageUrl={post.viewerImageUrl} initials={post.viewerInitials} compact />
       <div className="min-w-0">
         <p className="mb-1 text-[11px] font-semibold text-slate-400 dark:text-slate-600">
@@ -626,22 +628,6 @@ function StudentPostShellSkeleton() {
 }
 
 // ── Comment skeleton ──────────────────────────────────────────────────────────
-function CommentSkeletonList() {
-  return (
-    <div className="space-y-4">
-      {Array.from({ length: 3 }, (_, index) => (
-        <div key={index} className="grid animate-pulse grid-cols-[36px_minmax(0,1fr)] gap-3">
-          <div className="h-9 w-9 rounded-full bg-slate-100 dark:bg-white/[0.06]" />
-          <div className="min-w-0">
-            <div className="h-3.5 w-32 rounded-full bg-slate-100 dark:bg-white/[0.06]" />
-            <div className="mt-2 h-3 w-full rounded-full bg-slate-100 dark:bg-white/[0.06]" />
-            <div className="mt-1.5 h-3 w-3/5 rounded-full bg-slate-100 dark:bg-white/[0.06]" />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
 
 // ── Post content ──────────────────────────────────────────────────────────────
 function StudentPostContent({
@@ -663,7 +649,7 @@ function StudentPostContent({
   const [replyingTo, setReplyingTo] = useState<DisplayComment | DisplayReply | null>(null);
   const submitLockRef = useRef(false);
   const [loadedComments, setLoadedComments] = useState<StudentPostComment[] | null>(
-    () => mode === "comments" ? null : readStudentCommentsSnapshot(post.id),
+    () => readStudentCommentsSnapshot(post.id),
   );
   const [commentsActive, setCommentsActive] = useState(initialCommentsActive);
   const [commentsError, setCommentsError] = useState<string | null>(null);
@@ -710,14 +696,14 @@ function StudentPostContent({
           { dedupe: true, key: `student-comments:${post.id}`, limit: 80, minIntervalMs: 0, windowMs: 10_000 },
         );
         const payload = (await response.json().catch(() => null)) as { comments?: StudentPostComment[]; error?: string } | null;
-        if (!response.ok || !payload?.comments) throw new Error(payload?.error ?? "Could not load comments.");
+        if (!response.ok || !payload?.comments) throw new Error(payload?.error ?? "Could not load discussions.");
         if (!cancelled) {
           writeStudentCommentsSnapshot(post.id, payload.comments);
           setLoadedComments(payload.comments);
         }
       } catch (error) {
         if (!cancelled) {
-          setCommentsError(error instanceof Error ? error.message : "Could not load comments.");
+          setCommentsError(error instanceof Error ? error.message : "Could not load discussions.");
           setLoadedComments([]);
         }
       }
@@ -756,7 +742,7 @@ function StudentPostContent({
   function submitComment(submittedBody?: string) {
     if (submitLockRef.current) return;
     const body = (submittedBody ?? draftComment).trim();
-    if (!body) { setComposerError("Write a comment before sending."); return; }
+    if (!body) { setComposerError("Start a discussion before sending."); return; }
     submitLockRef.current = true;
     window.setTimeout(() => { submitLockRef.current = false; }, 0);
     setComposerError(null);
@@ -820,18 +806,18 @@ function StudentPostContent({
   if (mode === "comments") {
     return (
       <div className="flex h-full min-h-0 flex-col bg-white text-slate-900 dark:bg-[#111] dark:text-slate-100">
-        <header className="flex h-14 shrink-0 items-center justify-between border-b border-slate-200 px-5 dark:border-white/10">
-          <h2 className="text-[15px] font-bold">Comments <span className="ml-1 text-xs font-medium text-slate-500">{commentCountLabel}</span></h2>
-          <button type="button" aria-label="Close comments" onClick={onClose} className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-white/5"><X className="h-5 w-5" /></button>
+        <header className="flex h-12 shrink-0 items-center justify-between border-b border-slate-200 px-3 dark:border-white/10">
+          <h2 className="text-[15px] font-bold">Discussions <span className="ml-1 text-xs font-medium text-slate-500">{commentCountLabel}</span></h2>
+          <button type="button" aria-label="Close discussions" onClick={onClose} className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-white/5"><X className="h-5 w-5" /></button>
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
-          {commentsError ? <div role="alert" className="py-4 text-sm text-red-500"><p>{commentsError}</p><button type="button" onClick={reloadComments} className="mt-2 min-h-11 font-semibold underline">Retry loading comments</button></div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-2">
+          {commentsError ? <div role="alert" className="py-4 text-sm text-red-500"><p>{commentsError}</p><button type="button" onClick={reloadComments} className="mt-2 min-h-11 font-semibold underline">Retry loading discussions</button></div>
             : commentsLoading ? <CommentSkeletonList />
-            : commentsList.length ? commentsList.map((comment) => <div key={comment.id} className="py-3">
+            : commentsList.length ? commentsList.map((comment) => <div key={comment.id} className="py-2">
               <CommentCard resourceId={post.id} comment={comment} deletingCommentIds={deletingCommentIds} onDelete={deleteComment}
                 onReply={(target) => setReplyingTo(target)} onRetry={retryComment} viewerUserId={post.viewerUserId} />
             </div>)
-            : <div className="py-12 text-center"><MessageCircle className="mx-auto mb-3 h-6 w-6 text-slate-400" /><p className="text-sm font-bold">No comments yet</p><p className="mt-1 text-xs text-slate-500">Be the first to start a discussion.</p></div>}
+            : <div className="py-12 text-center"><MessageCircle className="mx-auto mb-3 h-6 w-6 text-slate-400" /><p className="text-sm font-bold">No discussions yet</p><p className="mt-1 text-xs text-slate-500">Be the first to start a discussion.</p></div>}
         </div>
         <FeedCommentComposer key={replyingTo?.id ?? "comment"} replyingTo={replyingTo?.author ?? null}
           onCancelReply={() => setReplyingTo(null)} error={composerError}
@@ -868,7 +854,7 @@ function StudentPostContent({
                 <div className="min-w-0 text-center">
                   <h1 className="text-[14px] font-black text-slate-900 dark:text-white">Post</h1>
                   <p className="hidden text-[11px] font-medium text-slate-400 dark:text-slate-600 sm:block">
-                    {commentCountLabel} comments
+                    {commentCountLabel} discussions
                   </p>
                 </div>
 
@@ -890,9 +876,9 @@ function StudentPostContent({
               />
 
               {/* Comments section */}
-              <section ref={commentsSectionRef} className="border-b border-slate-200/80 px-4 py-4 dark:border-white/[0.06] sm:px-5">
+              <section ref={commentsSectionRef} className="border-b border-slate-200/80 px-3 py-3 dark:border-white/[0.06]">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-[14px] font-black text-slate-900 dark:text-white">Comments</h2>
+                  <h2 className="text-[14px] font-black text-slate-900 dark:text-white">Discussions</h2>
                   <button
                     type="button"
                     className="inline-flex items-center gap-1 text-[12px] font-semibold text-slate-400 transition hover:text-slate-700 dark:text-slate-600 dark:hover:text-slate-400"
@@ -905,7 +891,7 @@ function StudentPostContent({
                 {!commentsActive ? (
                   <div className="mt-4 rounded-[14px] border border-dashed border-slate-200/80 bg-slate-50 px-4 py-6 text-center dark:border-white/[0.06] dark:bg-white/[0.02]">
                     <MessageCircle className="mx-auto h-5 w-5 text-slate-300 dark:text-slate-700" strokeWidth={2.2} />
-                    <p className="mt-2 text-[13px] font-black text-slate-900 dark:text-white">Comments are paused</p>
+                    <p className="mt-2 text-[13px] font-black text-slate-900 dark:text-white">Discussions are paused</p>
                     <p className="mt-1 text-[12px] leading-5 text-slate-400 dark:text-slate-600">
                       Open comments when you are ready to read or reply.
                     </p>
@@ -928,7 +914,7 @@ function StudentPostContent({
                       className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-full bg-white px-3 text-[11.5px] font-bold text-red-600 transition hover:bg-red-50 dark:bg-white/10 dark:text-red-300 dark:hover:bg-white/15"
                     >
                       <RefreshCw className="h-3.5 w-3.5" strokeWidth={2.2} />
-                      Reload comments
+                      Reload discussions
                     </button>
                   </div>
                 ) : null}
@@ -939,7 +925,7 @@ function StudentPostContent({
                       <CommentSkeletonList />
                     ) : commentsList.length > 0 ? (
                       commentsList.map((comment, index) => (
-                        <div key={comment.id} className={index === 0 ? "pb-3" : "py-3"}>
+                        <div key={comment.id} className={index === 0 ? "pb-2" : "py-2"}>
                           <CommentCard
                             resourceId={post.id}
                             comment={comment}
@@ -964,7 +950,7 @@ function StudentPostContent({
                     ) : (
                       <div className="rounded-[14px] border border-dashed border-slate-200/80 bg-slate-50 px-4 py-6 text-center dark:border-white/[0.06] dark:bg-white/[0.02]">
                         <MessageCircle className="mx-auto h-5 w-5 text-slate-300 dark:text-slate-700" strokeWidth={2.2} />
-                        <p className="mt-2 text-[13px] font-black text-slate-900 dark:text-white">No comments yet</p>
+                        <p className="mt-2 text-[13px] font-black text-slate-900 dark:text-white">No discussions yet</p>
                         <p className="mt-1 text-[12px] leading-5 text-slate-400 dark:text-slate-600">
                           Start the discussion after reviewing the material.
                         </p>
@@ -983,7 +969,7 @@ function StudentPostContent({
                   <textarea
                     value={draftComment}
                     onChange={(event) => setDraftComment(clampRateLimitedInput(event.target.value, 2000))}
-                    placeholder="Add a comment..."
+                    placeholder="Join the discussion..."
                     rows={1}
                     onFocus={() => activateComments()}
                     className="max-h-24 min-h-6 min-w-0 flex-1 resize-none bg-transparent py-0.5 text-[13px] font-medium leading-6 text-slate-900 outline-none placeholder:text-slate-400 dark:text-slate-100 dark:placeholder:text-slate-600"
@@ -1038,10 +1024,10 @@ function FeedCommentComposer({ replyingTo, onCancelReply, onSubmit, error }: {
     setDraft("");
     if (inputRef.current) inputRef.current.style.height = "auto";
   }
-  return <form onSubmit={(event) => { event.preventDefault(); send(); }} className="shrink-0 border-t border-slate-200 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 dark:border-white/10">
+  return <form onSubmit={(event) => { event.preventDefault(); send(); }} className="shrink-0 border-t border-slate-200 px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-2 dark:border-white/10">
     {replyingTo ? <div className="mb-2 flex items-center justify-between gap-2 text-xs text-slate-500"><span className="truncate">Replying to {replyingTo}</span><button type="button" onClick={onCancelReply} aria-label="Cancel reply" className="flex h-8 w-8 shrink-0 items-center justify-center"><X className="h-4 w-4" /></button></div> : null}
     <div className="flex items-end gap-2 rounded-3xl border border-slate-200 bg-slate-50 py-1.5 pl-4 pr-1.5 dark:border-white/10 dark:bg-white/5">
-      <textarea ref={inputRef} aria-label={replyingTo ? "Write a reply" : "Write a comment"} value={draft} maxLength={2000} rows={1}
+      <textarea ref={inputRef} aria-label={replyingTo ? "Write a reply" : "Start a discussion"} value={draft} maxLength={2000} rows={1}
         placeholder={replyingTo ? "Write a reply" : "Start a discussion"}
         onChange={(event) => { setDraft(event.target.value); event.target.style.height = "auto"; event.target.style.height = `${Math.min(event.target.scrollHeight, 120)}px`; }}
         onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); send(); } }}

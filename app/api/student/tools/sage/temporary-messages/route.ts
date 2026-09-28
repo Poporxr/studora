@@ -1,3 +1,4 @@
+import { SAGE_RESPONSE_MODES, getModeSystemInstruction, buildModeUserInstruction, SAGE_MARKDOWN_FORMAT_INSTRUCTION } from "@/lib/sage-response-modes";
 import Groq from "groq-sdk";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -16,6 +17,7 @@ export const runtime = "nodejs";
 const MAX_CONTEXT_CHARS = 12000;
 
 const requestSchema = z.object({
+  mode: z.enum(SAGE_RESPONSE_MODES).default("standard"),
   context: z.string().trim().max(MAX_CONTEXT_CHARS).optional(),
   sessionId: z.string().trim().min(1).optional(),
   fileName: z.string().trim().max(180).optional(),
@@ -72,6 +74,9 @@ export async function POST(request: Request) {
     );
   }
 
+  const mode = payload.data.mode;
+  if (mode === "research") return NextResponse.json({ error: "Research Mode is web-only for now. Switch it off to study this uploaded PDF." }, { status: 400 });
+
   const access = await checkSageAccess({
     feature: "document",
     inputChars: payload.data.message.length,
@@ -117,7 +122,7 @@ export async function POST(request: Request) {
   const { maxCompletionTokens, model } = getSageModelRoute({
     isDocument: true,
     message: payload.data.message,
-    mode: "standard",
+    mode,
   });
   const recentMessages = (payload.data.recentMessages ?? []).map((message) => ({
     content: message.text,
@@ -136,6 +141,8 @@ export async function POST(request: Request) {
           role: "system",
           content: [
             "You are Sage, Studora's study assistant for a temporary uploaded PDF.",
+            getModeSystemInstruction(mode),
+            SAGE_MARKDOWN_FORMAT_INSTRUCTION,
             "Keep answers centered on the supplied PDF context.",
             "You may explain, simplify, give examples, and help with study planning when it helps the student.",
             "Clearly separate PDF-supported points from general study advice when needed.",
@@ -160,12 +167,10 @@ export async function POST(request: Request) {
         ...recentMessages.slice(-4),
         {
           role: "user",
-          content: wantsComparisonTable(payload.data.message)
-            ? `${payload.data.message}\n\nUse a markdown table only if it improves the comparison.`
-            : `${payload.data.message}\n\nAnswer directly with concise paragraphs and bullets.`,
+          content: buildModeUserInstruction({ isGeneral: false, message: payload.data.message, mode, wantsTable: wantsComparisonTable(payload.data.message) }),
         },
       ],
-    })
+    }, { signal: request.signal })
     .catch((error) => {
       console.error("[web-sage-temporary-message] groq stream create failed", error);
       return null;

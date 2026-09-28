@@ -10,8 +10,7 @@ import {
   Drone,
   FileText,
   Globe,
-  MapPin,
-  MoreHorizontal,
+  Lightbulb,
   Paperclip,
   Plus,
   RefreshCw,
@@ -29,11 +28,13 @@ import { consumeNdjsonTextStream } from "../_components/tools/shared/consume-tex
 import { matchCannedSageReply } from "@/lib/sage-canned-responses";
 import dynamic from "next/dynamic";
 import { readSageError, sageClientError, type SageClientError } from "@/lib/sage-client-error";
+import type { SageResponseMode } from "@/lib/sage-response-modes";
+import { StudentSageThinking } from "../_components/tools/sage/student-sage-thinking";
 import { SageAccessBanner } from "./sage-access-banner";
 
-const FeedPdfThumbnail = dynamic(
-  () => import("../_components/student-feed-pdf-thumbnail").then((mod) => mod.FeedPdfThumbnail),
-  { ssr: false, loading: () => <div className="h-full w-full bg-slate-100 dark:bg-white/[0.05]" /> }
+const StudentSageAttachments = dynamic(
+  () => import("../_components/tools/sage/student-sage-attachments").then(mod => mod.StudentSageAttachments),
+  { ssr: false },
 );
 
 type SageAttachment = {
@@ -56,6 +57,7 @@ type SageMessage = {
   text: string;
   attachment?: SageAttachment | null;
   streaming?: boolean;
+  mode?: SageResponseMode;
 };
 
 type SageSessionSummary = {
@@ -144,8 +146,12 @@ function ToolIconButton({
   children,
   "aria-label": label,
   onClick,
+  active = false,
+  disabled = false,
 }: {
   children: ReactNode;
+  active?: boolean;
+  disabled?: boolean;
   "aria-label": string;
   onClick?: () => void;
 }) {
@@ -154,6 +160,9 @@ function ToolIconButton({
       type="button"
       className="flex h-8 w-8 items-center justify-center rounded-[10px] text-slate-500 transition hover:bg-slate-200/60 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-slate-300"
       aria-label={label}
+      aria-pressed={active}
+      disabled={disabled}
+      style={active ? { color: "var(--student-accent)", background: "var(--student-accent-soft)" } : undefined}
       onClick={onClick}
     >
       {children}
@@ -183,6 +192,8 @@ export function SageClient({
   const [sessionTitle, setSessionTitle] = useState("Sage");
   const [documentSubTitle, setDocumentSubTitle] = useState<string | null>("Ask questions from your uploaded document");
 
+  const [mode, setMode] = useState<SageResponseMode>("standard");
+  const [attachmentsOpen, setAttachmentsOpen] = useState(false);
   const [inputMessage, setInputMessage] = useState(initialPrompt);
   const [stagedAttachment, setStagedAttachment] = useState<SageAttachment | null>(null);
 
@@ -194,7 +205,7 @@ export function SageClient({
   const [temporaryPdfStatus, setTemporaryPdfStatus] = useState<"idle" | "uploading" | "processing" | "preparing" | "ready" | "failed">("idle");
   const [temporaryPdfProgress, setTemporaryPdfProgress] = useState(0);
   const [temporaryPdfError, setTemporaryPdfError] = useState<string | null>(null);
-  const [temporaryPdfFileUrl, setTemporaryPdfFileUrl] = useState<string | null>(null);
+  const [uploadFileName, setUploadFileName] = useState("");
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const messagesScrollRef = useRef<HTMLDivElement>(null);
@@ -208,11 +219,13 @@ export function SageClient({
   const preparationRequestRef = useRef(0);
   const mountedRef = useRef(true);
   const sendInFlightRef = useRef(false);
-  const preparationTimerRef = useRef<number | null>(null);
+  const uploadControllerRef = useRef<AbortController | null>(null);
+  const sendRequestRef = useRef(0);
+  const followStreamRef = useRef(true);
 
   useEffect(() => {
     if (!embedded || mobileDrawerOpen) void fetchSessions();
-  }, [currentSessionId, embedded, mobileDrawerOpen]);
+  }, [embedded, mobileDrawerOpen]);
 
   useEffect(() => {
     if (initialSessionId) {
@@ -291,17 +304,16 @@ export function SageClient({
       mountedRef.current = false;
       streamAbortControllerRef.current?.abort();
       preparationRequestRef.current += 1;
-      if (preparationTimerRef.current !== null) clearInterval(preparationTimerRef.current);
+      uploadControllerRef.current?.abort();
+      sendRequestRef.current += 1;
     };
   }, []);
 
-  useEffect(() => () => {
-    if (temporaryPdfFileUrl) URL.revokeObjectURL(temporaryPdfFileUrl);
-  }, [temporaryPdfFileUrl]);
+
 
   useEffect(() => {
     const container = messagesScrollRef.current;
-    if (container) container.scrollTo({ top: container.scrollHeight, behavior: "auto" });
+    if (container && followStreamRef.current) container.scrollTo({ top: container.scrollHeight, behavior: "auto" });
   }, [messages.length, sending]);
 
   async function fetchSessions() {
@@ -318,6 +330,7 @@ export function SageClient({
 
   async function loadSession(sessionId: string) {
     try {
+      const loadId = sendRequestRef.current;
       const res = await fetch("/api/sage/session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -325,6 +338,7 @@ export function SageClient({
       });
       if (res.ok) {
         const data = await res.json();
+        if (!mountedRef.current || loadId !== sendRequestRef.current) return;
         setCurrentSessionId(data.session.id);
         setCurrentTemporarySessionId(data.session.temporaryContextId ?? null);
         setSessionTitle("Sage");
@@ -339,6 +353,10 @@ export function SageClient({
   }
 
   function handleNewChat() {
+    sendRequestRef.current += 1;
+    sendInFlightRef.current = false;
+    preparationRequestRef.current += 1;
+    uploadControllerRef.current?.abort();
     streamAbortControllerRef.current?.abort();
     streamAbortControllerRef.current = null;
     setCurrentSessionId(null);
@@ -350,7 +368,7 @@ export function SageClient({
     setDocumentSubTitle("Ask questions from your uploaded document");
     setStagedAttachment(null);
     setTemporaryPdfStatus("idle");
-    setTemporaryPdfFileUrl(null);
+    setUploadFileName("");
     setMobileDrawerOpen(false);
     setSending(false);
   }
@@ -360,63 +378,55 @@ export function SageClient({
     loadSession(sessionId);
   }
 
-  function stopPreparationProgress() {
-    if (preparationTimerRef.current !== null) {
-      clearInterval(preparationTimerRef.current);
-      preparationTimerRef.current = null;
-    }
-  }
-
   async function prepareTemporaryPdf(file: File) {
-    if (file.type !== "application/pdf") {
-      setTemporaryPdfError("Only PDF files are supported.");
+    if (file.type !== "application/pdf" && !/\.pdf$/i.test(file.name)) {
+      setRequestError(sageClientError("Only PDF files are supported."));
       return;
     }
+    if (file.size > 20 * 1024 * 1024) { setRequestError(sageClientError("File exceeds the 20MB upload limit.")); return; }
     const requestId = preparationRequestRef.current + 1;
     preparationRequestRef.current = requestId;
-    stopPreparationProgress();
+    uploadControllerRef.current?.abort();
+    const uploadController = new AbortController();
+    uploadControllerRef.current = uploadController;
     setTemporaryPdfStatus("uploading");
-    setTemporaryPdfProgress(8);
+    setTemporaryPdfProgress(0);
     setTemporaryPdfError(null);
     setStagedAttachment(null);
-    const objectUrl = URL.createObjectURL(file);
-    setTemporaryPdfFileUrl(objectUrl);
-
-    preparationTimerRef.current = window.setInterval(() => {
-      setTemporaryPdfProgress((current) => {
-        const next = Math.min(current + (current < 45 ? 7 : current < 78 ? 4 : 2), 88);
-        if (next >= 76) setTemporaryPdfStatus("preparing");
-        else if (next >= 34) setTemporaryPdfStatus("processing");
-        return next;
-      });
-    }, 650);
+    setUploadFileName(file.name);
 
     try {
       const { extractTemporaryPdfText } = await import("../_components/tools/shared/temporary-pdf-extraction");
-      const extracted = await extractTemporaryPdfText({ file, source: "sage-upload" });
+      const extracted = await extractTemporaryPdfText({ file, source: "sage-upload", signal: uploadController.signal,
+        onProgress: progress => { if (preparationRequestRef.current === requestId) setTemporaryPdfProgress(progress); },
+        onStage: stage => { if (preparationRequestRef.current === requestId) setTemporaryPdfStatus(stage); },
+      });
       if (preparationRequestRef.current !== requestId) return;
+      if (!extracted.sessionId || !extracted.persistedSessionId) throw new Error("This PDF could not be prepared. Please retry the upload.");
       setStagedAttachment({
         id: `local-${Date.now()}`,
         persistedSessionId: extracted.persistedSessionId,
         temporarySessionId: extracted.sessionId,
         title: file.name.replace(/\.[^.]+$/, ""),
-        text: extracted.text,
+        pages: extracted.pageCount ? `${extracted.pageCount} pages` : undefined,
       });
       setTemporaryPdfStatus("ready");
       setTemporaryPdfProgress(100);
     } catch (error) {
-      if (preparationRequestRef.current !== requestId) return;
+      if (preparationRequestRef.current !== requestId || uploadController.signal.aborted) return;
       setTemporaryPdfStatus("failed");
       setTemporaryPdfProgress(0);
       const message = error instanceof Error ? error.message : "Could not process PDF.";
       setTemporaryPdfError(message);
       setRequestError(sageClientError(message));
     } finally {
-      if (preparationRequestRef.current === requestId) stopPreparationProgress();
+      if (uploadControllerRef.current === uploadController) uploadControllerRef.current = null;
     }
   }
 
   function handleStopStreaming() {
+    sendRequestRef.current += 1;
+    sendInFlightRef.current = false;
     streamAbortControllerRef.current?.abort();
     streamAbortControllerRef.current = null;
     setSending(false);
@@ -427,9 +437,20 @@ export function SageClient({
 
   async function handleSend(textToSend?: string) {
     const text = (textToSend ?? inputMessage).trim();
+    if (text && text.length < 2) { setRequestError(sageClientError("Enter at least two characters.")); return; }
     if ((!text && !stagedAttachment) || sending || sendInFlightRef.current || resourceLoading || resourceError) return;
 
+    if (temporaryPdfStatus !== "idle" && temporaryPdfStatus !== "ready") return;
+    if (mode === "research" && (currentTemporarySessionId || stagedAttachment?.temporarySessionId)) {
+      setRequestError(sageClientError("Research Mode is web-only for now. Switch it off to study this uploaded PDF."));
+      return;
+    }
+    const requestId = ++sendRequestRef.current;
+    const controller = new AbortController();
+    streamAbortControllerRef.current = controller;
+    const isCurrent = () => mountedRef.current && requestId === sendRequestRef.current && !controller.signal.aborted;
     sendInFlightRef.current = true;
+    setSending(true);
     setRequestError(null);
     try {
     let activeSessionId = currentSessionId;
@@ -448,25 +469,28 @@ export function SageClient({
         const res = await fetch("/api/sage/session", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ resourceId: initialResourceId }),
+          body: JSON.stringify({ resourceId: stagedAttachment?.temporarySessionId ? undefined : stagedAttachment?.id }),
+          signal: controller.signal,
         });
         if (res.ok) {
           const data = await res.json();
-          if (!mountedRef.current) return;
+          if (!isCurrent()) return;
           activeSessionId = data.session.id;
           setCurrentSessionId(data.session.id);
+          setDocumentSubTitle(data.session.isGeneral ? "Your study assistant" : data.session.title || stagedAttachment?.title || "Document chat");
         } else {
           const error = await readSageError(res);
-          if (mountedRef.current) setRequestError(error);
+          if (!isCurrent()) return;
+          if (isCurrent()) setRequestError(error);
           return;
         }
       } catch {
-        if (mountedRef.current) setRequestError(sageClientError("Couldn't connect to Sage. Check your connection and try again."));
+        if (isCurrent()) setRequestError(sageClientError("Couldn't connect to Sage. Check your connection and try again."));
         return;
       }
     }
 
-    if (!activeSessionId || !mountedRef.current) return;
+    if (!activeSessionId || !isCurrent()) return;
 
     const userMsgText = text || (stagedAttachment ? `Tell me about ${stagedAttachment.title}` : "");
     const userMsg: SageMessage = {
@@ -475,7 +499,7 @@ export function SageClient({
       text: userMsgText,
       attachment: stagedAttachment,
     };
-    const canned = !stagedAttachment ? matchCannedSageReply(userMsgText) : null;
+    const canned = mode === "standard" && !stagedAttachment ? matchCannedSageReply(userMsgText) : null;
     if (canned) {
       setMessages((prev) => [
         ...prev,
@@ -489,14 +513,14 @@ export function SageClient({
     }
 
     const tempAiId = `ai-${Date.now()}`;
-    const aiPlaceholder: SageMessage = { id: tempAiId, role: "ai", text: "", streaming: true };
+    const aiPlaceholder: SageMessage = { id: tempAiId, role: "ai", text: "", streaming: true, mode };
 
+    followStreamRef.current = true;
     setMessages((prev) => [...prev, userMsg, aiPlaceholder]);
     setInputMessage("");
     setStagedAttachment(null);
     setSending(true);
 
-    streamAbortControllerRef.current = new AbortController();
 
     try {
       const res = activeTemporarySessionId
@@ -506,24 +530,27 @@ export function SageClient({
             body: JSON.stringify({
               fileName: stagedAttachment?.title ?? sessionTitle,
               message: userMsgText,
+              mode,
               persistedSessionId: activeSessionId,
-              recentMessages: messages.slice(-6).map((message) => ({
+              recentMessages: messages.filter(message => message.text.trim()).slice(-6).map((message) => ({
                 role: message.role,
-                text: message.text,
+                text: message.text.slice(0, 2000),
               })),
               sessionId: activeTemporarySessionId,
             }),
-            signal: streamAbortControllerRef.current.signal,
+            signal: controller.signal,
           })
         : await fetch(`/api/sage/sessions/${activeSessionId}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: userMsgText }),
-        signal: streamAbortControllerRef.current.signal,
+        body: JSON.stringify({ message: userMsgText, mode }),
+        signal: controller.signal,
       });
 
+      if (!isCurrent()) return;
       if (!res.ok) {
         const error = await readSageError(res);
+          if (!isCurrent()) return;
         setRequestError(error);
         setMessages(prev => prev.filter(message => message.id !== tempAiId && message.id !== userMsg.id));
         setInputMessage(userMsgText);
@@ -533,36 +560,48 @@ export function SageClient({
       }
 
       let accumulated = "";
-      let lastFlush = 0;
-      const result = await consumeNdjsonTextStream(res, (delta) => {
-        accumulated += delta;
-        const now = performance.now();
-        if (now - lastFlush < 80) return;
-        lastFlush = now;
+      let flushTimer: ReturnType<typeof setTimeout> | null = null;
+      const flush = () => {
+        flushTimer = null;
+        if (!isCurrent()) return;
         const text = accumulated;
-        setMessages((prev) => prev.map((m) => m.id === tempAiId ? { ...m, text } : m));
-      });
-
-      setMessages((prev) =>
-        prev.map((m) => (m.id === tempAiId ? { ...m, text: result.text || accumulated, streaming: false } : m)),
-      );
+        setMessages(prev => prev.map(message => message.id === tempAiId ? { ...message, text } : message));
+        const container = messagesScrollRef.current;
+        if (container && followStreamRef.current) requestAnimationFrame(() => {
+          if (isCurrent() && followStreamRef.current) container.scrollTop = container.scrollHeight;
+        });
+      };
+      try {
+        const result = await consumeNdjsonTextStream(res, delta => {
+          const first = !accumulated;
+          accumulated += delta;
+          if (first) flush();
+          else if (!flushTimer) flushTimer = setTimeout(flush, 80);
+        });
+        if (!isCurrent()) return;
+        setMessages(prev => prev.map(message => message.id === tempAiId ? { ...message, text: result.text || accumulated, streaming: false } : message));
+        if (result.error) setRequestError(sageClientError("The answer arrived but could not be saved. Copy it before leaving this chat."));
+      } finally {
+        if (flushTimer) clearTimeout(flushTimer);
+        if (isCurrent() && accumulated) setMessages(prev => prev.map(message => message.id === tempAiId && message.streaming ? { ...message, text: accumulated } : message));
+      }
       if (!embedded || mobileDrawerOpen) void fetchSessions();
     } catch (err: unknown) {
-      if (!(err instanceof Error) || err.name !== "AbortError") {
+      if (isCurrent() && (!(err instanceof Error) || err.name !== "AbortError")) {
+        setRequestError(sageClientError("The connection was interrupted. You can retry your question."));
         setMessages((prev) =>
           prev.map((m) =>
             m.id === tempAiId
-              ? { ...m, text: "⚠️ Network connection error. Please try again.", streaming: false }
+              ? { ...m, text: m.text || "Network connection error. Please try again.", streaming: false }
               : m,
           ),
         );
       }
     } finally {
-      setSending(false);
-      streamAbortControllerRef.current = null;
+      if (requestId === sendRequestRef.current) { setSending(false); streamAbortControllerRef.current = null; }
     }
     } finally {
-      sendInFlightRef.current = false;
+      if (requestId === sendRequestRef.current) { sendInFlightRef.current = false; setSending(false); streamAbortControllerRef.current = null; }
     }
   }
 
@@ -587,8 +626,9 @@ export function SageClient({
 
   return (
     <div className={embedded ? "relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-[#f5f5f5] text-[var(--student-text)] dark:bg-[#0d0d0d]" : "fixed inset-x-0 top-0 z-40 flex h-dvh flex-col overflow-hidden bg-[#f5f5f5] text-[var(--student-text)] dark:bg-[#0d0d0d] md:left-[96px] lg:left-[264px]"}>
+      {attachmentsOpen ? <StudentSageAttachments onClose={() => setAttachmentsOpen(false)} onDevice={() => { fileInputRef.current?.click(); setAttachmentsOpen(false); }} onSelect={document => { handleNewChat(); setStagedAttachment(document); setAttachmentsOpen(false); }} /> : null}
       {/* ── SAGE HEADER ── */}
-      <header className="relative z-10 flex h-14 shrink-0 items-center justify-between border-b border-slate-200/80 bg-white px-4 dark:border-white/[0.06] dark:bg-[#111]">
+      <header className="relative z-10 flex h-14 shrink-0 items-center justify-between border-b border-slate-200/80 bg-white px-3 dark:border-white/[0.06] dark:bg-[#111]">
         <div className="flex w-[40px] items-center justify-start">
           {embedded ? <button type="button" onClick={onClose} aria-label="Close Sage" className="inline-flex h-9 w-9 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10"><X className="h-4 w-4" /></button> : (
           <Link
@@ -633,12 +673,12 @@ export function SageClient({
             
             {requestError && <SageAccessBanner error={requestError} onClose={() => setRequestError(null)} />}
             {/* Messages Feed */}
-            <div ref={messagesScrollRef} className={`no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain ${embedded ? "px-4" : "px-4 sm:px-6"}`}>
+            <div ref={messagesScrollRef} onScroll={event => { const el = event.currentTarget; followStreamRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }} className={`no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain ${embedded ? "px-3" : "px-3 sm:px-4"}`}>
               <div className="mx-auto flex min-h-full w-full max-w-[760px] flex-col xl:max-w-[820px]">
                 {!currentSessionId && messages.length === 0 ? (
                   /* Empty state (Exactly Sage) */
                   <div className={`flex flex-1 flex-col items-start justify-center px-0 py-8 ${embedded ? "min-h-40" : "min-h-[calc(100dvh-240px)]"}`}>
-                    <h1 className={`font-black tracking-[-0.02em] text-slate-950 dark:text-slate-50 ${embedded ? "text-[22px]" : "text-[28px] sm:text-[34px]"}`}>
+                    <h1 className={`font-black tracking-[-0.02em] text-slate-950 dark:text-slate-50 ${embedded ? "text-[22px]" : "text-[24px] sm:text-[28px]"}`}>
                       What can I help with?
                     </h1>
                     <div className="mt-5 grid w-full grid-cols-2 gap-2 sm:flex sm:flex-wrap">
@@ -656,7 +696,7 @@ export function SageClient({
                   </div>
                 ) : (
                   /* Message Feed */
-                  <div className="flex-1 py-6 space-y-6">
+                  <div className="flex-1 py-3 space-y-4">
                     {messages.map((m) => {
                       const isUser = m.role === "user";
                       return (
@@ -685,19 +725,17 @@ export function SageClient({
 
                           {/* Message Content */}
                           {isUser ? (
-                            <div className="max-w-[85%] sm:max-w-[75%] rounded-3xl rounded-br-md px-4 py-2.5 bg-slate-200/80 dark:bg-white/[0.08] text-slate-900 dark:text-white font-medium text-[15px] leading-relaxed">
+                            <div className="max-w-[85%] sm:max-w-[75%] rounded-2xl rounded-br-md px-3 py-2 bg-slate-200/80 dark:bg-white/[0.08] text-slate-900 dark:text-white font-medium text-[15px] leading-relaxed">
                               {m.text}
                             </div>
                           ) : (
                             <div className="w-full max-w-full">
                               <div className="text-[15px] leading-relaxed text-[var(--student-text)]">
                                 {m.text ? (
-                                  <StudentSageChatMarkdown text={m.text} />
-                                ) : (
-                                  <span className="inline-flex items-center gap-1.5 font-medium text-slate-400 animate-pulse">
-                                    <Drone className="h-4 w-4" /> Thinking…
-                                  </span>
-                                )}
+                                  <StudentSageChatMarkdown text={m.text} streaming={m.streaming} />
+                                ) : m.streaming ? (
+                                  <StudentSageThinking mode={m.mode ?? mode} />
+                                ) : <p className="text-xs text-slate-500">Response stopped</p>}
                               </div>
 
                               {/* In-Session Action Bar */}
@@ -729,11 +767,11 @@ export function SageClient({
             </div>
 
             {/* Input Composer (Exact Sage UI) */}
-            <footer className="shrink-0 p-3 bg-[#f5f5f5] dark:bg-[#0d0d0d] px-4 sm:px-6 border-t border-slate-200/80 dark:border-white/[0.06]">
+            <footer className="shrink-0 p-2 bg-[#f5f5f5] dark:bg-[#0d0d0d] px-3 sm:px-4 border-t border-slate-200/80 dark:border-white/[0.06]">
               <div className="mx-auto w-full max-w-[760px] xl:max-w-[820px]">
                 
                 {/* Input card */}
-                <div className="overflow-hidden rounded-[20px] border border-slate-200/80 bg-white shadow-[0_4px_20px_rgba(0,0,0,0.07)] transition-shadow focus-within:shadow-[0_6px_28px_rgba(0,0,0,0.11)] dark:border-white/[0.07] dark:bg-[#1a1a1a] dark:shadow-[0_4px_20px_rgba(0,0,0,0.4)]">
+                <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition-shadow focus-within:shadow-[0_6px_28px_rgba(0,0,0,0.11)] dark:border-white/[0.07] dark:bg-[#1a1a1a] dark:shadow-[0_4px_20px_rgba(0,0,0,0.4)]">
                   {/* Hidden file input */}
                   <input
                     type="file"
@@ -750,7 +788,7 @@ export function SageClient({
 
                   {/* Staged Attachment inside Composer */}
                   {(stagedAttachment || temporaryPdfStatus !== "idle") ? (
-                    <div className="px-4 pt-3 pb-1">
+                    <div className="px-3 pt-2 pb-1">
                       <div
                         role={stagedAttachment?.id && !stagedAttachment.temporarySessionId ? "button" : undefined}
                         tabIndex={stagedAttachment?.id && !stagedAttachment.temporarySessionId ? 0 : undefined}
@@ -760,6 +798,7 @@ export function SageClient({
                           }
                         }}
                         onKeyDown={(event) => {
+                          if (event.target !== event.currentTarget) return;
                           if (
                             stagedAttachment?.id &&
                             !stagedAttachment.temporarySessionId &&
@@ -772,11 +811,7 @@ export function SageClient({
                         className="relative inline-flex max-w-[280px] items-center gap-3 overflow-hidden rounded-[14px] border border-slate-200/80 bg-slate-50 p-1.5 pr-3 shadow-sm transition hover:border-violet-300 hover:bg-violet-50/50 dark:border-white/[0.06] dark:bg-white/[0.05] dark:hover:border-violet-500/30 dark:hover:bg-violet-500/10"
                       >
                         <div className="relative flex h-[54px] w-[42px] shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-slate-200/60 dark:bg-white/[0.08]">
-                          {temporaryPdfFileUrl ? (
-                             <FeedPdfThumbnail fileUrl={temporaryPdfFileUrl} />
-                          ) : (
-                             <FileText className="h-5 w-5 text-slate-400" />
-                          )}
+                          <FileText className="h-5 w-5 text-slate-400" />
                           {temporaryPdfStatus !== "idle" && temporaryPdfStatus !== "ready" && (
                             <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/40 backdrop-blur-[1px]">
                               {temporaryPdfStatus === "failed" ? (
@@ -790,7 +825,7 @@ export function SageClient({
                         
                         <div className="flex min-w-0 flex-1 flex-col justify-center pr-6">
                           <span className="truncate text-[12.5px] font-bold text-slate-700 dark:text-slate-200">
-                            {stagedAttachment ? stagedAttachment.title : "Document"}
+                            {stagedAttachment ? stagedAttachment.title : uploadFileName || "Document"}
                           </span>
                           <span className="mt-0.5 truncate text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                             {temporaryPdfStatus !== "idle" && temporaryPdfStatus !== "ready" 
@@ -801,12 +836,14 @@ export function SageClient({
                         
                         <button
                           type="button"
+                          aria-label="Remove attachment"
                           onClick={(event) => {
                             event.stopPropagation();
-                            stopPreparationProgress();
+                            preparationRequestRef.current += 1;
+                            uploadControllerRef.current?.abort();
                             setStagedAttachment(null);
                             setTemporaryPdfStatus("idle");
-                            setTemporaryPdfFileUrl(null);
+                            setUploadFileName("");
                             setTemporaryPdfError(null);
                           }}
                           className="absolute right-1.5 top-1.5 z-20 flex h-5 w-5 items-center justify-center rounded-full bg-slate-200/80 text-slate-500 transition hover:bg-slate-300 dark:bg-white/[0.12] dark:text-slate-300 dark:hover:bg-white/[0.2]"
@@ -822,40 +859,36 @@ export function SageClient({
 
                   {resourceLoading ? <p role="status" className="px-4 pt-2 text-xs text-slate-500">Opening document...</p> : null}
                   {resourceError ? <div role="alert" className="px-4 pt-2 text-xs text-red-500">{resourceError} <button type="button" onClick={() => setResourceAttempt((attempt) => attempt + 1)} className="min-h-8 font-semibold underline">Retry</button></div> : null}
+                  {mode !== "standard" ? <button type="button" disabled={sending} onClick={() => setMode("standard")} className="mx-3 mt-2 inline-flex min-h-7 items-center gap-2 rounded-md bg-[var(--student-accent-soft)] px-2 text-[11px] font-semibold text-[var(--student-accent)]">{mode === "study" ? "Study mode" : "Research mode"}<X size={12} /></button> : null}
+                  {sending && !messages.some(message => message.streaming) ? <div className="px-3"><StudentSageThinking mode={mode} /></div> : null}
                   {/* Textarea */}
-                  <div className={`px-4 ${(stagedAttachment || temporaryPdfStatus !== "idle") ? "pt-1" : "pt-3.5"}`}>
+                  <div className={`px-3 ${(stagedAttachment || temporaryPdfStatus !== "idle") ? "pt-1" : "pt-2.5"}`}>
                     <textarea
                       ref={textareaRef}
                       value={inputMessage}
-                      onChange={(e) => setInputMessage(e.target.value)}
+                      onChange={(e) => { setInputMessage(e.target.value); e.target.style.height = "auto"; e.target.style.height = `${Math.min(e.target.scrollHeight, 120)}px`; }}
                       onKeyDown={(e) => {
-                        if (e.key === "Enter" && !e.shiftKey) {
+                        if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                           e.preventDefault();
                           handleSend();
                         }
                       }}
-                      placeholder={stagedAttachment ? "Add a question, or send as-is" : "Ask anything"}
+                      placeholder={stagedAttachment ? "Add a question, or send as-is" : mode === "research" ? "Ask with research" : mode === "study" ? "Ask in study mode" : "Ask anything"}
+                      maxLength={1000}
                       rows={1}
                       className="max-h-[120px] min-h-[28px] w-full resize-none bg-transparent text-[14px] font-medium leading-relaxed text-slate-900 outline-none placeholder:text-slate-400 dark:text-slate-100 dark:placeholder:text-slate-600"
                     />
                   </div>
 
                   {/* Toolbar row */}
-                  <div className="flex items-center justify-between px-3 pb-3 pt-2">
+                  <div className="flex items-center justify-between px-2 pb-2 pt-1">
                     {/* Tool icons */}
                     <div className="flex items-center gap-0.5">
-                      <ToolIconButton aria-label="Attach file" onClick={() => fileInputRef.current?.click()}>
+                      <ToolIconButton aria-label="Attach file" disabled={sending || resourceLoading || temporaryPdfStatus === "uploading" || temporaryPdfStatus === "processing"} onClick={() => setAttachmentsOpen(true)}>
                         <Paperclip className="h-4 w-4" strokeWidth={1.8} />
                       </ToolIconButton>
-                      <ToolIconButton aria-label="Web search">
-                        <Globe className="h-4 w-4" strokeWidth={1.8} />
-                      </ToolIconButton>
-                      <ToolIconButton aria-label="Location">
-                        <MapPin className="h-4 w-4" strokeWidth={1.8} />
-                      </ToolIconButton>
-                      <ToolIconButton aria-label="More tools">
-                        <MoreHorizontal className="h-4 w-4" strokeWidth={1.8} />
-                      </ToolIconButton>
+                      <ToolIconButton aria-label="Research mode" active={mode === "research"} disabled={sending} onClick={() => setMode(mode === "research" ? "standard" : "research")}><Globe className="h-4 w-4" /></ToolIconButton>
+                      <ToolIconButton aria-label="Study mode" active={mode === "study"} disabled={sending} onClick={() => setMode(mode === "study" ? "standard" : "study")}><Lightbulb className="h-4 w-4" /></ToolIconButton>
                     </div>
 
                     {/* Send / Stop button */}
@@ -865,7 +898,8 @@ export function SageClient({
                         if (sending) { handleStopStreaming(); return; }
                         handleSend();
                       }}
-                      disabled={resourceLoading || Boolean(resourceError) || (temporaryPdfStatus !== "idle" && temporaryPdfStatus !== "ready") || (!inputMessage.trim() && !stagedAttachment && !sending)}
+                      aria-label={sending ? "Stop response" : "Send message"}
+                      disabled={!sending && (resourceLoading || Boolean(resourceError) || (temporaryPdfStatus !== "idle" && temporaryPdfStatus !== "ready") || (!inputMessage.trim() && !stagedAttachment))}
                       className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-slate-950 text-white shadow-[0_2px_8px_rgba(0,0,0,0.18)] transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-35 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
                     >
                       {sending ? (

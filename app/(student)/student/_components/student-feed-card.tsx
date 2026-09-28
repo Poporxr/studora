@@ -127,7 +127,7 @@ function FeedAction({
   onMouseEnter?: () => void;
   onTouchStart?: (event: ReactTouchEvent<HTMLAnchorElement>) => void;
 }) {
-  const baseClass = `group inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-2 text-[12px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2`;
+  const baseClass = `group inline-flex min-h-10 min-w-10 items-center justify-center gap-1 rounded-md px-1.5 text-[12px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2`;
   const colorClass = customClassName || (
     accent
       ? "text-[var(--student-accent)] hover:bg-[var(--student-accent-soft)] hover:text-[var(--student-accent-strong)]"
@@ -137,10 +137,10 @@ function FeedAction({
   const content = (
     <>
       <Icon
-        className="h-[22px] w-[22px] shrink-0"
+        className="h-5 w-5 shrink-0"
         strokeWidth={2}
       />
-      {label ? <span className="text-[11px] tabular-nums">{label}</span> : null}
+      {label && Number.parseFloat(label.replace(/,/g, "")) > 0 ? <span className="text-[11px] tabular-nums">{label}</span> : null}
     </>
   );
 
@@ -265,7 +265,7 @@ function FeedPollContent({
               type="button"
               onClick={() => onVote(option.id)}
               aria-pressed={mine}
-              className={`relative w-full overflow-hidden rounded-2xl border px-3.5 py-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--student-accent)] ${
+              className={`relative w-full overflow-hidden rounded-[4px] border px-3 py-2.5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--student-accent)] ${
                 mine
                   ? "border-[var(--student-accent)] bg-[var(--student-accent-soft)]"
                   : "border-slate-200 bg-white hover:bg-slate-50 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:bg-white/[0.06]"
@@ -282,7 +282,7 @@ function FeedPollContent({
                   <span aria-hidden="true" className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${mine ? "border-[var(--student-accent)] bg-[var(--student-accent)] text-white" : "border-slate-300 dark:border-white/25"}`}>{mine ? <Check size={12} strokeWidth={3} /> : null}</span>
                   {option.text}
                 </span>
-                {showResults ? (
+                {showResults && percent > 0 ? (
                   <span className="text-[12px] font-black text-slate-500 dark:text-slate-400">
                     {percent}%
                   </span>
@@ -293,7 +293,7 @@ function FeedPollContent({
         })}
       </div>
       <p className="mt-2 text-[11.5px] font-semibold text-slate-400 dark:text-slate-600">
-        {totalVotes} {totalVotes === 1 ? "vote" : "votes"} {showResults ? "- You voted" : "- Tap to vote"}
+        {totalVotes > 0 ? `${totalVotes} ${totalVotes === 1 ? "vote" : "votes"} - ` : ""}{showResults ? "You voted" : "Tap to vote"}
       </p>
     </div>
   );
@@ -334,7 +334,7 @@ function FeedQuizContent({
               onClick={() => onAnswer(option.id)}
               disabled={answered}
               aria-pressed={mine}
-              className={`flex w-full items-center justify-between gap-3 rounded-2xl border px-3.5 py-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--student-accent)] ${stateClass}`}
+              className={`flex w-full items-center justify-between gap-3 rounded-[4px] border px-3 py-2.5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--student-accent)] ${stateClass}`}
             >
               <span className="flex min-w-0 items-center gap-3 text-[13px] font-semibold">
                 <span aria-hidden="true" className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${correct || mine ? "border-[var(--student-accent)] bg-[var(--student-accent)] text-white" : "border-slate-300 dark:border-white/25"}`}>{correct || mine ? <Check size={12} strokeWidth={3} /> : null}</span>
@@ -492,7 +492,7 @@ export function StudentFeedCard({
   }, [menuOpen]);
 
   const renderActions = (closePreview?: () => void) => (
-    <div className="flex min-h-[52px] items-center justify-between gap-1">
+    <div className="flex min-h-[44px] items-center justify-between gap-1">
       <div className="flex items-center">
         <LocalLikeButton
           key={`like:${feedItem.viewerLiked}:${feedItem.likes}`}
@@ -500,11 +500,11 @@ export function StudentFeedCard({
           initialLabel={feedItem.likes} initialLiked={Boolean(feedItem.viewerLiked)} live={false}
           resourceId={feedItem.id} viewerUserId={viewer.userId}
           onChange={(liked, likes) => setFeedItem((current) => ({ ...current, viewerLiked: liked, likes }))}
-          className="group inline-flex min-h-11 min-w-[72px] items-center justify-center gap-1.5 rounded-full text-xs font-semibold text-slate-500 transition-colors hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/[0.06]"
-          iconClassName="h-[22px] w-[22px]"
+          className="group inline-flex min-h-10 min-w-10 items-center justify-center gap-1 rounded-md text-xs font-semibold text-slate-500 transition-colors hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/[0.06]"
+          iconClassName="h-5 w-5"
         />
-        <FeedAction icon={MessageCircleMore} label={commentLabel ?? item.comments} ariaLabel="Open comments"
-          className="min-w-[72px] text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/[0.06]"
+        <FeedAction icon={MessageCircleMore} label={commentLabel ?? item.comments} ariaLabel="Open discussions"
+          className="min-w-10 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/[0.06]"
           onClick={() => { closePreview?.(); onOpenPost(getPostSnapshot(), { commentsActive: true }); }} />
       </div>
       <div className="flex items-center">
@@ -525,7 +525,7 @@ export function StudentFeedCard({
             setFeedItem((current) => ({ ...current, viewerBookmarked }));
             onBookmarkChange?.(viewerBookmarked);
           }}
-          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 disabled:opacity-70 dark:text-slate-400 dark:hover:bg-white/[0.06]" />
+          className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 disabled:opacity-70 dark:text-slate-400 dark:hover:bg-white/[0.06]" />
         <FeedAction icon={Upload} ariaLabel="Share post" onClick={() => setShareOpen(true)} />
       </div>
     </div>
@@ -534,7 +534,7 @@ export function StudentFeedCard({
   return (
     <>
       <article data-feed-item-id={item.id} data-active={active}
-        className="relative border-b border-slate-200/80 bg-white px-5 pt-4 dark:border-white/[0.08] dark:bg-[#0d0d0d]">
+        className="relative border-b border-slate-200/80 bg-white px-3 pt-3 dark:border-white/[0.08] dark:bg-[#0d0d0d]">
         <div className="flex items-start gap-3">
           <div className="shrink-0 pt-1">
             <DeptAvatar item={item} viewer={viewer} />

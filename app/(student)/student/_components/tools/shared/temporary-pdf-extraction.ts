@@ -37,11 +37,20 @@ function getChunkText(chunk: TemporaryPdfChunk) {
 export async function extractTemporaryPdfText({
   file,
   source,
+  signal,
+  onProgress,
+  onStage,
 }: {
   file: File;
   source: string;
+  signal?: AbortSignal;
+  onProgress?: (progress: number) => void;
+  onStage?: (stage: "uploading" | "processing") => void;
 }) {
+  signal?.throwIfAborted();
+  onStage?.("uploading");
   const presignResponse = await fetch("/api/student/tools/pdf-temporary-extraction/presign", {
+    signal,
     body: JSON.stringify({
       fileName: file.name,
       fileSize: file.size,
@@ -57,17 +66,30 @@ export async function extractTemporaryPdfText({
     throw new Error(presignPayload?.error ?? "Could not prepare this PDF for upload.");
   }
 
-  const uploadResponse = await fetch(presignPayload.uploadUrl, {
-    body: file,
-    headers: presignPayload.uploadHeaders,
-    method: "PUT",
-  });
-
-  if (!uploadResponse.ok) {
-    throw new Error("Could not upload this PDF. Try again.");
+  if (onProgress) {
+    await new Promise<void>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      const abort = () => xhr.abort();
+      const cleanup = () => signal?.removeEventListener("abort", abort);
+      xhr.open("PUT", presignPayload.uploadUrl!);
+      for (const [header, value] of Object.entries(presignPayload.uploadHeaders ?? {})) xhr.setRequestHeader(header, value);
+      xhr.upload.onprogress = event => { if (event.lengthComputable) onProgress(Math.round(event.loaded / event.total * 100)); };
+      xhr.onload = () => { cleanup(); if (xhr.status >= 200 && xhr.status < 300) resolve(); else reject(new Error("Could not upload this PDF. Try again.")); };
+      xhr.onerror = () => { cleanup(); reject(new Error("Could not upload this PDF. Check your connection.")); };
+      xhr.onabort = () => { cleanup(); reject(new DOMException("Upload cancelled", "AbortError")); };
+      if (signal?.aborted) { reject(new DOMException("Upload cancelled", "AbortError")); return; }
+      signal?.addEventListener("abort", abort, { once: true });
+      xhr.send(file);
+    });
+  } else {
+    const uploadResponse = await fetch(presignPayload.uploadUrl, { body: file, headers: presignPayload.uploadHeaders, method: "PUT", signal });
+    if (!uploadResponse.ok) throw new Error("Could not upload this PDF. Try again.");
   }
+  signal?.throwIfAborted();
+  onStage?.("processing");
 
   const response = await fetch("/api/student/tools/pdf-temporary-extraction", {
+    signal,
     body: JSON.stringify({
       fileKey: presignPayload.fileKey,
       source,

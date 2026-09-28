@@ -182,7 +182,7 @@ export function LocalLikeButton({
           strokeWidth={liveLiked ? 2.6 : 2}
         />
       </span>
-      {showLabel && label ? <span className={labelClassName}>{label}</span> : null}
+      {showLabel && label && (count ?? parseCompactNumber(label) ?? 0) > 0 ? <span className={labelClassName}>{label}</span> : null}
     </button>
   );
 }

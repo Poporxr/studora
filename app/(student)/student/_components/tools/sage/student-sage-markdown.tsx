@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useMemo } from "react";
+import { memo, useDeferredValue, useMemo } from "react";
 import ReactMarkdown from "react-markdown";
 import rehypeKatex from "rehype-katex";
 import rehypeSanitize from "rehype-sanitize";
@@ -22,12 +22,12 @@ const rehypePlugins = [rehypeSanitize, rehypeKatex];
 
 const markdownComponents: Components = {
   h1: ({ children }) => (
-    <h1 className="mb-3 mt-6 text-[24px] font-black leading-tight text-slate-950 dark:text-slate-50">
+    <h1 className="mb-3 mt-4 text-[18px] font-black leading-tight text-slate-950 dark:text-slate-50">
       {children}
     </h1>
   ),
   h2: ({ children }) => (
-    <h2 className="mb-2.5 mt-6 text-[20px] font-black leading-tight text-slate-950 dark:text-slate-50">
+    <h2 className="mb-2.5 mt-4 text-[18px] font-black leading-tight text-slate-950 dark:text-slate-50">
       {children}
     </h2>
   ),
@@ -37,7 +37,7 @@ const markdownComponents: Components = {
     </h3>
   ),
   p: ({ children }) => (
-    <p className="my-3 text-[15px] font-medium leading-7 text-slate-800 dark:text-slate-200">
+    <p className="my-2 text-[14px] font-medium leading-6 text-slate-800 dark:text-slate-200">
       {children}
     </p>
   ),
@@ -47,13 +47,13 @@ const markdownComponents: Components = {
     </strong>
   ),
   ul: ({ children }) => (
-    <ul className="my-3 space-y-2 pl-5 marker:text-violet-500 dark:marker:text-violet-300">{children}</ul>
+    <ul className="my-2 space-y-1 pl-5 marker:text-violet-500 dark:marker:text-violet-300">{children}</ul>
   ),
   ol: ({ children }) => (
-    <ol className="my-3 list-decimal space-y-2 pl-5 marker:font-black marker:text-slate-400 dark:marker:text-slate-500">{children}</ol>
+    <ol className="my-2 list-decimal space-y-1 pl-5 marker:font-black marker:text-slate-400 dark:marker:text-slate-500">{children}</ol>
   ),
   li: ({ children }) => (
-    <li className="pl-1 text-[15px] font-medium leading-7 text-slate-800 marker:text-violet-500 dark:text-slate-200 dark:marker:text-violet-300 [&>p]:my-0">
+    <li className="pl-1 text-[14px] font-medium leading-6 text-slate-800 marker:text-violet-500 dark:text-slate-200 dark:marker:text-violet-300 [&>p]:my-0">
       {children}
     </li>
   ),
@@ -98,11 +98,13 @@ export const StudentSageChatMarkdown = memo(function StudentSageChatMarkdown({
   streaming?: boolean;
   text: string;
 }) {
-  const content = useMemo(() => normalizeMarkdown(text), [text]);
+  const deferredText = useDeferredValue(text);
+  const renderedText = streaming ? deferredText : text;
+  const content = useMemo(() => normalizeMarkdown(renderedText), [renderedText]);
 
   return (
     <div
-      className="sage-markdown max-w-none text-[15px] leading-7 text-slate-800 dark:text-slate-200"
+      className="sage-markdown max-w-none text-[14px] leading-6 text-slate-800 dark:text-slate-200"
       data-streaming={streaming ? "true" : undefined}
     >
       <ReactMarkdown

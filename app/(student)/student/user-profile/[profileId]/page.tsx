@@ -990,7 +990,7 @@ function ProfileCommentCard({
 
         <div className="mt-2 flex items-center gap-6">
           <ProfileCommentsButton postId={comment.resourceId} count={comment.replyCount} />
-          <LocalLikeButton ariaLabel="Like comment" icon="thumbs-up" live={false} resourceId={comment.resourceId} commentId={comment.id} initialLiked={comment.viewerLiked} initialLabel={comment.likes} className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-xs text-[var(--student-text-muted)]" />
+          <LocalLikeButton ariaLabel="Like comment" icon="heart" live={false} resourceId={comment.resourceId} commentId={comment.id} initialLiked={comment.viewerLiked} initialLabel={comment.likes} className="ml-auto inline-flex min-h-8 min-w-8 items-center justify-center gap-1 rounded-full text-xs text-[var(--student-text-muted)]" />
         </div>
 
         <Link
@@ -1127,7 +1127,7 @@ export async function StudentPublicProfileView({
                         : "text-[var(--student-text-muted)] hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
                     }`}
                   >
-                    {tab}
+                    {tab === "Comments" ? "Discussions" : tab}
                     {tab !== "Comments" ? <span className="ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-[var(--student-surface-alt)] px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--student-text-muted)]">{tab === "Posts" ? profile.stats.posts : profile.stats.uploads}</span> : null}
                     {active ? (
                       <span className="absolute inset-x-8 bottom-0 h-[2px] rounded-t-full bg-[var(--student-accent)]" />

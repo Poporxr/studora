@@ -24,23 +24,23 @@ export function StudentFeedPreview({ item, renderActions }: { item: StudentDashb
   return (
     <Dialog.Root open={previewIndex !== null} onOpenChange={(open) => { if (!open) setPreviewIndex(null); }}>
       {pages.length ? (
-        <div aria-label={`${item.title} preview pages`} className="flex snap-x snap-mandatory gap-1.5 overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div aria-label={`${item.title} preview pages`} className="flex items-start snap-x snap-mandatory gap-1.5 overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {displayPages.map((page, index) => {
             const ratio = page.width > 0 && page.height > 0 ? page.width / page.height : 0.72;
             const height = Math.min(ratio < 0.78 ? 268 : 330, 292 / ratio);
             return (
               <button key={`${page.pageNumber}:${index}`} type="button" aria-label={`Preview ${item.title}, page ${page.pageNumber}`} aria-haspopup="dialog"
                 onClick={(event) => openPreview(Math.min(index, pages.length - 1), event.currentTarget)}
-                className="relative shrink-0 snap-start overflow-hidden rounded-xl border border-slate-200 bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 dark:border-white/10 dark:bg-white/5"
-                style={isPhoto ? { width: "100%", height: "auto", aspectRatio: "12 / 7" } : { width: Math.min(292, height * ratio), height, maxWidth: "85%" }}>
-                <Image src={page.imageUrl} alt={`${item.title}, page ${page.pageNumber}`} fill sizes="292px" className="object-contain" unoptimized />
+                className="relative shrink-0 snap-start overflow-hidden rounded-[4px] border border-slate-200 bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 dark:border-white/10 dark:bg-white/5"
+                style={isPhoto ? { width: "100%" } : { width: Math.min(292, height * ratio), maxWidth: "85%" }}>
+                <Image src={page.imageUrl} alt={`${item.title}, page ${page.pageNumber}`} width={page.width} height={page.height} sizes={isPhoto ? "(max-width: 640px) 100vw, 600px" : "292px"} className="block h-auto w-full" unoptimized />
               </button>
             );
           })}
         </div>
       ) : (
         <button type="button" aria-haspopup="dialog" onClick={(event) => openPreview(0, event.currentTarget)}
-          className="flex w-full items-center gap-3 rounded-xl border border-slate-200 p-3 text-left hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5">
+          className="flex w-full items-center gap-3 rounded-[4px] border border-slate-200 p-3 text-left hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5">
           <FileText className="h-9 w-9 shrink-0 text-slate-400" />
           <span className="min-w-0"><span className="block truncate text-sm font-bold text-slate-900 dark:text-slate-100">{item.title}</span><span className="mt-1 block text-xs text-slate-500">{[item.badge, item.pages, item.fileSize].filter(Boolean).join(" · ")}</span></span>
         </button>

@@ -90,10 +90,10 @@ export function StudentShellClient({
                   className={`min-w-0 flex-1 overflow-y-auto overflow-x-hidden md:h-full ${
                     isFullHeightPage ? "overflow-hidden !p-0" : isCoursesPage ? "!p-0" : useFeedChrome
                       ? `px-0 pb-0 pt-0 ${useDashboardChrome ? "md:overflow-hidden" : ""}`
-                      : `px-4 pb-28 pt-4 sm:px-5 md:pb-8 ${
+                      : `px-3 pb-28 pt-4 sm:px-4 md:pb-8 ${
                           isSearchPage
-                            ? "pt-0 md:pt-0 lg:px-8 lg:py-0"
-                            : "md:pt-6 lg:px-8 lg:py-8"
+                            ? "pt-0 md:pt-0 lg:px-5 lg:py-0"
+                            : "md:pt-6 lg:px-5 lg:py-8"
                         }`
                   }`}
                 >

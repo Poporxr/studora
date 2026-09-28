@@ -1,5 +1,6 @@
 "use client";
 
+import { StudentDiscussionsLoading } from "./student-discussions-loading";
 import dynamic from "next/dynamic";
 import { MessageCircle } from "lucide-react";
 import { Dialog } from "radix-ui";
@@ -18,7 +19,7 @@ export const STUDENT_PROFILE_OPEN_POST_EVENT = "student-profile-open-post";
 
 const StudentPostPage = dynamic(
   () => import("./student-post-page").then((mod) => mod.StudentPostPage),
-  { ssr: false },
+  { ssr: false, loading: () => <StudentDiscussionsLoading /> },
 );
 
 export function openStudentProfilePostPanel(detail: ProfilePostPanelDetail) {
@@ -57,7 +58,7 @@ export function ProfilePostPanelController({
           <Dialog.Portal>
             <Dialog.Overlay className="fixed inset-0 z-[85] bg-black/45 backdrop-blur-sm" />
             <Dialog.Content aria-describedby={undefined} className="fixed inset-x-0 bottom-0 z-[86] h-[min(82dvh,760px)] overflow-hidden rounded-t-2xl bg-white outline-none dark:bg-[#111] sm:inset-x-auto sm:left-1/2 sm:bottom-auto sm:top-1/2 sm:w-[min(560px,calc(100vw-32px))] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl">
-              <Dialog.Title className="sr-only">Comments</Dialog.Title>
+              <Dialog.Title className="sr-only">Discussions</Dialog.Title>
               <StudentPostPage key={selectedPost.post?.id ?? selectedPost.postId} postId={selectedPost.post?.id ?? selectedPost.postId!} initialPost={selectedPost.post} initialCommentsActive mode="comments" onClose={closePost} showRightRail={false} />
             </Dialog.Content>
           </Dialog.Portal>
@@ -68,7 +69,7 @@ export function ProfilePostPanelController({
 }
 
 export function ProfileCommentsButton({ postId, count }: { postId: string; count: number }) {
-  return <button type="button" aria-label="Open comments" onClick={() => openStudentProfilePostPanel({ postId, commentsActive: true })} className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-xs text-[var(--student-text-muted)] hover:bg-[var(--student-surface-alt)]">
+  return <button type="button" aria-label="Open discussions" onClick={() => openStudentProfilePostPanel({ postId, commentsActive: true })} className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-xs text-[var(--student-text-muted)] hover:bg-[var(--student-surface-alt)]">
     <MessageCircle size={16} />{count > 0 ? <span>{count}</span> : null}
   </button>;
 }

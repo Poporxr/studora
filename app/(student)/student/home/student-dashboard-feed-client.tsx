@@ -1,4 +1,5 @@
 "use client";
+import { StudentDiscussionsLoading } from "../_components/student-discussions-loading";
 import { StudentAvatar } from "../_components/student-avatar";
 
 import { StudentFeedCard, buildQuizSagePrompt, toneConfig } from "../_components/student-feed-card";
@@ -50,7 +51,7 @@ const StudentPostPage = dynamic(
     import("../_components/student-post-page").then(
       (mod) => mod.StudentPostPage,
     ),
-  { loading: () => <PostOverlayLoading />, ssr: false },
+  { loading: () => <StudentDiscussionsLoading />, ssr: false },
 );
 
 type FeedTab = {
@@ -69,28 +70,6 @@ type SelectedPostState = {
 };
 
 type CreatePostKind = "TEXT" | "POLL" | "QUIZ";
-
-function PostOverlayLoading() {
-  return (
-    <div className="flex min-h-full w-full items-center justify-center bg-[#f5f5f5] dark:bg-[#0d0d0d]">
-      <div className="w-full max-w-[640px] animate-[student-post-panel-in_120ms_cubic-bezier(0.2,0.8,0.2,1)] bg-white px-5 py-6 shadow-[0_2px_10px_rgba(0,0,0,0.06)] md:min-h-full md:border-x md:border-slate-200/80 dark:bg-[#111] dark:md:border-white/[0.06]">
-        <div className="flex items-center justify-between">
-          <div className="h-9 w-9 rounded-full bg-slate-100 dark:bg-white/[0.06]" />
-          <div className="h-4 w-16 rounded-full bg-slate-100 dark:bg-white/[0.06]" />
-          <div className="h-9 w-9 rounded-full bg-slate-100 dark:bg-white/[0.06]" />
-        </div>
-        <div className="mt-8 flex gap-3">
-          <div className="h-11 w-11 rounded-full bg-slate-100 dark:bg-white/[0.06]" />
-          <div className="min-w-0 flex-1 space-y-3">
-            <div className="h-4 w-2/3 rounded-full bg-slate-100 dark:bg-white/[0.06]" />
-            <div className="h-6 w-full rounded-full bg-slate-100 dark:bg-white/[0.06]" />
-            <div className="h-24 rounded-2xl bg-slate-100 dark:bg-white/[0.06]" />
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export type StudentDashboardTrend = {
   title: string;
@@ -943,7 +922,7 @@ function DesktopRightRail({
                     </p>
                   </div>
                   <span className="shrink-0 text-[10.5px] font-semibold tabular-nums text-slate-400 dark:text-slate-600">
-                    {trend.posts}
+                    {Number.parseFloat(trend.posts.replace(/,/g, "")) > 0 ? trend.posts : null}
                   </span>
                 </Link>
               ))}
@@ -1171,7 +1150,7 @@ function FeedCaughtUp({
 // ── Feed skeleton ─────────────────────────────────────────────────────────────
 function FeedSkeleton() {
   return (
-    <div className="border-b border-slate-200/80 bg-white px-4 py-4 dark:border-white/[0.06] dark:bg-transparent sm:px-5">
+    <div className="border-b border-slate-200/80 bg-white px-3 py-3 dark:border-white/[0.06] dark:bg-transparent">
       <div className="flex gap-3">
         <div className="h-10 w-10 shrink-0 rounded-full bg-slate-100 dark:bg-white/[0.06]" />
         <div className="min-w-0 flex-1 animate-pulse">
@@ -1182,7 +1161,7 @@ function FeedSkeleton() {
           <div className="mt-3 h-4 w-4/5 rounded-full bg-slate-100 dark:bg-white/[0.06]" />
           <div className="mt-2 h-3 w-full rounded-full bg-slate-100 dark:bg-white/[0.06]" />
           <div className="mt-1.5 h-3 w-2/3 rounded-full bg-slate-100 dark:bg-white/[0.06]" />
-          <div className="mt-3 h-[72px] rounded-[14px] bg-slate-100 dark:bg-white/[0.06]" />
+          <div className="mt-3 h-[72px] rounded-md bg-slate-100 dark:bg-white/[0.06]" />
           <div className="mt-3 flex gap-2">
             <div className="h-5 w-12 rounded-full bg-slate-100 dark:bg-white/[0.06]" />
             <div className="h-5 w-12 rounded-full bg-slate-100 dark:bg-white/[0.06]" />
@@ -1504,7 +1483,7 @@ function StudentFeedColumn({
     >
       <FeedRefreshBar count={newPostCount} onClick={onRefresh} />
       <DesktopFeedTabs activeFeedTab={activeFeedTab} onFeedTabChange={onFeedTabChange} />
-      <div className="flex min-h-10 items-center justify-between gap-3 border-b border-slate-200/60 bg-white px-5 text-xs dark:border-white/[0.06] dark:bg-[#0d0d0d]">
+      <div className="flex min-h-10 items-center justify-between gap-3 border-b border-slate-200/60 bg-white px-3 text-xs dark:border-white/[0.06] dark:bg-[#0d0d0d]">
         <span className="text-slate-500 dark:text-slate-400">{activeFeedPage.showingOlder ? "Showing older posts" : "Latest posts"}</span>
         <button type="button" onClick={() => onRetry("replace")} disabled={activeFeedPage.status === "loading"} className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-slate-600 hover:text-slate-950 disabled:opacity-50 dark:text-slate-300 dark:hover:text-white"><RefreshCw className={`h-3.5 w-3.5 ${activeFeedPage.status === "loading" ? "motion-safe:animate-spin" : ""}`} />Refresh</button>
       </div>
@@ -1569,7 +1548,7 @@ function PostOverlay({
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-[85] bg-black/45 backdrop-blur-sm" />
         <Dialog.Content aria-describedby={undefined} className="fixed inset-x-0 bottom-0 z-[86] h-[min(82dvh,760px)] overflow-hidden rounded-t-2xl bg-white outline-none dark:bg-[#111] sm:inset-x-auto sm:left-1/2 sm:bottom-auto sm:top-1/2 sm:w-[min(560px,calc(100vw-32px))] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl">
-          <Dialog.Title className="sr-only">Comments</Dialog.Title>
+          <Dialog.Title className="sr-only">Discussions</Dialog.Title>
           <StudentPostPage key={selectedPost.post.id} initialPost={selectedPost.post} initialCommentsActive mode="comments" onClose={onClose} postId={selectedPost.post.id} showRightRail={false} />
         </Dialog.Content>
       </Dialog.Portal>

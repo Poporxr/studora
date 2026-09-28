@@ -1,15 +1,17 @@
+import { getSageModelRoute } from "@/lib/sage-model-routing";
+import { appendCompactSources, extractResearchSources } from "@/lib/sage-research-sources";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import Groq from "groq-sdk";
 
 import { ChatRole, Prisma, ToolSessionStatus } from "@/app/generated/prisma/client";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
-import { STREAM_RESPONSE_HEADERS, streamGroqCompletion } from "@/lib/ai-text-stream";
+import { STREAM_RESPONSE_HEADERS, streamDoneCompletion, streamGroqCompletion } from "@/lib/ai-text-stream";
 import { requireCurrentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
 import { retrieveResourceAiContext } from "@/lib/resource-ai-retrieval";
 import { updateSageTitleFromUserMessage } from "@/lib/sage-chat-title";
-import { SAGE_MARKDOWN_FORMAT_INSTRUCTION } from "@/lib/sage-response-modes";
+import { buildModeUserInstruction, getModeSystemInstruction, SAGE_RESPONSE_MODES, SAGE_MARKDOWN_FORMAT_INSTRUCTION } from "@/lib/sage-response-modes";
 import { checkSageAccess } from "@/lib/student-tool-access";
 
 const SAGE_BRAND_INTRO = "You are Sage, Studora's personal AI study assistant.";
@@ -20,6 +22,7 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 const requestSchema = z.object({
+  mode: z.enum(SAGE_RESPONSE_MODES).default("standard"),
   message: z.string().trim().min(2).max(1000),
 });
 
@@ -66,6 +69,7 @@ export async function POST(
     return NextResponse.json({ error: "Sage session was not found." }, { status: 404 });
   }
 
+  const mode = payload.data.mode;
   const access = await checkSageAccess({
     feature: session.toolSession.uploadedDocumentId ? "document" : "general",
     inputChars: payload.data.message.length,
@@ -87,7 +91,9 @@ export async function POST(
   let userContextContent: string | null = null;
   let citations: unknown[] = [];
 
-  if (isGeneral) {
+  if (mode === "research") {
+    systemPrompt = [SAGE_BRAND_INTRO, "Research current web information from the user question only. Do not use or request private document context.", SAGE_MARKDOWN_FORMAT_INSTRUCTION, getModeSystemInstruction(mode)].join(" ");
+  } else if (isGeneral) {
     systemPrompt = [
       SAGE_BRAND_INTRO,
       "You are chatting generally with a student right now.",
@@ -99,6 +105,7 @@ export async function POST(
       "Use readable Markdown with short headings and concise bullet points.",
       SAGE_MARKDOWN_FORMAT_INSTRUCTION,
       SAGE_FOLLOW_UP_INSTRUCTION,
+      getModeSystemInstruction(mode),
     ].join(" ");
   } else {
     const retrieval = await retrieveResourceAiContext({
@@ -131,26 +138,13 @@ export async function POST(
       "Use readable Markdown with clear headings and bullet points.",
       SAGE_MARKDOWN_FORMAT_INSTRUCTION,
       SAGE_FOLLOW_UP_INSTRUCTION,
+      getModeSystemInstruction(mode),
     ].join(" ");
   }
 
   const groq = new Groq({ apiKey: process.env.SAGE_GROQ_API_KEY });
-  const model = process.env.SAGE_GROQ_MODEL || "openai/gpt-oss-20b";
-  const groqStream = await groq.chat.completions
-    .create({
-      model,
-      stream: true,
-      temperature: 0.25,
-      max_completion_tokens: 1600,
-      messages: [
-        { role: "system", content: systemPrompt },
-        ...(userContextContent ? [{ role: "user" as const, content: userContextContent }] : []),
-        ...recentMessages.slice(-4),
-        { role: "user", content: payload.data.message },
-      ],
-    })
-    .catch(() => null);
-
+  const { model, maxCompletionTokens } = getSageModelRoute({ isDocument: !isGeneral, message: payload.data.message, mode });
+  const userContent = buildModeUserInstruction({ isGeneral, message: payload.data.message, mode, wantsTable: /compare|table|differentiat|difference/i.test(payload.data.message) });
   const userMessage = await prisma.sageChatMessage.create({
     data: {
       content: payload.data.message,
@@ -159,51 +153,78 @@ export async function POST(
     },
     select: { id: true },
   });
-  await updateSageTitleFromUserMessage({
-    message: payload.data.message,
-    title: session.toolSession.title,
-    toolSessionId: session.toolSession.id,
-    update: (toolSessionId, title) =>
-      prisma.toolSession.update({ where: { id: toolSessionId }, data: { title } }),
-  });
+  const finalize = async (finalText: string) => {
+    await updateSageTitleFromUserMessage({
+      message: payload.data.message,
+      title: session.toolSession.title,
+      toolSessionId: session.toolSession.id,
+      update: (toolSessionId, title) =>
+        prisma.toolSession.update({ where: { id: toolSessionId }, data: { title } }),
+    });
+
+    const now = new Date();
+    const assistantMessage = await prisma.sageChatMessage.create({
+      data: {
+        citations: citations as Prisma.InputJsonValue,
+        content: finalText,
+        sageChatSessionId: session.id,
+        role: ChatRole.ASSISTANT,
+      },
+      select: { id: true },
+    });
+
+    await Promise.all([
+      prisma.toolSession.update({
+        where: { id: session.toolSession.id },
+        data: {
+          completedAt: now,
+          output: { lastAnswer: finalText, model, mode },
+          status: ToolSessionStatus.COMPLETED,
+        },
+      }),
+      prisma.sageChatSession.update({
+        where: { id: session.id },
+        data: { updatedAt: now },
+      }),
+    ]);
+
+    return {
+      assistantMessageId: assistantMessage.id,
+      citations,
+      text: finalText,
+      userMessageId: userMessage.id,
+    };
+  };
+
+  if (mode === "research") {
+    const response = await groq.chat.completions.create({
+      model, temperature: 0.2, max_completion_tokens: maxCompletionTokens,
+      search_settings: { country: "nigeria" },
+      messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userContent }],
+    }, { signal: request.signal }).catch(() => null);
+    const content = response?.choices[0]?.message.content?.trim();
+    if (!content) return NextResponse.json({ error: "Sage could not complete research right now. Please try again." }, { status: 502 });
+    const sources = extractResearchSources(response);
+    citations = sources;
+    const text = appendCompactSources(content, sources.length ? sources : [{ title: "No verified web references were returned for this response." }]);
+    const result = await finalize(text);
+    return new Response(streamDoneCompletion({ ...result, text }), { headers: STREAM_RESPONSE_HEADERS });
+  }
+  const groqStream = await groq.chat.completions.create({
+    model, stream: true, temperature: 0.25, max_completion_tokens: maxCompletionTokens,
+    messages: [
+      { role: "system", content: systemPrompt },
+      ...(userContextContent ? [{ role: "user" as const, content: userContextContent }] : []),
+      ...recentMessages.slice(-4), { role: "user", content: userContent },
+    ],
+  }, { signal: request.signal }).catch(() => null);
+  if (!groqStream) return NextResponse.json({ error: "Sage could not answer right now. Please try again." }, { status: 502 });
+
 
   const body = streamGroqCompletion({
     groqStream,
     fallbackText: () => "I'm here to help -- could you tell me a bit more about what you'd like to work on?",
-    finalize: async (finalText) => {
-      const now = new Date();
-      const assistantMessage = await prisma.sageChatMessage.create({
-        data: {
-          citations: citations as Prisma.InputJsonValue,
-          content: finalText,
-          sageChatSessionId: session.id,
-          role: ChatRole.ASSISTANT,
-        },
-        select: { id: true },
-      });
-
-      await Promise.all([
-        prisma.toolSession.update({
-          where: { id: session.toolSession.id },
-          data: {
-            completedAt: now,
-            output: { lastAnswer: finalText, model },
-            status: ToolSessionStatus.COMPLETED,
-          },
-        }),
-        prisma.sageChatSession.update({
-          where: { id: session.id },
-          data: { updatedAt: now },
-        }),
-      ]);
-
-      return {
-        assistantMessageId: assistantMessage.id,
-        citations,
-        text: finalText,
-        userMessageId: userMessage.id,
-      };
-    },
+    finalize,
   });
 
   return new Response(body, { headers: STREAM_RESPONSE_HEADERS });

@@ -1,3 +1,4 @@
+import { buildAccessibleResourceWhere, getStudentCourseIds } from "@/lib/student-resource-access";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -139,7 +140,7 @@ export async function POST(request: Request) {
       }
 
       const resource = await prisma.resource.findFirst({
-        where: { id: payload.data.resourceId, deletedAt: null },
+        where: buildAccessibleResourceWhere(payload.data.resourceId, await getStudentCourseIds(user)),
         select: {
           id: true,
           thumbnailUrl: true,
@@ -158,6 +159,7 @@ export async function POST(request: Request) {
       }
 
       const uploadedDocId = resource.files[0]?.uploadedDocumentId ?? null;
+      if (!uploadedDocId) return NextResponse.json({ error: "This bookmark has no prepared document. Choose another PDF." }, { status: 400 });
 
       // Find existing chat session for this user & uploaded document
       let existingSession = uploadedDocId
