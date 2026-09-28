@@ -98,18 +98,6 @@ export function StudentProfileHeader({
           ) : null}
         </p>
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-[13px] text-[var(--student-text-muted)]">
-          <Link href="?tab=posts" scroll={false}>
-            <strong className="text-sm font-extrabold text-[var(--student-text)]">
-              {profile.stats.posts}
-            </strong>{" "}
-            posts
-          </Link>
-          <Link href="?tab=uploads" scroll={false}>
-            <strong className="text-sm font-extrabold text-[var(--student-text)]">
-              {profile.stats.uploads}
-            </strong>{" "}
-            uploads
-          </Link>
           {profile.isPerson ? (
             <>
               <Link href={`${connectionsHref}&tab=followers`}>

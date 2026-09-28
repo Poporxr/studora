@@ -22,7 +22,7 @@ import { api } from "@/convex/_generated/api";
 
 
 
-import { ProfilePostPanelController } from "../../_components/profile-post-panel-controller";
+import { ProfileCommentsButton, ProfilePostPanelController } from "../../_components/profile-post-panel-controller";
 
 
 
@@ -960,40 +960,6 @@ function ProfileRightRail({
   );
 }
 
-function ProfileCommentAction({
-  icon: Icon,
-  label,
-  href,
-}: {
-  icon: LucideIcon;
-  label?: string;
-  href?: string;
-}) {
-  const content = (
-    <>
-      <Icon className="h-4 w-4" strokeWidth={2} />
-      {label ? <span className="tabular-nums">{label}</span> : null}
-    </>
-  );
-
-  const className =
-    "inline-flex min-w-0 items-center gap-1.5 rounded-full px-2 py-1.5 text-[12px] font-semibold text-[var(--student-text-soft)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]";
-
-  if (href) {
-    return (
-      <Link href={href} className={className}>
-        {content}
-      </Link>
-    );
-  }
-
-  return (
-    <button type="button" className={className}>
-      {content}
-    </button>
-  );
-}
-
 function ProfileCommentCard({
   profile,
   comment,
@@ -1023,11 +989,7 @@ function ProfileCommentCard({
         </p>
 
         <div className="mt-2 flex items-center gap-6">
-          <ProfileCommentAction
-            icon={MessageCircle}
-            label={comment.replyCount > 0 ? String(comment.replyCount) : undefined}
-            href={comment.resourceHref}
-          />
+          <ProfileCommentsButton postId={comment.resourceId} count={comment.replyCount} />
           <LocalLikeButton ariaLabel="Like comment" icon="thumbs-up" live={false} resourceId={comment.resourceId} commentId={comment.id} initialLiked={comment.viewerLiked} initialLabel={comment.likes} className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-xs text-[var(--student-text-muted)]" />
         </div>
 
@@ -1166,6 +1128,7 @@ export async function StudentPublicProfileView({
                     }`}
                   >
                     {tab}
+                    {tab !== "Comments" ? <span className="ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-[var(--student-surface-alt)] px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--student-text-muted)]">{tab === "Posts" ? profile.stats.posts : profile.stats.uploads}</span> : null}
                     {active ? (
                       <span className="absolute inset-x-8 bottom-0 h-[2px] rounded-t-full bg-[var(--student-accent)]" />
                     ) : null}

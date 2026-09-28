@@ -1,7 +1,6 @@
 "use client";
 
 import { StudentAvatar } from "./student-avatar";
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { MouseEvent as ReactMouseEvent, TouchEvent as ReactTouchEvent } from "react";
@@ -216,7 +215,7 @@ export function buildQuizSagePrompt(item: StudentDashboardFeedItem) {
   ].join("\n\n");
 }
 
-function FeedTextPostContent({ item }: { item: StudentDashboardFeedItem }) {
+function FeedTextPostContent({ item, renderActions }: { item: StudentDashboardFeedItem; renderActions: (closePreview: () => void) => React.ReactNode }) {
   const hasVisibleTitle = item.title && item.title !== untitledPostTitle;
 
   return (
@@ -233,16 +232,7 @@ function FeedTextPostContent({ item }: { item: StudentDashboardFeedItem }) {
         />
       ) : null}
       {item.mediaUrl ? (
-        <div className="mt-3 overflow-hidden rounded-[16px] border border-slate-200/80 bg-slate-100 dark:border-white/[0.06] dark:bg-white/[0.04]">
-          <Image
-            src={item.mediaUrl}
-            alt={item.title || "Post media"}
-            width={720}
-            height={420}
-            className="max-h-[360px] w-full object-cover"
-            unoptimized
-          />
-        </div>
+        <div className="mt-3"><StudentFeedPreview item={item} renderActions={renderActions} /></div>
       ) : null}
     </>
   );
@@ -274,7 +264,8 @@ function FeedPollContent({
               key={option.id}
               type="button"
               onClick={() => onVote(option.id)}
-              className={`relative w-full overflow-hidden rounded-[12px] border px-3 py-2.5 text-left transition ${
+              aria-pressed={mine}
+              className={`relative w-full overflow-hidden rounded-2xl border px-3.5 py-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--student-accent)] ${
                 mine
                   ? "border-[var(--student-accent)] bg-[var(--student-accent-soft)]"
                   : "border-slate-200 bg-white hover:bg-slate-50 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:bg-white/[0.06]"
@@ -282,12 +273,13 @@ function FeedPollContent({
             >
               {showResults ? (
                 <span
-                  className="absolute inset-y-0 left-0 bg-slate-100 dark:bg-white/[0.06]"
+                  className="absolute inset-y-0 left-0 bg-[var(--student-accent)]/[0.08] transition-[width] duration-500 motion-reduce:transition-none"
                   style={{ width: `${percent}%` }}
                 />
               ) : null}
               <span className="relative flex items-center justify-between gap-3">
-                <span className="text-[12.5px] font-bold text-slate-800 dark:text-slate-200">
+                <span className="flex min-w-0 items-center gap-3 text-[13px] font-semibold text-slate-800 dark:text-slate-200">
+                  <span aria-hidden="true" className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${mine ? "border-[var(--student-accent)] bg-[var(--student-accent)] text-white" : "border-slate-300 dark:border-white/25"}`}>{mine ? <Check size={12} strokeWidth={3} /> : null}</span>
                   {option.text}
                 </span>
                 {showResults ? (
@@ -330,9 +322,9 @@ function FeedQuizContent({
           const stateClass = !answered
             ? "border-slate-200 bg-white hover:bg-slate-50 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:bg-white/[0.06]"
             : correct
-              ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-200"
+              ? "border-[var(--student-accent)] bg-[var(--student-accent-soft)] text-[var(--student-text)]"
               : mine
-                ? "border-red-300 bg-red-50 text-red-700 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-200"
+                ? "border-slate-400 bg-slate-100 text-slate-800 dark:border-white/30 dark:bg-white/10 dark:text-slate-200"
                 : "border-slate-200 bg-white dark:border-white/[0.08] dark:bg-white/[0.03]";
 
           return (
@@ -341,16 +333,19 @@ function FeedQuizContent({
               type="button"
               onClick={() => onAnswer(option.id)}
               disabled={answered}
-              className={`flex w-full items-center justify-between gap-3 rounded-[12px] border px-3 py-2.5 text-left transition ${stateClass}`}
+              aria-pressed={mine}
+              className={`flex w-full items-center justify-between gap-3 rounded-2xl border px-3.5 py-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--student-accent)] ${stateClass}`}
             >
-              <span className="text-[12.5px] font-bold">{option.text}</span>
-              {correct ? <Check className="h-4 w-4 shrink-0" strokeWidth={2.6} /> : null}
-              {mine && !correct ? <X className="h-4 w-4 shrink-0" strokeWidth={2.6} /> : null}
+              <span className="flex min-w-0 items-center gap-3 text-[13px] font-semibold">
+                <span aria-hidden="true" className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${correct || mine ? "border-[var(--student-accent)] bg-[var(--student-accent)] text-white" : "border-slate-300 dark:border-white/25"}`}>{correct || mine ? <Check size={12} strokeWidth={3} /> : null}</span>
+                {option.text}
+              </span>
+              {answered && (correct || mine) ? <span className="shrink-0 text-[10px] font-semibold">{correct ? "Correct answer" : "Your answer"}</span> : null}
             </button>
           );
         })}
       </div>
-      <p className={`mt-2 text-[11.5px] font-bold ${answer ? answer.isCorrect ? "text-emerald-600 dark:text-emerald-300" : "text-red-500 dark:text-red-300" : "text-slate-400 dark:text-slate-600"}`}>
+      <p className={`mt-2 text-[11.5px] font-bold ${answer ? answer.isCorrect ? "text-[var(--student-accent)]" : "text-slate-500 dark:text-slate-400" : "text-slate-400 dark:text-slate-600"}`}>
         {answer ? answer.isCorrect ? "Correct." : "Not quite. The right answer is highlighted." : "Tap an option to answer"}
       </p>
     </div>
@@ -363,6 +358,7 @@ export function StudentFeedCard({
   item,
   onOpenPost,
   onOpenSage,
+  onBookmarkChange,
   showUniversity,
   viewer,
 }: {
@@ -371,6 +367,7 @@ export function StudentFeedCard({
   item: StudentDashboardFeedItem;
   onOpenPost: (post: StudentPost, options?: { commentsActive?: boolean }) => void;
   onOpenSage?: (item: StudentDashboardFeedItem) => void;
+  onBookmarkChange?: (bookmarked: boolean) => void;
   showUniversity: boolean;
   viewer: StudentDashboardViewer;
 }) {
@@ -408,25 +405,6 @@ export function StudentFeedCard({
 
   const handlePostNavigation = () => {
     writeStudentPostSnapshot(getPostSnapshot());
-  };
-
-  const handlePostOpen = (
-    event: ReactMouseEvent<HTMLAnchorElement>,
-    options?: { commentsActive?: boolean },
-  ) => {
-    handlePostNavigation();
-    if (
-      event.defaultPrevented ||
-      event.button !== 0 ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      event.altKey
-    ) {
-      return;
-    }
-    event.preventDefault();
-    onOpenPost(getPostSnapshot(), options);
   };
 
   const handlePollVote = async (optionId: string) => {
@@ -535,6 +513,7 @@ export function StudentFeedCard({
             onClick={(event) => {
               if (!onOpenSage || !window.matchMedia("(min-width: 1024px)").matches || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
               event.preventDefault();
+              closePreview?.();
               onOpenSage(feedItem);
             }}
             href={feedItem.kind === "RESOURCE" ? `/student/sage?resourceId=${encodeURIComponent(feedItem.id)}` : `/student/sage?prefill=${encodeURIComponent(buildQuizSagePrompt(feedItem))}`}
@@ -542,7 +521,10 @@ export function StudentFeedCard({
         ) : null}
         <PostBookmarkButton key={`star:${feedItem.viewerBookmarked}`} variant="feed"
           initialBookmarked={Boolean(feedItem.viewerBookmarked)} resourceId={feedItem.id}
-          onChange={(viewerBookmarked) => setFeedItem((current) => ({ ...current, viewerBookmarked }))}
+          onChange={(viewerBookmarked) => {
+            setFeedItem((current) => ({ ...current, viewerBookmarked }));
+            onBookmarkChange?.(viewerBookmarked);
+          }}
           className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 disabled:opacity-70 dark:text-slate-400 dark:hover:bg-white/[0.06]" />
         <FeedAction icon={Upload} ariaLabel="Share post" onClick={() => setShareOpen(true)} />
       </div>
@@ -570,7 +552,7 @@ export function StudentFeedCard({
                     <CircleEllipsis className="h-[22px] w-[22px]" strokeWidth={1.8} />
                   </button>
                   {menuOpen ? <div role="menu" className="absolute right-0 top-9 z-40 w-44 rounded-xl border border-slate-200 bg-white p-1 shadow-lg dark:border-white/10 dark:bg-[#1a1a1a]">
-                    <Link href={feedItem.href} role="menuitem" onClick={(event) => { setMenuOpen(false); handlePostOpen(event); }} className="flex min-h-10 items-center gap-2 rounded-lg px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/5"><Eye className="h-4 w-4" />Open post</Link>
+                    <Link href={feedItem.href} role="menuitem" onClick={() => { setMenuOpen(false); handlePostNavigation(); }} className="flex min-h-10 items-center gap-2 rounded-lg px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/5"><Eye className="h-4 w-4" />Open post</Link>
                     <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); setReportOpen(true); }} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-xs font-semibold text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10"><Flag className="h-4 w-4" />Report post</button>
                   </div> : null}
                 </div>
@@ -591,7 +573,7 @@ export function StudentFeedCard({
             </div>
           </> : feedItem.kind === "POLL" ? <FeedPollContent item={feedItem} onVote={handlePollVote} />
             : feedItem.kind === "QUIZ" ? <FeedQuizContent item={feedItem} onAnswer={handleQuizAnswer} />
-            : <FeedTextPostContent item={feedItem} />}
+            : <FeedTextPostContent item={feedItem} renderActions={renderActions} />}
         </div>
         {renderActions()}
       </article>

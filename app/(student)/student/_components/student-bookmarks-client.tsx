@@ -1,34 +1,17 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { MouseEvent as ReactMouseEvent } from "react";
-import type { LucideIcon } from "lucide-react";
-import {
-  ArrowUpFromLine,
-  BarChart3,
-  Bookmark,
-  Check,
-  Clipboard,
-  Eye,
-  MessageCircle,
-  MoreHorizontal,
-  Repeat2,
-  School,
-  UserRound,
-} from "lucide-react";
-
-import { ExpandableDescription } from "./expandable-description";
-import { LocalLikeButton } from "./local-like-button";
-import { PostBookmarkButton } from "./post-bookmark-button";
+import { Bookmark, Eye } from "lucide-react";
+import { StudentFeedCard } from "./student-feed-card";
 import { StudentAccountMenuTrigger } from "./student-account-drawer";
 import type { StudentBookmarkedPost } from "./student-bookmarks-data";
 import { StudentCourseStatChip } from "./student-course-stat-chip";
 import { StudentNotificationsTrigger } from "./student-notifications";
 import {
+  buildStudentFeedItem,
   writeStudentCommentsSnapshot,
   writeStudentPostSnapshot,
 } from "./student-post-transfer";
@@ -36,7 +19,6 @@ import type {
   StudentPost,
   StudentPostComment,
 } from "./student-post-data";
-import { useToast } from "@/components/providers/toast-provider";
 import { clientRateLimitedFetch } from "@/lib/client-rate-limit";
 
 const StudentPostPage = dynamic(
@@ -141,342 +123,24 @@ function buildBookmarkedPostSnapshot({
   };
 }
 
-function Avatar({ item }: { item: StudentBookmarkedPost }) {
-  if (item.authorImageUrl) {
-    return (
-      <Link
-        href={item.authorProfileHref}
-        aria-label={`Open ${item.author} profile`}
-        className="shrink-0"
-      >
-        <Image
-          src={item.authorImageUrl}
-          alt={`${item.author} profile image`}
-          width={44}
-          height={44}
-          className="h-11 w-11 rounded-full object-cover transition-transform duration-150 hover:scale-105 md:h-10 md:w-10"
-          unoptimized
-        />
-      </Link>
-    );
-  }
-
-  return (
-    <Link
-      href={item.authorProfileHref}
-      aria-label={`Open ${item.author} profile`}
-      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-[12px] font-black text-white transition-transform duration-150 hover:scale-105 md:h-10 md:w-10 md:text-[11px]"
-    >
-      {item.authorInitials}
-    </Link>
-  );
-}
-
-function PdfPreview({ item }: { item: StudentBookmarkedPost }) {
-  return (
-    <div className="mt-3 overflow-hidden rounded-2xl border border-[var(--student-border)] bg-[var(--student-surface-alt)] md:rounded-xl">
-      <div className="flex items-stretch">
-        <div className="flex w-14 shrink-0 flex-col items-center justify-center border-r border-[var(--student-border)] bg-[var(--student-surface)] py-4">
-          <span className="relative flex h-9 w-7 flex-col items-center justify-center rounded-[6px] bg-red-500 text-[9px] font-black leading-none text-white shadow-sm">
-            <span className="absolute right-0 top-0 h-2.5 w-2.5 rounded-bl-[4px] rounded-tr-[6px] bg-red-300" />
-            PDF
-          </span>
-        </div>
-
-        <div className="min-w-0 flex-1 px-4 py-3">
-          <p className="truncate text-[12px] font-bold text-[var(--student-text)]">
-            {item.previewTitle}
-          </p>
-          <p className="mt-1 line-clamp-2 text-[11px] leading-[1.6] text-[var(--student-text-muted)]">
-            {item.previewBody}
-          </p>
-        </div>
-
-        <div className="flex shrink-0 flex-col items-end justify-center gap-1 border-l border-[var(--student-border)] px-4 py-3 text-[11px] font-medium text-[var(--student-text-soft)]">
-          <span>{item.fileSize}</span>
-          <span>{item.pages}</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function FeedAction({
-  accent,
-  href,
-  icon: Icon,
-  label,
-  onClick,
-}: {
-  accent?: boolean;
-  href?: string;
-  icon: LucideIcon;
-  label?: string;
-  onClick?: (event: ReactMouseEvent<HTMLAnchorElement | HTMLButtonElement>) => void;
-}) {
-  const className = `group inline-flex min-w-0 items-center gap-1 rounded-full px-2.5 py-1.5 text-[12px] font-semibold transition-all duration-150 ${
-    accent
-      ? "text-[var(--student-accent)] hover:bg-[var(--student-accent-soft)] hover:text-[var(--student-accent-strong)]"
-      : "text-[var(--student-text-soft)] hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
-  }`;
-  const content = (
-    <>
-      <Icon
-        className="h-4 w-4 shrink-0 transition-transform duration-150 group-hover:scale-110"
-        strokeWidth={2}
-      />
-      {label ? <span className="text-[11px] tabular-nums">{label}</span> : null}
-    </>
-  );
-
-  if (href) {
-    return (
-      <Link href={href} className={className} aria-label="Open post comments" onClick={onClick}>
-        {content}
-      </Link>
-    );
-  }
-
-  return (
-    <button type="button" className={className} onClick={onClick}>
-      {content}
-    </button>
-  );
-}
-
-function PostMenu({ item }: { item: StudentBookmarkedPost }) {
-  const [open, setOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement | null>(null);
-  const { showToast } = useToast();
-
-  useEffect(() => {
-    function handlePointerDown(event: MouseEvent) {
-      if (!menuRef.current?.contains(event.target as Node)) setOpen(false);
-    }
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
-    }
-
-    document.addEventListener("mousedown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, []);
-
-  async function copyPostLink() {
-    try {
-      await navigator.clipboard.writeText(`${window.location.origin}${item.href}`);
-      showToast({
-        title: "Link copied",
-        description: "Post link is ready to share.",
-        variant: "success",
-      });
-    } catch {
-      showToast({
-        title: "Could not copy link",
-        description: "Open the post and copy it from the address bar.",
-        variant: "error",
-      });
-    } finally {
-      setOpen(false);
-    }
-  }
-
-  return (
-    <div className="relative shrink-0" ref={menuRef}>
-      <button
-        type="button"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label="More options"
-        onClick={() => setOpen((current) => !current)}
-        className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--student-text-soft)] opacity-100 transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)] md:opacity-0 md:group-hover:opacity-100"
-      >
-        <MoreHorizontal className="h-4 w-4" />
-      </button>
-
-      {open ? (
-        <div
-          role="menu"
-          className="absolute right-0 top-8 z-40 w-48 rounded-xl border border-[var(--student-border)] bg-[var(--student-surface)] p-1.5 shadow-[var(--student-shadow-lg)]"
-        >
-          <Link
-            href={item.href}
-            role="menuitem"
-            onClick={() => setOpen(false)}
-            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] font-semibold text-[var(--student-text)] transition hover:bg-[var(--student-surface-alt)]"
-          >
-            <MessageCircle className="h-3.5 w-3.5" strokeWidth={2.2} />
-            Open post
-          </Link>
-          <Link
-            href={item.previewHref}
-            role="menuitem"
-            onClick={() => setOpen(false)}
-            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] font-semibold text-[var(--student-text)] transition hover:bg-[var(--student-surface-alt)]"
-          >
-            <Eye className="h-3.5 w-3.5" strokeWidth={2.2} />
-            Preview resource
-          </Link>
-          <Link
-            href={item.authorProfileHref}
-            role="menuitem"
-            onClick={() => setOpen(false)}
-            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] font-semibold text-[var(--student-text)] transition hover:bg-[var(--student-surface-alt)]"
-          >
-            <UserRound className="h-3.5 w-3.5" strokeWidth={2.2} />
-            View profile
-          </Link>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => void copyPostLink()}
-            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] font-semibold text-[var(--student-text)] transition hover:bg-[var(--student-surface-alt)]"
-          >
-            <Clipboard className="h-3.5 w-3.5" strokeWidth={2.2} />
-            Copy link
-          </button>
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-function BookmarkCard({
-  item,
-  onRemoved,
-  onOpenPost,
-  viewerUserId,
-}: {
+function BookmarkCard({ item, onRemoved, onOpenPost, viewerUserId, viewerImageUrl, viewerInitials }: {
   item: StudentBookmarkedPost;
   onRemoved: (id: string) => void;
-  onOpenPost: (item: StudentBookmarkedPost, options?: { commentsActive?: boolean }) => void;
+  onOpenPost: (post: StudentPost, options?: { commentsActive?: boolean }) => void;
   viewerUserId: string;
+  viewerImageUrl: string | null;
+  viewerInitials: string;
 }) {
+  const post = buildBookmarkedPostSnapshot({ item, viewerUserId, viewerImageUrl, viewerInitials });
   return (
-    <article
-      data-feed-item-id={item.id}
-      className="group relative border-b border-[var(--student-border)] px-4 pb-1.5 pt-4 transition-colors duration-300 hover:bg-[var(--student-surface-alt)] sm:px-6 md:px-5 md:pb-1.5 md:pt-4"
-    >
-      <div className="flex gap-3 md:gap-4">
-        <div className="flex flex-col items-center gap-2 pt-0.5">
-          <Avatar item={item} />
-        </div>
-
-        <div className="min-w-0 flex-1 pb-0.5">
-          <div className="flex min-w-0 items-start justify-between gap-2">
-            <div className="min-w-0 flex-1">
-              <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
-                <Link
-                  href={item.authorProfileHref}
-                  className="truncate text-[13.5px] font-extrabold text-[var(--student-text)] transition hover:text-[var(--student-accent)] sm:text-[14px] md:text-[13px]"
-                >
-                  {item.author}
-                </Link>
-                {item.authorVerified ? (
-                  <span
-                    className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-white"
-                    title="Verified student"
-                  >
-                    <Check className="h-2.5 w-2.5" strokeWidth={3} />
-                  </span>
-                ) : null}
-                <span className="text-[var(--student-text-soft)]">·</span>
-                <span className="text-[12px] text-[var(--student-text-muted)]">
-                  {item.timeAgo}
-                </span>
-              </div>
-
-              <div
-                title={item.universityName}
-                className="mt-1 flex min-w-0 items-center gap-1.5 text-[12px] font-semibold text-[var(--student-text-muted)]"
-              >
-                <School className="h-3.5 w-3.5 shrink-0 text-[var(--student-text-soft)]" />
-                <span className="min-w-0 truncate sm:whitespace-normal">
-                  {item.universityName}
-                </span>
-              </div>
-
-              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                {[item.category, item.badge].map((tag, index) => (
-                  <span
-                    key={`${tag}-${index}`}
-                    className="rounded-full bg-slate-100 px-2.5 py-1 text-[10.5px] font-bold text-slate-600 dark:bg-white/[0.06] dark:text-slate-400"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            <PostMenu item={item} />
-          </div>
-
-          <Link
-            href={item.href}
-            className="mt-2.5 block"
-            onClick={(event) => {
-              event.preventDefault();
-              onOpenPost(item);
-            }}
-          >
-            <h2 className="text-[15px] font-extrabold leading-snug tracking-tight text-[var(--student-text)] sm:text-[17px] md:text-[14px]">
-              {item.title}
-            </h2>
-          </Link>
-          <ExpandableDescription
-            text={item.description}
-            className="mt-1.5 text-[13px] leading-[1.65] text-[var(--student-text-muted)] md:text-[12px] md:leading-[1.6]"
-          />
-          <Link
-            href={item.href}
-            className="mt-2.5 block"
-            onClick={(event) => {
-              event.preventDefault();
-              onOpenPost(item);
-            }}
-          >
-            <PdfPreview item={item} />
-          </Link>
-          <div className="mt-1.5 flex items-center gap-2">
-            <FeedAction
-              icon={MessageCircle}
-              label={item.comments}
-              href={item.href}
-              onClick={(event) => {
-                event.preventDefault();
-                onOpenPost(item, { commentsActive: true });
-              }}
-            />
-            <FeedAction icon={Repeat2} label={item.reposts} />
-            <LocalLikeButton
-              initialLabel={item.likes}
-              initialLiked={Boolean(item.viewerLiked)}
-              live={false}
-              resourceId={item.id}
-              viewerUserId={viewerUserId}
-              className="group inline-flex min-w-0 items-center gap-1 rounded-full px-2.5 py-1.5 text-[12px] font-semibold text-[var(--student-text-soft)] transition-all duration-150 hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
-              iconClassName="h-4 w-4"
-            />
-            <FeedAction icon={BarChart3} label={item.views} />
-            <span className="flex-1" />
-            <PostBookmarkButton
-              initialBookmarked
-              onChange={(bookmarked) => {
-                if (!bookmarked) onRemoved(item.id);
-              }}
-              resourceId={item.id}
-              className="group inline-flex min-w-0 items-center gap-1 rounded-full px-2.5 py-1.5 text-[12px] font-semibold text-[var(--student-text-soft)] transition-all duration-150 hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)] disabled:opacity-70"
-            />
-            <FeedAction icon={ArrowUpFromLine} accent />
-          </div>
-        </div>
-      </div>
-    </article>
+    <StudentFeedCard
+      active={false}
+      item={buildStudentFeedItem(post)}
+      showUniversity
+      viewer={{ userId: viewerUserId, imageUrl: viewerImageUrl, initials: viewerInitials }}
+      onOpenPost={onOpenPost}
+      onBookmarkChange={(bookmarked) => { if (!bookmarked) onRemoved(item.id); }}
+    />
   );
 }
 
@@ -525,13 +189,7 @@ export function StudentBookmarksClient({
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   const openPost = useCallback(
-    (item: StudentBookmarkedPost, options?: { commentsActive?: boolean }) => {
-      const post = buildBookmarkedPostSnapshot({
-        item,
-        viewerImageUrl,
-        viewerInitials,
-        viewerUserId,
-      });
+    (post: StudentPost, options?: { commentsActive?: boolean }) => {
       const commentsActive = Boolean(options?.commentsActive);
 
       writeStudentPostSnapshot(post);
@@ -563,7 +221,7 @@ export function StudentBookmarksClient({
           .catch(() => {});
       }
     },
-    [viewerImageUrl, viewerInitials, viewerUserId],
+    [],
   );
 
   const loadMore = useCallback(async () => {
@@ -761,6 +419,8 @@ export function StudentBookmarksClient({
                       });
                     }}
                     viewerUserId={viewerUserId}
+                    viewerImageUrl={viewerImageUrl}
+                    viewerInitials={viewerInitials}
                   />
                 ))
               ) : (

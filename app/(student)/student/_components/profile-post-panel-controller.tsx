@@ -1,14 +1,17 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { MessageCircle } from "lucide-react";
+import { Dialog } from "radix-ui";
 import type { ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { StudentPost } from "./student-post-data";
 
 type ProfilePostPanelDetail = {
   commentsActive?: boolean;
-  post: StudentPost;
+  post?: StudentPost;
+  postId?: string;
 };
 
 export const STUDENT_PROFILE_OPEN_POST_EVENT = "student-profile-open-post";
@@ -33,70 +36,39 @@ export function ProfilePostPanelController({
 }) {
   const [selectedPost, setSelectedPost] =
     useState<ProfilePostPanelDetail | null>(null);
-  const restoreScrollTopRef = useRef(0);
-
   useEffect(() => {
     function handleOpenPost(event: Event) {
       const detail = (event as CustomEvent<ProfilePostPanelDetail>).detail;
-      if (!detail?.post) return;
-
-      const scroller = document.getElementById("student-public-profile-left-scroll");
-      restoreScrollTopRef.current =
-        scroller && window.matchMedia("(min-width: 768px)").matches
-          ? scroller.scrollTop
-          : window.scrollY;
-      setSelectedPost(detail);
-
-      window.requestAnimationFrame(() => {
-        if (scroller && window.matchMedia("(min-width: 768px)").matches) {
-          scroller.scrollTop = 0;
-        } else {
-          window.scrollTo({ top: 0 });
-        }
-      });
+      if (detail?.post || detail?.postId) setSelectedPost(detail);
     }
-
     window.addEventListener(STUDENT_PROFILE_OPEN_POST_EVENT, handleOpenPost);
-
-    return () => {
-      window.removeEventListener(STUDENT_PROFILE_OPEN_POST_EVENT, handleOpenPost);
-    };
+    return () => window.removeEventListener(STUDENT_PROFILE_OPEN_POST_EVENT, handleOpenPost);
   }, []);
 
   function closePost() {
     setSelectedPost(null);
-
-    window.requestAnimationFrame(() => {
-      const scroller = document.getElementById("student-public-profile-left-scroll");
-      const scrollTop = restoreScrollTopRef.current;
-
-      if (scroller && window.matchMedia("(min-width: 768px)").matches) {
-        scroller.scrollTop = scrollTop;
-      } else {
-        window.scrollTo({ top: scrollTop });
-      }
-    });
   }
 
   return (
     <div className="min-w-0 md:h-full md:min-h-0">
-      <div className={selectedPost ? "hidden min-w-0" : "min-w-0"}>
-        {children}
-      </div>
-
+      {children}
       {selectedPost ? (
-        <div className="min-h-[calc(100dvh-4rem)] min-w-0 animate-[student-post-panel-in_120ms_cubic-bezier(0.2,0.8,0.2,1)] md:h-full md:min-h-0">
-          <StudentPostPage
-            key={selectedPost.post.id}
-            postId={selectedPost.post.id}
-            initialPost={selectedPost.post}
-            initialCommentsActive={selectedPost.commentsActive ?? true}
-            mode="overlay"
-            onClose={closePost}
-            showRightRail={false}
-          />
-        </div>
+        <Dialog.Root open onOpenChange={(open) => { if (!open) closePost(); }}>
+          <Dialog.Portal>
+            <Dialog.Overlay className="fixed inset-0 z-[85] bg-black/45 backdrop-blur-sm" />
+            <Dialog.Content aria-describedby={undefined} className="fixed inset-x-0 bottom-0 z-[86] h-[min(82dvh,760px)] overflow-hidden rounded-t-2xl bg-white outline-none dark:bg-[#111] sm:inset-x-auto sm:left-1/2 sm:bottom-auto sm:top-1/2 sm:w-[min(560px,calc(100vw-32px))] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl">
+              <Dialog.Title className="sr-only">Comments</Dialog.Title>
+              <StudentPostPage key={selectedPost.post?.id ?? selectedPost.postId} postId={selectedPost.post?.id ?? selectedPost.postId!} initialPost={selectedPost.post} initialCommentsActive mode="comments" onClose={closePost} showRightRail={false} />
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
       ) : null}
     </div>
   );
+}
+
+export function ProfileCommentsButton({ postId, count }: { postId: string; count: number }) {
+  return <button type="button" aria-label="Open comments" onClick={() => openStudentProfilePostPanel({ postId, commentsActive: true })} className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-xs text-[var(--student-text-muted)] hover:bg-[var(--student-surface-alt)]">
+    <MessageCircle size={16} />{count > 0 ? <span>{count}</span> : null}
+  </button>;
 }

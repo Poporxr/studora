@@ -10,10 +10,11 @@ import type { StudentDashboardFeedItem } from "../_components/student-feed-card"
 export function StudentFeedPreview({ item, renderActions }: { item: StudentDashboardFeedItem; renderActions: (closePreview: () => void) => ReactNode }) {
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
-  const pages = item.previewPages?.length ? item.previewPages : item.thumbnailUrl
+  const isPhoto = item.kind !== "RESOURCE" && Boolean(item.mediaUrl);
+  const pages = isPhoto ? [{ imageUrl: item.mediaUrl!, pageNumber: 1, width: 720, height: 420 }] : item.previewPages?.length ? item.previewPages : item.thumbnailUrl
     ? [{ imageUrl: item.thumbnailUrl, pageNumber: 1, width: 210, height: 297 }]
     : [];
-  const displayPages = pages.length === 1 ? [pages[0], pages[0]] : pages;
+  const displayPages = !isPhoto && pages.length === 1 ? [pages[0], pages[0]] : pages;
 
   function openPreview(index: number, trigger: HTMLButtonElement) {
     triggerRef.current = trigger;
@@ -31,7 +32,7 @@ export function StudentFeedPreview({ item, renderActions }: { item: StudentDashb
               <button key={`${page.pageNumber}:${index}`} type="button" aria-label={`Preview ${item.title}, page ${page.pageNumber}`} aria-haspopup="dialog"
                 onClick={(event) => openPreview(Math.min(index, pages.length - 1), event.currentTarget)}
                 className="relative shrink-0 snap-start overflow-hidden rounded-xl border border-slate-200 bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 dark:border-white/10 dark:bg-white/5"
-                style={{ width: Math.min(292, height * ratio), height, maxWidth: "85%" }}>
+                style={isPhoto ? { width: "100%", height: "auto", aspectRatio: "12 / 7" } : { width: Math.min(292, height * ratio), height, maxWidth: "85%" }}>
                 <Image src={page.imageUrl} alt={`${item.title}, page ${page.pageNumber}`} fill sizes="292px" className="object-contain" unoptimized />
               </button>
             );
@@ -87,7 +88,7 @@ function FeedPreviewViewer({ item, pages, initialIndex, actions }: {
       </div>
     </header>
     <div className="relative min-h-0 flex-1 bg-slate-100 dark:bg-black">
-      {pages.length ? <div ref={railRef} tabIndex={0} aria-label="Document pages; use left and right arrows to navigate"
+      {pages.length ? <div ref={railRef} tabIndex={0} aria-label="Image preview; use left and right arrows to navigate"
         onKeyDown={(event) => { if (event.key === "ArrowRight" || event.key === "ArrowLeft") { event.preventDefault(); navigate(activeIndex + (event.key === "ArrowRight" ? 1 : -1)); } }}
         onScroll={(event) => { const rail = event.currentTarget; setActiveIndex(Math.min(pages.length - 1, Math.max(0, Math.round(rail.scrollLeft / rail.clientWidth)))); }}
         className="flex h-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
