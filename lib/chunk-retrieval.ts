@@ -11,12 +11,17 @@ export type HybridChunkMatch = {
   text: string;
 };
 
+let embeddingRetryAt = 0;
+
 async function embedQuery(query: string): Promise<string | null> {
+  if (Date.now() < embeddingRetryAt) return null;
   try {
-    const embedding = await embedText(query);
+    // Interactive queries must not wait for the bulk indexing timeout.
+    const embedding = await embedText(query, 2000);
     return embedding ? JSON.stringify(embedding) : null;
   } catch (error) {
-    console.error("[chunk-retrieval] embedding request failed", error);
+    embeddingRetryAt = Date.now() + 30_000;
+    if (process.env.SAGE_DEBUG_TIMING === "1") console.warn("[chunk-retrieval] using keyword fallback", error);
     return null;
   }
 }

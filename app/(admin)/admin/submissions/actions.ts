@@ -185,7 +185,7 @@ export async function approveSubmission(
   });
 
   await createStudentNotification({
-    actionUrl: `/student/resource/${resource.slug}`,
+    actionUrl: `/student/home?document=${resource.slug}`,
     body: `${fileName} has been approved by an admin.`,
     metadata: {
       resourceId: resource.id,

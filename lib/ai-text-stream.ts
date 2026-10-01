@@ -3,6 +3,7 @@ import type Groq from "groq-sdk";
 type GroqChunkStream = AsyncIterable<Groq.Chat.Completions.ChatCompletionChunk>;
 
 type StreamEvent =
+  | { type: "start" }
   | { type: "delta"; text: string }
   | ({ type: "done"; text: string } & Record<string, unknown>);
 
@@ -23,18 +24,22 @@ export function streamGroqCompletion({
   finalize: (finalText: string) => Promise<Record<string, unknown>> | Record<string, unknown>;
 }): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
+  let cancelled = false;
 
   function writeEvent(controller: ReadableStreamDefaultController<Uint8Array>, event: StreamEvent) {
+    if (cancelled) return;
     controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
   }
 
   return new ReadableStream<Uint8Array>({
     async start(controller) {
+      writeEvent(controller, { type: "start" });
       let full = "";
 
       if (groqStream) {
         try {
           for await (const chunk of groqStream) {
+            if (cancelled) break;
             const delta = chunk.choices[0]?.delta?.content;
             if (delta) {
               full += delta;
@@ -45,6 +50,8 @@ export function streamGroqCompletion({
           // Model connection dropped mid-stream; fall through to the fallback below.
         }
       }
+
+      if (cancelled) return;
 
       let finalText = full.trim();
       if (!finalText) {
@@ -65,7 +72,13 @@ export function streamGroqCompletion({
       }
 
       writeEvent(controller, { type: "done", text: finalText, ...extra });
-      controller.close();
+      if (!cancelled) controller.close();
+    },
+    cancel() {
+      cancelled = true;
+      // The SDK stream exposes an abort controller; generators are closed by
+      // breaking the loop above, without writing to a cancelled response.
+      (groqStream as (GroqChunkStream & { controller?: AbortController }) | null)?.controller?.abort();
     },
   });
 }
@@ -82,7 +95,8 @@ export function streamDoneCompletion(event: { text: string } & Record<string, un
 }
 
 export const STREAM_RESPONSE_HEADERS = {
-  "Cache-Control": "private, no-store",
+  "Cache-Control": "private, no-store, no-transform",
   "Content-Type": "text/plain; charset=utf-8",
   "X-Content-Type-Options": "nosniff",
+  "X-Accel-Buffering": "no",
 } as const;

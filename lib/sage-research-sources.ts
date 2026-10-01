@@ -23,6 +23,16 @@ export function extractResearchSources(response: unknown): ResearchSource[] {
 
   for (const tool of tools) {
     if (!tool || typeof tool !== "object") continue;
+    const browserResults = (tool as { browser_results?: unknown }).browser_results;
+    if (Array.isArray(browserResults)) {
+      for (const result of browserResults) {
+        const url = result && typeof result === "object" ? (result as { url?: unknown }).url : null;
+        if (typeof url !== "string" || !/^https?:\/\//i.test(url) || seen.has(url)) continue;
+        seen.add(url);
+        sources.push({ title: getHostname(url), url });
+        if (sources.length >= 5) return sources;
+      }
+    }
     const searchResults = (tool as { search_results?: unknown }).search_results;
     const results = searchResults && typeof searchResults === "object" ? (searchResults as { results?: unknown }).results : null;
     if (!Array.isArray(results)) continue;

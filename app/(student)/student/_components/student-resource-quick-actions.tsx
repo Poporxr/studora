@@ -137,7 +137,7 @@ export function StudentResourceQuickActions({
   const triggerClassName =
     buttonClassName ??
     "inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface-alt)] text-[var(--student-text-muted)] transition hover:border-[var(--student-border-strong)] hover:bg-[var(--student-surface)]";
-  const materialHref = `/student/resource/${resourceId}`;
+  const materialHref = `/student/home?document=${resourceId}`;
 
   return (
     <div className={`relative ${open ? "z-30" : "z-0"} ${inlineClip ? "mt-2 flex items-center justify-between gap-1" : ""}`} ref={menuRef}>

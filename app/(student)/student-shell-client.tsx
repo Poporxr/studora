@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 
+import { StudentDocumentProvider } from "./student/_components/student-document-provider";
 import { StudentDrawer } from "./student/_components/student-drawer";
 import { StudentAccountDrawerProvider } from "./student/_components/student-account-drawer";
 import { StudentMobileBottomNav } from "./student/_components/student-mobile-bottom-nav";
@@ -73,6 +74,7 @@ export function StudentShellClient({
         <div className="h-dvh overflow-hidden bg-[var(--student-app-bg)] text-[var(--student-text)] transition-colors duration-300">
           <StudentDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
           <StudentNotificationsPanel />
+          <StudentDocumentProvider />
 
           <div className="relative flex h-full w-full">
             <div className="relative flex h-full w-full flex-1 overflow-hidden border-0 bg-[var(--student-shell)] backdrop-blur-2xl transition-colors duration-300 md:border md:border-[var(--student-border)]">

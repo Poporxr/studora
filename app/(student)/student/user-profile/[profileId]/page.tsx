@@ -288,7 +288,7 @@ function mapResource(
     title: resource.title,
     description,
     href: `/student/post/${resource.id}`,
-    previewHref: resource.kind === PostKind.RESOURCE ? `/student/resource/${resource.id}` : `/student/post/${resource.id}`,
+    previewHref: resource.kind === PostKind.RESOURCE ? `/student/home?document=${resource.id}` : `/student/post/${resource.id}`,
     previewTitle: file?.label || file?.fileName || resource.title,
     previewBody:
       resource.description ??

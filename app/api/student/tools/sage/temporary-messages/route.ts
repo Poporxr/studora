@@ -75,7 +75,7 @@ export async function POST(request: Request) {
   }
 
   const mode = payload.data.mode;
-  if (mode === "research") return NextResponse.json({ error: "Research Mode is web-only for now. Switch it off to study this uploaded PDF." }, { status: 400 });
+  if (mode === "research") return NextResponse.json({ error: "Research searches the internet. To ask about this PDF, switch to Study mode." }, { status: 400 });
 
   const access = await checkSageAccess({
     feature: "document",

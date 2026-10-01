@@ -1,4 +1,4 @@
-import { getSageModelRoute } from "@/lib/sage-model-routing";
+import { getSageModelRoute, logSageTiming } from "@/lib/sage-model-routing";
 import { appendCompactSources, extractResearchSources } from "@/lib/sage-research-sources";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -6,7 +6,7 @@ import Groq from "groq-sdk";
 
 import { ChatRole, Prisma, ToolSessionStatus } from "@/app/generated/prisma/client";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
-import { STREAM_RESPONSE_HEADERS, streamDoneCompletion, streamGroqCompletion } from "@/lib/ai-text-stream";
+import { STREAM_RESPONSE_HEADERS, streamGroqCompletion } from "@/lib/ai-text-stream";
 import { requireCurrentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
 import { retrieveResourceAiContext } from "@/lib/resource-ai-retrieval";
@@ -30,6 +30,7 @@ export async function POST(
   request: Request,
   props: { params: Promise<{ sessionId: string }> },
 ) {
+  const startedAt = performance.now();
   const user = await requireCurrentUser();
   const { sessionId } = await props.params;
 
@@ -153,7 +154,12 @@ export async function POST(
     },
     select: { id: true },
   });
+  const researchSources: ReturnType<typeof extractResearchSources> = [];
   const finalize = async (finalText: string) => {
+    if (mode === "research") {
+      citations = researchSources;
+      finalText = appendCompactSources(finalText, researchSources.length ? researchSources : [{ title: "No verified web references were returned for this response." }]);
+    }
     await updateSageTitleFromUserMessage({
       message: payload.data.message,
       title: session.toolSession.title,
@@ -196,33 +202,38 @@ export async function POST(
     };
   };
 
-  if (mode === "research") {
-    const response = await groq.chat.completions.create({
-      model, temperature: 0.2, max_completion_tokens: maxCompletionTokens,
-      search_settings: { country: "nigeria" },
-      messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userContent }],
-    }, { signal: request.signal }).catch(() => null);
-    const content = response?.choices[0]?.message.content?.trim();
-    if (!content) return NextResponse.json({ error: "Sage could not complete research right now. Please try again." }, { status: 502 });
-    const sources = extractResearchSources(response);
-    citations = sources;
-    const text = appendCompactSources(content, sources.length ? sources : [{ title: "No verified web references were returned for this response." }]);
-    const result = await finalize(text);
-    return new Response(streamDoneCompletion({ ...result, text }), { headers: STREAM_RESPONSE_HEADERS });
-  }
   const groqStream = await groq.chat.completions.create({
     model, stream: true, temperature: 0.25, max_completion_tokens: maxCompletionTokens,
+    ...(model.startsWith("openai/gpt-oss") ? { reasoning_effort: "low" as const } : {}),
+    ...(mode === "research" ? { tools: [{ type: "browser_search" as const }], tool_choice: "required" as const } : {}),
     messages: [
       { role: "system", content: systemPrompt },
       ...(userContextContent ? [{ role: "user" as const, content: userContextContent }] : []),
-      ...recentMessages.slice(-4), { role: "user", content: userContent },
+      ...(mode === "research" ? [] : recentMessages.slice(-4)), { role: "user", content: userContent },
     ],
   }, { signal: request.signal }).catch(() => null);
   if (!groqStream) return NextResponse.json({ error: "Sage could not answer right now. Please try again." }, { status: 502 });
 
 
+  logSageTiming({ phase: "web-stream-open", durationMs: performance.now() - startedAt, metadata: { mode, model } });
+  async function* observedStream() {
+    let firstText = true;
+    for await (const chunk of groqStream!) {
+      const delta = chunk.choices[0]?.delta;
+      if (delta?.content && firstText) {
+        firstText = false;
+        logSageTiming({ phase: "web-first-text", durationMs: performance.now() - startedAt, metadata: { mode, model } });
+      }
+      if (mode === "research") {
+        for (const source of extractResearchSources({ choices: [{ message: delta }] })) {
+          if (!researchSources.some(existing => existing.url === source.url)) researchSources.push(source);
+        }
+      }
+      yield chunk;
+    }
+  }
   const body = streamGroqCompletion({
-    groqStream,
+    groqStream: observedStream(),
     fallbackText: () => "I'm here to help -- could you tell me a bit more about what you'd like to work on?",
     finalize,
   });

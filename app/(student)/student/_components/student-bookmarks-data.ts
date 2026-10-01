@@ -261,7 +261,7 @@ function mapBookmarkedPost({
     likes: formatCompactNumber(resource.reactionCount),
     pages: formatPages(firstFile?.pageCount),
     previewBody: getPreviewBody(resource),
-    previewHref: `/student/resource/${resource.id}`,
+    previewHref: `/student/home?document=${resource.id}`,
     previewTitle: firstFile?.label || firstFile?.fileName || resource.title,
     reposts: formatCompactNumber(resource.repostCount),
     timeAgo: formatRelativeTime(bookmarkedAt),

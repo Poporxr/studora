@@ -95,7 +95,7 @@ export async function updateResourceReportStatus(
       .trim() || report.reporter.email;
 
     await createStudentNotification({
-      actionUrl: `/student/resource/${report.resource.slug}`,
+      actionUrl: `/student/home?document=${report.resource.slug}`,
       body:
         status === ResourceReportStatus.RESOLVED
           ? `Your report on ${report.resource.title} has been reviewed and resolved.`
@@ -126,7 +126,7 @@ export async function updateResourceReportStatus(
   } else if (status === ResourceReportStatus.REVIEWING) {
     // Send in-app notification when review starts
     await createStudentNotification({
-      actionUrl: `/student/resource/${report.resource.slug}`,
+      actionUrl: `/student/home?document=${report.resource.slug}`,
       body: `Your report on ${report.resource.title} is being reviewed by our moderation team.`,
       metadata: {
         reportId: report.id,

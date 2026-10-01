@@ -313,7 +313,9 @@ export async function POST(
         model,
         temperature: 0.2,
         max_completion_tokens: maxCompletionTokens,
-        search_settings: { country: "nigeria" },
+        tools: [{ type: "browser_search" }],
+        tool_choice: "required",
+        reasoning_effort: "low",
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: userContent },

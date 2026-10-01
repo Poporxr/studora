@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Dialog } from "radix-ui";
 import { ChevronLeft, ChevronRight, Download, FileText, X } from "lucide-react";
 import type { StudentDashboardFeedItem } from "../_components/student-feed-card";
+import { openStudentDocument } from "@/lib/student-document-viewer";
 
 export function StudentFeedPreview({ item, renderActions }: { item: StudentDashboardFeedItem; renderActions: (closePreview: () => void) => ReactNode }) {
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
@@ -17,6 +18,10 @@ export function StudentFeedPreview({ item, renderActions }: { item: StudentDashb
   const displayPages = !isPhoto && pages.length === 1 ? [pages[0], pages[0]] : pages;
 
   function openPreview(index: number, trigger: HTMLButtonElement) {
+    if (item.kind === "RESOURCE") {
+      openStudentDocument(item.id);
+      return;
+    }
     triggerRef.current = trigger;
     setPreviewIndex(index);
   }

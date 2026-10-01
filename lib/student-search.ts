@@ -463,7 +463,7 @@ async function getStudentSearchDataFresh({
 
       return {
         id: resource.id,
-        href: `/student/resource/${resource.id}`,
+        href: `/student/home?document=${resource.id}`,
         title: file?.fileName ?? resource.title,
         description:
           resource.description ??

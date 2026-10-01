@@ -77,11 +77,14 @@ export function clientRateLimitedFetch(
     const request = fetch(input, init);
 
     inflightRequests.set(options.key, request);
-    request.finally(() => {
+    const clearRequest = () => {
       if (inflightRequests.get(options.key) === request) {
         inflightRequests.delete(options.key);
       }
-    });
+    };
+    // finally() creates another rejecting promise on abort, even when the
+    // caller catches the original request. Handle both outcomes here.
+    void request.then(clearRequest, clearRequest);
 
     return request.then((response) => response.clone());
   }

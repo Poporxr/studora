@@ -837,7 +837,7 @@ async function getStudentPostFresh(
     postedAt: formatRelativeTime(postedDate),
     previewHref:
       resourceKind === PostKind.RESOURCE
-        ? `/student/resource/${resource.id}`
+        ? `/student/home?document=${resource.id}`
         : `/student/post/${resource.id}`,
     reposts: formatCompactNumber(resource.repostCount),
     tags: [courseCode, resource.course?.title, level, ...resource.tags]

@@ -17,7 +17,7 @@ export function getModeSystemInstruction(mode: SageResponseMode) {
       "The user selected Study Mode.",
       "Return a structured learning response using these exact markdown section headings when they fit: ## Explanation, ## Key points, ## Worked example, ## Common mistakes, ## Next steps.",
       "Keep the response on the normal Sage page as clean markdown, not a card layout.",
-      "Use short paragraphs, white-friendly bullet lists, and concrete examples.",
+      "Teach thoroughly: explain why and how, define unfamiliar terms, and walk through a concrete example step by step. Use readable paragraphs and bullets, but do not compress the lesson into a few brief points.",
       "If a worked example does not fit the user's request, omit that section instead of forcing it.",
       "End with one short next-step question or offer.",
     ].join(" ");
@@ -57,7 +57,7 @@ export function buildModeUserInstruction({
       isGeneral
         ? "Teach this as a standalone study explanation."
         : "Use the loaded material as the primary source for academic claims.",
-      "Use concise markdown with the Study Mode sections where helpful.",
+      "Develop the explanation with enough detail to understand the topic, a worked example where relevant, and practical mistakes to avoid. Use the Study Mode sections where helpful.",
       wantsTable ? "Use a markdown table only if it improves the comparison." : "Do not use a table unless it is explicitly necessary.",
     ].join("\n");
   }
@@ -69,7 +69,7 @@ export function buildModeUserInstruction({
       "Answer in Research Mode.",
       isGeneral
         ? "Use web research for current or externally verifiable facts."
-        : "Research Mode is web-only for now. Do not use or claim access to the loaded PDF/resource in this answer.",
+        : "Research uses public internet sources, not the attached document. Do not use or claim access to the loaded PDF/resource in this answer.",
       "Use the Research Mode sections. Do not add a Sources or References section yourself.",
     ].join("\n");
   }

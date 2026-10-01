@@ -15,10 +15,10 @@ function getEmbedTimeoutMs() {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 30_000;
 }
 
-async function embedBatch(texts: string[]): Promise<number[][]> {
+async function embedBatch(texts: string[], timeoutMs = getEmbedTimeoutMs()): Promise<number[][]> {
   const secret = getPdfServiceSecret();
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), getEmbedTimeoutMs());
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
     const response = await fetch(`${getPdfServiceUrl()}/embed`, {
@@ -79,7 +79,7 @@ export async function embedTexts(texts: string[]): Promise<number[][]> {
   return results.flat();
 }
 
-export async function embedText(text: string): Promise<number[]> {
-  const [embedding] = await embedTexts([text]);
+export async function embedText(text: string, timeoutMs?: number): Promise<number[]> {
+  const [embedding] = await embedBatch([text], timeoutMs);
   return embedding;
 }

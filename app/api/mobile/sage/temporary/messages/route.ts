@@ -101,7 +101,7 @@ export async function POST(request: Request) {
   if (mode === "research") {
     if (payload.data.persistedSessionId) await deleteSageSessionWithoutAnswer(payload.data.persistedSessionId, user.id);
     return NextResponse.json(
-      { error: "Research Mode is web-only for now. Switch it off to study this uploaded PDF." },
+      { error: "Research searches the internet. To ask about this PDF, switch to Study mode." },
       { status: 400 },
     );
   }

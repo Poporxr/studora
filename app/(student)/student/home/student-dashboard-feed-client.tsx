@@ -1751,7 +1751,7 @@ function useStudentFeedScroll({
       }
       lastScrollTopRef.current = Math.max(currentScrollTop, 0);
       scrollByTabRef.current[activeFeedTab] = lastScrollTopRef.current;
-      if (getScrollProgress() > 0.5 && activeFeedPage.nextCursor && activeFeedPage.status !== "loading") {
+      if (getScrollProgress() > 0.5 && !activeFeedPage.error && activeFeedPage.nextCursor && activeFeedPage.status !== "loading") {
         void loadFeedPage(activeFeedTab, "append");
       }
       persistFeedSession("throttled");
@@ -1768,14 +1768,14 @@ function useStudentFeedScroll({
       syncMobileNav(false);
     };
   }, [
-    activeFeedPage.nextCursor, activeFeedPage.status, activeFeedTab,
+    activeFeedPage.error, activeFeedPage.nextCursor, activeFeedPage.status, activeFeedTab,
     feedRef, lastScrollTopRef, loadFeedPage, persistFeedSession, scrollByTabRef,
   ]);
 
   useEffect(() => {
     const sentinel = loadMoreRef.current;
     const feedElement = feedRef.current;
-    if (!sentinel || !activeFeedPage.nextCursor || activeFeedPage.status === "loading") return;
+    if (!sentinel || activeFeedPage.error || !activeFeedPage.nextCursor || activeFeedPage.status === "loading") return;
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
@@ -1786,7 +1786,7 @@ function useStudentFeedScroll({
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [activeFeedPage.nextCursor, activeFeedPage.status, activeFeedTab, feedRef, loadFeedPage, loadMoreRef]);
+  }, [activeFeedPage.error, activeFeedPage.nextCursor, activeFeedPage.status, activeFeedTab, feedRef, loadFeedPage, loadMoreRef]);
 
   useEffect(() => {
     const feedElement = feedRef.current;

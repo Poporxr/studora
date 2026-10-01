@@ -1,0 +1,13 @@
+.sage-markdown { overflow-wrap: anywhere; }
+.sage-markdown > * + * { margin-top: .75rem; }
+.sage-markdown p { margin-block: .5rem; }
+.sage-markdown h1, .sage-markdown h2, .sage-markdown h3 { margin-top: 1rem; font-weight: 700; line-height: 1.4; }
+.sage-markdown h1 { font-size: 1.2rem; }
+.sage-markdown h2 { font-size: 1.1rem; }
+.sage-markdown h3 { font-size: 1rem; }
+.sage-markdown pre, .sage-markdown [data-streamdown="code-block"] { max-width: 100%; border-radius: 6px; font-size: 12px; overflow-wrap: normal; }
+.sage-markdown pre { overflow-x: auto; }
+.sage-markdown :not(pre) > code:not([data-language]) { border-radius: 3px; }
+.sage-markdown .katex-display { max-width: 100%; overflow-x: auto; overflow-y: hidden; padding-block: .25rem; }
+.sage-markdown table { font-size: 13px; }
+.sage-markdown th, .sage-markdown td { padding: .5rem .65rem; }

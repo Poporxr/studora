@@ -155,7 +155,7 @@ export async function getStudentProfileDownloadsPageData(): Promise<StudentDownl
         file || resource.sourceUrl
           ? studentResourceFileProxyUrl(resource.id, true)
           : undefined,
-      resourceHref: `/student/resource/${resource.id}`,
+      resourceHref: `/student/home?document=${resource.id}`,
       size: formatFileSize(file?.sizeBytes),
       title: file?.fileName ?? resource.title,
       type: resource.type ? formatResourceType(resource.type) : "Post",

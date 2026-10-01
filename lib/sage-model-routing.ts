@@ -28,13 +28,13 @@ export function getSageModelRoute({
   if (mode === "research") {
     return {
       maxCompletionTokens: 1500,
-      model: process.env.SAGE_RESEARCH_GROQ_MODEL || "groq/compound-mini",
+      model: process.env.SAGE_RESEARCH_GROQ_MODEL && !process.env.SAGE_RESEARCH_GROQ_MODEL.startsWith("groq/compound") ? process.env.SAGE_RESEARCH_GROQ_MODEL : "openai/gpt-oss-20b",
     };
   }
 
   if (mode === "study" || wantsLongAnswer(message)) {
     return {
-      maxCompletionTokens: 1600,
+      maxCompletionTokens: mode === "study" ? 3200 : 1600,
       model: process.env.SAGE_DEEP_GROQ_MODEL || process.env.SAGE_GROQ_MODEL || "openai/gpt-oss-20b",
     };
   }
@@ -54,6 +54,7 @@ export function logSageTiming({
   metadata?: Record<string, unknown>;
   phase: string;
 }) {
+  if (process.env.SAGE_DEBUG_TIMING !== "1") return;
   console.info("[sage-timing]", {
     durationMs: Math.round(durationMs),
     phase,

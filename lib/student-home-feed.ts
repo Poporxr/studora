@@ -64,7 +64,7 @@ export function logStudentHomeTiming(
   label: string,
   timing: { events: StudentHomeTimingEvent[] },
 ) {
-  if (timing.events.length === 0) return;
+  if (process.env.STUDENT_HOME_DEBUG_TIMING !== "1" || timing.events.length === 0) return;
 
   const summary = timing.events
     .map((event) => {
@@ -1003,7 +1003,7 @@ function mapResources({
       pages: formatPages(firstFile?.pageCount),
       previewHref:
         resourceKind === PostKind.RESOURCE
-          ? `/student/resource/${resource.id}`
+          ? `/student/home?document=${resource.id}`
           : `/student/post/${resource.id}`,
       previewBody: getPreviewBody(resource.description, resource.tags),
       previewTitle: firstFile?.label || firstFile?.fileName || resource.title,

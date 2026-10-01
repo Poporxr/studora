@@ -26,12 +26,44 @@ function routeHarness({ document = false, allowed = true } = {}) {
     '@/lib/resource-ai-retrieval': { retrieveResourceAiContext: async () => { retrieved++; return { contextText: 'PRIVATE PDF', citations: [] }; } },
     '@/lib/sage-chat-title': { updateSageTitleFromUserMessage: async () => {} },
     '@/lib/sage-response-modes': modes, '@/lib/sage-model-routing': modelRouting, '@/lib/sage-research-sources': sources, '@/lib/ai-text-stream': stream,
-    'groq-sdk': class { constructor() { this.chat = { completions: { create: async options => { calls.push(options); if (!options.stream) return { choices: [{ message: { content: '## Short answer\nCurrent findings.\n## Confidence\nHigh', executed_tools: [{ search_results: { results: [{ title: 'Verified source', url: 'https://example.org/research' }] } }] } }] }; return (async function* () { yield { choices: [{ delta: { content: 'A clear explanation.' } }] }; })(); } } }; } },
+    'groq-sdk': class { constructor() { this.chat = { completions: { create: async options => { calls.push(options); if (!options.stream) return { choices: [{ message: { content: '## Short answer\nCurrent findings.\n## Confidence\nHigh', executed_tools: [{ search_results: { results: [{ title: 'Verified source', url: 'https://example.org/research' }] } }] } }] }; return (async function* () { yield { choices: [{ delta: { content: 'A clear explanation.', ...(options.tools ? {executed_tools: [{browser_results: [{url: 'https://example.org/research'}]}]} : {}) } }] }; })(); } } }; } },
   };
   const route = load('app/api/sage/sessions/[sessionId]/messages/route.ts', mocks);
   return { calls, writes, get retrieved() { return retrieved; }, async send(mode) { return route.POST(new Request('http://localhost/api/sage', { method: 'POST', body: JSON.stringify({ message: 'Explain photosynthesis', mode }) }), { params: Promise.resolve({ sessionId: 'session' }) }); }, mocks };
 }
 process.env.SAGE_GROQ_API_KEY = 'test-only';
+test('text arrives before model completion and before database finalization', async () => {
+  let continueModel;
+  const modelWait = new Promise(resolve => { continueModel = resolve; });
+  let finishSave;
+  const saveWait = new Promise(resolve => { finishSave = resolve; });
+  let saved = false;
+  const output = stream.streamGroqCompletion({
+    groqStream: (async function* () {
+      yield { choices: [{ delta: { content: 'First part' } }] };
+      await modelWait;
+      yield { choices: [{ delta: { content: ' second part' } }] };
+    })(),
+    fallbackText: () => '',
+    finalize: async text => { await saveWait; saved = true; return { text }; },
+  });
+  const reader = output.getReader();
+  const decoder = new TextDecoder();
+  assert.match(decoder.decode((await reader.read()).value), /"type":"start"/);
+  assert.match(decoder.decode((await reader.read()).value), /First part/);
+  assert.equal(saved, false);
+  continueModel();
+  assert.match(decoder.decode((await reader.read()).value), /second part/);
+  assert.equal(saved, false);
+  finishSave();
+  assert.match(decoder.decode((await reader.read()).value), /"type":"done"/);
+  assert.equal(saved, true);
+  assert.equal((await reader.read()).done, true);
+});
+test('Study has room for a worked lesson', () => {
+  assert.ok(modelRouting.getSageModelRoute({ mode: 'study', message: 'Explain variables', isDocument: false }).maxCompletionTokens >= 3000);
+  assert.match(modes.getModeSystemInstruction('study'), /step by step/);
+});
 test('Study reaches the provider with document context and streams its final answer', async () => {
   const h = routeHarness({ document: true }); const response = await h.send('study'); const deltas = [];
   const result = await consumer.consumeNdjsonTextStream(response, text => deltas.push(text));
@@ -43,7 +75,7 @@ test('Study reaches the provider with document context and streams its final ans
 test('Research uses the research model and verified sources without sending private PDF or history', async () => {
   const h = routeHarness({ document: true }); const response = await h.send('research');
   const result = await consumer.consumeNdjsonTextStream(response, () => {});
-  assert.equal(h.retrieved, 0); assert.equal(h.calls[0].stream, undefined);
+  assert.equal(h.retrieved, 0); assert.equal(h.calls[0].stream, true); assert.deepEqual(h.calls[0].tools, [{type: 'browser_search'}]);
   assert.equal(h.calls[0].model, modelRouting.getSageModelRoute({ mode: 'research', message: '', isDocument: true }).model);
   assert.doesNotMatch(JSON.stringify(h.calls[0].messages), /PRIVATE PDF|PRIVATE HISTORY/);
   assert.match(result.text, /https:\/\/example.org\/research/); assert.equal(result.citations.length, 1);
@@ -60,7 +92,7 @@ test('Uploaded PDFs reject Research before looking up context or charging access
     '@/lib/temporary-pdf-cache': { getTemporaryPdfContext: async () => { throw Error('Unexpected retrieval'); }, selectTemporaryPdfContext: () => '' },
   });
   const response = await route.POST(new Request('http://localhost/api/sage', { method: 'POST', body: JSON.stringify({ message: 'Explain this PDF', mode: 'research', sessionId: 'temporary' }) }));
-  assert.equal(response.status, 400); assert.match((await response.json()).error, /web-only/); assert.equal(accessed, false);
+  assert.equal(response.status, 400); assert.match((await response.json()).error, /Research searches the internet/); assert.equal(accessed, false);
 });
 test('NDJSON handles split UTF-8 chunks and final references, and rejects truncated responses', async () => {
   const bytes = new TextEncoder().encode(JSON.stringify({ type: 'delta', text: 'Hello \u{1F331}' }) + '\n' + JSON.stringify({ type: 'done', text: 'Hello \u{1F331}', citations: ['source'] }));
