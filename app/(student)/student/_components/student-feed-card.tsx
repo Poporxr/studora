@@ -49,6 +49,7 @@ export type StudentDashboardFeedItem = {
   title: string;
   universityAbbreviation?: string;
   universityName?: string;
+  universityId?: string;
   views: string;
   thumbnailUrl?: string | null;
   departmentName?: string;
@@ -561,7 +562,7 @@ export function StudentFeedCard({
             <div className="mt-0.5 flex min-w-0 flex-col items-start gap-0.5">
               {level ? <span className="rounded-md bg-slate-500/10 px-1.5 py-0.5 text-[10px] font-bold leading-3 text-slate-500 dark:bg-slate-400/20 dark:text-slate-300">{level} Level</span> : null}
               {!showUniversity && item.kind !== "RESOURCE" ? <p className="max-w-full truncate text-xs font-medium leading-4 text-slate-500 dark:text-slate-400">{item.authorHandle}</p> : null}
-              {affiliation ? <p className="flex max-w-full items-center gap-1 text-[11px] leading-4 text-slate-500 dark:text-slate-400"><Building2 className="h-3 w-3 shrink-0" /><span className="truncate">{affiliation}</span></p> : null}
+              {affiliation ? <p className="flex max-w-full items-center gap-1 text-[11px] leading-4 text-slate-500 dark:text-slate-400"><Building2 className="h-3 w-3 shrink-0" /><span className="truncate">{item.universityId ? <Link href={`/student/university/${item.universityId}`} className="hover:text-[var(--student-accent)] hover:underline">{affiliation}</Link> : affiliation}</span></p> : null}
             </div>
           </div>
         </div>

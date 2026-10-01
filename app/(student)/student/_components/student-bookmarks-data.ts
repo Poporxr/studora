@@ -93,6 +93,7 @@ export type StudentBookmarkedPost = {
   timeAgo: string;
   title: string;
   universityName: string;
+  universityId: string;
   viewerLiked?: boolean;
   views: string;
 };
@@ -266,6 +267,7 @@ function mapBookmarkedPost({
     reposts: formatCompactNumber(resource.repostCount),
     timeAgo: formatRelativeTime(bookmarkedAt),
     title: resource.title,
+    universityId: resource.universityId,
     universityName: resource.university.shortName ?? resource.university.name,
     views: formatCompactNumber(resource.viewCount || resource._count.views),
   };

@@ -15,6 +15,8 @@ export type StudentSearchResource = {
   courseTitle?: string;
   department: string;
   author: string;
+  authorHref?: string;
+  authorImageUrl?: string | null;
   handle: string;
   uploadedAt: string;
   views: string;
@@ -58,7 +60,12 @@ export type StudentSearchUniversity = {
   isVerified: boolean;
 };
 
+export type DiscoveryCategory = "resources" | "posts" | "people" | "courses" | "universities";
+export type DiscoveryMode = "for-you" | "trending" | "university";
+
 export type StudentSearchPageData = {
+  posts: StudentSearchResource[];
+  nextCursors: Record<DiscoveryCategory, string | null>;
   universities: StudentSearchUniversity[];
   resources: StudentSearchResource[];
   courses: StudentSearchCourse[];

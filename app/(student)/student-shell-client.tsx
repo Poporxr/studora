@@ -49,6 +49,7 @@ export function StudentShellClient({
   const isCourseDetailPage = pathname.startsWith("/student/courses/");
   const isFullHeightPage = isSettingsPage || isCourseDetailPage;
   const isSearchPage = pathname === "/student/search";
+  const isUniversityPage = pathname.startsWith("/student/university/");
   const isPostPage = pathname.startsWith("/student/post/");
   const isBookmarksPage =
     pathname === "/student/bookmarks" || pathname.startsWith("/student/bookmarks/");
@@ -56,7 +57,7 @@ export function StudentShellClient({
     pathname === "/student/profile" || pathname.startsWith("/student/profile/connections") || pathname.startsWith("/student/user-profile/");
   const useDashboardChrome = isDashboardHome || isDashboardSecondary;
   const useFeedChrome =
-    useDashboardChrome || isPostPage || isBookmarksPage || isPublicProfilePage;
+    useDashboardChrome || isSearchPage || isUniversityPage || isPostPage || isBookmarksPage || isPublicProfilePage;
 
   useEffect(() => {
     if (window.localStorage.getItem("studora-theme")) return;

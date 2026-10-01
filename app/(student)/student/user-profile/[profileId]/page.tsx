@@ -111,6 +111,7 @@ export type StudentPublicProfileData = {
   imageUrl: string | null;
   initials: string;
   university: string;
+  universityId?: string;
   program: string;
   level: string;
   bio: string;
@@ -744,6 +745,7 @@ async function getPublicProfile(
           userId: user.id,
         }),
         initials: getInitials(name),
+        universityId: user.studentProfile?.universityId,
         university:
           university?.shortName ??
           university?.name ??
@@ -1144,7 +1146,7 @@ export async function StudentPublicProfileView({
                     <ProfileFeedCard
                       key={resource.id}
                       profile={{ name: profile.name, handle: profile.handle, initials: profile.initials,
-                        isVerified: profile.isVerified, university: profile.university, program: profile.program, level: profile.level }}
+                        isVerified: profile.isVerified, university: profile.university, universityId: profile.universityId, program: profile.program, level: profile.level }}
                       resource={resource}
                       viewerImageUrl={viewer.imageUrl}
                       viewerInitials={viewerInitials}
@@ -1166,6 +1168,12 @@ export async function StudentPublicProfileView({
               ) : null}
               {activeTab === "Comments" && visibleComments.length === 0 ? (
                 <EmptyTab tab={activeTab} />
+              ) : null}
+              {activeTab !== "Comments" && visibleResources.length > 0 && !profile.hasMore ? (
+                <div className="px-5 pt-8 pb-24 text-center text-xs text-[var(--student-text-muted)]">
+                  <span className="mx-auto mb-3 block h-px w-8 bg-[var(--student-border)]" />
+                  You have reached the end of {activeTab.toLowerCase()}.
+                </div>
               ) : null}
               {activeTab !== "Comments" && (page > 1 || profile.hasMore) ? <nav aria-label="Profile posts pagination" className="flex items-center justify-between gap-3 px-5 py-4">
                 {page > 1 ? <Link href={`?tab=${activeTab.toLowerCase()}&page=${page - 1}`} className="text-sm font-semibold text-[var(--student-accent)]">Previous</Link> : <span />}

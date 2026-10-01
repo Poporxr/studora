@@ -110,6 +110,7 @@ function buildBookmarkedPostSnapshot({
     title: item.title,
     topContributors: [],
     universityName: item.universityName,
+    universityId: item.universityId,
     views: item.views,
     viewerImageUrl,
     viewerInitials,

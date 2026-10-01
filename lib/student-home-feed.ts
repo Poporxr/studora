@@ -1012,6 +1012,7 @@ function mapResources({
       title: resource.title,
       universityAbbreviation: getUniversityAbbreviation(universityName),
       universityName,
+      universityId: resource.universityId,
       views: formatCompactNumber(resource.viewCount || resource._count.views),
       kind: resourceKind,
       mediaUrl:

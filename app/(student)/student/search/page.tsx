@@ -1,3 +1,4 @@
+import type { DiscoveryMode } from "../_components/student-search-types";
 import { getStudentSearchData } from "@/lib/student-search";
 
 import { StudentSearchClient } from "../_components/student-search-client";
@@ -11,15 +12,28 @@ function getSearchParamValue(value: string | string[] | undefined) {
 export default async function SearchPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string | string[]; tab?: string | string[] }>;
+  searchParams: Promise<{
+    q?: string | string[];
+    tab?: string | string[];
+    mode?: string;
+  }>;
 }) {
   const query = await searchParams;
   const initialQuery = getSearchParamValue(query.q) ?? "";
-  const data = await getStudentSearchData(initialQuery);
+  const mode: DiscoveryMode =
+    query.mode === "trending" || query.mode === "university"
+      ? query.mode
+      : "for-you";
+  const data = await getStudentSearchData(initialQuery, {
+    mode,
+    excludeFollowing: !initialQuery && !query.tab,
+  });
 
   return (
     <StudentSearchClient
       data={data}
+      initialMode={mode}
+      initialSearchOpen={Boolean(initialQuery) || Boolean(query.tab)}
       initialQuery={initialQuery}
       initialTab={getSearchParamValue(query.tab) ?? "top"}
     />

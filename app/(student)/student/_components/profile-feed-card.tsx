@@ -6,7 +6,7 @@ import { openStudentProfilePostPanel } from "./profile-post-panel-controller";
 import { writeStudentPostSnapshot } from "./student-post-transfer";
 
 export function ProfileFeedCard({ profile, resource, viewerImageUrl, viewerInitials, viewerUserId }: {
-  profile: Pick<StudentPublicProfileData, "name" | "handle" | "initials" | "isVerified" | "university" | "program" | "level">;
+  profile: Pick<StudentPublicProfileData, "name" | "handle" | "initials" | "isVerified" | "university" | "universityId" | "program" | "level">;
   resource: StudentPublicProfileResource;
   viewerImageUrl: string | null;
   viewerInitials: string;
@@ -22,6 +22,7 @@ export function ProfileFeedCard({ profile, resource, viewerImageUrl, viewerIniti
     departmentTone: "blue",
     departmentName: profile.program,
     universityName: profile.university,
+    universityId: profile.universityId,
     levelLabel: profile.level,
     isPdf: resource.fileType === "PDF",
     meta: profile.program,

@@ -86,7 +86,7 @@ export function StudentProfileHeader({
         ) : null}
         <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-[13px] leading-5 text-[var(--student-text-muted)]">
           <span className="font-semibold text-[var(--student-accent)]">
-            {profile.university}
+            {profile.universityId ? <Link href={`/student/university/${profile.universityId}`} className="hover:underline">{profile.university}</Link> : profile.university}
           </span>
           <span aria-hidden="true">·</span>
           <span>{profile.program}</span>

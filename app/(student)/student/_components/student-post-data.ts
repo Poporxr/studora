@@ -274,6 +274,7 @@ export type StudentPost = {
   previewPages?: { imageUrl: string; width: number; height: number; pageNumber: number; blurhash?: string | null }[];
   thumbnailUrl?: string | null;
   universityName: string;
+  universityId?: string;
   views: string;
   viewerSubscriptionBadge?: boolean;
   viewerImageUrl: string | null;
@@ -846,6 +847,7 @@ async function getStudentPostFresh(
     timestamp: formatDateTime(postedDate),
     title: resource.title,
     universityName,
+    universityId: resource.universityId,
     views: formatCompactNumber(resource.viewCount || resource._count.views),
     viewerSubscriptionBadge: subscriptionBadgeUserIds.has(user.id),
     viewerImageUrl: getResolvedProfileImageUrl({

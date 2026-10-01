@@ -7,16 +7,20 @@ import {
 import type { StudentSearchPageData } from "@/app/(student)/student/_components/student-search-types";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
-import { publishedResourceWhere, resourceVisibilityWhere } from "@/lib/resource-eligibility";
+import {
+  publishedResourceWhere,
+  resourceVisibilityWhere,
+} from "@/lib/resource-eligibility";
 import {
   getLatestProfileImageUrls,
   getResolvedProfileImageUrl,
 } from "@/lib/profile-images";
-import { cachedJson } from "@/lib/redis";
+import { getDiscoveryPage } from "@/lib/discovery-pagination";
+import type {
+  DiscoveryCategory,
+  DiscoveryMode,
+} from "@/app/(student)/student/_components/student-search-types";
 import { getApprovedVerificationUserIds } from "@/lib/user-verifications";
-
-const COURSE_RESULT_LIMIT = 32;
-const PEOPLE_RESULT_LIMIT = 50;
 
 function formatResourceType(type: ResourceType) {
   const labels: Record<ResourceType, string> = {
@@ -92,12 +96,14 @@ function normalizeCourseCode(code: string) {
   return code.replace(/[^a-zA-Z0-9]/g, "");
 }
 
-function authorName(author?: {
-  firstName: string | null;
-  lastName: string | null;
-  email: string;
-  username?: string | null;
-} | null) {
+function authorName(
+  author?: {
+    firstName: string | null;
+    lastName: string | null;
+    email: string;
+    username?: string | null;
+  } | null,
+) {
   return (
     [author?.firstName, author?.lastName].filter(Boolean).join(" ") ||
     author?.username ||
@@ -106,10 +112,12 @@ function authorName(author?: {
   );
 }
 
-function authorHandle(author?: {
-  email: string;
-  username?: string | null;
-} | null) {
+function authorHandle(
+  author?: {
+    email: string;
+    username?: string | null;
+  } | null,
+) {
   if (author?.username) return `@${author.username}`;
 
   const emailHandle = author?.email.split("@")[0];
@@ -143,7 +151,7 @@ function getTerms(query: string) {
     .trim()
     .split(/\s+/)
     .map((term) => term.trim())
-    .filter((term) => term.length >= 2)
+    .filter((term) => term.length >= 1)
     .slice(0, 6);
 }
 
@@ -151,7 +159,9 @@ function textContains(term: string) {
   return { contains: term, mode: "insensitive" as const };
 }
 
-function getResourceSearchWhere(query: string): Prisma.ResourceWhereInput | undefined {
+function getResourceSearchWhere(
+  query: string,
+): Prisma.ResourceWhereInput | undefined {
   const terms = getTerms(query);
 
   if (terms.length === 0) return undefined;
@@ -178,7 +188,9 @@ function getResourceSearchWhere(query: string): Prisma.ResourceWhereInput | unde
   };
 }
 
-function getCourseSearchWhere(query: string): Prisma.CourseWhereInput | undefined {
+function getCourseSearchWhere(
+  query: string,
+): Prisma.CourseWhereInput | undefined {
   const terms = getTerms(query);
 
   if (terms.length === 0) return undefined;
@@ -196,7 +208,9 @@ function getCourseSearchWhere(query: string): Prisma.CourseWhereInput | undefine
   };
 }
 
-function getPeopleSearchWhere(query: string): Prisma.UserWhereInput | undefined {
+function getPeopleSearchWhere(
+  query: string,
+): Prisma.UserWhereInput | undefined {
   const terms = getTerms(query);
 
   if (terms.length === 0) return undefined;
@@ -208,7 +222,8 @@ function getPeopleSearchWhere(query: string): Prisma.UserWhereInput | undefined 
         { lastName: textContains(term) },
         { username: textContains(term) },
         { email: textContains(term) },
-        { studentProfile: { matricNumber: textContains(term) } },
+        { studentProfile: { university: { name: textContains(term) } } },
+        { studentProfile: { university: { shortName: textContains(term) } } },
         { studentProfile: { department: { name: textContains(term) } } },
         { studentProfile: { department: { code: textContains(term) } } },
       ],
@@ -220,14 +235,17 @@ function getDepartmentMatcher(args: {
   departmentId?: string | null;
   departmentCode?: string | null;
   departmentName?: string | null;
-}): Prisma.StudentProfileWhereInput | undefined {
-  const matchers: Prisma.StudentProfileWhereInput[] = [
+}) {
+  const matchers = [
     ...(args.departmentId ? [{ departmentId: args.departmentId }] : []),
     ...(args.departmentCode
       ? [
           {
             department: {
-              code: { equals: args.departmentCode, mode: "insensitive" as const },
+              code: {
+                equals: args.departmentCode,
+                mode: "insensitive" as const,
+              },
             },
           },
         ]
@@ -236,12 +254,18 @@ function getDepartmentMatcher(args: {
       ? [
           {
             department: {
-              name: { equals: args.departmentName, mode: "insensitive" as const },
+              name: {
+                equals: args.departmentName,
+                mode: "insensitive" as const,
+              },
             },
           },
           {
             department: {
-              name: { contains: args.departmentName, mode: "insensitive" as const },
+              name: {
+                contains: args.departmentName,
+                mode: "insensitive" as const,
+              },
             },
           },
         ]
@@ -255,27 +279,43 @@ function getDepartmentMatcher(args: {
   return { OR: matchers };
 }
 
-type ResourceRecord = Awaited<ReturnType<typeof getResources>>[number];
-
-async function getResources({ departmentId, query, campusId, courseIds }: {
-  departmentId?: string | null;
+async function getResources({
+  query,
+  campusId,
+  courseIds,
+  scope,
+  skip,
+  take,
+  category,
+  mode,
+}: {
   query: string;
   campusId?: string;
   courseIds: string[];
+  scope: Prisma.ResourceWhereInput;
+  skip: number;
+  take: number;
+  category: "resources" | "posts";
+  mode: DiscoveryMode;
 }) {
   const searchWhere = getResourceSearchWhere(query);
   return prisma.resource.findMany({
     where: {
-      AND: [publishedResourceWhere(), resourceVisibilityWhere(courseIds),
+      AND: [
+        publishedResourceWhere(),
+        resourceVisibilityWhere(courseIds),
         ...(searchWhere ? [searchWhere] : []),
         ...(campusId ? [{ universityId: campusId }] : []),
-        ...(departmentId ? [{ OR: [{ course: { departmentId } }, { courseId: null }] }] : []),
+        scope,
+        { kind: category === "resources" ? "RESOURCE" : { not: "RESOURCE" } },
       ],
     },
-    take: 120,
+    skip,
+    take,
     include: {
       author: {
         select: {
+          id: true,
           firstName: true,
           lastName: true,
           email: true,
@@ -299,75 +339,67 @@ async function getResources({ departmentId, query, campusId, courseIds }: {
         take: 1,
       },
     },
-    orderBy: [
-      { viewCount: "desc" },
-      { downloadCount: "desc" },
-      { publishedAt: "desc" },
-      { createdAt: "desc" },
-    ],
+    orderBy:
+      mode === "trending"
+        ? [{ viewCount: "desc" }, { downloadCount: "desc" }, { id: "asc" }]
+        : [{ createdAt: "desc" }, { id: "asc" }],
   });
 }
 
-function sortResourcesForStudent(resources: ResourceRecord[], levelId?: string | null) {
-  return [...resources].sort((left, right) => {
-    const leftLevelMatch = levelId && left.course?.levelId === levelId ? 1 : 0;
-    const rightLevelMatch = levelId && right.course?.levelId === levelId ? 1 : 0;
-
-    if (leftLevelMatch !== rightLevelMatch) return rightLevelMatch - leftLevelMatch;
-
-    const leftPublished = left.publishedAt ?? left.createdAt;
-    const rightPublished = right.publishedAt ?? right.createdAt;
-
-    return rightPublished.getTime() - leftPublished.getTime();
-  });
-}
+export type DiscoveryOptions = {
+  category?: DiscoveryCategory;
+  cursor?: string | null;
+  mode?: DiscoveryMode;
+  campusId?: string;
+  excludeFollowing?: boolean;
+};
 
 export async function getStudentSearchData(
   query = "",
+  options: DiscoveryOptions = {},
 ): Promise<StudentSearchPageData> {
   const user = await requireStudentUser();
-  const studentProfile = user.studentProfile;
-  const departmentId = studentProfile?.departmentId;
-  const levelId = studentProfile?.levelId;
-  const searchQuery = query.trim().slice(0, 160);
-  const enrollments = await prisma.courseEnrollment.findMany({ where: { studentId: studentProfile?.id ?? "", status: "ACTIVE" }, select: { courseId: true } });
-
-  return cachedJson({
-    key: [
-      user.id,
-      studentProfile?.universityId ?? "no-university",
-      departmentId ?? "no-department",
-      levelId ?? "no-level",
-      searchQuery.toLowerCase() || "empty",
-    ].join(":"),
-    scope: "student-search-v2",
-    ttlSeconds: searchQuery ? 90 : 180,
-    getFresh: () =>
-      getStudentSearchDataFresh({
-        departmentId,
-        levelId,
-        query: searchQuery,
-        universityId: studentProfile?.universityId,
-        courseIds: enrollments.map((item) => item.courseId),
-      }),
+  const profile = user.studentProfile;
+  const enrollments = profile
+    ? await prisma.courseEnrollment.findMany({
+        where: { studentProfileId: profile.id, status: "ACTIVE" },
+        select: { courseId: true },
+      })
+    : [];
+  return getStudentSearchDataFresh({
+    query: query.trim().slice(0, 160),
+    departmentId: profile?.departmentId,
+    universityId: profile?.universityId,
+    viewerId: user.id,
+    courseIds: enrollments.map((item) => item.courseId),
+    ...options,
+    campusId:
+      options.mode === "university"
+        ? (profile?.universityId ?? "00000000-0000-0000-0000-000000000000")
+        : options.campusId,
   });
 }
 
 export async function getStudentSearchDataFresh({
   departmentId,
-  levelId,
   query,
   universityId,
   campusId,
   courseIds,
+  viewerId,
+  category,
+  cursor,
+  mode = "for-you",
+  excludeFollowing = false,
 }: {
   departmentId?: string | null;
-  levelId?: string | null;
   query: string;
   universityId?: string | null;
   campusId?: string;
   courseIds: string[];
-}): Promise<StudentSearchPageData> {
+  viewerId?: string;
+  levelId?: string | null;
+} & DiscoveryOptions): Promise<StudentSearchPageData> {
   const searchQuery = query;
   const studentDepartment = departmentId
     ? await prisma.department.findUnique({
@@ -384,86 +416,257 @@ export async function getStudentSearchDataFresh({
     departmentName: studentDepartment?.name,
   });
 
-  const [resources, courses, people, universities] = await Promise.all([
-    getResources({ departmentId, query: searchQuery, campusId, courseIds }),
-    prisma.course.findMany({
-      where: {
-        isActive: true,
-        deletedAt: null,
-        ...(departmentId ? { departmentId } : {}),
-        universityId: campusId ?? universityId ?? "",
-        ...(getCourseSearchWhere(searchQuery) ?? {}),
-      },
-      include: {
-        department: { select: { name: true } },
-        level: { select: { name: true } },
-        _count: { select: { resources: true, enrollments: true } },
-      },
-      orderBy: [{ code: "asc" }],
-      take: COURSE_RESULT_LIMIT,
-    }),
-    prisma.user.findMany({
-      where: {
-        role: UserRole.STUDENT,
-        status: UserStatus.ACTIVE,
-        deletedAt: null,
-        studentProfile: campusId ? { is: { universityId: campusId, status: "ACTIVE" } } : peopleDepartmentMatcher
-          ? {
-              is: peopleDepartmentMatcher,
-            }
-          : {
-              isNot: null,
+  const sameDepartment: Prisma.CourseWhereInput = peopleDepartmentMatcher ?? {
+    id: { in: [] },
+  };
+  const sameUniversity: Prisma.CourseWhereInput = universityId
+    ? { universityId }
+    : { id: { in: [] } };
+  const courseScopes: Prisma.CourseWhereInput[] = [
+    { AND: [sameDepartment, sameUniversity] },
+    { AND: [sameDepartment, { NOT: sameUniversity }] },
+    { AND: [sameUniversity, { NOT: sameDepartment }] },
+    { NOT: { OR: [sameDepartment, sameUniversity] } },
+  ];
+  const resourceDepartment: Prisma.ResourceWhereInput = {
+    OR: [
+      { course: sameDepartment },
+      ...(peopleDepartmentMatcher
+        ? [
+            {
+              AND: [
+                { courseId: null },
+                { author: { studentProfile: { is: peopleDepartmentMatcher } } },
+              ],
             },
-        ...(getPeopleSearchWhere(searchQuery) ?? {}),
-      },
-      select: {
-        id: true,
-        email: true,
-        firstName: true,
-        imageUrl: true,
-        lastName: true,
-        username: true,
-        studentProfile: {
-          select: {
-            university: {
-              select: {
-                id: true,
-                name: true,
-                shortName: true,
-              },
-            },
-            department: { select: { name: true } },
-            level: { select: { name: true } },
-          },
-        },
-        _count: {
-          select: {
-            authoredResources: true,
-          },
-        },
-      },
-      orderBy: [{ createdAt: "desc" }],
-      take: PEOPLE_RESULT_LIMIT,
-    }),
-    prisma.institution.findMany({
-      where: { isActive: true, deletedAt: null,
-        ...(searchQuery ? { AND: searchQuery.split(/\s+/).filter(Boolean).slice(0, 6).map((term) => ({ OR: [{ name: textContains(term) }, { shortName: textContains(term) }, { city: textContains(term) }, { state: textContains(term) }] })) } : {}),
-      },
-      select: { id: true, name: true, shortName: true, logoUrl: true, city: true, state: true, country: true, isVerified: true },
-      orderBy: { name: "asc" }, take: 40,
-    }),
-  ]);
+          ]
+        : []),
+    ],
+  };
+  const resourceUniversity: Prisma.ResourceWhereInput = universityId
+    ? { universityId }
+    : { id: { in: [] } };
+  const resourceScopes: Prisma.ResourceWhereInput[] = [
+    { AND: [resourceDepartment, resourceUniversity] },
+    { AND: [resourceDepartment, { NOT: resourceUniversity }] },
+    { AND: [resourceUniversity, { NOT: resourceDepartment }] },
+    { NOT: { OR: [resourceDepartment, resourceUniversity] } },
+  ];
+  const personDepartment: Prisma.UserWhereInput = peopleDepartmentMatcher
+    ? { studentProfile: { is: peopleDepartmentMatcher } }
+    : { id: { in: [] } };
+  const personUniversity: Prisma.UserWhereInput = universityId
+    ? { studentProfile: { is: { universityId } } }
+    : { id: { in: [] } };
+  const peopleScopes: Prisma.UserWhereInput[] = [
+    { AND: [personDepartment, personUniversity] },
+    { AND: [personDepartment, { NOT: personUniversity }] },
+    { AND: [personUniversity, { NOT: personDepartment }] },
+    { NOT: { OR: [personDepartment, personUniversity] } },
+  ];
+  const universityDepartment: Prisma.InstitutionWhereInput =
+    peopleDepartmentMatcher
+      ? { universityDepartments: { some: peopleDepartmentMatcher } }
+      : { id: { in: [] } };
+  const ownInstitution: Prisma.InstitutionWhereInput = {
+    id: universityId ?? "00000000-0000-0000-0000-000000000000",
+  };
+  const universityScopes: Prisma.InstitutionWhereInput[] = [
+    { AND: [universityDepartment, ownInstitution] },
+    { AND: [universityDepartment, { NOT: ownInstitution }] },
+    { AND: [ownInstitution, { NOT: universityDepartment }] },
+    { NOT: { OR: [universityDepartment, ownInstitution] } },
+  ];
+  const [resourcePage, postPage, coursePage, peoplePage, universityPage] =
+    await Promise.all([
+      getDiscoveryPage(
+        (rank, skip, take) =>
+          category && category !== "resources"
+            ? Promise.resolve([])
+            : getResources({
+                query,
+                campusId,
+                courseIds,
+                scope: resourceScopes[rank],
+                skip,
+                take,
+                category: "resources",
+                mode,
+              }),
+        category === "resources" ? cursor : null,
+      ),
+      getDiscoveryPage(
+        (rank, skip, take) =>
+          category && category !== "posts"
+            ? Promise.resolve([])
+            : getResources({
+                query,
+                campusId,
+                courseIds,
+                scope: resourceScopes[rank],
+                skip,
+                take,
+                category: "posts",
+                mode,
+              }),
+        category === "posts" ? cursor : null,
+      ),
+      getDiscoveryPage(
+        (rank, skip, take) =>
+          category && category !== "courses"
+            ? Promise.resolve([])
+            : prisma.course.findMany({
+                where: {
+                  isActive: true,
+                  deletedAt: null,
+                  ...(campusId ? { universityId: campusId } : {}),
+                  AND: [
+                    courseScopes[rank],
+                    getCourseSearchWhere(searchQuery) ?? {},
+                  ],
+                },
+                include: {
+                  department: { select: { name: true } },
+                  level: { select: { name: true } },
+                  _count: { select: { resources: true, enrollments: true } },
+                },
+                orderBy:
+                  mode === "trending"
+                    ? [{ usageCount: "desc" }, { id: "asc" }]
+                    : [{ code: "asc" }, { id: "asc" }],
+                skip,
+                take,
+              }),
+        category === "courses" ? cursor : null,
+      ),
+      getDiscoveryPage(
+        (rank, skip, take) =>
+          category && category !== "people"
+            ? Promise.resolve([])
+            : prisma.user.findMany({
+                where: {
+                  role: UserRole.STUDENT,
+                  status: UserStatus.ACTIVE,
+                  deletedAt: null,
+                  studentProfile: {
+                    is: {
+                      status: "ACTIVE",
+                      ...(campusId ? { universityId: campusId } : {}),
+                    },
+                  },
+                  ...(viewerId ? { id: { not: viewerId } } : {}),
+                  ...(excludeFollowing && viewerId
+                    ? { followers: { none: { followerId: viewerId } } }
+                    : {}),
+                  AND: [
+                    peopleScopes[rank],
+                    getPeopleSearchWhere(searchQuery) ?? {},
+                  ],
+                },
+                select: {
+                  id: true,
+                  email: true,
+                  firstName: true,
+                  imageUrl: true,
+                  lastName: true,
+                  username: true,
+                  studentProfile: {
+                    select: {
+                      university: {
+                        select: {
+                          id: true,
+                          name: true,
+                          shortName: true,
+                        },
+                      },
+                      department: { select: { name: true } },
+                      level: { select: { name: true } },
+                    },
+                  },
+                  _count: {
+                    select: {
+                      authoredResources: true,
+                    },
+                  },
+                },
+                orderBy:
+                  mode === "trending"
+                    ? [{ followers: { _count: "desc" } }, { id: "asc" }]
+                    : [{ createdAt: "desc" }, { id: "asc" }],
+                skip,
+                take,
+              }),
+        category === "people" ? cursor : null,
+      ),
+      getDiscoveryPage(
+        (rank, skip, take) =>
+          campusId || (category && category !== "universities")
+            ? Promise.resolve([])
+            : prisma.institution.findMany({
+                where: {
+                  isActive: true,
+                  deletedAt: null,
+                  AND: [universityScopes[rank]],
+                  ...(searchQuery
+                    ? {
+                        AND: [
+                          universityScopes[rank],
+                          ...searchQuery
+                            .split(/\s+/)
+                            .filter(Boolean)
+                            .slice(0, 6)
+                            .map((term) => ({
+                              OR: [
+                                { name: textContains(term) },
+                                { shortName: textContains(term) },
+                                { city: textContains(term) },
+                                { state: textContains(term) },
+                              ],
+                            })),
+                        ],
+                      }
+                    : {}),
+                },
+                select: {
+                  id: true,
+                  name: true,
+                  shortName: true,
+                  logoUrl: true,
+                  city: true,
+                  state: true,
+                  country: true,
+                  isVerified: true,
+                },
+                orderBy: [{ name: "asc" }, { id: "asc" }],
+                skip,
+                take,
+              }),
+        category === "universities" ? cursor : null,
+        3,
+      ),
+    ]);
 
-  const sortedResources = sortResourcesForStudent(resources, levelId);
+  const resources = [...resourcePage.items, ...postPage.items];
+  const courses = coursePage.items;
+  const people = peoplePage.items;
+  const universities = universityPage.items;
   const peopleIds = people.map((person) => person.id);
+  const authorIds = resources.flatMap((resource) =>
+    resource.author ? [resource.author.id] : [],
+  );
   const [verifiedPeopleIds, profileImageUrls] = await Promise.all([
     getApprovedVerificationUserIds(peopleIds),
-    getLatestProfileImageUrls(peopleIds),
+    getLatestProfileImageUrls([...peopleIds, ...authorIds]),
   ]);
 
-  return {
-    universities: universities.map((university) => ({ ...university, location: [university.city, university.state, university.country].filter(Boolean).join(", ") })),
-    resources: sortedResources.map((resource) => {
+  const formatted = {
+    universities: universities.map((university) => ({
+      ...university,
+      location: [university.city, university.state, university.country]
+        .filter(Boolean)
+        .join(", "),
+    })),
+    resources: resources.map((resource) => {
       const file = resource.files[0];
       const name =
         resource.author || !resource.sourceName
@@ -473,7 +676,8 @@ export async function getStudentSearchDataFresh({
       return {
         id: resource.id,
         href: `/student/post/${resource.id}`,
-        thumbnailUrl: resource.thumbnailUrl ?? file?.uploadedDocument?.thumbnailUrl ?? null,
+        thumbnailUrl:
+          resource.thumbnailUrl ?? file?.uploadedDocument?.thumbnailUrl ?? null,
         kind: resource.kind,
         universityId: resource.university.id,
         university: resource.university.shortName ?? resource.university.name,
@@ -489,8 +693,20 @@ export async function getStudentSearchDataFresh({
         courseTitle: resource.course?.title,
         department: resource.course?.department?.name ?? "Department Library",
         author: name,
+        authorImageUrl: resource.author
+          ? getResolvedProfileImageUrl({
+              fallbackUrl: resource.author.imageUrl,
+              latestImageUrls: profileImageUrls,
+              userId: resource.author.id,
+            })
+          : null,
+        authorHref: resource.author
+          ? `/student/user-profile/${resource.author.id}`
+          : undefined,
         handle: resource.author ? authorHandle(resource.author) : "@studora",
-        uploadedAt: formatRelativeTime(resource.publishedAt ?? resource.createdAt),
+        uploadedAt: formatRelativeTime(
+          resource.publishedAt ?? resource.createdAt,
+        ),
         views: formatCompactNumber(resource.viewCount),
         downloads: formatCompactNumber(resource.downloadCount),
         bookmarks: formatCompactNumber(resource.bookmarkCount),
@@ -502,31 +718,24 @@ export async function getStudentSearchDataFresh({
         ].filter(Boolean) as string[],
       };
     }),
-    courses: courses
-      .sort((left, right) => {
-        const leftLevelMatch = levelId && left.levelId === levelId ? 1 : 0;
-        const rightLevelMatch = levelId && right.levelId === levelId ? 1 : 0;
-
-        if (leftLevelMatch !== rightLevelMatch) {
-          return rightLevelMatch - leftLevelMatch;
-        }
-
-        return left.code.localeCompare(right.code);
-      })
-      .map((course) => ({
-        id: course.id,
-        href: course.universityId === universityId ? `/student/courses/${normalizeCourseCode(course.code)}` : `/student/university/${course.universityId}?tab=resources&q=${encodeURIComponent(course.code)}`,
-        code: course.code,
-        title: course.title,
-        department: course.department?.name ?? "Department",
-        level: course.level?.name,
-        resources: course._count.resources,
-        active: course._count.enrollments,
-      })),
+    courses: courses.map((course) => ({
+      id: course.id,
+      href:
+        course.universityId === universityId
+          ? `/student/courses/${normalizeCourseCode(course.code)}`
+          : `/student/university/${course.universityId}?tab=resources&q=${encodeURIComponent(course.code)}`,
+      code: course.code,
+      title: course.title,
+      department: course.department?.name ?? "Department",
+      level: course.level?.name,
+      resources: course._count.resources,
+      active: course._count.enrollments,
+    })),
     people: people.map((person) => {
       const name = authorName(person);
       const level = person.studentProfile?.level?.name;
-      const department = person.studentProfile?.department?.name ?? "Contributor";
+      const department =
+        person.studentProfile?.department?.name ?? "Contributor";
       const university =
         person.studentProfile?.university?.shortName ??
         person.studentProfile?.university?.name ??
@@ -558,5 +767,17 @@ export async function getStudentSearchDataFresh({
       { label: "Slides", count: "Department resources" },
     ],
     fallbackRecentSearches: [],
+  };
+  return {
+    ...formatted,
+    resources: formatted.resources.filter((item) => item.kind === "RESOURCE"),
+    posts: formatted.resources.filter((item) => item.kind !== "RESOURCE"),
+    nextCursors: {
+      resources: resourcePage.nextCursor,
+      posts: postPage.nextCursor,
+      courses: coursePage.nextCursor,
+      people: peoplePage.nextCursor,
+      universities: universityPage.nextCursor,
+    },
   };
 }
