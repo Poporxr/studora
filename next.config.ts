@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   logging: { incomingRequests: false },
   experimental: {
+    // Reuse recently visited dynamic pages during client-side tab navigation.
+    staleTimes: { dynamic: 30 },
     proxyClientMaxBodySize: "60mb",
   },
   images: {

@@ -9,7 +9,7 @@ export type { StudentDashboardFeedItem, StudentDashboardViewer } from "../_compo
 import Image from "next/image";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { MutableRefObject, RefObject } from "react";
 import type { LucideIcon } from "lucide-react";
 import { ArrowUpFromLine, RefreshCw, BarChart3, BookOpenText, Check, SquarePen, MessageCircle, Building2, TrendingUp, UsersRound, FileImage, Globe2, Link2, ListChecks, Type, CalendarDays, X } from "lucide-react";
@@ -104,6 +104,7 @@ export type StudentDashboardRightRailData = {
 
 type FeedTabId = FeedTab["id"];
 type FeedPageState = {
+  fetchedAt: number;
   error: string | null;
   hasFetched: boolean;
   showingOlder: boolean;
@@ -126,8 +127,9 @@ type StoredFeedSession = {
   scrollTop: number;
 };
 
-const feedSessionKeyPrefix = "studora:student-home-feed:v4";
+const feedSessionKeyPrefix = "studora:student-home-feed:v5";
 const feedSessionMaxAgeMs = 10 * 60 * 1000;
+const feedFreshnessMs = 30_000;
 const maxStoredFeedItemsPerTab = 48;
 const feedImpressionDwellMs = 4000;
 const feedImpressionMinRatio = 0.75;
@@ -146,6 +148,7 @@ const feedTabs: FeedTab[] = [
 ];
 
 const emptyFeedState = (): FeedPageState => ({
+  fetchedAt: 0,
   error: null,
   hasFetched: false,
   showingOlder: false,
@@ -161,6 +164,7 @@ function getEmptyFeedPages(
     "my-university": emptyFeedState(),
     "for-you": initialFeed
       ? {
+          fetchedAt: Date.now(),
           error: null,
           hasFetched: true,
           showingOlder: Boolean(initialFeed.showingOlder),
@@ -184,13 +188,16 @@ function dedupeFeedItems(items: StudentDashboardFeedItem[]) {
 }
 
 function normalizeStoredFeedPage(page?: FeedPageState): FeedPageState {
-  if (!page) return emptyFeedState();
+  if (!page || !Number.isFinite(page.fetchedAt) || page.fetchedAt > Date.now() || Date.now() - page.fetchedAt >= feedSessionMaxAgeMs) return emptyFeedState();
+  // A truncated list would retain a cursor past omitted posts. Refetch instead.
+  if (page.items?.length > maxStoredFeedItemsPerTab) return emptyFeedState();
   const items = Array.isArray(page.items)
     ? dedupeFeedItems(page.items).slice(0, maxStoredFeedItemsPerTab)
     : [];
   const status =
     page.status === "loading" ? (items.length > 0 ? "ready" : "idle") : page.status;
   return {
+    fetchedAt: page.fetchedAt,
     error: typeof page.error === "string" ? page.error : null,
     hasFetched: Boolean(page.hasFetched),
     showingOlder: Boolean(page.showingOlder),
@@ -218,8 +225,8 @@ function readStoredFeedSession(key: string): StoredFeedSession | null {
     if (!rawSession) return null;
     const parsed = JSON.parse(rawSession) as Partial<StoredFeedSession>;
     if (
-      typeof parsed.savedAt === "number" &&
-      Date.now() - parsed.savedAt > feedSessionMaxAgeMs
+      typeof parsed.savedAt !== "number" || !Number.isFinite(parsed.savedAt) ||
+      parsed.savedAt > Date.now() || Date.now() - parsed.savedAt >= feedSessionMaxAgeMs
     ) {
       window.sessionStorage.removeItem(key);
       return null;
@@ -1655,6 +1662,7 @@ function useStudentFeedScroll({
   scrollByTabRef,
   setActiveFeedItemId,
   storedFeedSessionRef,
+  sessionReady,
 }: {
   activeFeedItems: StudentDashboardFeedItem[];
   activeFeedPage: FeedPageState;
@@ -1667,6 +1675,7 @@ function useStudentFeedScroll({
   scrollByTabRef: MutableRefObject<Record<FeedTabId, number>>;
   setActiveFeedItemId: (value: string | null | ((current: string | null) => string | null)) => void;
   storedFeedSessionRef: MutableRefObject<StoredFeedSession | null>;
+  sessionReady: boolean;
 }) {
   const accumulatedDeltaRef = useRef(0);
   const chromeHiddenRef = useRef(false);
@@ -1696,20 +1705,17 @@ function useStudentFeedScroll({
     [getFeedScrollTarget, lastScrollTopRef],
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const feedElement = feedRef.current;
     const storedSession = storedFeedSessionRef.current;
-    if (!feedElement || !storedSession || restoredScrollRef.current) return;
+    if (!sessionReady || !feedElement || !storedSession || restoredScrollRef.current) return;
     const storedScrollTop =
       storedSession.scrollByTab?.[activeFeedTab] ??
       (storedSession.activeFeedTab === activeFeedTab ? storedSession.scrollTop : 0);
     if (activeFeedItems.length === 0 || storedScrollTop <= 0) return;
-    const frameId = window.requestAnimationFrame(() => {
-      setFeedScrollTop(storedScrollTop);
-      restoredScrollRef.current = true;
-    });
-    return () => window.cancelAnimationFrame(frameId);
-  }, [activeFeedItems.length, activeFeedTab, feedRef, setFeedScrollTop, storedFeedSessionRef]);
+    setFeedScrollTop(storedScrollTop);
+    restoredScrollRef.current = true;
+  }, [activeFeedItems.length, activeFeedTab, feedRef, sessionReady, setFeedScrollTop, storedFeedSessionRef]);
 
   useEffect(() => {
     const feedElement = feedRef.current;
@@ -1827,7 +1833,14 @@ function useStudentFeedScroll({
 }
 
 // ── Main client component ─────────────────────────────────────────────────────
-export function StudentDashboardFeedClient({
+export function StudentDashboardFeedClient(props: {
+  initialFeed?: FeedApiResponse;
+  viewer: StudentDashboardViewer;
+}) {
+  return <StudentDashboardFeedSession key={props.viewer.userId} {...props} />;
+}
+
+function StudentDashboardFeedSession({
   initialFeed,
   viewer,
 }: {
@@ -1835,6 +1848,7 @@ export function StudentDashboardFeedClient({
   viewer: StudentDashboardViewer;
 }) {
   const accountDrawer = useStudentAccountDrawer();
+  const [sessionReady, setSessionReady] = useState(false);
   const feedSessionKey = getFeedSessionKey(viewer.userId);
   const storedFeedSessionRef = useRef<StoredFeedSession | null>(null);
   const [activeFeedTab, setActiveFeedTab] = useState<FeedTabId>("for-you");
@@ -1884,6 +1898,7 @@ export function StudentDashboardFeedClient({
 
   const persistFeedSession = useCallback(
     (mode: "immediate" | "throttled" = "throttled") => {
+      if (!sessionReady) return;
       const write = () => {
         storageWriteTimeoutRef.current = null;
         writeStoredFeedSession(feedSessionKey, {
@@ -1902,12 +1917,17 @@ export function StudentDashboardFeedClient({
         storageWriteTimeoutRef.current = setTimeout(write, 300);
       }
     },
-    [feedSessionKey],
+    [feedSessionKey, sessionReady],
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const storedSession = readStoredFeedSession(feedSessionKey);
+    setSessionReady(true);
     if (!storedSession) return;
+    // Prefer server data when the stored first page has expired.
+    if (!storedSession.feedPages["for-you"].hasFetched && initialFeed) {
+      storedSession.feedPages["for-you"] = getEmptyFeedPages(initialFeed)["for-you"];
+    }
     storedFeedSessionRef.current = storedSession;
     scrollByTabRef.current = {
       "for-you": storedSession.scrollByTab?.["for-you"] ?? 0,
@@ -1918,7 +1938,7 @@ export function StudentDashboardFeedClient({
     lastScrollTopRef.current = storedSession.scrollTop;
     setActiveFeedTab(storedSession.activeFeedTab);
     setFeedPages(storedSession.feedPages);
-  }, [feedSessionKey]);
+  }, [feedSessionKey, initialFeed]);
 
   useEffect(
     () => () => {
@@ -1929,6 +1949,7 @@ export function StudentDashboardFeedClient({
 
   const loadFeedPage = useCallback(
     async (tab: FeedTabId, mode: "append" | "replace", options: { includeSeen?: boolean } = {}) => {
+      if (!sessionReady) return;
       const current = feedPagesRef.current[tab];
       if (mode === "replace" && activeFeedTabRef.current === tab) setPendingRefresh(null);
       const includeSeen = Boolean(options.includeSeen || (mode === "append" && current.showingOlder));
@@ -1948,13 +1969,14 @@ export function StudentDashboardFeedClient({
         const response = await clientRateLimitedFetch(
           `/api/student/home-feed?${params.toString()}`,
           { cache: "no-store" },
-          { dedupe: true, key: `student-home-feed:${requestKey}`, limit: 18, minIntervalMs: 200, windowMs: 10_000 },
+          { dedupe: true, key: `student-home-feed:${viewer.userId}:${requestKey}`, limit: 18, minIntervalMs: 200, windowMs: 10_000 },
         );
         if (!response.ok) throw new Error("The latest resources could not be fetched.");
         const payload = (await response.json()) as FeedApiResponse;
         setFeedPages((pages) => ({
           ...pages,
           [tab]: {
+            fetchedAt: mode === "replace" ? Date.now() : current.fetchedAt,
             error: null,
             hasFetched: true,
             showingOlder: Boolean(payload.showingOlder || includeSeen || (mode === "append" && pages[tab].showingOlder)),
@@ -1979,13 +2001,13 @@ export function StudentDashboardFeedClient({
         inFlightFeedRequestsRef.current.delete(requestKey);
       }
     },
-    [],
+    [sessionReady, viewer.userId],
   );
 
   const { getFeedScrollTop, setFeedScrollTop } = useStudentFeedScroll({
     activeFeedItems, activeFeedPage, activeFeedTab, feedRef,
     lastScrollTopRef, loadFeedPage, loadMoreRef, persistFeedSession,
-    scrollByTabRef, setActiveFeedItemId, storedFeedSessionRef,
+    scrollByTabRef, setActiveFeedItemId, storedFeedSessionRef, sessionReady,
   });
 
   useStudentFeedImpressionTracking({ activeFeedItems, activeFeedTab, feedRef });
@@ -2037,11 +2059,11 @@ export function StudentDashboardFeedClient({
         void clientRateLimitedFetch(
           `/api/student/comments?${params.toString()}`,
           { cache: "no-store" },
-          { dedupe: true, key: `student-comments:${post.id}`, limit: 80, minIntervalMs: 0, windowMs: 10_000 },
+          { dedupe: true, key: `student-comments:${post.viewerUserId}:${post.id}`, limit: 80, minIntervalMs: 0, windowMs: 10_000 },
         )
           .then(async (response) => {
             const payload = (await response.json().catch(() => null)) as { comments?: StudentPostComment[] } | null;
-            if (response.ok && payload?.comments) writeStudentCommentsSnapshot(post.id, payload.comments);
+            if (response.ok && payload?.comments) writeStudentCommentsSnapshot(post.id, payload.comments, post.viewerUserId);
           })
           .catch(() => {});
       }
@@ -2088,34 +2110,50 @@ export function StudentDashboardFeedClient({
   const checkForFreshFeed = useCallback(async () => {
     const tab = activeFeedTabRef.current;
     const currentFirstId = feedPagesRef.current[tab].items[0]?.id;
-    if (!currentFirstId) return;
+    if (!sessionReady || feedPagesRef.current[tab].status !== "ready") return;
+    if (Date.now() - feedPagesRef.current[tab].fetchedAt < feedFreshnessMs) return;
     try {
       const params = new URLSearchParams({ limit: "12", tab });
       const response = await clientRateLimitedFetch(
         `/api/student/home-feed?${params.toString()}`,
         { cache: "no-store" },
-        { dedupe: true, key: `student-home-feed-refresh:${tab}`, limit: 6, minIntervalMs: 8_000, windowMs: 60_000 },
+        { dedupe: true, key: `student-home-feed-refresh:${viewer.userId}:${tab}`, limit: 6, minIntervalMs: 8_000, windowMs: 60_000 },
       );
       if (!response.ok) return;
       const payload = (await response.json()) as FeedApiResponse;
       if (payload.showingOlder) return;
       const nextFirstId = payload.items[0]?.id;
-      if (activeFeedTabRef.current === tab && nextFirstId && nextFirstId !== currentFirstId) setPendingRefresh(payload);
+      const currentItems = feedPagesRef.current[tab].items;
+      const detailsChanged = payload.items.some((item) => {
+        const currentItem = currentItems.find((current) => current.id === item.id);
+        return currentItem && JSON.stringify(currentItem) !== JSON.stringify(item);
+      });
+      if (activeFeedTabRef.current === tab && (nextFirstId !== currentFirstId || detailsChanged)) setPendingRefresh(payload);
     } catch {
       // Refresh checks are secondary.
     }
-  }, []);
+  }, [sessionReady, viewer.userId]);
 
   useEffect(() => {
-    const interval = window.setInterval(() => { void checkForFreshFeed(); }, 60_000);
-    return () => window.clearInterval(interval);
-  }, [checkForFreshFeed]);
+    if (!sessionReady) return;
+    const refresh = () => {
+      if (document.visibilityState === "visible") void checkForFreshFeed();
+    };
+    refresh();
+    const interval = window.setInterval(refresh, 30_000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [activeFeedTab, checkForFreshFeed, sessionReady]);
 
   const applyPendingRefresh = useCallback(() => {
     if (!pendingRefresh) return;
     setFeedPages((pages) => ({
       ...pages,
       [activeFeedTab]: {
+        fetchedAt: Date.now(),
         error: null, hasFetched: true, showingOlder: false,
         items: dedupeFeedItems(pendingRefresh.items),
         nextCursor: pendingRefresh.nextCursor, status: "ready",
@@ -2136,7 +2174,7 @@ export function StudentDashboardFeedClient({
         const response = await clientRateLimitedFetch(
           "/api/student/home-right-rail",
           { cache: "no-store" },
-          { dedupe: true, key: "student-home-right-rail", limit: 6, minIntervalMs: 500, windowMs: 30_000 },
+          { dedupe: true, key: `student-home-right-rail:${viewer.userId}`, limit: 6, minIntervalMs: 500, windowMs: 30_000 },
         );
         const payload = (await response.json().catch(() => null)) as { rightRail?: StudentDashboardRightRailData } | null;
         if (!response.ok || !payload?.rightRail || cancelled) return;
@@ -2155,7 +2193,7 @@ export function StudentDashboardFeedClient({
     };
     const handle = schedule(() => { void loadRightRail(); });
     return () => { cancelled = true; cancel(handle); };
-  }, []);
+  }, [viewer.userId]);
 
   useEffect(() => {
     const schedule = (callback: IdleRequestCallback): number | ReturnType<typeof setTimeout> =>
@@ -2178,6 +2216,15 @@ export function StudentDashboardFeedClient({
   useEffect(() => {
     persistFeedSession("immediate");
   }, [activeFeedTab, feedPages, persistFeedSession]);
+
+  useEffect(() => {
+    const flush = () => persistFeedSession("immediate");
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, [persistFeedSession]);
 
   return (
     <div className="relative bg-[#f5f5f5] pb-[7rem] dark:bg-[#0d0d0d] md:flex md:h-full md:flex-col md:overflow-hidden md:pb-0">

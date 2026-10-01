@@ -1,7 +1,5 @@
 import {
-  ResourceStatus,
   ResourceType,
-  ResourceVisibility,
   UserRole,
   UserStatus,
   type Prisma,
@@ -9,6 +7,7 @@ import {
 import type { StudentSearchPageData } from "@/app/(student)/student/_components/student-search-types";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import prisma from "@/lib/prisma";
+import { publishedResourceWhere, resourceVisibilityWhere } from "@/lib/resource-eligibility";
 import {
   getLatestProfileImageUrls,
   getResolvedProfileImageUrl,
@@ -258,33 +257,22 @@ function getDepartmentMatcher(args: {
 
 type ResourceRecord = Awaited<ReturnType<typeof getResources>>[number];
 
-async function getResources({
-  departmentId,
-  query,
-}: {
+async function getResources({ departmentId, query, campusId, courseIds }: {
   departmentId?: string | null;
   query: string;
+  campusId?: string;
+  courseIds: string[];
 }) {
   const searchWhere = getResourceSearchWhere(query);
-
   return prisma.resource.findMany({
     where: {
-      deletedAt: null,
-      status: ResourceStatus.APPROVED,
-      visibility: {
-        in: [
-          ResourceVisibility.PUBLIC,
-          ResourceVisibility.STUDENTS_ONLY,
-          ResourceVisibility.COURSE_ONLY,
-        ],
-      },
-      course: {
-        isActive: true,
-        deletedAt: null,
-        ...(departmentId ? { departmentId } : {}),
-      },
-      ...(searchWhere ? { AND: [searchWhere] } : {}),
+      AND: [publishedResourceWhere(), resourceVisibilityWhere(courseIds),
+        ...(searchWhere ? [searchWhere] : []),
+        ...(campusId ? [{ universityId: campusId }] : []),
+        ...(departmentId ? [{ OR: [{ course: { departmentId } }, { courseId: null }] }] : []),
+      ],
     },
+    take: 120,
     include: {
       author: {
         select: {
@@ -304,7 +292,9 @@ async function getResources({
           level: { select: { name: true } },
         },
       },
+      university: { select: { id: true, name: true, shortName: true } },
       files: {
+        include: { uploadedDocument: { select: { thumbnailUrl: true } } },
         orderBy: { sortOrder: "asc" },
         take: 1,
       },
@@ -339,7 +329,8 @@ export async function getStudentSearchData(
   const studentProfile = user.studentProfile;
   const departmentId = studentProfile?.departmentId;
   const levelId = studentProfile?.levelId;
-  const searchQuery = query.trim();
+  const searchQuery = query.trim().slice(0, 160);
+  const enrollments = await prisma.courseEnrollment.findMany({ where: { studentId: studentProfile?.id ?? "", status: "ACTIVE" }, select: { courseId: true } });
 
   return cachedJson({
     key: [
@@ -349,25 +340,33 @@ export async function getStudentSearchData(
       levelId ?? "no-level",
       searchQuery.toLowerCase() || "empty",
     ].join(":"),
-    scope: "student-search",
+    scope: "student-search-v2",
     ttlSeconds: searchQuery ? 90 : 180,
     getFresh: () =>
       getStudentSearchDataFresh({
         departmentId,
         levelId,
         query: searchQuery,
+        universityId: studentProfile?.universityId,
+        courseIds: enrollments.map((item) => item.courseId),
       }),
   });
 }
 
-async function getStudentSearchDataFresh({
+export async function getStudentSearchDataFresh({
   departmentId,
   levelId,
   query,
+  universityId,
+  campusId,
+  courseIds,
 }: {
   departmentId?: string | null;
   levelId?: string | null;
   query: string;
+  universityId?: string | null;
+  campusId?: string;
+  courseIds: string[];
 }): Promise<StudentSearchPageData> {
   const searchQuery = query;
   const studentDepartment = departmentId
@@ -385,13 +384,14 @@ async function getStudentSearchDataFresh({
     departmentName: studentDepartment?.name,
   });
 
-  const [resources, courses, people] = await Promise.all([
-    getResources({ departmentId, query: searchQuery }),
+  const [resources, courses, people, universities] = await Promise.all([
+    getResources({ departmentId, query: searchQuery, campusId, courseIds }),
     prisma.course.findMany({
       where: {
         isActive: true,
         deletedAt: null,
         ...(departmentId ? { departmentId } : {}),
+        universityId: campusId ?? universityId ?? "",
         ...(getCourseSearchWhere(searchQuery) ?? {}),
       },
       include: {
@@ -407,7 +407,7 @@ async function getStudentSearchDataFresh({
         role: UserRole.STUDENT,
         status: UserStatus.ACTIVE,
         deletedAt: null,
-        studentProfile: peopleDepartmentMatcher
+        studentProfile: campusId ? { is: { universityId: campusId, status: "ACTIVE" } } : peopleDepartmentMatcher
           ? {
               is: peopleDepartmentMatcher,
             }
@@ -427,6 +427,7 @@ async function getStudentSearchDataFresh({
           select: {
             university: {
               select: {
+                id: true,
                 name: true,
                 shortName: true,
               },
@@ -444,6 +445,13 @@ async function getStudentSearchDataFresh({
       orderBy: [{ createdAt: "desc" }],
       take: PEOPLE_RESULT_LIMIT,
     }),
+    prisma.institution.findMany({
+      where: { isActive: true, deletedAt: null,
+        ...(searchQuery ? { AND: searchQuery.split(/\s+/).filter(Boolean).slice(0, 6).map((term) => ({ OR: [{ name: textContains(term) }, { shortName: textContains(term) }, { city: textContains(term) }, { state: textContains(term) }] })) } : {}),
+      },
+      select: { id: true, name: true, shortName: true, logoUrl: true, city: true, state: true, country: true, isVerified: true },
+      orderBy: { name: "asc" }, take: 40,
+    }),
   ]);
 
   const sortedResources = sortResourcesForStudent(resources, levelId);
@@ -454,6 +462,7 @@ async function getStudentSearchDataFresh({
   ]);
 
   return {
+    universities: universities.map((university) => ({ ...university, location: [university.city, university.state, university.country].filter(Boolean).join(", ") })),
     resources: sortedResources.map((resource) => {
       const file = resource.files[0];
       const name =
@@ -463,7 +472,11 @@ async function getStudentSearchDataFresh({
 
       return {
         id: resource.id,
-        href: `/student/home?document=${resource.id}`,
+        href: `/student/post/${resource.id}`,
+        thumbnailUrl: resource.thumbnailUrl ?? file?.uploadedDocument?.thumbnailUrl ?? null,
+        kind: resource.kind,
+        universityId: resource.university.id,
+        university: resource.university.shortName ?? resource.university.name,
         title: file?.fileName ?? resource.title,
         description:
           resource.description ??
@@ -502,7 +515,7 @@ async function getStudentSearchDataFresh({
       })
       .map((course) => ({
         id: course.id,
-        href: `/student/courses/${normalizeCourseCode(course.code)}`,
+        href: course.universityId === universityId ? `/student/courses/${normalizeCourseCode(course.code)}` : `/student/university/${course.universityId}?tab=resources&q=${encodeURIComponent(course.code)}`,
         code: course.code,
         title: course.title,
         department: course.department?.name ?? "Department",
@@ -527,6 +540,7 @@ async function getStudentSearchDataFresh({
         department,
         level,
         university,
+        universityId: person.studentProfile?.university?.id,
         meta: `${formatCompactNumber(person._count.authoredResources)} uploads`,
         avatar: getInitials(name),
         imageUrl: getResolvedProfileImageUrl({
@@ -543,11 +557,6 @@ async function getStudentSearchDataFresh({
       { label: "Assignments", count: "Department resources" },
       { label: "Slides", count: "Department resources" },
     ],
-    fallbackRecentSearches: [
-      "past questions",
-      "lecture notes",
-      "assignments",
-      "slides",
-    ],
+    fallbackRecentSearches: [],
   };
 }

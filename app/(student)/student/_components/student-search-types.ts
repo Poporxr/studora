@@ -3,6 +3,10 @@ export type StudentSearchResource = {
   href: string;
   title: string;
   description: string;
+  thumbnailUrl?: string | null;
+  kind?: string;
+  universityId?: string;
+  university?: string;
   type: string;
   fileType: string;
   size: string;
@@ -38,13 +42,24 @@ export type StudentSearchPerson = {
   department: string;
   level?: string;
   university: string;
+  universityId?: string;
   meta: string;
   avatar: string;
   imageUrl: string | null;
   isVerified: boolean;
 };
 
+export type StudentSearchUniversity = {
+  id: string;
+  name: string;
+  shortName: string | null;
+  logoUrl: string | null;
+  location: string;
+  isVerified: boolean;
+};
+
 export type StudentSearchPageData = {
+  universities: StudentSearchUniversity[];
   resources: StudentSearchResource[];
   courses: StudentSearchCourse[];
   people: StudentSearchPerson[];

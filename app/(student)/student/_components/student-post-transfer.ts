@@ -5,11 +5,11 @@ import type {
 import type { StudentPost } from "./student-post-data";
 import type { StudentPostComment } from "./student-post-data";
 
-const postSnapshotPrefix = "studora:post-snapshot:v2:";
-const commentsSnapshotPrefix = "studora:comments-snapshot:";
+const postSnapshotPrefix = "studora:post-snapshot:v3:";
+const commentsSnapshotPrefix = "studora:comments-snapshot:v2:";
 const postSnapshotIndexKey = "studora:post-snapshot:index:v1";
 const commentsSnapshotIndexKey = "studora:comments-snapshot:index:v1";
-const snapshotMaxAgeMs = 10 * 60 * 1000;
+const snapshotMaxAgeMs = 30_000;
 const maxPostSnapshots = 24;
 const maxCommentSnapshots = 16;
 const maxStoredComments = 80;
@@ -34,8 +34,8 @@ function readSnapshot<T>(key: string): T | null {
       "savedAt" in parsed &&
       "value" in parsed
     ) {
-      const savedAt = Number(parsed.savedAt);
-      if (!Number.isFinite(savedAt) || Date.now() - savedAt > snapshotMaxAgeMs) {
+      const savedAt = parsed.savedAt;
+      if (typeof savedAt !== "number" || !Number.isFinite(savedAt) || savedAt > Date.now() || Date.now() - savedAt >= snapshotMaxAgeMs) {
         window.sessionStorage.removeItem(key);
         return null;
       }
@@ -43,7 +43,7 @@ function readSnapshot<T>(key: string): T | null {
       return parsed.value as T;
     }
 
-    return parsed as T;
+    return null;
   } catch {
     return null;
   }
@@ -177,19 +177,22 @@ export function buildStudentPostSnapshot({
   };
 }
 
-export function getPostSnapshotKey(postId: string) {
-  return `${postSnapshotPrefix}${postId}`;
+export function getPostSnapshotKey(postId: string, viewerUserId: string) {
+  return `${postSnapshotPrefix}${encodeURIComponent(viewerUserId)}:${encodeURIComponent(postId)}`;
 }
 
-export function readStudentPostSnapshot(postId: string) {
-  return readSnapshot<StudentPost>(getPostSnapshotKey(postId));
+export function readStudentPostSnapshot(postId: string, viewerUserId: string) {
+  if (!viewerUserId) return null;
+  const post = readSnapshot<StudentPost>(getPostSnapshotKey(postId, viewerUserId));
+  return post?.viewerUserId === viewerUserId && post.id === postId ? post : null;
 }
 
 export function writeStudentPostSnapshot(post: StudentPost) {
   if (typeof window === "undefined") return;
 
   try {
-    const key = getPostSnapshotKey(post.id);
+    if (!post.viewerUserId) return;
+    const key = getPostSnapshotKey(post.id, post.viewerUserId);
     writeSnapshot(key, post);
     rememberSnapshotKey(postSnapshotIndexKey, key, maxPostSnapshots);
   } catch {
@@ -197,22 +200,33 @@ export function writeStudentPostSnapshot(post: StudentPost) {
   }
 }
 
-function getCommentsSnapshotKey(postId: string) {
-  return `${commentsSnapshotPrefix}${postId}`;
+function getCommentsSnapshotKey(postId: string, viewerUserId: string) {
+  return `${commentsSnapshotPrefix}${encodeURIComponent(viewerUserId)}:${encodeURIComponent(postId)}`;
 }
 
-export function readStudentCommentsSnapshot(postId: string) {
-  return readSnapshot<StudentPostComment[]>(getCommentsSnapshotKey(postId));
+export function readStudentCommentsSnapshot(postId: string, viewerUserId: string) {
+  if (!viewerUserId) return null;
+  const comments = readSnapshot<StudentPostComment[]>(getCommentsSnapshotKey(postId, viewerUserId));
+  return Array.isArray(comments) ? comments : null;
+}
+
+export function clearStudentCommentsSnapshot(postId: string, viewerUserId: string) {
+  try {
+    window.sessionStorage.removeItem(getCommentsSnapshotKey(postId, viewerUserId));
+  } catch {
+    // Storage is optional.
+  }
 }
 
 export function writeStudentCommentsSnapshot(
   postId: string,
   comments: StudentPostComment[],
+  viewerUserId: string,
 ) {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || !viewerUserId) return;
 
   try {
-    const key = getCommentsSnapshotKey(postId);
+    const key = getCommentsSnapshotKey(postId, viewerUserId);
     writeSnapshot(key, comments.slice(0, maxStoredComments));
     rememberSnapshotKey(commentsSnapshotIndexKey, key, maxCommentSnapshots);
   } catch {

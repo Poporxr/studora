@@ -8,10 +8,10 @@ import { buildStudentFeedItem } from "./student-post-transfer";
 import Image from "next/image";
 import Link from "next/link";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent as ReactMouseEvent } from "react";
 import type { LucideIcon } from "lucide-react";
-import { ArrowLeft, ChevronDown, Eye, FileText, Heart, Image as ImageIcon, MessageSquareText, MessageCircle, MoreHorizontal, SendHorizonal, Sparkles, TrendingUp, UsersRound, RefreshCw, X } from "lucide-react";
+import { ArrowLeft, ChevronDown, Eye, FileText, Heart, Image as ImageIcon, MessageSquareText, MessageCircle, SendHorizonal, Sparkles, TrendingUp, UsersRound, RefreshCw, X } from "lucide-react";
 
 import { clientRateLimitedFetch, clampRateLimitedInput } from "@/lib/client-rate-limit";
 
@@ -22,7 +22,7 @@ import { StudentBackButton } from "./student-back-button";
 
 
 import type { StudentPost, StudentPostComment } from "./student-post-data";
-import { readStudentCommentsSnapshot, readStudentPostSnapshot, writeStudentCommentsSnapshot, writeStudentPostSnapshot } from "./student-post-transfer";
+import { clearStudentCommentsSnapshot, readStudentCommentsSnapshot, writeStudentCommentsSnapshot, writeStudentPostSnapshot } from "./student-post-transfer";
 
 type CommentStatus = "sending" | "sent" | "failed";
 
@@ -80,23 +80,29 @@ function Avatar({ imageUrl, initials, href, compact = false, subscriptionBadge =
 }
 
 // ── Post page entry ───────────────────────────────────────────────────────────
-export function StudentPostPage({
-  initialCommentsActive = true,
-  initialPost,
-  mode = "page",
-  onClose,
-  postId,
-  showRightRail = true,
-}: {
+type StudentPostPageProps = {
   initialCommentsActive?: boolean;
   initialPost?: StudentPost | null;
   mode?: "overlay" | "page" | "comments";
   onClose?: () => void;
   postId: string;
   showRightRail?: boolean;
-}) {
+};
+
+export function StudentPostPage(props: StudentPostPageProps) {
+  return <StudentPostPageSession key={`${props.initialPost?.viewerUserId ?? "loading"}:${props.postId}`} {...props} />;
+}
+
+function StudentPostPageSession({
+  initialCommentsActive = true,
+  initialPost,
+  mode = "page",
+  onClose,
+  postId,
+  showRightRail = true,
+}: StudentPostPageProps) {
   const [post, setPost] = useState<StudentPost | null>(
-    () => initialPost ?? readStudentPostSnapshot(postId),
+    () => initialPost ?? null,
   );
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
     () => (post ? "ready" : "loading"),
@@ -112,9 +118,10 @@ export function StudentPostPage({
         const response = await clientRateLimitedFetch(
           `/api/student/post/${encodeURIComponent(postId)}`,
           { cache: "no-store" },
-          { dedupe: true, key: `student-post:${postId}`, limit: 30, minIntervalMs: 150, windowMs: 10_000 },
+          { dedupe: Boolean(initialPost?.viewerUserId), key: `student-post:${initialPost?.viewerUserId ?? "uncached"}:${postId}`, limit: 30, minIntervalMs: 150, windowMs: 10_000 },
         );
         const payload = (await response.json().catch(() => null)) as { error?: string; post?: StudentPost } | null;
+        if ([401, 403, 404, 410].includes(response.status) && !cancelled) setPost(null);
         if (!response.ok || !payload?.post) throw new Error(payload?.error ?? "This post could not be loaded.");
         if (cancelled) return;
         writeStudentPostSnapshot(payload.post);
@@ -128,11 +135,12 @@ export function StudentPostPage({
     }
     void loadPostDetails();
     return () => { cancelled = true; };
-  }, [postId]);
+  }, [postId, initialPost?.viewerUserId]);
 
   if (post) {
     return (
       <StudentPostContent
+        key={`${post.viewerUserId}:${post.id}`}
         initialCommentsActive={initialCommentsActive}
         mode={mode}
         onClose={onClose}
@@ -249,60 +257,7 @@ function CommentStatusLabel({ comment, onRetry }: { comment: DisplayComment | Di
   return null;
 }
 
-// ── Comment more menu ─────────────────────────────────────────────────────────
-function CommentMoreMenu({ canDelete, commentId, deleting, onDelete }: {
-  canDelete: boolean;
-  commentId: string;
-  deleting?: boolean;
-  onDelete?: (commentId: string) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    function handlePointerDown(event: MouseEvent) {
-      if (!ref.current?.contains(event.target as Node)) setOpen(false);
-    }
-    if (!open) return;
-    document.addEventListener("mousedown", handlePointerDown);
-    return () => document.removeEventListener("mousedown", handlePointerDown);
-  }, [open]);
-
-  if (!canDelete) return null;
-
-  return (
-    <div className="relative ml-auto shrink-0" ref={ref}>
-      <button
-        type="button"
-        aria-label="Comment actions"
-        aria-expanded={open}
-        aria-haspopup="menu"
-        onClick={() => setOpen((v) => !v)}
-        className="flex h-7 w-7 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-600 dark:hover:bg-white/[0.06] dark:hover:text-slate-400"
-      >
-        <MoreHorizontal className="h-[14px] w-[14px]" strokeWidth={2} />
-      </button>
-      {open ? (
-        <div
-          role="menu"
-          className="absolute right-0 top-8 z-30 w-32 overflow-hidden rounded-[12px] border border-slate-200/80 bg-white p-1 shadow-[0_8px_24px_rgba(15,23,42,0.12)] dark:border-white/[0.06] dark:bg-[#1a1a1a]"
-        >
-          <button
-            type="button"
-            role="menuitem"
-            disabled={deleting}
-            onClick={() => { setOpen(false); onDelete?.(commentId); }}
-            className="flex w-full items-center rounded-[8px] px-2.5 py-2 text-left text-[12px] font-bold text-red-400 transition hover:bg-red-50 disabled:opacity-60 dark:hover:bg-red-500/10"
-          >
-            {deleting ? "Deleting..." : "Delete"}
-          </button>
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-// ── Comment card ──────────────────────────────────────────────────────────────
+// ── Comment card ─────────────────────────────────────────────────────────
 function CommentCard({ comment, deletingCommentIds, onDelete, onReply, onRetry, viewerUserId, resourceId }: {
   resourceId?: string;
   comment: DisplayComment;
@@ -322,50 +277,51 @@ function CommentCard({ comment, deletingCommentIds, onDelete, onReply, onRetry, 
       </div>
 
       <div className="min-w-0">
-        <div className="flex min-w-0 items-center gap-1.5">
-          {comment.profileHref ? (
-            <Link
-              href={comment.profileHref}
-              className="truncate text-[13px] font-bold text-slate-900 transition hover:text-slate-600 dark:text-slate-100 dark:hover:text-slate-300"
+        <div className="relative pr-10">
+          <div className="flex min-w-0 items-center gap-1.5 leading-4">
+            {comment.profileHref ? (
+              <Link
+                href={comment.profileHref}
+                className="truncate text-[13px] font-bold text-slate-900 transition hover:text-slate-600 dark:text-slate-100 dark:hover:text-slate-300"
+              >
+                {comment.author}
+              </Link>
+            ) : (
+              <p className="truncate text-[13px] font-bold text-slate-900 dark:text-slate-100">{comment.author}</p>
+            )}
+            <span className="hidden text-[12px] text-slate-400 dark:text-slate-600 sm:inline">{comment.handle}</span>
+            <span className="text-slate-300 dark:text-slate-700">·</span>
+            <span className="shrink-0 text-[11px] text-slate-400 dark:text-slate-500">{comment.time}</span>
+            <CommentStatusLabel comment={comment} onRetry={onRetry} />
+          </div>
+
+          <p className="mt-0.5 text-[13px] leading-[18px] text-slate-700 dark:text-slate-300">{comment.body}</p>
+          {"status" in comment && comment.status === "failed" && comment.error ? (
+            <p className="mt-1 text-[11px] font-medium text-red-400">{comment.error}</p>
+          ) : null}
+
+          <div className="mt-0.5 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onReply?.(comment)}
+              className="text-[11.5px] font-bold text-slate-400 transition hover:text-slate-700 dark:text-slate-600 dark:hover:text-slate-400"
             >
-              {comment.author}
-            </Link>
-          ) : (
-            <p className="truncate text-[13px] font-bold text-slate-900 dark:text-slate-100">{comment.author}</p>
-          )}
-          <span className="hidden text-[12px] text-slate-400 dark:text-slate-600 sm:inline">{comment.handle}</span>
-          <span className="text-slate-300 dark:text-slate-700">·</span>
-          <span className="shrink-0 text-[11px] text-slate-400 dark:text-slate-500">{comment.time}</span>
-          <CommentStatusLabel comment={comment} onRetry={onRetry} />
-          <CommentMoreMenu
-            canDelete={comment.authorUserId === viewerUserId && !("status" in comment)}
-            commentId={comment.id}
-            deleting={deletingCommentIds?.has(comment.id)}
-            onDelete={onDelete}
-          />
-        </div>
-
-        <p className="mt-1 text-[13px] leading-5 text-slate-700 dark:text-slate-300">{comment.body}</p>
-        {"status" in comment && comment.status === "failed" && comment.error ? (
-          <p className="mt-1 text-[11px] font-medium text-red-400">{comment.error}</p>
-        ) : null}
-
-        <div className="mt-0.5 flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => onReply?.(comment)}
-            className="text-[11.5px] font-bold text-slate-400 transition hover:text-slate-700 dark:text-slate-600 dark:hover:text-slate-400"
-          >
-            Reply{comment.replies.length > 0 ? ` ${comment.replies.length}` : ""}
-          </button>
-          {resourceId ? (!comment.status || comment.status === "sent") ? <LocalLikeButton ariaLabel="Like comment" icon="heart" live={false} resourceId={resourceId} commentId={comment.id} initialLiked={comment.viewerLiked} initialLabel={comment.likes} className="ml-auto inline-flex min-h-8 min-w-8 items-center justify-center gap-1 rounded-full text-xs text-slate-500 dark:text-slate-400" /> : null : <ActionButton icon={Heart} label={comment.likes} />}
+              Reply{comment.replies.length > 0 ? ` ${comment.replies.length}` : ""}
+            </button>
+            {comment.authorUserId === viewerUserId && !("status" in comment) ? (
+              <button type="button" disabled={deletingCommentIds?.has(comment.id)} onClick={() => onDelete?.(comment.id)} className="text-[11px] text-slate-400 hover:text-red-500 disabled:opacity-50">
+                {deletingCommentIds?.has(comment.id) ? "Deleting..." : "Delete"}
+              </button>
+            ) : null}
+            {resourceId ? (!comment.status || comment.status === "sent") ? <span className="absolute right-0 top-1/2 -translate-y-1/2"><LocalLikeButton ariaLabel="Like comment" icon="heart" live={false} resourceId={resourceId} commentId={comment.id} initialLiked={comment.viewerLiked} initialLabel={comment.likes} className="inline-flex min-h-8 min-w-8 items-center justify-center gap-1 rounded-full text-xs text-slate-500 dark:text-slate-400" /></span> : null : <ActionButton icon={Heart} label={comment.likes} />}
+          </div>
         </div>
 
         {comment.replies.map((reply) => (
           <div key={reply.id} className="mt-2 grid grid-cols-[36px_minmax(0,1fr)] gap-2">
             <Avatar subscriptionBadge={reply.subscriptionBadge} imageUrl={reply.avatarImageUrl} initials={reply.avatarInitials} href={reply.profileHref} compact />
-            <div className="min-w-0">
-              <div className="flex min-w-0 items-center gap-1.5">
+            <div className="relative min-w-0 pr-10">
+              <div className="flex min-w-0 items-center gap-1.5 leading-4">
                 {reply.profileHref ? (
                   <Link href={reply.profileHref} className="truncate text-[13px] font-bold text-slate-900 transition hover:text-slate-600 dark:text-slate-100 dark:hover:text-slate-300">
                     {reply.author}
@@ -377,18 +333,12 @@ function CommentCard({ comment, deletingCommentIds, onDelete, onReply, onRetry, 
                 <span className="text-slate-300 dark:text-slate-700">·</span>
                 <span className="shrink-0 text-[11px] text-slate-400 dark:text-slate-500">{reply.time}</span>
                 <CommentStatusLabel comment={reply} onRetry={onRetry} />
-                <CommentMoreMenu
-                  canDelete={reply.authorUserId === viewerUserId && !("status" in reply)}
-                  commentId={reply.id}
-                  deleting={deletingCommentIds?.has(reply.id)}
-                  onDelete={onDelete}
-                />
               </div>
-              <p className="mt-1 text-[13px] leading-5 text-slate-700 dark:text-slate-300">{reply.body}</p>
+              <p className="mt-0.5 text-[13px] leading-[18px] text-slate-700 dark:text-slate-300">{reply.body}</p>
               {"status" in reply && reply.status === "failed" && reply.error ? (
                 <p className="mt-1 text-[11px] font-medium text-red-400">{reply.error}</p>
               ) : null}
-              <div className="mt-0.5 flex items-center gap-3">
+              <div className="mt-0.5 flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => onReply?.(reply)}
@@ -396,7 +346,12 @@ function CommentCard({ comment, deletingCommentIds, onDelete, onReply, onRetry, 
                 >
                   Reply
                 </button>
-                {resourceId ? (!reply.status || reply.status === "sent") ? <LocalLikeButton ariaLabel="Like comment" icon="heart" live={false} resourceId={resourceId} commentId={reply.id} initialLiked={reply.viewerLiked} initialLabel={reply.likes} className="ml-auto inline-flex min-h-8 min-w-8 items-center justify-center gap-1 rounded-full text-xs text-slate-500 dark:text-slate-400" /> : null : <ActionButton icon={Heart} label={reply.likes} />}
+                {reply.authorUserId === viewerUserId && !("status" in reply) ? (
+                  <button type="button" disabled={deletingCommentIds?.has(reply.id)} onClick={() => onDelete?.(reply.id)} className="text-[11px] text-slate-400 hover:text-red-500 disabled:opacity-50">
+                    {deletingCommentIds?.has(reply.id) ? "Deleting..." : "Delete"}
+                  </button>
+                ) : null}
+                {resourceId ? (!reply.status || reply.status === "sent") ? <span className="absolute right-0 top-1/2 -translate-y-1/2"><LocalLikeButton ariaLabel="Like comment" icon="heart" live={false} resourceId={resourceId} commentId={reply.id} initialLiked={reply.viewerLiked} initialLabel={reply.likes} className="inline-flex min-h-8 min-w-8 items-center justify-center gap-1 rounded-full text-xs text-slate-500 dark:text-slate-400" /></span> : null : <ActionButton icon={Heart} label={reply.likes} />}
               </div>
             </div>
           </div>
@@ -648,9 +603,11 @@ function StudentPostContent({
   const [replyDraft, setReplyDraft] = useState("");
   const [replyingTo, setReplyingTo] = useState<DisplayComment | DisplayReply | null>(null);
   const submitLockRef = useRef(false);
-  const [loadedComments, setLoadedComments] = useState<StudentPostComment[] | null>(
-    () => readStudentCommentsSnapshot(post.id),
-  );
+  const [loadedComments, setLoadedComments] = useState<StudentPostComment[] | null>(null);
+  const [commentsReload, setCommentsReload] = useState(0);
+  useLayoutEffect(() => {
+    setLoadedComments(readStudentCommentsSnapshot(post.id, post.viewerUserId));
+  }, [post.id, post.viewerUserId]);
   const [commentsActive, setCommentsActive] = useState(initialCommentsActive);
   const [commentsError, setCommentsError] = useState<string | null>(null);
   const commentsSectionRef = useRef<HTMLElement | null>(null);
@@ -681,10 +638,11 @@ function StudentPostContent({
     setCommentsActive(true);
     setCommentsError(null);
     setLoadedComments(null);
+    setCommentsReload((value) => value + 1);
   }
 
   useEffect(() => {
-    if (!commentsActive || loadedComments !== null) return;
+    if (!commentsActive) return;
     let cancelled = false;
     async function loadComments() {
       setCommentsError(null);
@@ -693,12 +651,12 @@ function StudentPostContent({
         const response = await clientRateLimitedFetch(
           `/api/student/comments?${params.toString()}`,
           { cache: "no-store" },
-          { dedupe: true, key: `student-comments:${post.id}`, limit: 80, minIntervalMs: 0, windowMs: 10_000 },
+          { dedupe: true, key: `student-comments:${post.viewerUserId}:${post.id}`, limit: 80, minIntervalMs: 0, windowMs: 10_000 },
         );
         const payload = (await response.json().catch(() => null)) as { comments?: StudentPostComment[]; error?: string } | null;
         if (!response.ok || !payload?.comments) throw new Error(payload?.error ?? "Could not load discussions.");
         if (!cancelled) {
-          writeStudentCommentsSnapshot(post.id, payload.comments);
+          writeStudentCommentsSnapshot(post.id, payload.comments, post.viewerUserId);
           setLoadedComments(payload.comments);
         }
       } catch (error) {
@@ -710,7 +668,7 @@ function StudentPostContent({
     }
     void loadComments();
     return () => { cancelled = true; };
-  }, [commentsActive, loadedComments, post.id]);
+  }, [commentsActive, commentsReload, post.id, post.viewerUserId]);
 
   async function sendOptimisticComment({ body, commentId, parentCommentId }: { body: string; commentId: string; parentCommentId?: string }) {
     setOptimisticComments((comments) =>
@@ -725,6 +683,7 @@ function StudentPostContent({
       const payload = (await response.json().catch(() => null)) as { comment?: SavedCommentPayload; error?: string } | null;
       if (!response.ok) throw new Error(payload?.error ?? "Could not post this comment.");
       if (!payload?.comment) throw new Error("The saved comment could not be read.");
+      clearStudentCommentsSnapshot(post.id, post.viewerUserId);
       const savedComment = payload.comment;
       setOptimisticComments((comments) =>
         comments.map((comment) => comment.id === commentId ? { ...savedComment, status: "sent" as const } : comment),
@@ -784,6 +743,7 @@ function StudentPostContent({
       }, { key: `student-comment-delete:${post.id}`, limit: 10, minIntervalMs: 400, windowMs: 30_000 });
       const payload = (await response.json().catch(() => null)) as { error?: string } | null;
       if (!response.ok) throw new Error(payload?.error ?? "Could not delete this comment.");
+      clearStudentCommentsSnapshot(post.id, post.viewerUserId);
       setDeletedCommentIds((current) => new Set(current).add(commentId));
     } catch (error) {
       setComposerError(error instanceof Error ? error.message : "Could not delete this comment.");
@@ -813,7 +773,7 @@ function StudentPostContent({
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-2">
           {commentsError ? <div role="alert" className="py-4 text-sm text-red-500"><p>{commentsError}</p><button type="button" onClick={reloadComments} className="mt-2 min-h-11 font-semibold underline">Retry loading discussions</button></div>
             : commentsLoading ? <CommentSkeletonList />
-            : commentsList.length ? commentsList.map((comment) => <div key={comment.id} className="py-2">
+            : commentsList.length ? commentsList.map((comment) => <div key={comment.id} className="py-1.5">
               <CommentCard resourceId={post.id} comment={comment} deletingCommentIds={deletingCommentIds} onDelete={deleteComment}
                 onReply={(target) => setReplyingTo(target)} onRetry={retryComment} viewerUserId={post.viewerUserId} />
             </div>)
@@ -920,12 +880,12 @@ function StudentPostContent({
                 ) : null}
 
                 {commentsActive ? (
-                  <div className="mt-4 divide-y divide-slate-100 dark:divide-white/[0.04]">
+                  <div className="mt-2 divide-y divide-slate-100 dark:divide-white/[0.04]">
                     {commentsLoading && commentsList.length === 0 ? (
                       <CommentSkeletonList />
                     ) : commentsList.length > 0 ? (
                       commentsList.map((comment, index) => (
-                        <div key={comment.id} className={index === 0 ? "pb-2" : "py-2"}>
+                        <div key={comment.id} className={index === 0 ? "pb-1.5" : "py-1.5"}>
                           <CommentCard
                             resourceId={post.id}
                             comment={comment}

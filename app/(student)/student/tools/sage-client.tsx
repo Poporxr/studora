@@ -668,7 +668,7 @@ export function SageClient({
             {requestError && <SageAccessBanner error={requestError} onClose={() => setRequestError(null)} onStudy={mode === "research" && requestError.message.includes("switch to Study") ? () => { setMode("study"); setRequestError(null); } : undefined} />}
             {/* Messages Feed */}
             <div ref={messagesScrollRef} onScroll={event => { const el = event.currentTarget; followStreamRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }} className={`no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain ${embedded ? "px-3" : "px-3 sm:px-4"}`}>
-              <div className="mx-auto flex min-h-full w-full max-w-[760px] flex-col xl:max-w-[820px]">
+              <div className="mx-auto flex min-h-full w-full max-w-[840px] flex-col xl:max-w-[920px]">
                 {messages.length === 0 ? (
                   /* Empty state (Exactly Sage) */
                   <div className={`flex flex-1 flex-col items-start justify-center px-0 py-8 ${embedded ? "min-h-40" : "min-h-[calc(100dvh-240px)]"}`}>
@@ -762,7 +762,7 @@ export function SageClient({
 
             {/* Input Composer (Exact Sage UI) */}
             <footer className="shrink-0 p-2 bg-[#f5f5f5] dark:bg-[#0d0d0d] px-3 sm:px-4 border-t border-slate-200/80 dark:border-white/[0.06]">
-              <div className="mx-auto w-full max-w-[760px] xl:max-w-[820px]">
+              <div className="mx-auto w-full max-w-[840px] xl:max-w-[920px]">
                 
                 {/* Input card */}
                 <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition-shadow focus-within:shadow-[0_6px_28px_rgba(0,0,0,0.11)] dark:border-white/[0.07] dark:bg-[#1a1a1a] dark:shadow-[0_4px_20px_rgba(0,0,0,0.4)]">

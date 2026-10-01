@@ -203,7 +203,7 @@ export function StudentBookmarksClient({
           { cache: "no-store" },
           {
             dedupe: true,
-            key: `student-comments:${post.id}`,
+            key: `student-comments:${post.viewerUserId}:${post.id}`,
             limit: 80,
             minIntervalMs: 0,
             windowMs: 10_000,
@@ -215,7 +215,7 @@ export function StudentBookmarksClient({
             } | null;
 
             if (response.ok && payload?.comments) {
-              writeStudentCommentsSnapshot(post.id, payload.comments);
+              writeStudentCommentsSnapshot(post.id, payload.comments, post.viewerUserId);
             }
           })
           .catch(() => {});
