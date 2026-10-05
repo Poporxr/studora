@@ -6,7 +6,7 @@ import {
   Paperclip,
   Search,
   Drone,
-  UserRound,
+  MessageCircle,
 } from "lucide-react";
 
 const STUDENT_BASE_PATH = "/student";
@@ -61,10 +61,10 @@ export const studentNavItems: StudentNavItem[] = [
     match: [`${STUDENT_BASE_PATH}/search`],
   },
   {
-    href: `${STUDENT_BASE_PATH}/profile`,
-    label: "Profile",
-    icon: UserRound,
-    match: [`${STUDENT_BASE_PATH}/profile`],
+    href: `${STUDENT_BASE_PATH}/chats`,
+    label: "Chats",
+    icon: MessageCircle,
+    match: [`${STUDENT_BASE_PATH}/chats`],
   },
 ];
 

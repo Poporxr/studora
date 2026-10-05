@@ -1,6 +1,5 @@
-import { SettingsScreen } from "../_components/settings-screen";
-import { StudentProfileStatistics } from "../../_components/student-profile-statistics";
+import { redirect } from "next/navigation";
 
-export default function SettingsStatisticsPage() {
-  return <SettingsScreen title="Study statistics"><StudentProfileStatistics /></SettingsScreen>;
+export default function RetiredPage() {
+  redirect("/student/settings");
 }

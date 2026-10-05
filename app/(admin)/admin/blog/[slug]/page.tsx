@@ -5,7 +5,6 @@ import {
   CalendarDays,
   CheckCircle2,
   ChevronRight,
-  ExternalLink,
   Eye,
   FileText,
   Globe2,
@@ -356,7 +355,6 @@ export default async function AdminBlogDetailPage({
           </span>
         </div>
         <AdminBlogDetailActions
-          postSlug={post.slug}
           postTitle={post.title}
           status={status.label}
         />
@@ -425,14 +423,7 @@ export default async function AdminBlogDetailPage({
                 /blog/{post.slug}
               </span>
             </span>
-            <a
-              href={`/student/blog/${post.slug}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="ml-auto hidden items-center gap-1 text-[11.5px] text-slate-500 transition hover:text-slate-300 lg:flex"
-            >
-              View live <ExternalLink size={11} />
-            </a>
+
           </div>
         </div>
       </PanelCard>

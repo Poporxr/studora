@@ -1,13 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
   Archive,
   CalendarClock,
   Copy,
   Edit3,
-  Eye,
   MoreVertical,
   Send,
   Trash2,
@@ -23,13 +21,11 @@ type ConfirmAction = {
 };
 
 type AdminBlogDetailActionsProps = {
-  postSlug: string;
   postTitle: string;
   status: "Archived" | "Draft" | "Published" | "Scheduled";
 };
 
 export function AdminBlogDetailActions({
-  postSlug,
   postTitle,
   status,
 }: AdminBlogDetailActionsProps) {
@@ -61,14 +57,6 @@ export function AdminBlogDetailActions({
   return (
     <>
       <div className="flex flex-wrap items-center gap-2.5">
-        <Link
-          href={`/student/blog/${postSlug}`}
-          className="inline-flex h-10 items-center gap-2 rounded-[11px] border border-[#25314d] bg-[#0b1120] px-4 text-[13px] font-medium text-slate-100 transition hover:border-indigo-500/25 hover:bg-[#10172a]"
-        >
-          <Eye size={14} />
-          Preview
-        </Link>
-
         <button
           type="button"
           onClick={() =>

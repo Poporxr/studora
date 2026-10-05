@@ -65,12 +65,6 @@ const primaryAccountItems: AccountLinkItem[] = [
 
 const secondaryAccountItems: AccountLinkItem[] = [
   {
-    href: "/student/settings/statistics",
-    icon: BarChart3,
-    label: "Activity",
-    match: ["/student/settings/statistics"],
-  },
-  {
     href: "/student/settings",
     icon: Settings,
     label: "Settings",
@@ -192,6 +186,7 @@ function AccountDrawerContent({
     <div
       className={`fixed inset-0 z-[80] ${open ? "" : "pointer-events-none"}`}
       aria-hidden={!open}
+      inert={!open}
     >
       {/* Backdrop */}
       <button
@@ -238,21 +233,15 @@ function AccountDrawerContent({
             </div>
           </div>
 
-          {/* Meta info */}
-          <div className="mt-4 space-y-1 rounded-[12px] bg-white px-3 py-3 shadow-[0_1px_4px_rgba(15,23,42,0.06)] dark:bg-white/[0.04] dark:shadow-none">
-            {[
-              { label: "Followers", value: user.subscriberCount.toLocaleString() },
-              { label: "Following", value: user.subscriptionCount.toLocaleString() },
-            ].map(({ label, value }) => (
-              <Link key={label} onClick={onClose} href={`/student/profile/connections?tab=${label.toLowerCase()}`} className="flex min-w-0 items-center gap-2">
-                <span className="w-[92px] shrink-0 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-400 dark:text-slate-600">
-                  {label}
-                </span>
-                <span className="min-w-0 truncate text-[12px] font-semibold text-slate-700 dark:text-slate-300">
-                  {value}
-                </span>
-              </Link>
-            ))}
+          <div className="mt-4 grid grid-cols-2 divide-x divide-slate-200 dark:divide-white/10">
+            <Link onClick={onClose} href="/student/profile/connections?tab=following" className="min-h-11 rounded-sm focus-visible:outline-2">
+              <span className="block text-base font-bold">{user.subscriptionCount.toLocaleString()}</span>
+              <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">Following</span>
+            </Link>
+            <Link onClick={onClose} href="/student/profile/connections?tab=followers" className="min-h-11 rounded-sm pl-3 focus-visible:outline-2">
+              <span className="block text-base font-bold">{user.subscriberCount.toLocaleString()}</span>
+              <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">Followers</span>
+            </Link>
           </div>
         </div>
 
@@ -287,25 +276,6 @@ function AccountDrawerContent({
           </nav>
 
           <nav
-            aria-label="Activity links"
-            className="mt-3 border-t border-slate-200/80 pt-3 dark:border-white/[0.06]"
-          >
-            <p className="px-3 pb-1.5 text-[10.5px] font-black uppercase tracking-[0.12em] text-slate-400 dark:text-slate-600">
-              Activity
-            </p>
-            <div className="space-y-0.5">
-              {secondaryAccountItems.slice(0, 1).map((item) => (
-                <AccountDrawerLink
-                  key={item.href}
-                  item={item}
-                  onClick={onClose}
-                  pathname={pathname}
-                />
-              ))}
-            </div>
-          </nav>
-
-          <nav
             aria-label="Settings links"
             className="mt-3 border-t border-slate-200/80 pt-3 dark:border-white/[0.06]"
           >
@@ -313,7 +283,7 @@ function AccountDrawerContent({
               Settings
             </p>
             <div className="space-y-0.5">
-              {secondaryAccountItems.slice(1).map((item) => (
+              {secondaryAccountItems.map((item) => (
                 <AccountDrawerLink
                   key={item.href}
                   item={item}

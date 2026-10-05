@@ -1,8 +1,5 @@
-import { StudentBlogIndexClient } from "../_components/student-blog-index-client";
-import { getStudentBlogIndexData } from "../_components/student-blog-db";
+import { redirect } from "next/navigation";
 
-export default async function BlogPage() {
-  const { articles, categories } = await getStudentBlogIndexData();
-
-  return <StudentBlogIndexClient articles={articles} categories={categories} />;
+export default function RetiredPage() {
+  redirect("/student/home");
 }

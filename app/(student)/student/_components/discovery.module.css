@@ -935,7 +935,7 @@
   border-radius: 10px;
   min-width: 0;
 }
-.classmate > span {
+.classmateInfo {
   min-width: 0;
   flex: 1;
 }
@@ -981,4 +981,25 @@
     border-radius: 0;
     padding: 9px 0;
   }
+}
+
+.resourceLink {
+  width: 100%;
+  text-align: left;
+}
+.classmate > :first-child {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  aspect-ratio: 1;
+}
+
+.refreshStatus {
+  padding: 8px 20px;
+  font-size: 11px;
+  color: var(--student-text-muted);
+}
+.refreshStatus button {
+  text-decoration: underline;
+  margin-left: 5px;
 }

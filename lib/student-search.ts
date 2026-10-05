@@ -334,7 +334,23 @@ async function getResources({
       },
       university: { select: { id: true, name: true, shortName: true } },
       files: {
-        include: { uploadedDocument: { select: { thumbnailUrl: true } } },
+        include: {
+          uploadedDocument: {
+            select: {
+              thumbnailUrl: true,
+              previewPages: {
+                select: {
+                  imageUrl: true,
+                  width: true,
+                  height: true,
+                  pageNumber: true,
+                },
+                orderBy: { pageNumber: "asc" },
+                take: 10,
+              },
+            },
+          },
+        },
         orderBy: { sortOrder: "asc" },
         take: 1,
       },
@@ -678,6 +694,7 @@ export async function getStudentSearchDataFresh({
         href: `/student/post/${resource.id}`,
         thumbnailUrl:
           resource.thumbnailUrl ?? file?.uploadedDocument?.thumbnailUrl ?? null,
+        previewPages: file?.uploadedDocument?.previewPages ?? [],
         kind: resource.kind,
         universityId: resource.university.id,
         university: resource.university.shortName ?? resource.university.name,

@@ -1,16 +1,11 @@
 "use client";
 
-import Image from "next/image";
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import Cropper, { type Area } from "react-easy-crop";
 import {
   useActionState,
   useEffect,
-  useMemo,
   useRef,
   useState,
-  type ChangeEvent,
   type FormEvent,
 } from "react";
 import { useFormStatus } from "react-dom";
@@ -18,11 +13,9 @@ import {
   AlertTriangle,
   Bell,
   Building2,
-  Camera,
   Check,
   GraduationCap,
   IdCard,
-  ImagePlus,
   Loader2,
   Mail,
   Phone,
@@ -36,81 +29,19 @@ import {
   updateAcademicProfile,
   updateAccountSettings,
   updateNotificationPreferences,
-  updatePersonalProfile,
 } from "../settings/edit/actions";
 import {
   type AcademicProfileValues,
   type AccountSettingsValues,
   type NotificationPreferencesValues,
-  type PersonalProfileValues,
   type SettingsActionState,
   academicProfileSchema,
   accountSettingsSchema,
   notificationPreferencesSchema,
-  personalProfileSchema,
-  validateProfileImageFile,
 } from "../settings/edit/schema";
-import { DefaultImage } from "./default-image";
 import { StudentBackButton } from "./student-back-button";
 
 type FieldErrors<T extends string> = Partial<Record<T | "profileImage", string>>;
-
-async function createCroppedImageFile({
-  fileName,
-  imageSrc,
-  mimeType,
-  pixelCrop,
-}: {
-  fileName: string;
-  imageSrc: string;
-  mimeType: string;
-  pixelCrop: Area;
-}) {
-  const image = await new Promise<HTMLImageElement>((resolve, reject) => {
-    const element = document.createElement("img");
-    element.onload = () => resolve(element);
-    element.onerror = () => reject(new Error("Could not load selected image."));
-    element.src = imageSrc;
-  });
-  const canvas = document.createElement("canvas");
-  const size = Math.min(pixelCrop.width, pixelCrop.height);
-
-  canvas.width = size;
-  canvas.height = size;
-
-  const context = canvas.getContext("2d");
-  if (!context) {
-    throw new Error("Could not prepare the cropped image.");
-  }
-
-  context.drawImage(
-    image,
-    pixelCrop.x,
-    pixelCrop.y,
-    size,
-    size,
-    0,
-    0,
-    size,
-    size,
-  );
-
-  const blob = await new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob(
-      (value) => {
-        if (value) resolve(value);
-        else reject(new Error("Could not crop the selected image."));
-      },
-      mimeType || "image/jpeg",
-      0.9,
-    );
-  });
-
-  return new File([blob], fileName, {
-    lastModified: Date.now(),
-    type: blob.type || mimeType || "image/jpeg",
-  });
-}
 
 type DepartmentOption = {
   id: string;
@@ -148,22 +79,6 @@ function getChangedPayload<T extends Record<string, unknown>>(
 
   for (const key of Object.keys(currentValues) as (keyof T)[]) {
     if (currentValues[key] !== originalValues[key]) {
-      payload[key] = currentValues[key];
-    }
-  }
-
-  return payload;
-}
-
-function getTouchedChangedPayload<T extends Record<string, unknown>>(
-  currentValues: T,
-  originalValues: T,
-  touchedFields: Partial<Record<keyof T, boolean>>,
-) {
-  const payload: Partial<T> = {};
-
-  for (const key of Object.keys(currentValues) as (keyof T)[]) {
-    if (touchedFields[key] && currentValues[key] !== originalValues[key]) {
       payload[key] = currentValues[key];
     }
   }
@@ -338,403 +253,6 @@ function SaveButton({ disabled }: { disabled: boolean }) {
       )}
       {pending ? "Saving" : "Save"}
     </button>
-  );
-}
-
-export function PersonalProfileForm({
-  initialValues,
-}: {
-  initialValues: PersonalProfileValues & {
-    imageUrl: string;
-    initials: string;
-  };
-}) {
-  const [state, formAction] = useActionState(updatePersonalProfile, idleState);
-  const originalValues = useMemo(
-    () => ({
-      bio: initialValues.bio,
-      firstName: initialValues.firstName,
-      lastName: initialValues.lastName,
-      username: initialValues.username,
-    }),
-    [initialValues],
-  );
-  const [values, setValues] = useState(originalValues);
-  const [errors, setErrors] = useState<FieldErrors<keyof PersonalProfileValues & string>>({});
-  const [touchedFields, setTouchedFields] = useState<
-    Partial<Record<keyof PersonalProfileValues, boolean>>
-  >({});
-  const [submitted, setSubmitted] = useState(false);
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [pendingCropFile, setPendingCropFile] = useState<File | null>(null);
-  const [crop, setCrop] = useState({ x: 0, y: 0 });
-  const [cropDialogOpen, setCropDialogOpen] = useState(false);
-  const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
-  const [previewUrl, setPreviewUrl] = useState(initialValues.imageUrl);
-  const [cropPreviewUrl, setCropPreviewUrl] = useState<string | null>(null);
-  const [selectedImageName, setSelectedImageName] = useState("profile-image.jpg");
-  const [selectedImageType, setSelectedImageType] = useState("image/jpeg");
-  const payloadRef = useRef<HTMLInputElement>(null);
-  const profileImageInputRef = useRef<HTMLInputElement>(null);
-  const objectUrlRef = useRef<string | null>(null);
-  const cropObjectUrlRef = useRef<string | null>(null);
-  const changedPayload = getTouchedChangedPayload(
-    values,
-    originalValues,
-    touchedFields,
-  );
-  const isDirty = hasChanges(changedPayload, Boolean(imageFile));
-
-  useActionToast(state);
-
-  useEffect(() => {
-    return () => {
-      if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
-      if (cropObjectUrlRef.current) URL.revokeObjectURL(cropObjectUrlRef.current);
-    };
-  }, []);
-
-  function updateField(field: keyof PersonalProfileValues, value: string) {
-    setTouchedFields((current) => ({ ...current, [field]: true }));
-    setValues((current) => ({ ...current, [field]: value }));
-  }
-
-  function setPreviewObjectUrl(file: File) {
-    if (objectUrlRef.current) {
-      URL.revokeObjectURL(objectUrlRef.current);
-      objectUrlRef.current = null;
-    }
-
-    const objectUrl = URL.createObjectURL(file);
-    objectUrlRef.current = objectUrl;
-    setPreviewUrl(objectUrl);
-  }
-
-  function clearCommittedImageSelection() {
-    if (objectUrlRef.current) {
-      URL.revokeObjectURL(objectUrlRef.current);
-      objectUrlRef.current = null;
-    }
-
-    setImageFile(null);
-    setPreviewUrl(initialValues.imageUrl);
-
-    if (profileImageInputRef.current) {
-      profileImageInputRef.current.value = "";
-    }
-  }
-
-  function clearCropSelection() {
-    if (cropObjectUrlRef.current) {
-      URL.revokeObjectURL(cropObjectUrlRef.current);
-      cropObjectUrlRef.current = null;
-    }
-
-    setPendingCropFile(null);
-    setCropPreviewUrl(null);
-    setCropDialogOpen(false);
-    setCroppedAreaPixels(null);
-
-    if (profileImageInputRef.current) {
-      if (imageFile) {
-        const dataTransfer = new DataTransfer();
-        dataTransfer.items.add(imageFile);
-        profileImageInputRef.current.files = dataTransfer.files;
-      } else {
-        profileImageInputRef.current.value = "";
-      }
-    }
-  }
-
-  function handleImageChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0] ?? null;
-
-    if (cropObjectUrlRef.current) {
-      URL.revokeObjectURL(cropObjectUrlRef.current);
-      cropObjectUrlRef.current = null;
-    }
-
-    if (!file) {
-      clearCropSelection();
-      clearCommittedImageSelection();
-      setErrors((current) => {
-        const next = { ...current };
-        delete next.profileImage;
-        return next;
-      });
-      return;
-    }
-
-    const imageError = validateProfileImageFile(file);
-
-    if (imageError) {
-      setPendingCropFile(null);
-      setCropPreviewUrl(null);
-      setCropDialogOpen(false);
-      setCroppedAreaPixels(null);
-      setErrors((current) => ({ ...current, profileImage: imageError }));
-
-      if (profileImageInputRef.current) {
-        if (imageFile) {
-          const dataTransfer = new DataTransfer();
-          dataTransfer.items.add(imageFile);
-          profileImageInputRef.current.files = dataTransfer.files;
-        } else {
-          profileImageInputRef.current.value = "";
-        }
-      }
-
-      return;
-    }
-
-    const objectUrl = URL.createObjectURL(file);
-
-    cropObjectUrlRef.current = objectUrl;
-    setPendingCropFile(file);
-    setSelectedImageName(file.name || "profile-image.jpg");
-    setSelectedImageType(file.type || "image/jpeg");
-    setCropPreviewUrl(objectUrl);
-    setCrop({ x: 0, y: 0 });
-    setCroppedAreaPixels(null);
-    setCropDialogOpen(true);
-    setErrors((current) => ({ ...current, profileImage: undefined }));
-  }
-
-  async function applyImageCrop() {
-    if (!cropPreviewUrl || !pendingCropFile || !croppedAreaPixels) return;
-
-    try {
-      const croppedFile = await createCroppedImageFile({
-        fileName: selectedImageName,
-        imageSrc: cropPreviewUrl,
-        mimeType: selectedImageType,
-        pixelCrop: croppedAreaPixels,
-      });
-      const imageError = validateProfileImageFile(croppedFile);
-
-      if (imageError) {
-        setErrors((current) => ({ ...current, profileImage: imageError }));
-        return;
-      }
-
-      setImageFile(croppedFile);
-      setPreviewObjectUrl(croppedFile);
-      clearCropSelection();
-
-      if (profileImageInputRef.current) {
-        const dataTransfer = new DataTransfer();
-        dataTransfer.items.add(croppedFile);
-        profileImageInputRef.current.files = dataTransfer.files;
-      }
-    } catch (error) {
-      setErrors((current) => ({
-        ...current,
-        profileImage:
-          error instanceof Error ? error.message : "Could not crop the selected image.",
-      }));
-    }
-  }
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    setSubmitted(true);
-    const parsed = personalProfileSchema.safeParse(values);
-    const nextErrors = parsed.success
-      ? {}
-      : flattenZodErrors<keyof PersonalProfileValues & string>(parsed.error);
-
-    if (imageFile) {
-      const imageError = validateProfileImageFile(imageFile);
-      if (imageError) nextErrors.profileImage = imageError;
-    }
-
-    setErrors(nextErrors);
-
-    if (!parsed.success || Object.keys(nextErrors).length > 0) {
-      event.preventDefault();
-      return;
-    }
-
-    const payload = getTouchedChangedPayload(
-      parsed.data,
-      originalValues,
-      touchedFields,
-    );
-
-    if (!hasChanges(payload, Boolean(imageFile))) {
-      event.preventDefault();
-      return;
-    }
-
-    if (payloadRef.current) {
-      payloadRef.current.value = JSON.stringify(payload);
-    }
-  }
-
-  const displayedErrors = submitted ? { ...state.fieldErrors, ...errors } : errors;
-
-  return (
-    <form action={formAction} onSubmit={handleSubmit} className="space-y-5">
-      <Link href="/student/profile" className="inline-flex min-h-11 items-center text-sm font-semibold">Back to profile</Link>
-      <input ref={payloadRef} type="hidden" name="payload" />
-      <FormCard
-        icon={UserRound}
-        title="Edit profile"
-        description="Update your profile identity. These details appear on resource and contributor pages."
-      >
-        <div className="flex flex-col gap-5 sm:flex-row">
-          <div className="relative h-24 w-24 shrink-0">
-            {previewUrl ? (
-              <Image
-                src={previewUrl}
-                alt="Student profile image"
-                width={96}
-                height={96}
-                className="h-24 w-24 rounded-full border border-[var(--student-border)] object-cover"
-                unoptimized
-              />
-            ) : (
-              <DefaultImage
-                alt="Student profile image"
-                variant="avatar"
-                initials={initialValues.initials}
-                tone="violet"
-                className="h-24 w-24 rounded-full border border-[var(--student-border)]"
-              />
-            )}
-            <label className="absolute -bottom-1 -right-1 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface)] text-[var(--student-accent)] shadow-[var(--student-shadow)] transition hover:bg-[var(--student-surface-alt)]">
-              <Camera className="h-4 w-4" strokeWidth={2} />
-              <input
-                ref={profileImageInputRef}
-                type="file"
-                name="profileImage"
-                accept="image/png,image/jpeg,image/webp"
-                className="sr-only"
-                onChange={handleImageChange}
-              />
-            </label>
-          </div>
-          <div className="min-w-0 flex-1">
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--student-text-muted)]">
-              <ImagePlus className="h-3.5 w-3.5" />
-              Profile Photo
-            </span>
-            <FieldError message={displayedErrors.profileImage} />
-          </div>
-        </div>
-
-        {cropDialogOpen && cropPreviewUrl ? (
-          <div className="fixed inset-0 z-[110] flex items-end justify-center bg-black/70 px-3 pb-[calc(env(safe-area-inset-bottom,0px)+5.75rem)] pt-4 backdrop-blur-sm sm:items-center sm:p-6 md:p-8">
-            <div className="max-h-[calc(100dvh-7rem)] w-full max-w-[520px] overflow-y-auto rounded-3xl border border-[var(--student-border)] bg-[var(--student-shell-strong)] p-4 shadow-2xl sm:max-h-[calc(100dvh-3rem)] sm:p-5 md:max-w-[560px]">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <h3 className="text-[15px] font-extrabold text-[var(--student-text)]">
-                    Edit profile photo
-                  </h3>
-                  <p className="mt-1 text-[12px] text-[var(--student-text-muted)]">
-                    Pinch or drag to frame your avatar.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={clearCropSelection}
-                  className="rounded-full px-3 py-1.5 text-[12px] font-bold text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
-                >
-                  Cancel
-                </button>
-              </div>
-
-              <div className="relative mt-4 h-[min(58dvh,320px)] min-h-[220px] overflow-hidden rounded-2xl bg-black sm:h-[320px] md:h-[360px]">
-                <Cropper
-                  image={cropPreviewUrl}
-                  crop={crop}
-                  zoom={1}
-                  aspect={1}
-                  cropShape="round"
-                  showGrid={false}
-                  onCropChange={setCrop}
-                  onCropComplete={(_, pixels) => setCroppedAreaPixels(pixels)}
-                />
-              </div>
-
-              <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                <button
-                  type="button"
-                  onClick={clearCropSelection}
-                  className="inline-flex h-10 items-center justify-center rounded-full border border-[var(--student-border)] px-4 text-[12px] font-bold text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)]"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void applyImageCrop()}
-                  className="inline-flex h-10 items-center justify-center rounded-full bg-[var(--student-accent)] px-4 text-[12px] font-extrabold text-white transition hover:bg-[var(--student-accent-strong)]"
-                >
-                  Use crop
-                </button>
-              </div>
-            </div>
-          </div>
-        ) : null}
-
-        <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          <TextField
-            name="firstName"
-            label="First name"
-            placeholder="Enter first name"
-            value={values.firstName}
-            onChange={(value) => updateField("firstName", value)}
-            icon={UserRound}
-            error={displayedErrors.firstName}
-          />
-          <TextField
-            name="lastName"
-            label="Last name"
-            placeholder="Enter last name"
-            value={values.lastName}
-            onChange={(value) => updateField("lastName", value)}
-            icon={UserRound}
-            error={displayedErrors.lastName}
-          />
-          <div className="sm:col-span-2">
-            <TextField
-              name="username"
-              label="Username"
-              placeholder="username"
-              value={values.username}
-              onChange={(value) => updateField("username", value)}
-              icon={UserRound}
-              error={displayedErrors.username}
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <FieldLabel htmlFor="bio">Bio</FieldLabel>
-            <textarea
-              id="bio"
-              name="bio"
-              value={values.bio}
-              maxLength={300}
-              placeholder="Short note about your department, study interests, or resource focus."
-              onChange={(event) => updateField("bio", event.target.value)}
-              className={`mt-2 min-h-24 w-full resize-none rounded-lg border bg-[var(--student-surface)] px-3 py-3 text-[14px] font-medium leading-6 text-[var(--student-text)] shadow-[var(--student-shadow)] outline-none transition placeholder:text-[var(--student-text-soft)] focus:border-[var(--student-accent-border)] ${
-                displayedErrors.bio
-                  ? "border-red-300"
-                  : "border-[var(--student-border)]"
-              }`}
-            />
-            <div className="mt-1 flex items-start justify-between gap-3">
-              <FieldError message={displayedErrors.bio} />
-              <span className="ml-auto text-[12px] text-[var(--student-text-soft)]">
-                {values.bio.length}/300
-              </span>
-            </div>
-          </div>
-        </div>
-      </FormCard>
-
-      <div className="flex justify-end">
-        <SaveButton disabled={!isDirty} />
-      </div>
-    </form>
   );
 }
 

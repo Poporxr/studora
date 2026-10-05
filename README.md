@@ -22,6 +22,14 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 
 ## Learn More
 
+### Mobile app links on Chats
+
+Set `NEXT_PUBLIC_ANDROID_APP_URL` and/or `NEXT_PUBLIC_IOS_APP_URL` to the released
+app's download URLs. The student Chats page displays the configured buttons.
+Without these values, it shows an app-access contact link instead. Chat counts
+come from the signed-in student's existing Convex conversations and refresh
+every minute while the page is visible; web visits do not mark messages as read.
+
 To learn more about Next.js, take a look at the following resources:
 
 - [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.

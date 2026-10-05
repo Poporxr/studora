@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { StudentChatsBadge } from "./student-chats-provider";
 import { Layers3 } from "lucide-react";
 
 import {
@@ -70,6 +71,7 @@ export function StudentMobileBottomNav() {
               <Link
                 key={item.href}
                 href={href}
+                prefetch={href === "/student/search" ? true : undefined}
                 aria-current={active ? "page" : undefined}
                 className="group flex min-w-0 flex-1 flex-col items-center gap-1 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 dark:focus-visible:ring-white/20"
               >
@@ -89,6 +91,7 @@ export function StudentMobileBottomNav() {
                     strokeWidth={active ? 3 : 2.2}
                   />
 
+                  {item.href === "/student/chats" && <StudentChatsBadge />}
                   {item.showIndicator && !active ? (
                     <span className="absolute right-[6px] top-[6px] h-1.5 w-1.5 rounded-full bg-red-400" />
                   ) : null}

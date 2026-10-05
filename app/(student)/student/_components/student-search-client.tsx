@@ -17,6 +17,10 @@ import type {
   DiscoveryMode,
   StudentSearchPageData,
 } from "./student-search-types";
+import {
+  readDiscoveryCache,
+  writeDiscoveryCache,
+} from "@/lib/student-discovery-cache";
 import styles from "./discovery.module.css";
 
 const categories: DiscoveryCategory[] = [
@@ -30,12 +34,14 @@ const modes: DiscoveryMode[] = ["for-you", "trending", "university"];
 const RECENT_KEY = "studora:student-search:recent";
 export function StudentSearchClient({
   data,
+  viewerId,
   initialQuery,
   initialTab,
   initialMode = "for-you",
   initialSearchOpen = Boolean(initialQuery) || initialTab !== "top",
 }: {
   data: StudentSearchPageData;
+  viewerId: string;
   initialQuery: string;
   initialTab: string;
   initialMode?: DiscoveryMode;
@@ -57,7 +63,13 @@ export function StudentSearchClient({
   const term = query.trim();
   const requestKey = `${searchOpen}:${mode}:${term}:${classmatesOnly}`;
   const [result, setResult] = useState({ key: requestKey, data });
-  const loading = result.key !== requestKey && failure !== requestKey;
+  const cached =
+    result.key !== requestKey ? readDiscoveryCache(viewerId, requestKey) : null;
+  const loading =
+    result.key !== requestKey && !cached && failure !== requestKey;
+  useEffect(() => {
+    writeDiscoveryCache(viewerId, result.key, result.data);
+  }, [viewerId, result]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -92,6 +104,7 @@ export function StudentSearchClient({
           if (!response.ok) throw new Error("Search unavailable");
           const next = (await response.json()) as StudentSearchPageData;
           if (!controller.signal.aborted) {
+            writeDiscoveryCache(viewerId, requestKey, next);
             setResult({ key: requestKey, data: next });
             setFailure(null);
             setRetry(0);
@@ -106,7 +119,16 @@ export function StudentSearchClient({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [requestKey, result.key, retry, term, mode, searchOpen, classmatesOnly]);
+  }, [
+    requestKey,
+    result.key,
+    retry,
+    term,
+    mode,
+    searchOpen,
+    classmatesOnly,
+    viewerId,
+  ]);
   useEffect(() => {
     const params = new URLSearchParams();
     if (searchOpen) {
@@ -141,7 +163,10 @@ export function StudentSearchClient({
     setTab(category);
     setFailure(null);
   }
-  const visible = result.data;
+  const visible = cached ?? result.data;
+  const hasResults = categories.some(
+    (category) => visible[category].length > 0,
+  );
   return (
     <div
       className={`${styles.discovery} ${searchOpen ? styles.searchOnly : ""}`}
@@ -292,7 +317,26 @@ export function StudentSearchClient({
           </div>
         ) : null}
         <div aria-live="polite" aria-busy={loading}>
-          {loading ? (
+          {loading && hasResults ? (
+            <p className={styles.refreshStatus} role="status">
+              Updating results...
+            </p>
+          ) : null}
+          {failure === requestKey && hasResults ? (
+            <p className={styles.refreshStatus}>
+              Could not refresh. Showing saved results.{" "}
+              <button
+                type="button"
+                onClick={() => {
+                  setFailure(null);
+                  setRetry((value) => value + 1);
+                }}
+              >
+                Retry
+              </button>
+            </p>
+          ) : null}
+          {loading && !hasResults ? (
             <div className={styles.loading}>
               <span>Finding your next discovery...</span>
               <div className={styles.skeletonGrid}>
@@ -301,7 +345,7 @@ export function StudentSearchClient({
                 ))}
               </div>
             </div>
-          ) : failure === requestKey ? (
+          ) : failure === requestKey && !hasResults ? (
             <div className={styles.empty}>
               <h2>Could not load results</h2>
               <button
@@ -318,7 +362,8 @@ export function StudentSearchClient({
           ) : searchOpen && tab !== "top" ? (
             <section className={styles.section}>
               <PaginatedDiscoveryResults
-                key={`${requestKey}:${tab}`}
+                key={`${requestKey}:${tab}:${cached ? "cached" : result.key}`}
+                paused={loading || failure === requestKey}
                 initialData={visible}
                 category={tab}
                 query={term}
@@ -413,7 +458,8 @@ export function StudentSearchClient({
                       </h2>
                     </div>
                     <PaginatedDiscoveryResults
-                      key={requestKey}
+                      key={`${requestKey}:${cached ? "cached" : result.key}`}
+                      paused={loading || failure === requestKey}
                       initialData={visible}
                       category="resources"
                       mode={mode}

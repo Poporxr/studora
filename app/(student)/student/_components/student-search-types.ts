@@ -4,6 +4,7 @@ export type StudentSearchResource = {
   title: string;
   description: string;
   thumbnailUrl?: string | null;
+  previewPages?: { imageUrl: string; width: number; height: number; pageNumber: number }[];
   kind?: string;
   universityId?: string;
   university?: string;

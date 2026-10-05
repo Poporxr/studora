@@ -1,3 +1,4 @@
+import { requireStudentUser } from "@/lib/auth/current-user";
 import type { DiscoveryMode } from "../_components/student-search-types";
 import { getStudentSearchData } from "@/lib/student-search";
 
@@ -18,7 +19,10 @@ export default async function SearchPage({
     mode?: string;
   }>;
 }) {
-  const query = await searchParams;
+  const [query, viewer] = await Promise.all([
+    searchParams,
+    requireStudentUser(),
+  ]);
   const initialQuery = getSearchParamValue(query.q) ?? "";
   const mode: DiscoveryMode =
     query.mode === "trending" || query.mode === "university"
@@ -31,7 +35,9 @@ export default async function SearchPage({
 
   return (
     <StudentSearchClient
+      key={viewer.id}
       data={data}
+      viewerId={viewer.id}
       initialMode={mode}
       initialSearchOpen={Boolean(initialQuery) || Boolean(query.tab)}
       initialQuery={initialQuery}

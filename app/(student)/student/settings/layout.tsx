@@ -9,7 +9,7 @@ const titles: Record<string, string> = {
   university: "University", institution: "Choose university", department: "Choose department", level: "Choose level",
   subscription: "Your plan", billing: "Billing", payment: "Payment overview", appearance: "Appearance",
   privacy: "Privacy", security: "Account & security", notifications: "Notifications", preferences: "Preferences",
-  chats: "Chats", storage: "Storage and data", help: "Help", statistics: "Study statistics",
+  chats: "Chats", storage: "Storage and data", help: "Help",
   "privacy-policy": "Privacy policy", terms: "Terms of service", cookies: "Cookie policy",
   "community-guidelines": "Community guidelines", downloads: "Downloads", saved: "Saved",
 };

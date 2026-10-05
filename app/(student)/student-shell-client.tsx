@@ -12,6 +12,7 @@ import {
   StudentNotificationsPanel,
   StudentNotificationsProvider,
 } from "./student/_components/student-notifications";
+import { StudentChatsProvider } from "./student/_components/student-chats-provider";
 import { StudentSidebar } from "./student/_components/student-sidebar";
 import { StudentTopbar } from "./student/_components/student-topbar";
 
@@ -71,6 +72,7 @@ export function StudentShellClient({
 
   return (
     <StudentNotificationsProvider userId={user.id}>
+      <StudentChatsProvider key={user.id}>
       <StudentAccountDrawerProvider user={user}>
         <div className="h-dvh overflow-hidden bg-[var(--student-app-bg)] text-[var(--student-text)] transition-colors duration-300">
           <StudentDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
@@ -115,6 +117,7 @@ export function StudentShellClient({
           {!isSettingsPage && !isCourseDetailPage && !isPublicProfilePage && !pathname.startsWith("/student/profile/") && <StudentMobileBottomNav />}
         </div>
       </StudentAccountDrawerProvider>
+      </StudentChatsProvider>
     </StudentNotificationsProvider>
   );
 }

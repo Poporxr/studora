@@ -1,8 +1,6 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import { useState } from "react";
-import { Dialog } from "radix-ui";
+import { StudentFeedPreview } from "../home/student-feed-preview";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -22,66 +20,66 @@ import type {
 } from "./student-search-types";
 import styles from "./discovery.module.css";
 
-const PostOverview = dynamic(
-  () => import("./student-post-page").then((module) => module.StudentPostPage),
-  { ssr: false },
-);
-
 export function ResourceResults({
   resources,
 }: {
   resources: StudentSearchResource[];
 }) {
-  const [previewId, setPreviewId] = useState<string | null>(null);
   return (
     <>
       <div className={styles.resourceGrid}>
         {resources.map((resource) => (
           <article key={resource.id} className={styles.resource}>
-            <Link
-              href={resource.href}
-              onClick={(event) => {
-                if (
-                  event.button === 0 &&
-                  !event.ctrlKey &&
-                  !event.metaKey &&
-                  !event.shiftKey &&
-                  !event.altKey
-                ) {
-                  event.preventDefault();
-                  setPreviewId(resource.id);
-                }
+            <StudentFeedPreview
+              item={{
+                id: resource.id,
+                title: resource.title,
+                kind: "RESOURCE",
+                badge: resource.type,
+                pages: resource.pages ?? "",
+                fileSize: resource.size,
+                fileUrl: null,
+                previewHref: resource.href,
+                thumbnailUrl: resource.thumbnailUrl,
+                previewPages: resource.previewPages,
               }}
-              className={styles.resourceLink}
-              aria-label={`Preview ${resource.title}`}
-              aria-haspopup="dialog"
-            >
-              <div className={styles.preview}>
-                {resource.thumbnailUrl ? (
-                  <Image
-                    src={resource.thumbnailUrl}
-                    alt=""
-                    fill
-                    sizes="(max-width: 640px) 45vw, 240px"
-                    className={styles.previewImage}
-                  />
-                ) : (
-                  <div className={styles.paper}>
-                    <FileText size={16} strokeWidth={1.5} />
-                    <span>{resource.courseCode || resource.type}</span>
-                    <strong>{resource.title}</strong>
-                    <i />
-                    <i />
-                    <i />
+              trigger={
+                <button
+                  type="button"
+                  className={styles.resourceLink}
+                  aria-label={`Preview ${resource.title}`}
+                  aria-haspopup="dialog"
+                >
+                  <div className={styles.preview}>
+                    {resource.thumbnailUrl ? (
+                      <Image
+                        src={resource.thumbnailUrl}
+                        alt=""
+                        fill
+                        sizes="(max-width: 640px) 45vw, 240px"
+                        className={styles.previewImage}
+                      />
+                    ) : (
+                      <div className={styles.paper}>
+                        <FileText size={16} strokeWidth={1.5} />
+                        <span>{resource.courseCode || resource.type}</span>
+                        <strong>{resource.title}</strong>
+                        <i />
+                        <i />
+                        <i />
+                      </div>
+                    )}
+                    <span className={styles.fileBadge}>
+                      {resource.fileType}
+                    </span>
+                    <span className={styles.viewBadge}>
+                      <Eye size={13} />
+                      {resource.views}
+                    </span>
                   </div>
-                )}
-                <span className={styles.fileBadge}>{resource.fileType}</span>
-                <span className={styles.viewBadge}>
-                  <Eye size={13} />
-                  {resource.views}
-                </span>
-              </div>
-            </Link>
+                </button>
+              }
+            />
             <Link href={resource.href}>
               <h3>{resource.title}</h3>
             </Link>
@@ -104,31 +102,6 @@ export function ResourceResults({
           </article>
         ))}
       </div>
-      <Dialog.Root
-        open={Boolean(previewId)}
-        onOpenChange={(open) => {
-          if (!open) setPreviewId(null);
-        }}
-      >
-        <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-[85] bg-black/50" />
-          <Dialog.Content
-            aria-describedby={undefined}
-            className="fixed inset-0 z-[86] overflow-y-auto bg-[var(--student-app-bg)] outline-none md:inset-4 md:rounded-2xl"
-          >
-            <Dialog.Title className="sr-only">Resource overview</Dialog.Title>
-            {previewId ? (
-              <PostOverview
-                postId={previewId}
-                mode="overlay"
-                initialCommentsActive={false}
-                showRightRail
-                onClose={() => setPreviewId(null)}
-              />
-            ) : null}
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
     </>
   );
 }
@@ -200,7 +173,7 @@ export function PeopleResults({ people }: { people: StudentSearchPerson[] }) {
             imageUrl={person.imageUrl}
             size={32}
           />
-          <span>
+          <span className={styles.classmateInfo}>
             <strong>
               {person.name}
               {person.isVerified ? (

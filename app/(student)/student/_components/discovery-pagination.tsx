@@ -23,6 +23,7 @@ export function PaginatedDiscoveryResults({
   mode = "for-you",
   campusId,
   excludeFollowing = false,
+  paused = false,
 }: {
   initialData: StudentSearchPageData;
   category: DiscoveryCategory;
@@ -30,6 +31,7 @@ export function PaginatedDiscoveryResults({
   mode?: DiscoveryMode;
   campusId?: string;
   excludeFollowing?: boolean;
+  paused?: boolean;
 }) {
   const [data, setData] = useState(initialData);
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
@@ -41,7 +43,7 @@ export function PaginatedDiscoveryResults({
   useEffect(() => () => controller.current?.abort(), []);
   useEffect(() => {
     const element = sentinel.current;
-    if (!element || !cursor || status !== "idle") return;
+    if (!element || !cursor || status !== "idle" || paused) return;
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0].isIntersecting) void loadMore();
@@ -52,10 +54,10 @@ export function PaginatedDiscoveryResults({
     return () => observer.disconnect();
     // loadMore reads the current cursor; the in-flight guard prevents duplicate pages.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cursor, status]);
+  }, [cursor, status, paused]);
 
   async function loadMore() {
-    if (!cursor || inFlight.current) return;
+    if (!cursor || inFlight.current || paused) return;
     inFlight.current = true;
     setStatus("loading");
     const request = new AbortController();

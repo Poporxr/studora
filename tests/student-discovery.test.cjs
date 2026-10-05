@@ -95,3 +95,19 @@ test('my university constrains every content type and trending uses real popular
   await api.getStudentSearchData('', { mode: 'trending', category: 'resources' });
   assert.deepEqual(calls.resources[0].orderBy[0], { viewCount: 'desc' });
 });
+
+
+test('discovery cache isolates viewers and expires saved results', () => {
+  const cache = load('lib/student-discovery-cache.ts', {});
+  const originalNow = Date.now;
+  let now = 1000;
+  Date.now = () => now;
+  try {
+    const data = { resources: [{ id: 'resource' }] };
+    cache.writeDiscoveryCache('viewer-a', 'for-you', data);
+    assert.equal(cache.readDiscoveryCache('viewer-a', 'for-you'), data);
+    assert.equal(cache.readDiscoveryCache('viewer-b', 'for-you'), null);
+    now += 120001;
+    assert.equal(cache.readDiscoveryCache('viewer-a', 'for-you'), null);
+  } finally { Date.now = originalNow; }
+});

@@ -3,7 +3,7 @@
 import { useClerk } from "@clerk/nextjs";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, BarChart3, CircleHelp, Layers3, LogOut, Settings } from "lucide-react";
+import { Bell, CircleHelp, Layers3, LogOut, Settings } from "lucide-react";
 import { useState } from "react";
 
 import { useToast } from "@/components/providers/toast-provider";
@@ -15,6 +15,7 @@ import {
 } from "./student-nav-config";
 import type { StudentNavItem } from "./student-nav-config";
 import { useStudentNotifications } from "./student-notifications";
+import { StudentChatsBadge } from "./student-chats-provider";
 import { StudoraLogo } from "./studora-logo";
 
 function StudentNavLink({
@@ -45,6 +46,7 @@ function StudentNavLink({
   return (
     <Link
       href={href}
+      prefetch={href === "/student/search" ? true : undefined}
       title={label}
       aria-current={active ? "page" : undefined}
       className={`group flex min-h-[40px] flex-col items-center justify-center gap-1 rounded-[10px] px-2 py-2 text-[13.5px] font-bold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 dark:focus-visible:ring-white/20 lg:flex-row lg:justify-start lg:gap-2.5 lg:px-3 ${
@@ -62,6 +64,7 @@ function StudentNavLink({
           }`}
           strokeWidth={active ? 2.8 : 2.2}
         />
+        {item.href === "/student/chats" && <StudentChatsBadge />}
         {item.showIndicator && !active ? (
           <span className="absolute right-0 top-0 h-1.5 w-1.5 rounded-full bg-red-400" />
         ) : null}
@@ -114,8 +117,7 @@ export function StudentSidebar({ user: _user }: { user: StudentSession }) {
 	const pathname = usePathname();
 	const [isSigningOut, setIsSigningOut] = useState(false);
 	const settingsActive =
-		(pathname === "/student/settings" || pathname.startsWith("/student/settings/")) &&
-		!pathname.startsWith("/student/settings/statistics");
+		pathname === "/student/settings" || pathname.startsWith("/student/settings/");
 
 	const handleSignOut = async () => {
 		if (isSigningOut) return;
@@ -164,26 +166,6 @@ export function StudentSidebar({ user: _user }: { user: StudentSession }) {
 						/>
 					))}
 					<SidebarNotificationsButton />
-				</nav>
-
-				<nav aria-label="Activity" className="border-t border-slate-200/80 pt-3 dark:border-white/[0.06]">
-					<p className="hidden px-3 pb-1.5 text-[10.5px] font-black uppercase tracking-[0.12em] text-slate-400 dark:text-slate-600 lg:block">
-						Activity
-					</p>
-					<Link
-						href="/student/settings/statistics"
-						aria-current={pathname.startsWith("/student/settings/statistics") ? "page" : undefined}
-						className={`group flex min-h-[40px] flex-col items-center justify-center gap-1 rounded-[10px] px-2 py-2 text-[13.5px] font-bold transition-all duration-150 lg:flex-row lg:justify-start lg:gap-2.5 lg:px-3 ${
-							pathname.startsWith("/student/settings/statistics")
-								? "text-slate-950 dark:text-white"
-								: "text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-500 dark:hover:bg-white/[0.06] dark:hover:text-slate-200"
-						}`}
-					>
-						<BarChart3 className="h-[18px] w-[18px]" strokeWidth={2.4} />
-						<span className="max-w-full truncate text-[9.5px] leading-none lg:flex-1 lg:text-[13.5px] lg:leading-normal">
-							Activity
-						</span>
-					</Link>
 				</nav>
 
 				<nav aria-label="Settings" className="border-t border-slate-200/80 pt-3 dark:border-white/[0.06]">

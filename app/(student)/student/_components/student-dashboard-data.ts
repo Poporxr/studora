@@ -5,7 +5,6 @@ import {
   MessageSquareText,
 } from "lucide-react";
 
-import { studentBlogArticles } from "./student-blog-data";
 
 export const quickActions = [
   {
@@ -85,15 +84,6 @@ export const updates = [
     body: "A new recursion summary and binary tree practice set have been added for quick revision.",
   },
 ] as const;
-
-export const articles = studentBlogArticles.slice(0, 3).map((article) => ({
-  href: `/student/blog/${article.slug}`,
-  tag: article.tag,
-  title: article.title,
-  meta: `${article.author.name} • ${article.readTime}`,
-  imageSrc: article.imageSrc,
-  imageTone: article.imageTone,
-}));
 
 export const todaySchedule = {
   dayLabel: "Today, Monday",

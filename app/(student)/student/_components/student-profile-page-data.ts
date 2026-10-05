@@ -63,12 +63,6 @@ export const studyItems = [
     description: "View your clipped materials and files",
     icon: Paperclip,
   },
-  {
-    href: "/student/settings/statistics",
-    title: "Study Statistics",
-    description: "Track your learning progress",
-    icon: UserRound,
-  },
 ] as const;
 
 export const legalItems = [
