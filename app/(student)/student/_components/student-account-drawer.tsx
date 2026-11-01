@@ -4,8 +4,9 @@ import { useClerk } from "@clerk/nextjs";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, Bell, Bookmark, CircleHelp, Check, Download, LogOut, Paperclip, Settings, UserRound, type LucideIcon } from "lucide-react";
-import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
+import { BarChart3, Bell, Bookmark, CircleHelp, Check, Download, LogOut, Paperclip, Settings, UserRound, LogIn, UserPlus, X, LockKeyhole, Cookie, type LucideIcon } from "lucide-react";
+import { createContext, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { Dialog } from "radix-ui";
 
 import { useToast } from "@/components/providers/toast-provider";
 import { Spinner } from "@/components/ui/spinner";
@@ -17,7 +18,8 @@ import { ThemeIconToggle } from "./theme-toggle";
 
 type StudentAccountDrawerContextValue = {
   open: () => void;
-  user: StudentSession;
+  user: StudentSession | null;
+  guest?: boolean;
 };
 
 const StudentAccountDrawerContext =
@@ -332,26 +334,143 @@ function AccountDrawerContent({
 export function StudentAccountDrawerProvider({
   children,
   user,
+  guest = false,
 }: {
   children: ReactNode;
-  user: StudentSession;
+  user?: StudentSession;
+  guest?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [authTarget, setAuthTarget] = useState<string | null>(null);
+  const [limitReached, setLimitReached] = useState(false);
+  const guestContentRef = useRef<HTMLDivElement>(null);
+  const accountTriggerRef = useRef<HTMLButtonElement>(null);
+  const lastTriggerRef = useRef<HTMLElement | null>(null);
+  const promptedPathRef = useRef<string | null>(null);
+  const pathname = usePathname();
   const value = useMemo(
-    () => ({ open: () => setOpen(true), user }),
-    [user],
+    () => ({ open: () => setOpen(true), user: user ?? null, guest }),
+    [user, guest],
   );
+
+  useEffect(() => {
+    if (!guest) return;
+    function showAuthentication(event: Event) {
+      const href = (event as CustomEvent<string>).detail;
+      const url = new URL(href || "/login", window.location.origin);
+      const target = url.pathname.startsWith("/student/") ? `${url.pathname}${url.search}` : url.searchParams.get("redirect_url");
+      lastTriggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      promptedPathRef.current = pathname;
+      setOpen(false);
+      setLimitReached(false);
+      setAuthTarget(target?.startsWith("/student/") ? target : "");
+    }
+    window.addEventListener("studora-guest-auth", showAuthentication);
+    return () => window.removeEventListener("studora-guest-auth", showAuthentication);
+  }, [guest, pathname]);
+
+  useEffect(() => {
+    if (!guest || open || authTarget !== null) return;
+    const end = guestContentRef.current?.querySelector("[data-guest-feed-end]");
+    if (!end) return;
+    let frame = 0;
+    const showEndPrompt = () => {
+      const bounds = end.getBoundingClientRect();
+      if (bounds.width === 0 || bounds.top > window.innerHeight - 64 || bounds.bottom < 0 || document.querySelector('[role="dialog"]') || promptedPathRef.current === pathname) return;
+      promptedPathRef.current = pathname;
+      lastTriggerRef.current = accountTriggerRef.current;
+      setLimitReached(true);
+      setAuthTarget("");
+    };
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) showEndPrompt();
+    }, { threshold: 0.5 });
+    observer.observe(end);
+    const afterCookies = () => { frame = requestAnimationFrame(showEndPrompt); };
+    window.addEventListener("studora-cookie-saved", afterCookies);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      window.removeEventListener("studora-cookie-saved", afterCookies);
+    };
+  }, [guest, pathname, open, authTarget]);
+
+  if (guest) {
+    const suffix = authTarget ? `?redirect_url=${encodeURIComponent(authTarget)}` : "";
+    return <StudentAccountDrawerContext.Provider value={value}>
+      <div ref={guestContentRef} onClickCapture={(event) => {
+        const link = (event.target as HTMLElement).closest<HTMLAnchorElement>("a[href]");
+        if (!link || link.hasAttribute("data-auth-continue")) return;
+        const url = new URL(link.href, window.location.origin);
+        if (url.origin !== window.location.origin || !(url.pathname.startsWith("/student/") || url.pathname === "/login" || url.pathname === "/signup")) return;
+        event.preventDefault();
+        event.stopPropagation();
+        requestGuestAuthentication(`${url.pathname}${url.search}`);
+      }}>
+        <header className="sticky top-0 z-30 grid h-12 grid-cols-[44px_1fr_44px] items-center border-b border-slate-200/80 bg-white/95 px-2 backdrop-blur dark:border-white/10 dark:bg-[#0d0d0d]/95">
+          <button ref={accountTriggerRef} type="button" onClick={() => setOpen(true)} aria-label="Open guest account menu" aria-haspopup="dialog" className="flex h-11 w-11 items-center justify-center rounded-full">
+            <StudentAvatar name="Guest" initials="" guest size={30} />
+          </button>
+          <Link href="/" aria-label="Studora home" className="justify-self-center text-[18px] font-black tracking-[-0.05em] text-[#1d9bf0]">STUDORA</Link>
+          <span aria-hidden="true" />
+        </header>
+        <div className="flex items-center justify-center gap-2 border-b border-slate-200/70 bg-sky-50/70 px-3 py-1.5 text-[10px] text-slate-500 dark:border-white/5 dark:bg-sky-400/5 dark:text-slate-400">
+          <span className="rounded-full bg-sky-100 px-2 py-0.5 font-bold text-sky-700 dark:bg-sky-400/10 dark:text-sky-300">Guest preview</span>
+          <span>A glimpse of Studora. Sign in for your full feed.</span>
+        </div>
+        {children}
+        <Dialog.Root open={open} onOpenChange={setOpen}>
+          <Dialog.Portal>
+            <Dialog.Overlay className="fixed inset-0 z-[85] bg-black/40 backdrop-blur-[2px]" />
+            <Dialog.Content onCloseAutoFocus={(event) => { event.preventDefault(); accountTriggerRef.current?.focus(); }} className="fixed inset-y-0 left-0 z-[86] flex w-[min(80vw,268px)] flex-col bg-[#f5f5f5] p-4 text-slate-950 shadow-xl outline-none dark:bg-[#0d0d0d] dark:text-white">
+              <div className="flex items-center justify-between pt-[env(safe-area-inset-top,0px)]">
+                <StudentAvatar name="Guest" initials="" guest size={42} />
+                <Dialog.Close aria-label="Close account menu" className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/5"><X size={20} /></Dialog.Close>
+              </div>
+              <Dialog.Title className="mt-3 text-base font-bold">Browsing as a guest</Dialog.Title>
+              <Dialog.Description className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">Join your university community to save resources, ask Sage and take part.</Dialog.Description>
+              <nav aria-label="Guest account" className="mt-5 space-y-1 border-t border-slate-200 pt-3 dark:border-white/10">
+                <AccountDrawerLink item={{ href: "/login", icon: LogIn, label: "Sign in", match: [] }} pathname={pathname} onClick={() => setOpen(false)} />
+                <AccountDrawerLink item={{ href: "/signup", icon: UserPlus, label: "Create account", match: [] }} pathname={pathname} onClick={() => setOpen(false)} />
+                <AccountDrawerLink item={{ href: "/about", icon: CircleHelp, label: "About Studora", match: [] }} pathname={pathname} onClick={() => setOpen(false)} />
+                <button type="button" onClick={() => { setOpen(false); window.dispatchEvent(new Event("studora-cookie-settings")); }} className="flex min-h-10 w-full items-center gap-3 rounded-[10px] px-3 text-[13.5px] font-bold text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/5"><Cookie size={17} />Cookie preferences</button>
+              </nav>
+              <div className="mt-auto flex items-center justify-between border-t border-slate-200 pt-3 dark:border-white/10"><span className="text-xs font-semibold text-slate-500">Appearance</span><ThemeIconToggle /></div>
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
+        <Dialog.Root open={authTarget !== null} onOpenChange={(isOpen) => { if (!isOpen) setAuthTarget(null); }}>
+          <Dialog.Portal>
+            <Dialog.Overlay className="fixed inset-0 z-[90] bg-black/45 backdrop-blur-[2px]" />
+            <Dialog.Content onCloseAutoFocus={(event) => { event.preventDefault(); (lastTriggerRef.current?.isConnected ? lastTriggerRef.current : accountTriggerRef.current)?.focus({ preventScroll: true }); }} className="fixed bottom-[max(16px,env(safe-area-inset-bottom))] left-1/2 z-[91] max-h-[calc(100dvh-32px)] w-[calc(100%-24px)] max-w-sm -translate-x-1/2 overflow-y-auto rounded-[32px] bg-white p-6 text-slate-950 shadow-2xl outline-none dark:bg-[#141414] dark:text-white">
+              <div className="flex items-center justify-between"><LockKeyhole className="h-7 w-7 text-[#1d9bf0]" /><Dialog.Close aria-label="Close sign-in prompt" className="-mr-2 flex h-10 w-10 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/5"><X size={23} /></Dialog.Close></div>
+              <Dialog.Title className="mt-3 text-xl font-bold tracking-tight">{limitReached ? "There’s more on Studora" : "Make Studora yours"}</Dialog.Title>
+              <Dialog.Description className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">{limitReached ? "You’ve reached the end of this guest preview. Join to explore more resources and find your university community." : "You’re browsing as a guest. Sign in to open full documents, save resources and join the conversation."}</Dialog.Description>
+              <div className="mt-6 grid grid-cols-2 gap-3">
+                <Link data-auth-continue href={`/login${suffix}`} className="flex min-h-11 items-center justify-center gap-2 rounded-full bg-slate-100 px-3 text-sm font-bold dark:bg-white/10"><LogIn size={16} />Sign in</Link>
+                <Link data-auth-continue href={`/signup${suffix}`} className="flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#1d9bf0] px-3 text-sm font-bold text-white"><UserPlus size={16} />Join Studora</Link>
+              </div>
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
+      </div>
+    </StudentAccountDrawerContext.Provider>;
+  }
 
   return (
     <StudentAccountDrawerContext.Provider value={value}>
       {children}
-      <AccountDrawerContent
+      {user ? <AccountDrawerContent
         open={open}
         onClose={() => setOpen(false)}
         user={user}
-      />
+      /> : null}
     </StudentAccountDrawerContext.Provider>
   );
+}
+
+export function requestGuestAuthentication(href = "/login") {
+  window.dispatchEvent(new CustomEvent("studora-guest-auth", { detail: href }));
 }
 
 export function useStudentAccountDrawer() {

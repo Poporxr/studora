@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { Star } from "lucide-react";
+import { Star, UserRound } from "lucide-react";
 import { useState } from "react";
 
 export function StudentAvatar({
@@ -10,12 +10,14 @@ export function StudentAvatar({
   name,
   size = 40,
   subscriptionBadge = false,
+  guest = false,
 }: {
   imageUrl?: string | null;
   initials: string;
   name: string;
   size?: number;
   subscriptionBadge?: boolean;
+  guest?: boolean;
 }) {
   const [failedImage, setFailedImage] = useState<string | null>(null);
   const ring = subscriptionBadge
@@ -51,6 +53,8 @@ export function StudentAvatar({
                 onError={() => setFailedImage(imageUrl)}
                 className="h-full w-full object-cover"
               />
+            ) : guest ? (
+              <UserRound aria-hidden="true" size={Math.round(size * 0.52)} strokeWidth={1.8} />
             ) : (
               <span aria-label={`${name} profile image`}>{initials}</span>
             )}

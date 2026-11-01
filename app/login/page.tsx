@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ reason?: string | string[] }>;
+  searchParams?: Promise<{ reason?: string | string[]; redirect_url?: string }>;
 }) {
   const query = await searchParams;
   const reason = Array.isArray(query?.reason) ? query?.reason[0] : query?.reason;
@@ -22,5 +22,5 @@ export default async function LoginPage({
           ? "Your Studora account has been deactivated. Check your email for the moderation reason and review the community guidelines."
       : undefined;
 
-  return <AuthPage mode="login" initialNotice={initialNotice} />;
+  return <AuthPage mode="login" initialNotice={initialNotice} returnTo={query?.redirect_url} />;
 }

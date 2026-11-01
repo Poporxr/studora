@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { MouseEvent as ReactMouseEvent, TouchEvent as ReactTouchEvent } from "react";
 import type { LucideIcon } from "lucide-react";
-import { ArrowUpFromLine, Check, Drone, CircleEllipsis, Building2, MessageCircleMore, Upload, Eye, Flag, X, Copy } from "lucide-react";
+import { ArrowUpFromLine, Check, Drone, CircleEllipsis, Building2, MessageCircleMore, Upload, Eye, Flag, X, Copy, ThumbsUp, Star } from "lucide-react";
 import { ExpandableDescription } from "./expandable-description";
 import { LocalLikeButton } from "./local-like-button";
 import { PostBookmarkButton } from "./post-bookmark-button";
@@ -15,8 +15,10 @@ import type { StudentPost } from "./student-post-data";
 import { clientRateLimitedFetch } from "@/lib/client-rate-limit";
 import { Dialog } from "radix-ui";
 import { StudentFeedPreview } from "../home/student-feed-preview";
+import { requestGuestAuthentication } from "./student-account-drawer";
 
 export type StudentDashboardFeedItem = {
+  guestAuthHref?: string;
   id: string;
   author: string;
   authorId: string | null;
@@ -366,7 +368,7 @@ export function StudentFeedCard({
   active: boolean;
   commentLabel?: string;
   item: StudentDashboardFeedItem;
-  onOpenPost: (post: StudentPost, options?: { commentsActive?: boolean }) => void;
+  onOpenPost?: (post: StudentPost, options?: { commentsActive?: boolean }) => void;
   onOpenSage?: (item: StudentDashboardFeedItem) => void;
   onBookmarkChange?: (bookmarked: boolean) => void;
   showUniversity: boolean;
@@ -405,10 +407,12 @@ export function StudentFeedCard({
   const level = item.levelLabel?.replace(/\blevel\b/gi, "").trim();
 
   const handlePostNavigation = () => {
+    if (item.guestAuthHref) return;
     writeStudentPostSnapshot(getPostSnapshot());
   };
 
   const handlePollVote = async (optionId: string) => {
+    if (item.guestAuthHref) { requestGuestAuthentication(item.guestAuthHref); return; }
     if (feedItem.kind !== "POLL") return;
     const previous = feedItem;
     setFeedItem((current) => ({
@@ -454,6 +458,7 @@ export function StudentFeedCard({
   };
 
   const handleQuizAnswer = async (optionId: string) => {
+    if (item.guestAuthHref) { requestGuestAuthentication(item.guestAuthHref); return; }
     if (feedItem.kind !== "QUIZ" || feedItem.viewerQuizAnswer) return;
     try {
       const response = await clientRateLimitedFetch(
@@ -492,7 +497,19 @@ export function StudentFeedCard({
     };
   }, [menuOpen]);
 
-  const renderActions = (closePreview?: () => void) => (
+  const renderActions = (closePreview?: () => void) => item.guestAuthHref ? (
+    <div className="flex min-h-[44px] items-center justify-between gap-1">
+      <div className="flex items-center">
+        <FeedAction icon={ThumbsUp} label={item.likes} ariaLabel="Sign in to like" href={item.guestAuthHref} />
+        <FeedAction icon={MessageCircleMore} label={item.comments} ariaLabel="Sign in to comment" href={item.guestAuthHref} />
+      </div>
+      <div className="flex items-center">
+        {item.kind === "RESOURCE" || item.kind === "QUIZ" ? <FeedAction icon={Drone} ariaLabel="Sign in to use Sage" href={item.guestAuthHref} /> : null}
+        <FeedAction icon={Star} ariaLabel="Sign in to save" href={item.guestAuthHref} />
+        <FeedAction icon={Upload} ariaLabel="Share post" onClick={() => setShareOpen(true)} />
+      </div>
+    </div>
+  ) : (
     <div className="flex min-h-[44px] items-center justify-between gap-1">
       <div className="flex items-center">
         <LocalLikeButton
@@ -506,7 +523,7 @@ export function StudentFeedCard({
         />
         <FeedAction icon={MessageCircleMore} label={commentLabel ?? item.comments} ariaLabel="Open discussions"
           className="min-w-10 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/[0.06]"
-          onClick={() => { closePreview?.(); onOpenPost(getPostSnapshot(), { commentsActive: true }); }} />
+          onClick={() => { closePreview?.(); onOpenPost?.(getPostSnapshot(), { commentsActive: true }); }} />
       </div>
       <div className="flex items-center">
         {feedItem.kind === "RESOURCE" || feedItem.kind === "QUIZ" ? (
@@ -554,7 +571,7 @@ export function StudentFeedCard({
                   </button>
                   {menuOpen ? <div role="menu" className="absolute right-0 top-9 z-40 w-44 rounded-xl border border-slate-200 bg-white p-1 shadow-lg dark:border-white/10 dark:bg-[#1a1a1a]">
                     <Link href={feedItem.href} role="menuitem" onClick={() => { setMenuOpen(false); handlePostNavigation(); }} className="flex min-h-10 items-center gap-2 rounded-lg px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/5"><Eye className="h-4 w-4" />Open post</Link>
-                    <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); setReportOpen(true); }} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-xs font-semibold text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10"><Flag className="h-4 w-4" />Report post</button>
+                    <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); if (item.guestAuthHref) { requestGuestAuthentication(item.guestAuthHref); return; } setReportOpen(true); }} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-xs font-semibold text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10"><Flag className="h-4 w-4" />Report post</button>
                   </div> : null}
                 </div>
               </div>
@@ -612,6 +629,7 @@ function FeedShareModal({
     typeof navigator !== "undefined" && "share" in navigator;
 
   const recordShare = () => {
+    if (item.guestAuthHref) return;
     void clientRateLimitedFetch(
       "/api/student/feed/actions/share",
       {

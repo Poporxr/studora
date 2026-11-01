@@ -6,6 +6,7 @@ import { Dialog } from "radix-ui";
 import { ChevronLeft, ChevronRight, Download, FileText, X } from "lucide-react";
 import type { StudentDashboardFeedItem } from "../_components/student-feed-card";
 import { openStudentDocument } from "@/lib/student-document-viewer";
+import { requestGuestAuthentication } from "../_components/student-account-drawer";
 
 type PreviewItem = Pick<
   StudentDashboardFeedItem,
@@ -20,6 +21,7 @@ type PreviewItem = Pick<
   | "fileSize"
   | "fileUrl"
   | "previewHref"
+  | "guestAuthHref"
 >;
 
 export function StudentFeedPreview({
@@ -33,6 +35,12 @@ export function StudentFeedPreview({
 }) {
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    if (!item.guestAuthHref) return;
+    const closeForAuthentication = () => setPreviewIndex(null);
+    window.addEventListener("studora-guest-auth", closeForAuthentication);
+    return () => window.removeEventListener("studora-guest-auth", closeForAuthentication);
+  }, [item.guestAuthHref]);
   const isPhoto = item.kind !== "RESOURCE" && Boolean(item.mediaUrl);
   const pages = isPhoto
     ? [{ imageUrl: item.mediaUrl!, pageNumber: 1, width: 720, height: 420 }]
@@ -257,7 +265,7 @@ function FeedPreviewViewer({
             </p>
             <button
               type="button"
-              onClick={() => openStudentDocument(item.id)}
+              onClick={() => item.guestAuthHref ? requestGuestAuthentication(item.guestAuthHref) : openStudentDocument(item.id)}
               className="font-semibold underline"
             >
               View full document
@@ -298,7 +306,7 @@ function FeedPreviewViewer({
                 aria-label={`Go to page ${page.pageNumber}`}
                 aria-current={index === activeIndex ? "true" : undefined}
                 onClick={() => navigate(index)}
-                className={`relative h-14 w-10 shrink-0 overflow-hidden rounded border ${index === activeIndex ? "border-[var(--student-accent)] ring-1 ring-[var(--student-accent)]" : "border-slate-200 dark:border-white/10"}`}
+                className={`relative h-8 w-6 md:h-14 md:w-10 shrink-0 overflow-hidden rounded border ${index === activeIndex ? "border-[var(--student-accent)] ring-1 ring-[var(--student-accent)]" : "border-slate-200 dark:border-white/10"}`}
               >
                 <Image
                   src={page.imageUrl}
@@ -314,7 +322,7 @@ function FeedPreviewViewer({
         ) : null}
         {item.kind === "RESOURCE" || item.fileUrl ? (
           <div
-            className={`mb-2 grid gap-2 ${
+            className={`mx-auto mb-2 grid max-w-xs gap-2 md:max-w-none ${
               item.kind === "RESOURCE" && item.fileUrl
                 ? "grid-cols-2"
                 : "grid-cols-1"
@@ -323,8 +331,8 @@ function FeedPreviewViewer({
             {item.kind === "RESOURCE" ? (
               <button
                 type="button"
-                onClick={() => openStudentDocument(item.id)}
-                className="flex min-h-9 items-center justify-center gap-1.5 rounded-full bg-[var(--student-accent)] px-2 text-xs font-semibold text-white"
+                onClick={() => item.guestAuthHref ? requestGuestAuthentication(item.guestAuthHref) : openStudentDocument(item.id)}
+                className="flex min-h-7 md:min-h-9 items-center justify-center gap-1.5 rounded-full bg-[var(--student-accent)] px-2 text-[11px] md:text-xs font-semibold text-white"
               >
                 <FileText className="h-3.5 w-3.5" />
                 View
@@ -332,8 +340,8 @@ function FeedPreviewViewer({
             ) : null}
             {item.fileUrl ? (
               <a
-                href={`/api/student/resource-file?resourceId=${encodeURIComponent(item.id)}&download=1`}
-                className="flex min-h-9 items-center justify-center gap-1.5 rounded-full border border-slate-200 px-2 text-xs font-semibold hover:bg-slate-50 dark:border-white/15 dark:hover:bg-white/5"
+                href={item.guestAuthHref ?? `/api/student/resource-file?resourceId=${encodeURIComponent(item.id)}&download=1`}
+                className="flex min-h-7 md:min-h-9 items-center justify-center gap-1.5 rounded-full border border-slate-200 px-2 text-[11px] md:text-xs font-semibold hover:bg-slate-50 dark:border-white/15 dark:hover:bg-white/5"
               >
                 <Download className="h-3.5 w-3.5" />
                 Download
@@ -341,7 +349,7 @@ function FeedPreviewViewer({
             ) : null}
           </div>
         ) : null}
-        {actions}
+        <div className="hidden md:block">{actions}</div>
       </footer>
     </>
   );

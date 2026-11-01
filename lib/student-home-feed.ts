@@ -1026,6 +1026,39 @@ function mapResources({
   });
 }
 
+// Guests can preview general student content, but never course-only resources.
+export async function getGuestHomeFeed(courseId?: string) {
+  const resources = await prisma.resource.findMany({
+    where: {
+      AND: [publishedResourceWhere(), { visibility: { in: [ResourceVisibility.PUBLIC, ResourceVisibility.STUDENTS_ONLY] } }],
+      ...(courseId ? { courseId } : {}),
+    },
+    include: resourceInclude,
+    // PostKind is a PostgreSQL enum with RESOURCE first, so prioritize resources
+    // before applying the guest limit (not just within the returned page).
+    orderBy: [{ kind: "asc" }, { createdAt: "desc" }, { id: "desc" }],
+    take: 12,
+  });
+  // The shared student mapper falls back to email when no public name exists.
+  // Anonymous previews must never use that private fallback.
+  for (const resource of resources) {
+    if (resource.author) resource.author.email = "";
+  }
+  const items = mapResources({
+    resources,
+    profileImageUrls: new Map(),
+    viewerPollVotes: new Map(),
+    viewerQuizAnswers: new Map(),
+    verifiedUserIds: new Set(),
+  });
+  return items.map((item) => ({
+    ...item,
+    // Do not serialize original document URLs into the anonymous page.
+    fileUrl: item.fileUrl ? "/login" : null,
+    guestAuthHref: `/login?redirect_url=${encodeURIComponent(item.href)}`,
+  }));
+}
+
 export async function getStudentHomeFeedItemForResource({
   context,
   forceUniversity = false,

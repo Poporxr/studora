@@ -6,6 +6,6 @@ export const metadata: Metadata = {
   description: "Create your Studora student workspace account.",
 };
 
-export default function SignupPage() {
-  return <AuthPage mode="signup" />;
+export default async function SignupPage({ searchParams }: { searchParams: Promise<{ redirect_url?: string }> }) {
+  return <AuthPage mode="signup" returnTo={(await searchParams).redirect_url} />;
 }

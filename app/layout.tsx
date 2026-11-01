@@ -1,7 +1,6 @@
 import { ClerkProvider } from '@clerk/nextjs'
 import type { Metadata } from "next";
-import { Analytics } from "@vercel/analytics/next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
+import CookiesPage from "@/components/CookiesPage";
 import { Fira_Code, Geist, Plus_Jakarta_Sans } from "next/font/google";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { ToastProvider } from "@/components/providers/toast-provider";
@@ -63,9 +62,8 @@ export default function RootLayout({
         <body className="min-h-full flex flex-col">
           <ThemeProvider>
             <ToastProvider>{children}</ToastProvider>
+            <CookiesPage controls />
           </ThemeProvider>
-          <Analytics />
-          <SpeedInsights />
         </body>
       </html>
     </ClerkProvider>

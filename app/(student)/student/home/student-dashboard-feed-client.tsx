@@ -8,6 +8,7 @@ export type { StudentDashboardFeedItem, StudentDashboardViewer } from "../_compo
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { MutableRefObject, RefObject } from "react";
@@ -129,7 +130,7 @@ type StoredFeedSession = {
 
 const feedSessionKeyPrefix = "studora:student-home-feed:v5";
 const feedSessionMaxAgeMs = 10 * 60 * 1000;
-const feedFreshnessMs = 30_000;
+const feedFreshnessMs = 120_000;
 const maxStoredFeedItemsPerTab = 48;
 const feedImpressionDwellMs = 4000;
 const feedImpressionMinRatio = 0.75;
@@ -1851,6 +1852,15 @@ function StudentDashboardFeedSession({
   const [sessionReady, setSessionReady] = useState(false);
   const feedSessionKey = getFeedSessionKey(viewer.userId);
   const storedFeedSessionRef = useRef<StoredFeedSession | null>(null);
+  const restoredFeedKeyRef = useRef<string | null>(null);
+  const router = useRouter();
+  useEffect(() => {
+    try {
+      const returnTo = window.sessionStorage.getItem("studora:guest-return");
+      window.sessionStorage.removeItem("studora:guest-return");
+      if (returnTo && /^\/student\/post\/[0-9a-f-]{36}$/i.test(returnTo)) router.replace(returnTo);
+    } catch { /* Normal home navigation still works without session storage. */ }
+  }, [router]);
   const [activeFeedTab, setActiveFeedTab] = useState<FeedTabId>("for-you");
   const [feedPages, setFeedPages] = useState<Record<FeedTabId, FeedPageState>>(
     () => getEmptyFeedPages(initialFeed),
@@ -1921,6 +1931,9 @@ function StudentDashboardFeedSession({
   );
 
   useLayoutEffect(() => {
+    // A new server payload must not restore an older snapshot over the live list.
+    if (restoredFeedKeyRef.current === feedSessionKey) return;
+    restoredFeedKeyRef.current = feedSessionKey;
     const storedSession = readStoredFeedSession(feedSessionKey);
     setSessionReady(true);
     if (!storedSession) return;
@@ -2129,6 +2142,7 @@ function StudentDashboardFeedSession({
         return currentItem && JSON.stringify(currentItem) !== JSON.stringify(item);
       });
       if (activeFeedTabRef.current === tab && (nextFirstId !== currentFirstId || detailsChanged)) setPendingRefresh(payload);
+      setFeedPages((pages) => ({ ...pages, [tab]: { ...pages[tab], fetchedAt: Date.now() } }));
     } catch {
       // Refresh checks are secondary.
     }
@@ -2140,7 +2154,7 @@ function StudentDashboardFeedSession({
       if (document.visibilityState === "visible") void checkForFreshFeed();
     };
     refresh();
-    const interval = window.setInterval(refresh, 30_000);
+    const interval = window.setInterval(refresh, feedFreshnessMs);
     window.addEventListener("focus", refresh);
     return () => {
       window.clearInterval(interval);

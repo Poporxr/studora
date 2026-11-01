@@ -30,7 +30,7 @@ import {
 } from "@/lib/student-content-policy";
 
 type AuthMode = "login" | "signup";
-type AuthPageProps = { mode: AuthMode; initialNotice?: string };
+type AuthPageProps = { mode: AuthMode; initialNotice?: string; returnTo?: string };
 type AuthValues = {
   firstName: string;
   lastName: string;
@@ -765,8 +765,13 @@ function AuthForm({
   );
 }
 
-export function AuthPage({ mode, initialNotice }: AuthPageProps) {
+export function AuthPage({ mode, initialNotice, returnTo }: AuthPageProps) {
   const c = copy[mode];
+
+  useEffect(() => {
+    if (!returnTo || !/^\/student\/post\/[0-9a-f-]{36}$/i.test(returnTo)) return;
+    try { window.sessionStorage.setItem("studora:guest-return", returnTo); } catch { /* Storage may be unavailable. */ }
+  }, [returnTo]);
 
   return (
     <main className="public-light min-h-dvh bg-[radial-gradient(circle_at_15%_10%,rgba(99,102,241,0.08),transparent_26%),linear-gradient(180deg,#ffffff_0%,#f7f7ff_100%)] px-4 pb-4 pt-3 text-slate-950 sm:px-6 sm:py-5 lg:px-8">

@@ -7,6 +7,7 @@ const isOnboardingRoute = createRouteMatcher(["/student/onboarding(.*)"]);
 const ALLOWED_PUBLIC_PATHS = new Set([
   "/",
   "/about",
+  "/guest/courses",
   "/contact",
   "/cookies",
   "/faqs",
@@ -60,6 +61,11 @@ export default clerkMiddleware(async (auth, request) => {
 
   if (waitlistEnabled && !isExemptFromWaitlist(pathname)) {
     return NextResponse.redirect(new URL("/waitlist", request.url));
+  }
+
+  if (pathname === "/" || pathname === "/guest" || pathname.startsWith("/guest/")) {
+    const { userId } = await auth();
+    if (userId) return NextResponse.redirect(new URL("/student/home", request.url));
   }
 
   if (isProtectedRoute(request)) {
