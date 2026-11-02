@@ -11,31 +11,29 @@ import {
   Eye,
   EyeOff,
   FileText,
-  IdCard,
   Lock,
   Mail,
   ShieldCheck,
   User,
   UserPlus,
   Users,
+  X,
 } from "lucide-react";
 import { useAuth, useClerk, useSignIn, useSignUp } from "@clerk/nextjs";
 import type { ChangeEvent, FormEvent, ReactNode } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { StudoraLogo } from "@/app/(student)/student/_components/studora-logo";
+import { Spinner, LinkSpinner } from "@/components/ui/spinner";
 import { clientRateLimitedFetch, clampRateLimitedInput } from "@/lib/client-rate-limit";
 import {
   validateDisplayNamePart,
-  validateMatricNumberPolicy,
 } from "@/lib/student-content-policy";
 
 type AuthMode = "login" | "signup";
 type AuthPageProps = { mode: AuthMode; initialNotice?: string; returnTo?: string };
 type AuthValues = {
-  firstName: string;
-  lastName: string;
+  fullName: string;
   email: string;
-  matricNumber: string;
   password: string;
   agreed: boolean;
 };
@@ -105,16 +103,6 @@ function getClerkErrorMessage(error: unknown) {
   return "Something went wrong.";
 }
 
-function validateMatricNumber(value: string) {
-  const validation = validateMatricNumberPolicy(value);
-
-  if (!validation.ok) {
-    throw new Error(validation.message);
-  }
-
-  return validation.value;
-}
-
 function validateName(value: string, label: "First name" | "Last name") {
   const validation = validateDisplayNamePart(value, label);
 
@@ -175,10 +163,10 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-[9.5px] font-bold uppercase tracking-[0.06em] text-slate-400 sm:mb-1.5 sm:text-[11px] sm:tracking-[0.07em]">
+      <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.06em] text-slate-500 dark:max-lg:text-slate-400">
         {label}
       </span>
-      <span className="flex h-[44px] items-center gap-2.5 rounded-[12px] border border-[#e2e8f0] bg-slate-50 px-3.5 text-slate-400 transition focus-within:border-indigo-300 focus-within:bg-white focus-within:shadow-[0_0_0_3px_rgba(165,180,252,0.2)]">
+      <span className="flex h-12 items-center gap-2.5 rounded-full border border-[#e2e8f0] bg-slate-50 px-5 text-slate-400 transition focus-within:border-sky-300 focus-within:bg-white focus-within:ring-2 focus-within:ring-sky-100 dark:max-lg:border-white/10 dark:max-lg:bg-white/5 dark:max-lg:focus-within:ring-sky-400/20 lg:h-[44px] lg:rounded-[12px]">
         <Icon className="h-[15px] w-[15px] shrink-0" strokeWidth={2} />
         <input
           name={name}
@@ -189,7 +177,7 @@ function Field({
           autoComplete={autoComplete}
           disabled={disabled}
           required={required}
-          className="min-w-0 flex-1 bg-transparent text-[13px] font-medium text-slate-900 outline-none placeholder:text-slate-400 disabled:cursor-not-allowed disabled:opacity-60"
+          className="min-w-0 flex-1 bg-transparent text-base font-medium text-slate-900 outline-none placeholder:text-slate-400 disabled:cursor-not-allowed disabled:opacity-60 dark:max-lg:text-white lg:text-[13px]"
         />
         {trailing}
       </span>
@@ -300,14 +288,13 @@ function AuthForm({
   const { signUp } = useSignUp();
   const clerk = useClerk();
   const [values, setValues] = useState<AuthValues>({
-    firstName: "",
-    lastName: "",
+    fullName: "",
     email: "",
-    matricNumber: "",
     password: "",
     agreed: false,
   });
   const [verificationCode, setVerificationCode] = useState("");
+  const [codeCursor, setCodeCursor] = useState(0);
   const [needsEmailCode, setNeedsEmailCode] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [notice, setNotice] = useState(initialNotice);
@@ -321,36 +308,27 @@ function AuthForm({
   const fieldDisabled = isSubmitting || needsEmailCode;
   const hasLoginDetails = values.email.trim().length > 0 && values.password.trim().length > 0;
   const hasSignupDetails =
-    values.firstName.trim().length > 0 &&
-    values.lastName.trim().length > 0 &&
+    values.fullName.trim().length > 0 &&
     values.email.trim().length > 0 &&
-    values.matricNumber.trim().length > 0 &&
     values.password.trim().length > 0 &&
     values.agreed;
-  const hasVerificationCode = verificationCode.trim().length > 0;
+  const hasVerificationCode = /^\d{6}$/.test(verificationCode);
   const canSubmit =
     isLoaded &&
     !isSubmitting &&
     (needsEmailCode ? hasVerificationCode : isSignup ? hasSignupDetails : hasLoginDetails);
 
-  const codePlaceholder = useMemo(
-    () => (isSignup ? "Enter verification code" : "Enter security code"),
-    [isSignup],
-  );
-
   useEffect(() => {
-    if (isLoaded && isSignedIn) {
+    if (isLoaded && isSignedIn && !isSubmitting) {
       router.replace(redirectTarget);
     }
-  }, [isLoaded, isSignedIn, redirectTarget, router]);
+  }, [isLoaded, isSignedIn, isSubmitting, redirectTarget, router]);
 
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
     const { name, type, value, checked } = event.target;
     const maxLengthByName: Record<string, number> = {
       email: 160,
-      firstName: 60,
-      lastName: 60,
-      matricNumber: 40,
+      fullName: 121,
       password: 128,
     };
     setValues((current) => ({
@@ -363,11 +341,10 @@ function AuthForm({
   }
 
   function handleCodeChange(event: ChangeEvent<HTMLInputElement>) {
-    setVerificationCode(clampRateLimitedInput(event.target.value, 12));
+    setVerificationCode(event.target.value.replace(/\D/g, "").slice(0, 6));
   }
 
-  async function syncStudentMetadata(matno: string) {
-    const matricNumber = validateMatricNumber(matno);
+  async function syncStudentMetadata() {
     const response = await clientRateLimitedFetch(
       "/api/auth/student-metadata",
       {
@@ -375,7 +352,7 @@ function AuthForm({
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ matno: matricNumber }),
+        body: JSON.stringify({ agreed: values.agreed }),
       },
       {
         key: "auth-student-metadata",
@@ -391,7 +368,7 @@ function AuthForm({
     }
   }
 
-  async function finalizeAuth(target: string, matno?: string) {
+  async function finalizeAuth(target: string) {
     const resource = isSignup ? signUp : signIn;
 
     if (!resource) {
@@ -404,8 +381,8 @@ function AuthForm({
       throw new Error(error.longMessage ?? error.message);
     }
 
-    if (isSignup && matno) {
-      await syncStudentMetadata(matno);
+    if (isSignup) {
+      await syncStudentMetadata();
     }
 
     router.replace(target);
@@ -415,10 +392,10 @@ function AuthForm({
     if (!signUp) {
       return;
     }
-    const firstName = validateName(values.firstName, "First name");
-    const lastName = validateName(values.lastName, "Last name");
+    const [first, ...remainingNames] = values.fullName.trim().split(/\s+/);
+    const firstName = validateName(first, "First name");
+    const lastName = validateName(remainingNames.join(" ") || first, "Last name");
     const emailAddress = values.email.trim().toLowerCase();
-    const matno = validateMatricNumber(values.matricNumber);
 
     if (!values.agreed) {
       setErrorMessage("Please agree to the terms and privacy policy to continue.");
@@ -432,8 +409,6 @@ function AuthForm({
       password: values.password,
       legalAccepted: true,
       unsafeMetadata: {
-        matno,
-        matricNumber: matno,
         onboardingComplete: false,
       },
     });
@@ -443,7 +418,7 @@ function AuthForm({
     }
 
     if (signUp.status === "complete") {
-      await finalizeAuth(onboardingUrl, matno);
+      await finalizeAuth(onboardingUrl);
       return;
     }
 
@@ -516,7 +491,7 @@ function AuthForm({
         throw new Error(error.longMessage ?? error.message);
       }
 
-      await finalizeAuth(onboardingUrl, values.matricNumber.trim());
+      await finalizeAuth(onboardingUrl);
       return;
     }
 
@@ -574,14 +549,15 @@ function AuthForm({
 
   return (
     <div className="w-full">
-      <div className="mb-6 text-center">
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-[14px] bg-indigo-50 text-indigo-600 lg:hidden">
-          {isSignup ? <UserPlus className="h-5 w-5" strokeWidth={2} /> : <Lock className="h-5 w-5" strokeWidth={2} />}
+      <div className="mb-6 text-left lg:text-center">
+        <div className="mb-3 flex items-center justify-between text-[#1d9bf0] lg:hidden">
+          {isSignup ? <UserPlus className="h-7 w-7" strokeWidth={2} /> : <Lock className="h-7 w-7" strokeWidth={2} />}
+          <Link href="/" aria-label="Back to guest feed" className="-mr-2 flex h-10 w-10 items-center justify-center rounded-full text-slate-950 hover:bg-black/5 dark:text-white dark:hover:bg-white/5"><X size={23} /></Link>
         </div>
-        <h1 className="text-[24px] font-extrabold tracking-[-0.04em] text-slate-950">
+        <h1 className="text-[22px] lg:text-[24px] font-bold tracking-[-0.03em] text-slate-950 dark:max-lg:text-white">
           {c.cardTitle}
         </h1>
-        <p className="mx-auto mt-2 max-w-[340px] text-[13px] leading-5 text-slate-500">
+        <p className="mt-2 text-sm leading-6 text-slate-500 dark:max-lg:text-slate-400 lg:mx-auto lg:max-w-[340px] lg:text-[13px] lg:leading-5">
           {c.cardText}
         </p>
       </div>
@@ -592,47 +568,34 @@ function AuthForm({
             type="button"
             onClick={handleGoogleAuth}
             disabled={isSubmitting || !isLoaded}
-            className="flex h-[46px] w-full items-center justify-center gap-2.5 rounded-[12px] border border-[#e2e8f0] bg-white text-[13px] font-bold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+            className="flex h-12 w-full items-center justify-center gap-2.5 rounded-full border border-[#e2e8f0] bg-white text-sm font-bold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:max-lg:border-white/10 dark:max-lg:bg-white/5 dark:max-lg:text-slate-200 lg:h-[46px] lg:rounded-[12px] lg:text-[13px]"
           >
-            <GoogleIcon className="h-[16px] w-[16px]" />
+            {isSubmitting ? <Spinner /> : <GoogleIcon className="h-[16px] w-[16px]" />}
             Continue with Google
           </button>
           <div className="my-4 flex items-center gap-3">
-            <span className="h-px flex-1 bg-slate-200" />
+            <span className="h-px flex-1 bg-slate-200 dark:max-lg:bg-white/10" />
             <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-400">
               Or
             </span>
-            <span className="h-px flex-1 bg-slate-200" />
+            <span className="h-px flex-1 bg-slate-200 dark:max-lg:bg-white/10" />
           </div>
         </div>
       )}
 
       <form className="space-y-3 sm:space-y-3.5" onSubmit={handleSubmit}>
         {isSignup && (
-          <div className="grid grid-cols-1 gap-3">
             <Field
-              label="First name"
-              name="firstName"
-              placeholder="First name"
+              label="Full name"
+              name="fullName"
+              placeholder="Enter your full name"
               icon={User}
-              value={values.firstName}
+              value={values.fullName}
               onChange={handleChange}
-              autoComplete="given-name"
+              autoComplete="name"
               disabled={fieldDisabled}
               required
             />
-            <Field
-              label="Last name"
-              name="lastName"
-              placeholder="Last name"
-              icon={User}
-              value={values.lastName}
-              onChange={handleChange}
-              autoComplete="family-name"
-              disabled={fieldDisabled}
-              required
-            />
-          </div>
         )}
 
         <Field
@@ -647,20 +610,6 @@ function AuthForm({
           disabled={fieldDisabled}
           required
         />
-
-        {isSignup && (
-          <Field
-            label="Matric number"
-            name="matricNumber"
-            placeholder="Enter your matric number"
-            icon={IdCard}
-            value={values.matricNumber}
-            onChange={handleChange}
-            autoComplete="off"
-            disabled={fieldDisabled}
-            required
-          />
-        )}
 
         <Field
           label="Password"
@@ -692,17 +641,38 @@ function AuthForm({
         />
 
         {needsEmailCode && (
-          <Field
-            label="Verification code"
-            name="code"
-            placeholder={codePlaceholder}
-            icon={ShieldCheck}
-            value={verificationCode}
-            onChange={handleCodeChange}
-            autoComplete="one-time-code"
-            disabled={isSubmitting}
-            required
-          />
+          <label className="block">
+            <span className="mb-2 block text-xs font-semibold text-slate-500">Verification code</span>
+            <span className="group relative block">
+              <input
+                name="code"
+                aria-label="Six-digit verification code"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]{6}"
+                value={verificationCode}
+                onChange={handleCodeChange}
+                onSelect={(event) => setCodeCursor(event.currentTarget.selectionStart ?? verificationCode.length)}
+                onPaste={(event) => {
+                  event.preventDefault();
+                  const code = event.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+                  setVerificationCode(code);
+                  setCodeCursor(code.length);
+                }}
+                disabled={isSubmitting}
+                required
+                className="absolute inset-0 z-10 h-full w-full cursor-text opacity-0 disabled:cursor-not-allowed"
+              />
+              <span aria-hidden="true" className="grid grid-cols-6 gap-2">
+                {[0, 1, 2, 3, 4, 5].map((index) => (
+                  <span key={index} className={`flex h-12 items-center justify-center rounded-2xl border bg-slate-50 text-xl font-semibold text-slate-950 transition group-focus-within:border-sky-400 dark:max-lg:bg-white/5 dark:max-lg:text-white ${index === Math.min(codeCursor, 5) ? "border-slate-300 group-focus-within:ring-2 group-focus-within:ring-sky-200" : "border-slate-200 dark:max-lg:border-white/10"}`}>
+                    {verificationCode[index] ?? ""}
+                  </span>
+                ))}
+              </span>
+            </span>
+          </label>
         )}
 
         {isSignup ? (
@@ -718,9 +688,9 @@ function AuthForm({
             />
             <span>
               I agree to Studora&apos;s{" "}
-              <Link href="/terms" className="font-bold text-indigo-600">Terms of Service</Link>{" "}
+              <Link href="/terms" className="font-bold text-[#1d9bf0] lg:text-indigo-600">Terms of Service</Link>{" "}
               and{" "}
-              <Link href="/privacy" className="font-bold text-indigo-600">Privacy Policy</Link>.
+              <Link href="/privacy" className="font-bold text-[#1d9bf0] lg:text-indigo-600">Privacy Policy</Link>.
             </span>
           </label>
         ) : (
@@ -729,7 +699,7 @@ function AuthForm({
               <input type="checkbox" className="h-4 w-4 rounded border-slate-300 accent-indigo-600" />
               Remember me
             </label>
-            <Link href="#" className="shrink-0 text-indigo-600">Forgot password?</Link>
+            <Link href="#" className="shrink-0 text-[#1d9bf0] lg:text-indigo-600">Forgot password?</Link>
           </div>
         )}
 
@@ -750,56 +720,46 @@ function AuthForm({
         <button
           type="submit"
           disabled={!canSubmit}
-          className="flex h-[46px] w-full items-center justify-center gap-2.5 rounded-[12px] bg-gradient-to-r from-indigo-600 to-violet-600 text-[14px] font-extrabold text-white shadow-[0_10px_28px_rgba(79,70,229,0.22)] transition hover:from-indigo-500 hover:to-violet-700 disabled:cursor-not-allowed disabled:opacity-70"
+          className="relative flex h-12 w-full items-center justify-center rounded-full bg-[#1d9bf0] px-4 text-center text-sm font-bold text-white transition hover:bg-[#1a8cd8] disabled:cursor-not-allowed disabled:opacity-70 lg:h-[46px] lg:gap-2.5 lg:rounded-[12px] lg:bg-gradient-to-r lg:from-indigo-600 lg:to-violet-600"
         >
-          {needsEmailCode ? "Verify code" : isSubmitting ? "Please wait..." : c.submitLabel}
-          <ArrowRight className="h-4 w-4" strokeWidth={2.6} />
+          {isSubmitting && <Spinner className="absolute left-4" />}
+          {isSubmitting ? "Please wait..." : needsEmailCode ? "Verify code" : c.submitLabel}
+          <ArrowRight className="hidden h-4 w-4 lg:block" strokeWidth={2.6} />
         </button>
       </form>
 
       <p className="mt-4 text-center text-[12px] font-medium text-slate-500">
         {c.switchText}{" "}
-        <Link href={c.switchHref} className="font-bold text-indigo-600">{c.switchLabel}</Link>
+        <Link href={c.switchHref} prefetch className="relative inline-block pr-7 font-bold text-[#1d9bf0] lg:text-indigo-600">{c.switchLabel}<LinkSpinner /></Link>
       </p>
     </div>
   );
 }
 
-export function AuthPage({ mode, initialNotice, returnTo }: AuthPageProps) {
-  const c = copy[mode];
+export function AuthPage({ mode, initialNotice }: AuthPageProps) {
 
   useEffect(() => {
-    if (!returnTo || !/^\/student\/post\/[0-9a-f-]{36}$/i.test(returnTo)) return;
-    try { window.sessionStorage.setItem("studora:guest-return", returnTo); } catch { /* Storage may be unavailable. */ }
-  }, [returnTo]);
+    try { window.sessionStorage.removeItem("studora:guest-return"); } catch { /* Storage may be unavailable. */ }
+  }, []);
 
   return (
-    <main className="public-light min-h-dvh bg-[radial-gradient(circle_at_15%_10%,rgba(99,102,241,0.08),transparent_26%),linear-gradient(180deg,#ffffff_0%,#f7f7ff_100%)] px-4 pb-4 pt-3 text-slate-950 sm:px-6 sm:py-5 lg:px-8">
-      <div className="mx-auto flex min-h-[calc(100dvh-1.75rem)] w-full max-w-[1360px] flex-col sm:min-h-[calc(100dvh-2.5rem)]">
-        <header className="flex h-10 shrink-0 items-center justify-between lg:hidden">
-          <Link href="/" aria-label="Studora home" className="inline-flex">
-            <StudoraLogo compact className="h-8 w-auto text-slate-950" />
-          </Link>
-          <Link
-            href={c.switchHref}
-            className="inline-flex items-center gap-1.5 text-[12px] font-bold text-indigo-600"
-          >
-            {c.switchLabel}
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+    <main className="min-h-dvh bg-white px-3 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 text-slate-950 dark:max-lg:bg-[#080808] lg:bg-[radial-gradient(circle_at_15%_10%,rgba(99,102,241,0.08),transparent_26%),linear-gradient(180deg,#ffffff_0%,#f7f7ff_100%)] lg:px-8 lg:py-5">
+      <div className="mx-auto flex min-h-[calc(100dvh-2rem)] w-full max-w-[1360px] flex-col lg:min-h-[calc(100dvh-2.5rem)]">
+        <header className="flex h-14 shrink-0 items-center justify-center lg:hidden">
+          <Link href="/" aria-label="Studora home" className="text-xl font-black tracking-[-0.05em] text-[#1d9bf0]">STUDORA</Link>
         </header>
 
-        <section className="mt-2 grid flex-1 overflow-visible lg:mt-4 lg:overflow-hidden lg:rounded-[20px] lg:border lg:border-[#e2e8f0] lg:bg-white lg:shadow-[0_20px_60px_rgba(15,23,42,0.09)] lg:grid-cols-[0.52fr_0.48fr] xl:grid-cols-[0.5fr_0.5fr]">
+        <section className="mx-auto my-auto grid w-full max-w-md overflow-visible py-5 lg:mt-4 lg:max-w-none lg:flex-1 lg:overflow-hidden lg:rounded-[20px] lg:border lg:border-[#e2e8f0] lg:bg-white lg:py-0 lg:shadow-[0_20px_60px_rgba(15,23,42,0.09)] lg:grid-cols-[0.52fr_0.48fr] xl:grid-cols-[0.5fr_0.5fr]">
           <SidePanel mode={mode} />
 
-          <div className="flex min-w-0 items-start justify-center bg-transparent px-0 pb-2 pt-3 sm:px-8 sm:py-8 lg:items-center lg:bg-white lg:px-10 xl:px-12">
+          <div className="flex min-w-0 items-start justify-center px-3 py-4 lg:items-center lg:px-10 lg:py-8 xl:px-12">
             <div className="w-full max-w-[440px]">
               <AuthForm mode={mode} initialNotice={initialNotice} />
             </div>
           </div>
         </section>
 
-        <div className="flex shrink-0 items-center justify-center gap-2 py-3.5 text-[11px] font-semibold text-slate-400">
+        <div className="hidden shrink-0 items-center justify-center gap-2 py-3.5 text-[11px] font-semibold text-slate-400 lg:flex">
           <ShieldCheck className="h-3.5 w-3.5 text-indigo-500" strokeWidth={2} />
           Your data is safe with us. We never share your information.
         </div>

@@ -8,7 +8,6 @@ export type { StudentDashboardFeedItem, StudentDashboardViewer } from "../_compo
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { MutableRefObject, RefObject } from "react";
@@ -25,7 +24,6 @@ import { StudentNotificationsTrigger } from "../_components/student-notification
 import { useStudentMobileNavVisibility } from "../_components/use-student-mobile-nav-visibility";
 import { writeStudentCommentsSnapshot, writeStudentPostSnapshot } from "../_components/student-post-transfer";
 import type { StudentPost, StudentPostComment } from "../_components/student-post-data";
-import { StudoraLogo } from "../_components/studora-logo";
 import { clientRateLimitedFetch } from "@/lib/client-rate-limit";
 import { useToast } from "@/components/providers/toast-provider";
 import type { StudentResourceUploadCourseOption } from "@/lib/student-resource-upload-options";
@@ -521,35 +519,35 @@ function CreateActionChooser({
   onUploadResource: () => void;
 }) {
   return (
-    <div className="fixed inset-0 z-[140] flex h-dvh flex-col justify-end bg-black/25 px-3 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] pt-4 backdrop-blur-sm md:items-center md:justify-center md:p-6">
-      <div className="max-h-[calc(100dvh-1.5rem)] w-full animate-[student-post-panel-in_120ms_cubic-bezier(0.2,0.8,0.2,1)] overflow-y-auto rounded-[22px] border border-slate-200/80 bg-white p-4 shadow-[0_-16px_40px_rgba(15,23,42,0.16)] dark:border-white/[0.08] dark:bg-[#111] md:max-w-[420px] md:shadow-[0_16px_48px_rgba(0,0,0,0.28)]">
-        <div className="mb-3 flex items-center justify-between">
-          <p className="text-[13px] font-black text-slate-900 dark:text-white">
+    <div className="fixed inset-0 z-[140] flex h-dvh flex-col justify-end bg-black/25 px-3 pb-[max(16px,env(safe-area-inset-bottom))] pt-4 backdrop-blur-sm md:items-center md:justify-center md:p-6">
+      <div className="max-h-[calc(100dvh-1.5rem)] w-full animate-[student-post-panel-in_120ms_cubic-bezier(0.2,0.8,0.2,1)] overflow-y-auto rounded-[32px] border border-slate-200/80 bg-white p-6 shadow-[0_-16px_40px_rgba(15,23,42,0.16)] dark:border-white/[0.08] dark:bg-[#111] md:max-w-[420px] md:shadow-[0_16px_48px_rgba(0,0,0,0.28)]">
+        <div className="mb-5 flex items-center justify-between">
+          <p className="text-xl font-bold text-slate-900 dark:text-white">
             Add to Studora
           </p>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-white/[0.06] dark:hover:text-slate-300"
+            className="flex h-10 w-10 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-white/[0.06] dark:hover:text-slate-300"
           >
             <X className="h-4 w-4" strokeWidth={2.3} />
           </button>
         </div>
-        <div className="grid gap-2">
+        <div className="grid gap-3">
           <button
             type="button"
             onClick={onCreatePost}
-            className="flex items-center gap-3 rounded-[16px] border border-slate-200/80 bg-slate-50 px-3.5 py-3 text-left transition hover:border-slate-300 hover:bg-slate-100 dark:border-white/[0.08] dark:bg-white/[0.04] dark:hover:border-white/[0.14] dark:hover:bg-white/[0.07]"
+            className="flex items-center gap-4 rounded-[28px] border border-transparent bg-slate-100 px-4 py-4 text-left transition hover:border-slate-300 hover:bg-slate-100 dark:border-white/[0.08] dark:bg-white/[0.04] dark:hover:border-white/[0.14] dark:hover:bg-white/[0.07]"
           >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-slate-950 text-white dark:bg-white dark:text-slate-950">
-              <SquarePen className="h-5 w-5" strokeWidth={2.4} />
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sky-100 text-[#1d9bf0] dark:bg-sky-400/10 dark:text-sky-400">
+              <MessageCircle className="h-5 w-5" strokeWidth={2} />
             </span>
             <span className="min-w-0">
-              <span className="block text-[13px] font-black text-slate-900 dark:text-white">
+              <span className="block text-[15px] font-bold text-slate-900 dark:text-white">
                 Create post
               </span>
-              <span className="mt-0.5 block text-[12px] font-semibold text-slate-500 dark:text-slate-500">
+              <span className="mt-0.5 block text-[13px] font-normal text-slate-500 dark:text-slate-500">
                 Discussion, poll, or quiz
               </span>
             </span>
@@ -557,16 +555,16 @@ function CreateActionChooser({
           <button
             type="button"
             onClick={onUploadResource}
-            className="flex items-center gap-3 rounded-[16px] border border-slate-200/80 bg-slate-50 px-3.5 py-3 text-left transition hover:border-slate-300 hover:bg-slate-100 dark:border-white/[0.08] dark:bg-white/[0.04] dark:hover:border-white/[0.14] dark:hover:bg-white/[0.07]"
+            className="flex items-center gap-4 rounded-[28px] border border-transparent bg-slate-100 px-4 py-4 text-left transition hover:border-slate-300 hover:bg-slate-100 dark:border-white/[0.08] dark:bg-white/[0.04] dark:hover:border-white/[0.14] dark:hover:bg-white/[0.07]"
           >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[var(--student-accent)] text-white">
-              <ArrowUpFromLine className="h-5 w-5" strokeWidth={2.4} />
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--student-accent)] text-white">
+              <BookOpenText className="h-5 w-5" strokeWidth={2} />
             </span>
             <span className="min-w-0">
-              <span className="block text-[13px] font-black text-slate-900 dark:text-white">
+              <span className="block text-[15px] font-bold text-slate-900 dark:text-white">
                 Upload resource
               </span>
-              <span className="mt-0.5 block text-[12px] font-semibold text-slate-500 dark:text-slate-500">
+              <span className="mt-0.5 block text-[13px] font-normal text-slate-500 dark:text-slate-500">
                 Notes, handouts, past questions
               </span>
             </span>
@@ -693,8 +691,8 @@ function CreatePostComposer({
   }
 
   return (
-    <div className="fixed inset-0 z-[141] flex h-dvh flex-col bg-[#f5f5f5] dark:bg-[#0d0d0d] md:items-center md:justify-center md:bg-black/30 md:p-6 md:backdrop-blur-sm">
-      <div className="flex min-h-0 w-full flex-1 flex-col bg-[#f5f5f5] pb-[env(safe-area-inset-bottom,0px)] dark:bg-[#0d0d0d] md:max-h-[min(720px,calc(100dvh-3rem))] md:max-w-[560px] md:flex-none md:overflow-hidden md:rounded-[22px] md:border md:border-slate-200/80 md:bg-white md:pb-0 md:shadow-[0_16px_48px_rgba(15,23,42,0.16)] dark:md:border-white/[0.08] dark:md:bg-[#111]">
+    <div className="fixed inset-0 z-[141] flex h-dvh flex-col justify-end bg-black/45 px-3 pb-[max(16px,env(safe-area-inset-bottom))] pt-6 backdrop-blur-sm md:items-center md:justify-center md:bg-black/30 md:p-6 md:backdrop-blur-sm">
+      <div className="flex min-h-0 max-h-[90dvh] w-full flex-1 flex-col overflow-hidden rounded-[32px] bg-[#f5f5f5] pb-[env(safe-area-inset-bottom,0px)] dark:bg-[#0d0d0d] md:max-h-[min(720px,calc(100dvh-3rem))] md:max-w-[560px] md:flex-none md:overflow-hidden md:rounded-[22px] md:border md:border-slate-200/80 md:bg-white md:pb-0 md:shadow-[0_16px_48px_rgba(15,23,42,0.16)] dark:md:border-white/[0.08] dark:md:bg-[#111]">
         <header className="flex h-[52px] shrink-0 items-center justify-between border-b border-slate-200/80 px-4 dark:border-white/[0.06]">
           <button
             type="button"
@@ -1223,8 +1221,8 @@ function UploadOptionsOverlay({
   status: "loading" | "error";
 }) {
   return (
-    <div className="fixed inset-0 z-[140] flex h-dvh flex-col bg-[#f5f5f5] dark:bg-[#0d0d0d] md:items-center md:justify-center md:bg-black/30 md:p-6 md:backdrop-blur-sm">
-      <div className="flex min-h-0 w-full flex-1 flex-col bg-[#f5f5f5] pb-[env(safe-area-inset-bottom,0px)] dark:bg-[#0d0d0d] md:max-h-[min(520px,calc(100dvh-3rem))] md:max-w-[520px] md:flex-none md:overflow-hidden md:rounded-[20px] md:border md:border-slate-200/80 md:bg-white md:pb-0 md:shadow-[0_16px_48px_rgba(15,23,42,0.16)] dark:md:border-white/[0.06] dark:md:bg-[#111]">
+    <div className="fixed inset-0 z-[140] flex h-dvh flex-col justify-end bg-black/45 px-3 pb-[max(16px,env(safe-area-inset-bottom))] pt-6 backdrop-blur-sm md:items-center md:justify-center md:bg-black/30 md:p-6 md:backdrop-blur-sm">
+      <div className="flex min-h-0 max-h-[90dvh] w-full flex-1 flex-col overflow-hidden rounded-[32px] bg-[#f5f5f5] pb-[env(safe-area-inset-bottom,0px)] dark:bg-[#0d0d0d] md:max-h-[min(520px,calc(100dvh-3rem))] md:max-w-[520px] md:flex-none md:overflow-hidden md:rounded-[20px] md:border md:border-slate-200/80 md:bg-white md:pb-0 md:shadow-[0_16px_48px_rgba(15,23,42,0.16)] dark:md:border-white/[0.06] dark:md:bg-[#111]">
         <header className="flex h-[52px] shrink-0 items-center justify-between border-b border-slate-200/80 px-4 dark:border-white/[0.06]">
           <button
             type="button"
@@ -1307,7 +1305,7 @@ function MobileFeedHeader({
         </button>
 
         <Link href="/student/home" className="text-slate-950 dark:text-white">
-          <StudoraLogo compact className="h-7 w-auto" />
+          <span className="text-[24px] font-black tracking-[-0.05em] text-[#1d9bf0]">STUDORA</span>
         </Link>
 
         <StudentNotificationsTrigger
@@ -1555,7 +1553,7 @@ function PostOverlay({
     return <Dialog.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-[85] bg-black/45 backdrop-blur-sm" />
-        <Dialog.Content aria-describedby={undefined} className="fixed inset-x-0 bottom-0 z-[86] h-[min(82dvh,760px)] overflow-hidden rounded-t-2xl bg-white outline-none dark:bg-[#111] sm:inset-x-auto sm:left-1/2 sm:bottom-auto sm:top-1/2 sm:w-[min(560px,calc(100vw-32px))] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl">
+        <Dialog.Content aria-describedby={undefined} className="fixed inset-x-3 bottom-[max(16px,env(safe-area-inset-bottom))] z-[86] h-[min(82dvh,760px)] overflow-hidden rounded-[32px] bg-white outline-none dark:bg-[#111] sm:inset-x-auto sm:left-1/2 sm:bottom-auto sm:top-1/2 sm:w-[min(560px,calc(100vw-32px))] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl">
           <Dialog.Title className="sr-only">Discussions</Dialog.Title>
           <StudentPostPage key={selectedPost.post.id} initialPost={selectedPost.post} initialCommentsActive mode="comments" onClose={onClose} postId={selectedPost.post.id} showRightRail={false} />
         </Dialog.Content>
@@ -1565,8 +1563,8 @@ function PostOverlay({
 
 
   return (
-    <div className="fixed inset-0 z-[70] overflow-y-auto bg-[#f5f5f5] dark:bg-[#0d0d0d] md:absolute md:inset-0 md:overflow-hidden md:bg-[#f5f5f5] dark:md:bg-[#0d0d0d]">
-      <div className="h-full min-h-full animate-[student-post-panel-in_120ms_cubic-bezier(0.2,0.8,0.2,1)]">
+    <div className="fixed inset-0 z-[70] flex items-end bg-black/45 px-3 pb-[max(16px,env(safe-area-inset-bottom))] pt-6 backdrop-blur-sm md:absolute md:inset-0 md:block md:overflow-hidden md:bg-[#f5f5f5] md:p-0 dark:md:bg-[#0d0d0d]">
+      <div className="h-[88dvh] w-full overflow-y-auto rounded-[32px] animate-[student-post-panel-in_120ms_cubic-bezier(0.2,0.8,0.2,1)] md:h-full md:rounded-none">
         <StudentPostPage
           key={selectedPost.post.id}
           initialCommentsActive={selectedPost.commentsActive}
@@ -1853,18 +1851,26 @@ function StudentDashboardFeedSession({
   const feedSessionKey = getFeedSessionKey(viewer.userId);
   const storedFeedSessionRef = useRef<StoredFeedSession | null>(null);
   const restoredFeedKeyRef = useRef<string | null>(null);
-  const router = useRouter();
   useEffect(() => {
     try {
-      const returnTo = window.sessionStorage.getItem("studora:guest-return");
       window.sessionStorage.removeItem("studora:guest-return");
-      if (returnTo && /^\/student\/post\/[0-9a-f-]{36}$/i.test(returnTo)) router.replace(returnTo);
     } catch { /* Normal home navigation still works without session storage. */ }
-  }, [router]);
+  }, []);
   const [activeFeedTab, setActiveFeedTab] = useState<FeedTabId>("for-you");
   const [feedPages, setFeedPages] = useState<Record<FeedTabId, FeedPageState>>(
     () => getEmptyFeedPages(initialFeed),
   );
+  useEffect(() => {
+    const hidePost = (event: Event) => {
+      const id = (event as CustomEvent<string>).detail;
+      setFeedPages((pages) => ({
+        "for-you": { ...pages["for-you"], items: pages["for-you"].items.filter((item) => item.id !== id) },
+        "my-university": { ...pages["my-university"], items: pages["my-university"].items.filter((item) => item.id !== id) },
+      }));
+    };
+    window.addEventListener("studora-feed-hidden", hidePost);
+    return () => window.removeEventListener("studora-feed-hidden", hidePost);
+  }, []);
   const [sageTarget, setSageTarget] = useState<FeedSageTarget | null>(null);
   const [rightRail, setRightRail] = useState<StudentDashboardRightRailData | null>(null);
   const [activeFeedItemId, setActiveFeedItemId] = useState<string | null>(

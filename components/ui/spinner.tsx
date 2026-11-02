@@ -1,3 +1,6 @@
+"use client"
+
+import { useLinkStatus } from "next/link"
 import { cn } from "@/lib/utils"
 import { Loader2Icon } from "lucide-react"
 
@@ -8,3 +11,8 @@ function Spinner({ className, ...props }: React.ComponentProps<"svg">) {
 }
 
 export { Spinner }
+
+export function LinkSpinner() {
+  const { pending } = useLinkStatus()
+  return pending ? <Spinner className="absolute right-3 size-3" /> : null
+}

@@ -17,9 +17,9 @@ export default async function GuestCoursesPage() {
   });
   return <main className="mx-auto min-h-dvh w-full max-w-2xl bg-[var(--student-bg)] pb-24 text-[var(--student-text)]">
     <StudentAccountDrawerProvider guest>
-    <div className="space-y-2 px-3 py-3">
-      <h1 className="pb-1 text-base font-bold">Explore courses</h1>
-      {courses.map((course) => <StudentMobileCourseCard compact key={course.id} course={{ id: course.id, code: course.code, title: `${course.title} · ${course.university.name}`, semesterValue: course.semester, href: `/?course=${course.id}`, level: "", progress: 0, resources: 0 }} />)}
+    <div className="space-y-3 p-4">
+      <h1 className="pb-1 text-xl font-bold">Explore courses</h1>
+      {courses.map((course) => <StudentMobileCourseCard key={course.id} course={{ id: course.id, code: course.code, title: `${course.title} · ${course.university.name}`, semesterValue: course.semester, href: `/?course=${course.id}`, level: "", progress: 0, resources: 0 }} />)}
       <div data-guest-feed-end={courses.length ? "true" : undefined} className="py-5 text-center"><Link href="/login" className="inline-flex min-h-10 items-center text-sm font-semibold text-[#1d9bf0]">Explore more courses</Link></div>
     </div>
     <StudentMobileBottomNav guest />

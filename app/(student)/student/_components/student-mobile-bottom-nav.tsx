@@ -48,7 +48,7 @@ export function StudentMobileBottomNav({ guest = false }: { guest?: boolean }) {
     >
       <nav
         aria-label="Student mobile navigation"
-        className={`pointer-events-auto flex w-full items-end justify-between border-t border-slate-200/80 bg-[#f5f5f5]/90 shadow-[0_-1px_0_rgba(15,23,42,0.06)] backdrop-blur-xl dark:border-white/[0.06] dark:bg-[#0d0d0d]/90 ${guest ? "pb-[calc(env(safe-area-inset-bottom,0px)+0.4rem)] pt-0.5" : "pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] pt-1.5"}`}
+        className="pointer-events-auto flex w-full items-end justify-between border-t border-slate-200/80 bg-[#f5f5f5]/90 shadow-[0_-1px_0_rgba(15,23,42,0.06)] backdrop-blur-xl dark:border-white/[0.06] dark:bg-[#0d0d0d]/90 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] pt-1.5"
       >
         {studentNavItems
           .filter(
@@ -87,7 +87,7 @@ export function StudentMobileBottomNav({ guest = false }: { guest?: boolean }) {
                 className="group flex min-w-0 flex-1 flex-col items-center gap-1 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 dark:focus-visible:ring-white/20"
               >
                 <span
-                  className={`relative flex ${guest ? "h-7 w-7" : "h-9 w-9"} items-center justify-center transition-all duration-200 ${
+                  className={`relative flex h-9 w-9 items-center justify-center transition-all duration-200 ${
                     active
                       ? "text-slate-950 dark:text-white"
                       : "text-slate-400 group-hover:text-slate-700 dark:text-slate-500 dark:group-hover:text-slate-300"
@@ -95,7 +95,7 @@ export function StudentMobileBottomNav({ guest = false }: { guest?: boolean }) {
                 >
                   <Icon
                     className={`transition-all duration-200 ${
-                      guest ? "h-[18px] w-[18px]" : active
+                      guest ? "h-6 w-6 fill-none" : active
                         ? "h-[23px] w-[23px] fill-current"
                         : "h-[18px] w-[18px] fill-none"
                     }`}
@@ -110,7 +110,7 @@ export function StudentMobileBottomNav({ guest = false }: { guest?: boolean }) {
 
                 <span
                   className={`max-w-full truncate leading-none transition-all duration-200 ${
-                    active
+                    guest ? `text-xs ${active ? "font-bold text-slate-950 dark:text-white" : "font-medium text-slate-500 dark:text-slate-400"}` : active
                       ? "text-[11px] font-black text-slate-950 dark:text-white"
                       : "text-[10px] font-medium text-slate-400 group-hover:text-slate-700 dark:text-slate-500 dark:group-hover:text-slate-300"
                   }`}

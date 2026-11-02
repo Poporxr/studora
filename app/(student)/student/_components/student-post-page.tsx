@@ -922,7 +922,7 @@ function StudentPostContent({
             </main>
 
             {/* Comment composer */}
-            <div className="fixed inset-x-0 bottom-0 z-40 w-full max-w-full border-t border-slate-200/80 bg-white/90 px-4 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] backdrop-blur-xl dark:border-white/[0.06] dark:bg-[#111]/90 sm:px-5 md:sticky md:inset-auto md:z-30">
+            <div className={`${mode === "overlay" ? "sticky" : "fixed"} inset-x-0 bottom-0 z-40 w-full max-w-full border-t border-slate-200/80 bg-white/90 px-4 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] backdrop-blur-xl dark:border-white/[0.06] dark:bg-[#111]/90 sm:px-5 md:sticky md:inset-auto md:z-30`}>
               <div className="flex items-center gap-3">
                 <Avatar subscriptionBadge={post.viewerSubscriptionBadge} imageUrl={post.viewerImageUrl} initials={post.viewerInitials} compact />
                 <div className="flex min-w-0 flex-1 items-end rounded-[20px] border border-slate-200/80 bg-[#f5f5f5] px-3.5 py-2 dark:border-white/[0.06] dark:bg-white/[0.04]">

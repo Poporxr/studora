@@ -9,7 +9,7 @@ import { createContext, type ReactNode, useContext, useEffect, useMemo, useRef, 
 import { Dialog } from "radix-ui";
 
 import { useToast } from "@/components/providers/toast-provider";
-import { Spinner } from "@/components/ui/spinner";
+import { Spinner, LinkSpinner } from "@/components/ui/spinner";
 import type { StudentSession } from "../../student-shell-client";
 import { StudentAvatar } from "./student-avatar";
 
@@ -396,7 +396,6 @@ export function StudentAccountDrawerProvider({
   }, [guest, pathname, open, authTarget]);
 
   if (guest) {
-    const suffix = authTarget ? `?redirect_url=${encodeURIComponent(authTarget)}` : "";
     return <StudentAccountDrawerContext.Provider value={value}>
       <div ref={guestContentRef} onClickCapture={(event) => {
         const link = (event.target as HTMLElement).closest<HTMLAnchorElement>("a[href]");
@@ -407,15 +406,15 @@ export function StudentAccountDrawerProvider({
         event.stopPropagation();
         requestGuestAuthentication(`${url.pathname}${url.search}`);
       }}>
-        <header className="sticky top-0 z-30 grid h-12 grid-cols-[44px_1fr_44px] items-center border-b border-slate-200/80 bg-white/95 px-2 backdrop-blur dark:border-white/10 dark:bg-[#0d0d0d]/95">
+        <header className="sticky top-0 z-30 grid h-16 grid-cols-[44px_1fr_44px] items-center border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur dark:border-white/10 dark:bg-[#0d0d0d]/95">
           <button ref={accountTriggerRef} type="button" onClick={() => setOpen(true)} aria-label="Open guest account menu" aria-haspopup="dialog" className="flex h-11 w-11 items-center justify-center rounded-full">
-            <StudentAvatar name="Guest" initials="" guest size={30} />
+            <StudentAvatar name="Guest" initials="" guest size={44} />
           </button>
-          <Link href="/" aria-label="Studora home" className="justify-self-center text-[18px] font-black tracking-[-0.05em] text-[#1d9bf0]">STUDORA</Link>
+          <Link href="/" aria-label="Studora home" className="justify-self-center text-[24px] font-black tracking-[-0.05em] text-[#1d9bf0]">STUDORA</Link>
           <span aria-hidden="true" />
         </header>
-        <div className="flex items-center justify-center gap-2 border-b border-slate-200/70 bg-sky-50/70 px-3 py-1.5 text-[10px] text-slate-500 dark:border-white/5 dark:bg-sky-400/5 dark:text-slate-400">
-          <span className="rounded-full bg-sky-100 px-2 py-0.5 font-bold text-sky-700 dark:bg-sky-400/10 dark:text-sky-300">Guest preview</span>
+        <div className="flex items-center justify-center gap-2 border-b border-slate-200/70 bg-sky-50/70 px-4 py-2.5 text-xs text-slate-500 dark:border-white/5 dark:bg-sky-400/5 dark:text-slate-400">
+          <span className="shrink-0 rounded-full bg-sky-100 px-2 py-0.5 font-bold text-sky-700 dark:bg-sky-400/10 dark:text-sky-300">Guest preview</span>
           <span>A glimpse of Studora. Sign in for your full feed.</span>
         </div>
         {children}
@@ -447,8 +446,8 @@ export function StudentAccountDrawerProvider({
               <Dialog.Title className="mt-3 text-xl font-bold tracking-tight">{limitReached ? "There’s more on Studora" : "Make Studora yours"}</Dialog.Title>
               <Dialog.Description className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">{limitReached ? "You’ve reached the end of this guest preview. Join to explore more resources and find your university community." : "You’re browsing as a guest. Sign in to open full documents, save resources and join the conversation."}</Dialog.Description>
               <div className="mt-6 grid grid-cols-2 gap-3">
-                <Link data-auth-continue href={`/login${suffix}`} className="flex min-h-11 items-center justify-center gap-2 rounded-full bg-slate-100 px-3 text-sm font-bold dark:bg-white/10"><LogIn size={16} />Sign in</Link>
-                <Link data-auth-continue href={`/signup${suffix}`} className="flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#1d9bf0] px-3 text-sm font-bold text-white"><UserPlus size={16} />Join Studora</Link>
+                <Link data-auth-continue href="/login" prefetch className="relative flex min-h-12 items-center justify-center rounded-full bg-slate-100 px-6 text-center text-sm font-bold dark:bg-white/10">Sign in<LinkSpinner /></Link>
+                <Link data-auth-continue href="/signup" prefetch className="relative flex min-h-12 items-center justify-center rounded-full bg-[#1d9bf0] px-6 text-center text-sm font-bold text-white">Join Studora<LinkSpinner /></Link>
               </div>
             </Dialog.Content>
           </Dialog.Portal>

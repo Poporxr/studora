@@ -144,7 +144,7 @@ export function StudentFeedPreview({
             event.preventDefault();
             triggerRef.current?.focus({ preventScroll: true });
           }}
-          className="fixed inset-0 z-[76] flex h-dvh flex-col bg-white outline-none dark:bg-[#0d0d0d] md:inset-x-[max(24px,calc((100vw-1280px)/2))] md:inset-y-6 md:h-[calc(100dvh-48px)] md:overflow-hidden md:rounded-2xl"
+          className="fixed inset-x-3 bottom-[max(16px,env(safe-area-inset-bottom))] z-[76] flex h-[88dvh] flex-col overflow-hidden rounded-[32px] bg-white outline-none dark:bg-[#0d0d0d] md:inset-x-[max(24px,calc((100vw-1280px)/2))] md:inset-y-6 md:h-[calc(100dvh-48px)] md:overflow-hidden md:rounded-2xl"
         >
           <FeedPreviewViewer
             key={previewIndex}
@@ -322,7 +322,7 @@ function FeedPreviewViewer({
         ) : null}
         {item.kind === "RESOURCE" || item.fileUrl ? (
           <div
-            className={`mx-auto mb-2 grid max-w-xs gap-2 md:max-w-none ${
+            className={`mb-2 grid gap-3 ${
               item.kind === "RESOURCE" && item.fileUrl
                 ? "grid-cols-2"
                 : "grid-cols-1"
@@ -332,7 +332,7 @@ function FeedPreviewViewer({
               <button
                 type="button"
                 onClick={() => item.guestAuthHref ? requestGuestAuthentication(item.guestAuthHref) : openStudentDocument(item.id)}
-                className="flex min-h-7 md:min-h-9 items-center justify-center gap-1.5 rounded-full bg-[var(--student-accent)] px-2 text-[11px] md:text-xs font-semibold text-white"
+                className="flex min-h-11 md:min-h-9 items-center justify-center gap-2 rounded-full bg-[var(--student-accent)] px-4 text-sm md:text-xs font-semibold text-white"
               >
                 <FileText className="h-3.5 w-3.5" />
                 View
@@ -341,7 +341,7 @@ function FeedPreviewViewer({
             {item.fileUrl ? (
               <a
                 href={item.guestAuthHref ?? `/api/student/resource-file?resourceId=${encodeURIComponent(item.id)}&download=1`}
-                className="flex min-h-7 md:min-h-9 items-center justify-center gap-1.5 rounded-full border border-slate-200 px-2 text-[11px] md:text-xs font-semibold hover:bg-slate-50 dark:border-white/15 dark:hover:bg-white/5"
+                className="flex min-h-11 md:min-h-9 items-center justify-center gap-2 rounded-full border border-slate-200 px-4 text-sm md:text-xs font-semibold hover:bg-slate-50 dark:border-white/15 dark:hover:bg-white/5"
               >
                 <Download className="h-3.5 w-3.5" />
                 Download

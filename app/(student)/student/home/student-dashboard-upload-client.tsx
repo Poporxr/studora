@@ -687,8 +687,8 @@ export function StudentDashboardUploadClient({
   function cancelUpload() { uploadRequestRef.current?.abort(); }
 
   return (
-    <div className="fixed inset-0 z-[141] flex h-dvh flex-col bg-[#f5f5f5] dark:bg-[#0d0d0d] md:items-center md:justify-center md:bg-black/30 md:p-6 md:backdrop-blur-sm">
-      <div className="flex min-h-0 w-full flex-1 flex-col bg-[#f5f5f5] pb-[env(safe-area-inset-bottom,0px)] dark:bg-[#0d0d0d] md:max-h-[min(860px,calc(100dvh-3rem))] md:max-w-[680px] md:flex-none md:overflow-hidden md:rounded-[24px] md:border md:border-slate-200/80 md:bg-white md:pb-0 md:shadow-[0_16px_48px_rgba(15,23,42,0.14)] dark:md:border-white/[0.06] dark:md:bg-[#111]">
+    <div className="fixed inset-0 z-[141] flex h-dvh flex-col justify-end bg-black/45 px-3 pb-[max(16px,env(safe-area-inset-bottom))] pt-6 backdrop-blur-sm md:items-center md:justify-center md:bg-black/30 md:p-6 md:backdrop-blur-sm">
+      <div className="flex min-h-0 max-h-[90dvh] w-full flex-1 flex-col overflow-hidden rounded-[32px] bg-[#f5f5f5] pb-[env(safe-area-inset-bottom,0px)] dark:bg-[#0d0d0d] md:max-h-[min(860px,calc(100dvh-3rem))] md:max-w-[680px] md:flex-none md:overflow-hidden md:rounded-[24px] md:border md:border-slate-200/80 md:bg-white md:pb-0 md:shadow-[0_16px_48px_rgba(15,23,42,0.14)] dark:md:border-white/[0.06] dark:md:bg-[#111]">
 
         {/* Header */}
         <header className="flex h-[52px] shrink-0 items-center justify-between border-b border-slate-200/80 px-4 dark:border-white/[0.06] md:px-6">

@@ -5,12 +5,13 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { MouseEvent as ReactMouseEvent, TouchEvent as ReactTouchEvent } from "react";
 import type { LucideIcon } from "lucide-react";
-import { ArrowUpFromLine, Check, Drone, CircleEllipsis, Building2, MessageCircleMore, Upload, Eye, Flag, X, Copy, ThumbsUp, Star } from "lucide-react";
+import { Check, Drone, MoreHorizontal, Building2, MessageCircleMore, Upload, EyeOff, Link2, Flag, X, ThumbsUp, Star } from "lucide-react";
 import { ExpandableDescription } from "./expandable-description";
 import { LocalLikeButton } from "./local-like-button";
 import { PostBookmarkButton } from "./post-bookmark-button";
 import { StudentResourceReportDialog } from "./student-resource-report-dialog";
-import { buildStudentPostSnapshot, writeStudentPostSnapshot } from "./student-post-transfer";
+import { buildStudentPostSnapshot } from "./student-post-transfer";
+import { useToast } from "@/components/providers/toast-provider";
 import type { StudentPost } from "./student-post-data";
 import { clientRateLimitedFetch } from "@/lib/client-rate-limit";
 import { Dialog } from "radix-ui";
@@ -230,8 +231,8 @@ function FeedTextPostContent({ item, renderActions }: { item: StudentDashboardFe
       ) : null}
       {item.description ? (
         <ExpandableDescription
-          text={item.description}
-          className={`${hasVisibleTitle ? "mt-1" : "mt-2"} text-[13px] leading-[1.6] text-slate-700 dark:text-slate-300`}
+          text={item.description.replace(/\p{L}/u, (letter) => letter.toLocaleUpperCase())}
+          className={`${hasVisibleTitle ? "mt-1" : "mt-2"} text-sm font-normal leading-6 text-slate-700 dark:text-slate-300`}
         />
       ) : null}
       {item.mediaUrl ? (
@@ -401,14 +402,29 @@ export function StudentFeedCard({
   const [menuOpen, setMenuOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const [hiding, setHiding] = useState(false);
+  const { showToast } = useToast();
   const menuRef = useRef<HTMLDivElement | null>(null);
   const getPostSnapshot = () => buildStudentPostSnapshot({ item: { ...feedItem, comments: commentLabel ?? feedItem.comments }, viewer });
   const affiliation = showUniversity ? item.universityName : item.departmentName;
   const level = item.levelLabel?.replace(/\blevel\b/gi, "").trim();
 
-  const handlePostNavigation = () => {
-    if (item.guestAuthHref) return;
-    writeStudentPostSnapshot(getPostSnapshot());
+  const hidePost = async () => {
+    if (item.guestAuthHref) { requestGuestAuthentication(item.guestAuthHref); return; }
+    if (hiding) return;
+    setHiding(true);
+    try {
+      const response = await clientRateLimitedFetch("/api/student/feed/actions/not-interested", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ resourceId: item.id }),
+      }, { key: "feed-not-interested", limit: 20, minIntervalMs: 400, windowMs: 60_000 });
+      if (!response.ok) throw new Error("Could not hide this post. Please try again.");
+      setHidden(true);
+      window.dispatchEvent(new CustomEvent("studora-feed-hidden", { detail: item.id }));
+      showToast({ title: "Post hidden", variant: "success" });
+    } catch {
+      showToast({ title: "Could not hide this post. Please try again.", variant: "error" });
+    } finally { setHiding(false); }
   };
 
   const handlePollVote = async (optionId: string) => {
@@ -551,7 +567,7 @@ export function StudentFeedCard({
 
   return (
     <>
-      <article data-feed-item-id={item.id} data-active={active}
+      <article hidden={hidden} data-feed-item-id={item.id} data-active={active}
         className="relative border-b border-slate-200/80 bg-white px-3 pt-3 dark:border-white/[0.08] dark:bg-[#0d0d0d]">
         <div className="flex items-start gap-3">
           <div className="shrink-0 pt-1">
@@ -567,10 +583,15 @@ export function StudentFeedCard({
                 <span className="text-[13px] font-semibold">{item.time}</span>
                 <div className="relative" ref={menuRef}>
                   <button type="button" aria-haspopup="menu" aria-expanded={menuOpen} aria-label="Post options" onClick={() => setMenuOpen((v) => !v)} className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-white/[0.06]">
-                    <CircleEllipsis className="h-[22px] w-[22px]" strokeWidth={1.8} />
+                    <MoreHorizontal className="h-5 w-5" strokeWidth={2} />
                   </button>
                   {menuOpen ? <div role="menu" className="absolute right-0 top-9 z-40 w-44 rounded-xl border border-slate-200 bg-white p-1 shadow-lg dark:border-white/10 dark:bg-[#1a1a1a]">
-                    <Link href={feedItem.href} role="menuitem" onClick={() => { setMenuOpen(false); handlePostNavigation(); }} className="flex min-h-10 items-center gap-2 rounded-lg px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/5"><Eye className="h-4 w-4" />Open post</Link>
+                    <button type="button" role="menuitem" disabled={hiding} onClick={() => { setMenuOpen(false); void hidePost(); }} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-white/5"><EyeOff className="h-4 w-4" />Not interested</button>
+                    <button type="button" role="menuitem" onClick={async () => {
+                      setMenuOpen(false);
+                      try { await navigator.clipboard.writeText(new URL(feedItem.href, window.location.origin).href); showToast({ title: "Link copied", variant: "success" }); }
+                      catch { showToast({ title: "Could not copy the link", variant: "error" }); }
+                    }} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-white/5"><Link2 className="h-4 w-4" />Copy link</button>
                     <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); if (item.guestAuthHref) { requestGuestAuthentication(item.guestAuthHref); return; } setReportOpen(true); }} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-xs font-semibold text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10"><Flag className="h-4 w-4" />Report post</button>
                   </div> : null}
                 </div>
@@ -585,7 +606,7 @@ export function StudentFeedCard({
         </div>
         <div className="mt-3">
           {feedItem.kind === "RESOURCE" ? <>
-            {feedItem.description ? <ExpandableDescription text={feedItem.description} collapsedLines={3} className="text-sm leading-5 text-slate-600 dark:text-slate-400" /> : null}
+            {feedItem.description ? <ExpandableDescription text={feedItem.description.replace(/\p{L}/u, (letter) => letter.toLocaleUpperCase())} collapsedLines={3} className="text-sm font-normal leading-6 text-slate-700 dark:text-slate-300" /> : null}
             <div className={feedItem.description ? "mt-3" : ""}>
               <StudentFeedPreview item={feedItem} renderActions={renderActions} />
             </div>
@@ -676,55 +697,19 @@ function FeedShareModal({
   return (
     <Dialog.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[90] bg-black/40" />
-        <Dialog.Content aria-describedby={undefined} className="fixed left-1/2 top-1/2 z-[91] w-[calc(100%-32px)] max-w-[420px] -translate-x-1/2 -translate-y-1/2 outline-none">
-      <div className="relative w-full max-w-[420px] overflow-hidden rounded-[18px] border border-slate-200/80 bg-white shadow-[0_18px_44px_rgba(15,23,42,0.18)] dark:border-white/[0.08] dark:bg-[#111]">
-        <div className="flex items-center justify-between border-b border-slate-200/80 px-4 py-3 dark:border-white/[0.06]">
-          <div className="min-w-0">
-            <Dialog.Title className="text-[13px] font-black text-slate-900 dark:text-slate-100">Share post</Dialog.Title>
-            <p className="mt-0.5 truncate text-[11.5px] font-semibold text-slate-400 dark:text-slate-600">
-              {item.title}
-            </p>
+        <Dialog.Overlay className="fixed inset-0 z-[90] bg-black/45 backdrop-blur-[2px]" />
+        <Dialog.Content className="fixed bottom-[max(16px,env(safe-area-inset-bottom))] left-1/2 z-[91] max-h-[calc(100dvh-32px)] w-[calc(100%-24px)] max-w-sm -translate-x-1/2 overflow-y-auto rounded-[32px] bg-white p-6 text-slate-950 shadow-2xl outline-none dark:bg-[#141414] dark:text-white md:bottom-auto md:top-1/2 md:-translate-y-1/2">
+          <div className="flex items-center justify-between">
+            <Upload className="h-7 w-7 text-[#1d9bf0]" />
+            <Dialog.Close aria-label="Close share dialog" className="-mr-2 flex h-10 w-10 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/5"><X size={23} /></Dialog.Close>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close share dialog"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-white/[0.06] dark:hover:text-slate-200"
-          >
-            <X className="h-4 w-4" strokeWidth={2.4} />
-          </button>
-        </div>
-        <div className="space-y-2 p-3">
-          {canUseNativeShare ? (
-            <button
-              type="button"
-              onClick={handleNativeShare}
-              className="flex w-full items-center gap-3 rounded-[12px] px-3 py-3 text-left transition hover:bg-slate-50 dark:hover:bg-white/[0.06]"
-            >
-              <ArrowUpFromLine className="h-4 w-4 text-[var(--student-accent)]" strokeWidth={2.4} />
-              <span className="text-[13px] font-bold text-slate-800 dark:text-slate-200">
-                Share with system dialog
-              </span>
-            </button>
-          ) : null}
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="flex w-full items-center gap-3 rounded-[12px] px-3 py-3 text-left transition hover:bg-slate-50 dark:hover:bg-white/[0.06]"
-          >
-            <Copy className="h-4 w-4 text-slate-500 dark:text-slate-400" strokeWidth={2.4} />
-            <span className="text-[13px] font-bold text-slate-800 dark:text-slate-200">
-              Copy post link
-            </span>
-          </button>
-        </div>
-        {status !== "idle" ? (
-          <div className="border-t border-slate-200/80 px-4 py-2.5 text-[11.5px] font-bold text-emerald-600 dark:border-white/[0.06] dark:text-emerald-300">
-            {status === "copied" ? "Link copied." : "Shared."}
+          <Dialog.Title className="mt-3 text-xl font-bold tracking-tight">Share post</Dialog.Title>
+          <Dialog.Description className="mt-2 line-clamp-2 text-sm leading-6 text-slate-500 dark:text-slate-400">{item.title}</Dialog.Description>
+          <div className={`mt-6 grid gap-3 ${canUseNativeShare ? "grid-cols-2" : "grid-cols-1"}`}>
+            <button type="button" onClick={handleCopy} className="flex min-h-11 items-center justify-center rounded-full bg-slate-100 px-3 text-center text-sm font-bold dark:bg-white/10">Copy link</button>
+            {canUseNativeShare ? <button type="button" onClick={handleNativeShare} className="flex min-h-11 items-center justify-center rounded-full bg-[#1d9bf0] px-3 text-center text-sm font-bold text-white">Share</button> : null}
           </div>
-        ) : null}
-      </div>
+          {status !== "idle" ? <p role="status" className="mt-3 text-center text-xs font-semibold text-emerald-600 dark:text-emerald-300">{status === "copied" ? "Link copied." : "Shared."}</p> : null}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

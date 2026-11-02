@@ -57,7 +57,7 @@ export function ProfilePostPanelController({
         <Dialog.Root open onOpenChange={(open) => { if (!open) closePost(); }}>
           <Dialog.Portal>
             <Dialog.Overlay className="fixed inset-0 z-[85] bg-black/45 backdrop-blur-sm" />
-            <Dialog.Content aria-describedby={undefined} className="fixed inset-x-0 bottom-0 z-[86] h-[min(82dvh,760px)] overflow-hidden rounded-t-2xl bg-white outline-none dark:bg-[#111] sm:inset-x-auto sm:left-1/2 sm:bottom-auto sm:top-1/2 sm:w-[min(560px,calc(100vw-32px))] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl">
+            <Dialog.Content aria-describedby={undefined} className="fixed inset-x-3 bottom-[max(16px,env(safe-area-inset-bottom))] z-[86] h-[min(82dvh,760px)] overflow-hidden rounded-[32px] bg-white outline-none dark:bg-[#111] sm:inset-x-auto sm:left-1/2 sm:bottom-auto sm:top-1/2 sm:w-[min(560px,calc(100vw-32px))] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl">
               <Dialog.Title className="sr-only">Discussions</Dialog.Title>
               <StudentPostPage key={selectedPost.post?.id ?? selectedPost.postId} postId={selectedPost.post?.id ?? selectedPost.postId!} initialPost={selectedPost.post} initialCommentsActive mode="comments" onClose={closePost} showRightRail={false} />
             </Dialog.Content>

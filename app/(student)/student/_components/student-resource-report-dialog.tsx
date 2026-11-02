@@ -170,23 +170,23 @@ export function StudentResourceReportDialog({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[180] flex items-center justify-center bg-slate-950/60 px-3 pb-[calc(env(safe-area-inset-bottom,0px)+5rem)] pt-3 backdrop-blur-sm sm:p-6"
+      className="fixed inset-0 z-[180] flex items-end justify-center bg-black/45 px-3 pb-[max(16px,env(safe-area-inset-bottom))] pt-6 backdrop-blur-sm sm:items-center sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
     >
-      <div className="flex max-h-[min(650px,calc(100dvh-6.5rem))] w-full max-w-[460px] flex-col overflow-hidden rounded-[22px] border border-[var(--student-border)] bg-[var(--student-surface)] shadow-[0_24px_80px_rgba(2,6,23,0.28)] sm:max-h-[min(760px,calc(100dvh-3rem))]">
-        <header className="flex shrink-0 items-start justify-between gap-3 border-b border-[var(--student-border)] px-4 py-4">
+      <div className="flex max-h-[88dvh] w-full max-w-[460px] flex-col overflow-hidden rounded-[32px] border border-[var(--student-border)] bg-white dark:bg-[#141414] shadow-[0_24px_80px_rgba(2,6,23,0.28)] sm:max-h-[min(760px,calc(100dvh-3rem))]">
+        <header className="flex shrink-0 items-start justify-between gap-3 px-6 pb-3 pt-6">
           <div className="flex min-w-0 gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-rose-500/10 text-rose-500 ring-1 ring-rose-500/15">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-500/10 text-rose-500 ring-1 ring-rose-500/15">
               <Flag className="h-[18px] w-[18px]" strokeWidth={2.2} />
             </span>
             <div className="min-w-0">
               <h2
                 id={titleId}
-                className="text-[15px] font-extrabold text-[var(--student-text)]"
+                className="text-xl font-bold text-[var(--student-text)]"
               >
-                Report resource
+                Report post
               </h2>
               <p className="mt-1 line-clamp-1 text-[12px] font-medium text-[var(--student-text-muted)]">
                 {resourceTitle}
@@ -199,7 +199,7 @@ export function StudentResourceReportDialog({
             onClick={handleClose}
             disabled={isPending}
             aria-label="Close report dialog"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)] disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <X className="h-4 w-4" strokeWidth={2.4} />
           </button>
@@ -220,13 +220,13 @@ export function StudentResourceReportDialog({
             <button
               type="button"
               onClick={handleClose}
-              className="mt-5 inline-flex h-10 items-center justify-center rounded-[12px] bg-[var(--student-accent)] px-5 text-[12.5px] font-bold text-white transition hover:bg-[var(--student-accent-strong)]"
+              className="mt-5 inline-flex h-12 items-center justify-center rounded-full bg-[var(--student-accent)] px-5 text-[12.5px] font-bold text-white transition hover:bg-[var(--student-accent-strong)]"
             >
               Done
             </button>
           </div>
         ) : (
-          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden px-4 py-4">
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pb-6 pt-2">
             <div className="grid max-h-[min(30dvh,220px)] gap-2 overflow-y-auto pr-1 [-ms-overflow-style:none] [scrollbar-width:none] sm:max-h-[330px] [&::-webkit-scrollbar]:hidden">
               {reportReasons.map((item) => {
                 const selected = reason === item.value;
@@ -235,8 +235,9 @@ export function StudentResourceReportDialog({
                   <button
                     key={item.value}
                     type="button"
+                    aria-pressed={selected}
                     onClick={() => setReason(item.value)}
-                    className={`flex min-w-0 items-start gap-3 rounded-[14px] border px-3 py-2.5 text-left transition ${
+                    className={`flex min-w-0 items-center gap-3 rounded-[24px] border px-4 py-3 text-left transition ${
                       selected
                         ? "border-[var(--student-accent-border)] bg-[var(--student-accent-soft)]"
                         : "border-[var(--student-border)] bg-[var(--student-surface)] hover:bg-[var(--student-surface-alt)]"
@@ -273,7 +274,7 @@ export function StudentResourceReportDialog({
                 }
                 rows={4}
                 placeholder="Add context that helps admins review this resource..."
-                className="w-full resize-none rounded-[14px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-3 py-2.5 text-[12.5px] font-medium leading-5 text-[var(--student-text)] outline-none transition placeholder:text-[var(--student-text-soft)] focus:border-[var(--student-accent-border)] focus:ring-3 focus:ring-[var(--student-accent-soft)]"
+                className="w-full resize-none rounded-[24px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-4 py-3 text-base sm:text-[12.5px] font-medium leading-5 text-[var(--student-text)] outline-none transition placeholder:text-[var(--student-text-soft)] focus:border-[var(--student-accent-border)] focus:ring-3 focus:ring-[var(--student-accent-soft)]"
               />
               <div className="flex items-center justify-between gap-3 text-[11px] font-semibold text-[var(--student-text-soft)]">
                 <span>Leave blank if the reason is enough.</span>
@@ -288,12 +289,12 @@ export function StudentResourceReportDialog({
               </p>
             ) : null}
 
-            <div className="flex shrink-0 items-center justify-end gap-2 border-t border-[var(--student-border)] pt-4">
+            <div className="grid shrink-0 grid-cols-2 gap-3 pt-1">
               <button
                 type="button"
                 onClick={handleClose}
                 disabled={isPending}
-                className="inline-flex h-10 items-center justify-center rounded-[12px] px-4 text-[12.5px] font-bold text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)] disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex h-12 items-center justify-center rounded-full bg-slate-100 dark:bg-white/10 px-4 text-sm font-bold text-[var(--student-text-muted)] transition hover:bg-[var(--student-surface-alt)] hover:text-[var(--student-text)] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -301,9 +302,9 @@ export function StudentResourceReportDialog({
                 type="button"
                 onClick={submitReport}
                 disabled={isPending}
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-[12px] bg-[var(--student-accent)] px-4 text-[12.5px] font-bold text-white transition hover:bg-[var(--student-accent-strong)] disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex h-12 items-center justify-center rounded-full bg-[var(--student-accent)] px-4 text-[12.5px] font-bold text-white transition hover:bg-[var(--student-accent-strong)] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                <Flag className="h-3.5 w-3.5" strokeWidth={2.2} />
+
                 {isPending ? "Submitting..." : "Submit report"}
               </button>
             </div>
