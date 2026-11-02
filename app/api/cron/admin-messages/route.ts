@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { dispatchDueAdminMessages } from "@/lib/admin-message-dispatcher";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 
 function isAuthorized(request: Request) {
@@ -22,7 +23,7 @@ async function handleCronRequest(request: Request) {
   const result = await dispatchDueAdminMessages({
     messageLimit: Number(process.env.ADMIN_MESSAGE_DISPATCH_LIMIT ?? 5),
     recipientBatchSize: Number(
-      process.env.ADMIN_MESSAGE_RECIPIENT_BATCH_SIZE ?? 100,
+      process.env.ADMIN_MESSAGE_RECIPIENT_BATCH_SIZE ?? 20,
     ),
   });
 

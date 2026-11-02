@@ -20,6 +20,7 @@ import {
   type Prisma,
 } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
+import { getAdminEmailSetupIssue } from "@/lib/admin-email-config";
 import { AdminRowActions } from "../_components/AdminRowActions";
 import {
   AdminUpdateComposer,
@@ -28,6 +29,7 @@ import {
 import { createAdminMessage } from "./actions";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const pageSize = 12;
 
@@ -201,9 +203,10 @@ function getPaginationItems(currentPage: number, totalPages: number) {
 
 async function getWaitlistCount() {
   try {
-    return await prisma.waitlistSignup.count();
-  } catch {
-    return 0;
+    return await prisma.waitlistSignup.count({ where: { newsletterOptIn: true } });
+  } catch (error) {
+    console.error("[admin-updates] Could not load waitlist count", error);
+    return null;
   }
 }
 
@@ -384,6 +387,7 @@ async function getAdminUpdatesPageData({
       _sum: {
         deliveredCount: true,
         emailSentCount: true,
+        emailFailedCount: true,
         estimatedRecipientCount: true,
         pushSentCount: true,
         readCount: true,
@@ -410,6 +414,14 @@ async function getAdminUpdatesPageData({
     messages,
     pagination,
     stats: [
+      {
+        href: "/admin/updates?channel=EMAIL",
+        icon: Mail,
+        iconBg: "bg-sky-500/10 border-sky-500/20 text-sky-300",
+        label: "Emails accepted",
+        sub: `${formatNumber(deliveryCounts._sum.emailFailedCount ?? 0)} email failures`,
+        value: formatNumber(deliveryCounts._sum.emailSentCount ?? 0),
+      },
       {
         href: "/admin/updates",
         icon: MessageSquareText,
@@ -503,6 +515,7 @@ export default async function AdminUpdatesPage({
 
   return (
     <div className="mx-auto w-full max-w-[1240px] space-y-4">
+      {getAdminEmailSetupIssue() && <p role="alert" className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-4 text-sm text-amber-200">{getAdminEmailSetupIssue()}</p>}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 className="text-[24px] font-semibold tracking-[-0.03em] text-slate-50">
@@ -686,7 +699,7 @@ export default async function AdminUpdatesPage({
                           </div>
                           <div className="min-w-0">
                             <p className="truncate text-[12.5px] font-medium text-slate-100">
-                              {message.title}
+                              <Link href={`/admin/updates/${message.id}`} className="hover:text-indigo-300">{message.title}</Link>
                             </p>
                             <p className="mt-0.5 truncate text-[10.5px] text-slate-500">
                               {formatEnumLabel(message.type)} by {authorName}
@@ -723,6 +736,9 @@ export default async function AdminUpdatesPage({
                           {formatNumber(message.readCount)} read,{" "}
                           {formatNumber(message.pushSentCount)} push
                         </p>
+                        <p className="mt-1 text-[10.5px] text-slate-400">
+                          {message.emailSentCount} emails accepted · {message.emailFailedCount} failed
+                        </p>
                       </td>
                       <td className="px-3 py-3.5">
                         <span
@@ -735,9 +751,7 @@ export default async function AdminUpdatesPage({
                         <AdminRowActions
                           ariaLabel={`Open actions for ${message.title}`}
                           actions={[
-                            { label: "View delivery report" },
-                            { label: "Duplicate update" },
-                            { label: "Archive update" },
+                            { label: "View report & manage", href: `/admin/updates/${message.id}` },
                           ]}
                           menuWidth="w-48"
                         />

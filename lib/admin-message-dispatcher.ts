@@ -11,6 +11,7 @@ import {
   type Prisma,
 } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
+import { enqueueAdminMessage } from "@/lib/admin-message-jobs";
 import { sendAdminMessageEmail } from "@/lib/email/send-admin-message-email";
 import { sendPushNotificationToUser } from "@/lib/mobile-push-notifications";
 import { createStudentNotification } from "@/lib/student-notification-delivery";
@@ -28,6 +29,7 @@ type DispatchResult = {
 };
 
 type DispatchOptions = {
+  messageId?: string;
   messageLimit?: number;
   recipientBatchSize?: number;
 };
@@ -190,9 +192,9 @@ function studentWhereForMessage(message: AdminMessage): Prisma.UserWhereInput {
 async function getWaitlistRecipients(): Promise<ResolvedRecipient[]> {
   try {
     const signups = await prisma.waitlistSignup.findMany({
+      where: { newsletterOptIn: true },
       orderBy: { createdAt: "asc" },
       select: { email: true },
-      take: 5000,
     });
 
     return signups.flatMap((signup): ResolvedRecipient[] => {
@@ -223,7 +225,6 @@ async function getStudentRecipients(message: AdminMessage): Promise<ResolvedReci
       id: true,
       lastName: true,
     },
-    take: 10000,
   });
 
   return users.map((user) => ({
@@ -282,124 +283,120 @@ async function deliverRecipient({
   message: AdminMessage;
   recipient: {
     id: string;
+    deliveredAt: Date | null;
+    emailSentAt: Date | null;
+    pushSentAt: Date | null;
     recipientEmail: string | null;
     recipientUserId: string | null;
   };
 }) {
-  const now = new Date();
-  const needsInApp = shouldSendInApp(message.channel);
-  const needsEmail = shouldSendEmail(message.channel);
-  const needsPush = shouldSendPush(message.channel);
-  let deliveredAt: Date | undefined;
-  let emailSentAt: Date | undefined;
-  let pushSentAt: Date | undefined;
-  let pushFailedAt: Date | undefined;
-  let pushFailed = 0;
-  let pushSent = 0;
+  const result = { ...defaultResult };
+  const failures: string[] = [];
+  let deliveredAt = recipient.deliveredAt;
+  let emailSentAt = recipient.emailSentAt;
+  let pushSentAt = recipient.pushSentAt;
 
-  if (needsInApp && recipient.recipientUserId) {
-    if (needsPush) {
-      await prisma.adminMessageRecipient.update({
-        data: { pushQueuedAt: now },
-        where: { id: recipient.id },
-      });
-    }
-
-    const notification = await createStudentNotification({
-      actionUrl: message.actionUrl ?? undefined,
-      body: message.body,
-      metadata: {
-        adminMessageId: message.id,
-      },
-      title: message.title,
-      type: mapMessageTypeToUpdateType(message.type),
-      userId: recipient.recipientUserId,
-      pushEnabled: needsPush,
-    });
-    deliveredAt = now;
-
-    if (needsPush) {
-      const delivery = notification.pushDelivery;
-      pushSent = (delivery?.sent ?? 0) > 0 ? 1 : 0;
-      pushFailed = (delivery?.failed ?? 0) > 0 || pushSent === 0 ? 1 : 0;
-      pushSentAt = pushSent > 0 ? new Date() : undefined;
-      pushFailedAt = pushFailed > 0 ? new Date() : undefined;
-    }
-  }
-
-  if (needsPush && !needsInApp && recipient.recipientUserId) {
-    await prisma.adminMessageRecipient.update({
-      data: { pushQueuedAt: now },
-      where: { id: recipient.id },
-    });
-
-    const result = await sendPushNotificationToUser({
-      actionUrl: message.actionUrl,
-      body: message.body,
-      data: {
-        adminMessageId: message.id,
-        type: mapMessageTypeToUpdateType(message.type),
-      },
-      title: message.title,
-      userId: recipient.recipientUserId,
-    });
-    pushSent = result.sent > 0 ? 1 : 0;
-    pushFailed = result.failed > 0 || result.sent === 0 ? 1 : 0;
-    pushSentAt = pushSent > 0 ? new Date() : undefined;
-    pushFailedAt = pushFailed > 0 ? new Date() : undefined;
-  }
-
-  if (needsEmail) {
-    if (!recipient.recipientEmail) {
-      await prisma.adminMessageRecipient.update({
-        data: {
-          failureReason: "Recipient email is missing.",
-          status: AdminMessageRecipientStatus.SKIPPED,
+  if (shouldSendInApp(message.channel) && recipient.recipientUserId && !deliveredAt) {
+    try {
+      // A previous attempt may have created the notification before its worker stopped.
+      const existing = await prisma.notification.findFirst({
+        where: {
+          userId: recipient.recipientUserId,
+          metadata: { path: ["adminMessageId"], equals: message.id },
         },
-        where: { id: recipient.id },
+        select: { id: true },
       });
-
-      return { skipped: 1 };
+      if (!existing) {
+        await createStudentNotification({
+          actionUrl: message.actionUrl ?? undefined,
+          body: message.body,
+          metadata: { adminMessageId: message.id },
+          title: message.title,
+          type: mapMessageTypeToUpdateType(message.type),
+          userId: recipient.recipientUserId,
+          pushEnabled: false,
+        });
+      }
+      deliveredAt = new Date();
+      await prisma.adminMessageRecipient.update({
+        where: { id: recipient.id }, data: { deliveredAt },
+      });
+      result.delivered = 1;
+    } catch (error) {
+      failures.push(error instanceof Error ? error.message : "In-app delivery failed.");
     }
-
-    await prisma.adminMessageRecipient.update({
-      data: { emailQueuedAt: now },
-      where: { id: recipient.id },
-    });
-
-    await sendAdminMessageEmail({
-      actionUrl: message.actionUrl,
-      body: message.body,
-      recipientEmail: recipient.recipientEmail,
-      title: message.title,
-      type: message.type,
-    });
-    emailSentAt = new Date();
   }
 
+  if (shouldSendPush(message.channel) && recipient.recipientUserId && !pushSentAt) {
+    try {
+      await prisma.adminMessageRecipient.update({
+        where: { id: recipient.id }, data: { pushQueuedAt: new Date() },
+      });
+      const push = await sendPushNotificationToUser({
+        actionUrl: message.actionUrl,
+        body: message.body,
+        data: { adminMessageId: message.id, type: mapMessageTypeToUpdateType(message.type) },
+        title: message.title,
+        userId: recipient.recipientUserId,
+      });
+      if (push.sent === 0) throw new Error("No push notification was sent (no reachable device or provider failure).");
+      pushSentAt = new Date();
+      await prisma.adminMessageRecipient.update({
+        where: { id: recipient.id }, data: { pushSentAt, pushFailedAt: null },
+      });
+      result.pushSent = 1;
+    } catch (error) {
+      await prisma.adminMessageRecipient.update({
+        where: { id: recipient.id }, data: { pushFailedAt: new Date() },
+      });
+      failures.push(error instanceof Error ? error.message : "Push delivery failed.");
+      result.pushFailed = 1;
+    }
+  }
+
+  if (shouldSendEmail(message.channel) && !emailSentAt) {
+    try {
+      if (!recipient.recipientEmail) throw new Error("Recipient email is missing.");
+      await prisma.adminMessageRecipient.update({
+        where: { id: recipient.id }, data: { emailQueuedAt: new Date() },
+      });
+      await sendAdminMessageEmail({
+        idempotencyKey: `admin-message/${recipient.id}`,
+        actionUrl: message.actionUrl,
+        body: message.body,
+        recipientEmail: recipient.recipientEmail,
+        title: message.title,
+        type: message.type,
+      });
+      emailSentAt = new Date();
+      await prisma.adminMessageRecipient.update({
+        where: { id: recipient.id }, data: { emailSentAt, emailFailedAt: null },
+      });
+      result.emailSent = 1;
+    } catch (error) {
+      await prisma.adminMessageRecipient.update({
+        where: { id: recipient.id }, data: { emailFailedAt: new Date() },
+      });
+      failures.push(error instanceof Error ? error.message : "Email delivery failed.");
+      result.emailFailed = 1;
+    }
+    // Keep bulk traffic below the provider's default per-second allowance.
+    await new Promise((resolve) => setTimeout(resolve, 600));
+  }
+
+  const failed = failures.length > 0 || (!deliveredAt && !emailSentAt && !pushSentAt);
   await prisma.adminMessageRecipient.update({
-    data: {
-      deliveredAt,
-      emailSentAt,
-      pushFailedAt,
-      pushSentAt,
-      status: emailSentAt
-        ? AdminMessageRecipientStatus.EMAIL_SENT
-        : deliveredAt || pushSentAt
-          ? AdminMessageRecipientStatus.DELIVERED
-          : AdminMessageRecipientStatus.FAILED,
-    },
     where: { id: recipient.id },
+    data: {
+      failureReason: failed ? failures.join(" ") || "No available delivery channel." : null,
+      status: failed ? AdminMessageRecipientStatus.FAILED
+        : emailSentAt ? AdminMessageRecipientStatus.EMAIL_SENT
+          : AdminMessageRecipientStatus.DELIVERED,
+    },
   });
-
-  return {
-    delivered: deliveredAt ? 1 : 0,
-    emailSent: emailSentAt ? 1 : 0,
-    pushFailed,
-    pushSent,
-  };
+  result.failed = failed ? 1 : 0;
+  return result;
 }
-
 async function refreshMessageCounters(messageId: string) {
   const [
     deliveredCount,
@@ -450,6 +447,7 @@ async function refreshMessageCounters(messageId: string) {
       status: {
         in: [
           AdminMessageRecipientStatus.DELIVERED,
+          AdminMessageRecipientStatus.READ,
           AdminMessageRecipientStatus.EMAIL_SENT,
           AdminMessageRecipientStatus.FAILED,
           AdminMessageRecipientStatus.SKIPPED,
@@ -459,30 +457,33 @@ async function refreshMessageCounters(messageId: string) {
   });
   const finalStatus =
     totalRecipients > 0 && completedRecipients >= totalRecipients
-      ? failedCount >= totalRecipients
+      ? failedCount > 0
         ? AdminMessageStatus.FAILED
         : AdminMessageStatus.SENT
-      : AdminMessageStatus.SENDING;
+      : AdminMessageStatus.QUEUED;
 
   await prisma.adminMessage.update({
     data: {
       deliveredCount,
       emailFailedCount,
       emailSentCount,
-      failedAt: finalStatus === AdminMessageStatus.FAILED ? new Date() : undefined,
+      failedAt: finalStatus === AdminMessageStatus.FAILED ? new Date() : null,
+      failureReason: failedCount > 0 ? `${failedCount} recipient(s) failed or skipped. See delivery report.` : null,
       pushFailedCount,
       pushSentCount,
       readCount,
-      sentAt: finalStatus === AdminMessageStatus.SENT ? new Date() : undefined,
+      sentAt: finalStatus === AdminMessageStatus.SENT ? new Date() : null,
       status: finalStatus,
     },
     where: { id: messageId },
   });
+  return finalStatus;
 }
 
 async function processMessage(
   message: AdminMessage,
   recipientBatchSize: number,
+  deadline: number,
 ): Promise<DispatchResult> {
   const result = { ...defaultResult };
   const locked = await prisma.adminMessage.updateMany({
@@ -492,7 +493,12 @@ async function processMessage(
     },
     where: {
       id: message.id,
-      status: { in: [AdminMessageStatus.QUEUED, AdminMessageStatus.SCHEDULED] },
+      deletedAt: null,
+      OR: [
+        { status: AdminMessageStatus.QUEUED },
+        { status: AdminMessageStatus.SCHEDULED, scheduledFor: { lte: new Date() } },
+        { status: AdminMessageStatus.SENDING, sendingStartedAt: { lt: new Date(Date.now() - 15 * 60_000) } },
+      ],
     },
   });
 
@@ -524,6 +530,9 @@ async function processMessage(
       orderBy: { createdAt: "asc" },
       select: {
         id: true,
+        deliveredAt: true,
+        emailSentAt: true,
+        pushSentAt: true,
         recipientEmail: true,
         recipientUserId: true,
       },
@@ -535,13 +544,12 @@ async function processMessage(
     });
 
     for (const recipient of recipients) {
+      if (Date.now() >= deadline) break;
       try {
         mergeResult(result, await deliverRecipient({ message, recipient }));
       } catch (error) {
         await prisma.adminMessageRecipient.update({
           data: {
-            emailFailedAt: shouldSendEmail(message.channel) ? new Date() : undefined,
-            pushFailedAt: shouldSendPush(message.channel) ? new Date() : undefined,
             failureReason:
               error instanceof Error ? error.message : "Delivery failed.",
             status: AdminMessageRecipientStatus.FAILED,
@@ -549,14 +557,18 @@ async function processMessage(
           where: { id: recipient.id },
         });
         mergeResult(result, {
-          emailFailed: shouldSendEmail(message.channel) ? 1 : 0,
           failed: 1,
-          pushFailed: shouldSendPush(message.channel) ? 1 : 0,
         });
       }
     }
 
-    await refreshMessageCounters(message.id);
+    const status = await refreshMessageCounters(message.id);
+    if (status === AdminMessageStatus.QUEUED) {
+      const queued = await enqueueAdminMessage(message.id);
+      if (!queued.queued) {
+        await prisma.adminMessage.update({ where: { id: message.id }, data: { failureReason: queued.reason } });
+      }
+    }
 
     return result;
   } catch (error) {
@@ -576,18 +588,22 @@ async function processMessage(
 }
 
 export async function dispatchDueAdminMessages({
+  messageId,
   messageLimit = 5,
-  recipientBatchSize = 100,
+  recipientBatchSize = 20,
 }: DispatchOptions = {}): Promise<DispatchResult> {
   const result = { ...defaultResult };
   const now = new Date();
+  const deadline = Date.now() + 35_000;
   const messages = await prisma.adminMessage.findMany({
     orderBy: [{ scheduledFor: "asc" }, { createdAt: "asc" }],
-    take: messageLimit,
+    take: Number.isFinite(messageLimit) ? Math.max(1, Math.min(5, messageLimit)) : 5,
     where: {
       deletedAt: null,
+      ...(messageId ? { id: messageId } : {}),
       OR: [
         { status: AdminMessageStatus.QUEUED },
+        { status: AdminMessageStatus.SENDING, sendingStartedAt: { lt: new Date(Date.now() - 15 * 60_000) } },
         {
           scheduledFor: { lte: now },
           status: AdminMessageStatus.SCHEDULED,
@@ -597,9 +613,10 @@ export async function dispatchDueAdminMessages({
   });
 
   for (const message of messages) {
+    if (Date.now() >= deadline) break;
     mergeResult(
       result,
-      await processMessage(message, recipientBatchSize),
+      await processMessage(message, Number.isFinite(recipientBatchSize) ? Math.max(1, Math.min(50, recipientBatchSize)) : 20, deadline),
     );
   }
 

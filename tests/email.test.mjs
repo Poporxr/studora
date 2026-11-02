@@ -17,6 +17,14 @@ function load(file, dependencies = {}) {
 }
 
 const template = load('email-template.ts');
+const markdown = load('admin-message-markdown.ts', {
+  'unified': await import('unified'),
+  'remark-parse': await import('remark-parse'),
+  'remark-gfm': await import('remark-gfm'),
+  'remark-rehype': await import('remark-rehype'),
+  'rehype-sanitize': await import('rehype-sanitize'),
+  'hast-util-to-html': await import('hast-util-to-html'),
+});
 const input = {
   recipientEmail: 'student@example.test', recipientName: 'Ada <Student>',
   planName: 'Plus', overdueSince: new Date('2026-09-20T12:00:00Z'),
@@ -30,7 +38,7 @@ const input = {
 
 async function render(file, name, extra = {}) {
   let message;
-  const sender = load(file, { './email-template': {
+  const sender = load(file, { './admin-message-markdown': markdown, './email-template': {
     ...template,
     assertResendRecipientAllowed: () => {},
     sendResendEmail: async value => { message = value; },
@@ -87,6 +95,16 @@ test('renewal actions match the subscription stage', async () => {
       assert.match(html, />Complete renewal<\/a>/);
     }
   }
+});
+
+test('admin email Markdown renders formatting and removes unsafe HTML and links', async () => {
+  const { html } = await render('send-admin-message-email.ts', 'sendAdminMessageEmail', {
+    body: '## News\n\n**Welcome** to [Studora](https://studora.com.ng).\n\n- First\n- Second\n\n<script>alert(1)</script>\n\n[bad](javascript:alert%281%29)',
+  });
+  assert.match(html, /<h2>News<\/h2>/);
+  assert.match(html, /<strong>Welcome<\/strong>/);
+  assert.match(html, /<li>First<\/li>/);
+  assert.doesNotMatch(html, /<script>|href="javascript:/);
 });
 
 test('optional notes and announcement actions are omitted when absent', async () => {

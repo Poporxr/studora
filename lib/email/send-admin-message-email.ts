@@ -5,10 +5,12 @@ import {
   renderStudoraEmail,
   sendResendEmail,
 } from "./email-template";
+import { renderAdminMessageMarkdown } from "./admin-message-markdown";
 
 type AdminMessageEmailInput = {
   actionUrl?: string | null;
   body: string;
+  idempotencyKey?: string;
   recipientEmail: string;
   recipientName?: string | null;
   title: string;
@@ -26,6 +28,7 @@ function formatType(value: string) {
 export async function sendAdminMessageEmail({
   actionUrl,
   body,
+  idempotencyKey,
   recipientEmail,
   recipientName,
   title,
@@ -33,12 +36,12 @@ export async function sendAdminMessageEmail({
 }: AdminMessageEmailInput) {
   assertResendRecipientAllowed(recipientEmail, "admin message");
 
-  const safeBody = escapeHtml(body).replaceAll("\n", "<br />");
+  const safeBody = renderAdminMessageMarkdown(body);
   const absoluteActionUrl = getAbsoluteUrl(actionUrl);
   const html = renderStudoraEmail({
     body: `
       <p style="margin:0;">Hello ${escapeHtml(recipientName || "there")},</p>
-      <p style="margin:22px 0 0;">${safeBody}</p>
+      <div style="margin:22px 0 0;">${safeBody}</div>
     `,
     cta: absoluteActionUrl
       ? {
@@ -52,6 +55,7 @@ export async function sendAdminMessageEmail({
 
   await sendResendEmail({
     html,
+    idempotencyKey,
     subject: title,
     to: recipientEmail,
   });

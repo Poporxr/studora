@@ -132,6 +132,12 @@ export function renderStudoraEmail({
       }
 
       .studora-email-body, .studora-email-heading, .studora-table td { overflow-wrap:anywhere; word-wrap:break-word; }
+      .studora-email-body a { color:#6366f1; text-decoration:underline; }
+      .studora-email-body img { max-width:100%; height:auto; }
+      .studora-email-body pre { white-space:pre-wrap; overflow-wrap:anywhere; padding:12px; background:#f4f4f5; color:#18181b; border-radius:8px; }
+      .studora-email-body blockquote { margin-left:0; padding-left:16px; border-left:3px solid #6366f1; }
+      .studora-email-body table { width:100%; border-collapse:collapse; }
+      .studora-email-body th, .studora-email-body td { border:1px solid #71717a; padding:8px; text-align:left; }
       @media (prefers-color-scheme: dark) {
         body, .studora-email-bg { background:#111113 !important; color:#f4f4f5 !important; }
         .studora-email-shell { background:#18181b !important; border-color:#3f3f46 !important; }
@@ -247,10 +253,12 @@ export function renderStudoraEmail({
 
 export async function sendResendEmail({
   html,
+  idempotencyKey,
   subject,
   to,
 }: {
   html: string;
+  idempotencyKey?: string;
   subject: string;
   to: string;
 }) {
@@ -263,6 +271,7 @@ export async function sendResendEmail({
     headers: {
       Authorization: `Bearer ${resendApiKey}`,
       "Content-Type": "application/json",
+      ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
     },
     body: JSON.stringify({
       from: resendFromEmail,
@@ -271,6 +280,7 @@ export async function sendResendEmail({
       subject,
       to: [to],
     }),
+    signal: AbortSignal.timeout(15_000),
   });
 
   if (!response.ok) {

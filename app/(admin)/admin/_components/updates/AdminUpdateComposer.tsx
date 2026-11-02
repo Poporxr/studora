@@ -1,6 +1,9 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import {
   CalendarClock,
   Check,
@@ -28,11 +31,11 @@ export type AdminUpdateComposerOptions = {
   messageTypes: ComposerOption[];
   students: ComposerOption[];
   universities: ComposerOption[];
-  waitlistCount: number;
+  waitlistCount: number | null;
 };
 
 type AdminUpdateComposerProps = {
-  action: (formData: FormData) => Promise<{ message: string }>;
+  action: (formData: FormData) => Promise<{ message: string; id: string }>;
   initialOpen?: boolean;
   options: AdminUpdateComposerOptions;
 };
@@ -169,7 +172,9 @@ function AudienceTargetFields({
     return (
       <div className="rounded-[12px] border border-amber-500/18 bg-amber-500/10 px-3 py-2 text-[11.5px] leading-5 text-amber-100 sm:col-span-2">
         Waitlist targeting uses email delivery and currently estimates{" "}
-        {options.waitlistCount.toLocaleString()} waitlist signups.
+        {options.waitlistCount === null
+          ? "unavailable recipients — the waitlist query failed. Try again before sending."
+          : `${options.waitlistCount.toLocaleString()} opted-in waitlist signups.`}
       </div>
     );
   }
@@ -183,6 +188,10 @@ export function AdminUpdateComposer({
   options,
 }: AdminUpdateComposerProps) {
   const formRef = useRef<HTMLFormElement>(null);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const [body, setBody] = useState("");
+  const [preview, setPreview] = useState(false);
+  const router = useRouter();
   const [open, setOpen] = useState(initialOpen);
   const [audience, setAudience] = useState("ALL_STUDENTS");
   const [channel, setChannel] = useState("IN_APP");
@@ -206,6 +215,11 @@ export function AdminUpdateComposer({
 
     const formData = new FormData(form);
     formData.set("submitIntent", nextIntent);
+    const localSchedule = formData.get("scheduledFor");
+    if (typeof localSchedule === "string" && localSchedule) {
+      const date = new Date(localSchedule);
+      if (!Number.isNaN(date.getTime())) formData.set("scheduledFor", date.toISOString());
+    }
 
     startTransition(async () => {
       setError(null);
@@ -216,10 +230,13 @@ export function AdminUpdateComposer({
 
         setNotice(result.message);
         form.reset();
+        setBody("");
+        setPreview(false);
         setAudience("ALL_STUDENTS");
         setChannel("IN_APP");
         setIntent("queue");
         setOpen(false);
+        router.push(`/admin/updates/${result.id}`);
       } catch (err) {
         setError(err instanceof Error ? err.message : "Could not create update.");
       }
@@ -311,16 +328,38 @@ export function AdminUpdateComposer({
                 </div>
 
                 <div className="sm:col-span-2">
-                  <FieldLabel required>Body</FieldLabel>
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <FieldLabel required>Message · Markdown</FieldLabel>
+                    <button type="button" onClick={() => setPreview(!preview)} className="text-xs text-indigo-300">{preview ? "Write" : "Preview email body"}</button>
+                  </div>
+                  <div className="mb-2 flex flex-wrap gap-2">
+                    {[["Bold", "**", "**"], ["Italic", "_", "_"], ["Heading", "\n## ", ""], ["List", "\n- ", ""], ["Link", "[", "](https://example.com)"]].map(([label, before, after]) => <button key={label} type="button" className="rounded-full border border-[#25314d] px-3 py-1 text-xs text-slate-300" onClick={() => {
+                      const input = bodyRef.current;
+                      const start = input?.selectionStart ?? body.length;
+                      const end = input?.selectionEnd ?? start;
+                      const selected = body.slice(start, end) || "text";
+                      const next = body.slice(0, start) + before + selected + after + body.slice(end);
+                      if (next.length > 5000) return;
+                      setBody(next); setPreview(false);
+                      requestAnimationFrame(() => { input?.focus(); input?.setSelectionRange(start + before.length, start + before.length + selected.length); });
+                    }}>{label}</button>)}
+                  </div>
                   <textarea
+                    ref={bodyRef}
+                    value={body}
+                    onChange={(event) => setBody(event.target.value)}
                     name="body"
                     required
                     minLength={10}
                     maxLength={5000}
-                    rows={5}
+                    rows={8}
                     placeholder="Tell students exactly what changed and what they should do next."
                     className="w-full resize-none rounded-[10px] border border-[#25314d] bg-[#0b1120] px-3 py-2.5 text-[12px] font-medium leading-5 text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-indigo-500/45"
                   />
+                  <p className="mt-1 text-right text-[11px] text-slate-500">{body.length}/5,000 · Markdown formatting is applied to emails</p>
+                  {preview && <div className="mt-3 rounded-xl border border-[#25314d] bg-[#0b1120] p-4 text-sm leading-7 text-slate-200 [&_h1]:text-xl [&_h2]:text-lg [&_h2]:font-semibold [&_p]:my-3 [&_a]:text-indigo-300 [&_a]:underline [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_pre]:overflow-auto [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_img]:max-w-full">
+                    <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml>{body || "Your email preview will appear here."}</ReactMarkdown>
+                  </div>}
                 </div>
 
                 <SelectField
@@ -379,6 +418,7 @@ export function AdminUpdateComposer({
                     type="datetime-local"
                     className="h-10 w-full rounded-[10px] border border-[#25314d] bg-[#0b1120] px-3 text-[12px] font-medium text-slate-100 outline-none transition focus:border-indigo-500/45"
                   />
+                  <p className="mt-1.5 text-[11px] text-slate-500">Uses your device timezone. QStash schedules delivery; if unavailable, the daily cron is the fallback.</p>
                 </div>
               </div>
 
@@ -462,7 +502,7 @@ export function AdminUpdateComposer({
                   disabled={isPending}
                   className="inline-flex h-10 items-center justify-center gap-2 rounded-[11px] border border-indigo-500/20 bg-gradient-to-br from-indigo-500 to-indigo-700 px-4 text-[13px] font-medium text-white transition hover:from-indigo-400 hover:to-indigo-600 disabled:cursor-not-allowed disabled:opacity-70"
                 >
-                  {isPending ? "Saving..." : "Save update"}
+                  {isPending ? "Saving..." : intent === "queue" ? "Send now" : intent === "schedule" ? "Schedule update" : "Save draft"}
                 </button>
               </div>
             </div>
