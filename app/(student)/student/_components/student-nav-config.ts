@@ -44,7 +44,7 @@ export const studentNavItems: StudentNavItem[] = [
   },
   {
     href: `${STUDENT_BASE_PATH}/bookmarks`,
-    label: "Bookmarks",
+    label: "Starred",
     icon: Bookmark,
     match: [`${STUDENT_BASE_PATH}/bookmarks`],
   },

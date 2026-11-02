@@ -228,6 +228,13 @@ export async function moderateResourcePost(resourceId: string, options: { review
   ) return;
 
   const checks: Array<{ kind: "text" | "visual"; label: string; value: string }> = [];
+  if (resource.files.some((file) => file.mimeType?.startsWith("image/") && !file.url)) {
+    await prisma.resource.update({
+      where: { id: resource.id },
+      data: { publishedAt: null, status: ResourceStatus.PENDING_REVIEW },
+    });
+    throw new Error("Post image cannot be reviewed without an accessible URL.");
+  }
   const text = [resource.title, resource.description].filter(Boolean).join("\n").trim();
   if (text && text !== "Untitled post") checks.push({ kind: "text", label: "post_text", value: text });
   for (const file of resource.files) {

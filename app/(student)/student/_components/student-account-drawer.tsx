@@ -54,7 +54,7 @@ const primaryAccountItems: AccountLinkItem[] = [
   {
     href: "/student/bookmarks",
     icon: Bookmark,
-    label: "Bookmarks",
+    label: "Starred",
     match: ["/student/bookmarks"],
   },
   {
@@ -66,6 +66,12 @@ const primaryAccountItems: AccountLinkItem[] = [
 ];
 
 const secondaryAccountItems: AccountLinkItem[] = [
+  {
+    href: "/student/settings/subscription",
+    icon: Check,
+    label: "Plans & upgrades",
+    match: ["/student/settings/subscription"],
+  },
   {
     href: "/student/settings",
     icon: Settings,

@@ -101,6 +101,10 @@ export async function POST(request: Request) {
         if (
           !document ||
           document.ownerId !== user.id ||
+          document.deletedAt !== null ||
+          document.processingStatus === UploadedDocumentProcessingStatus.FAILED ||
+          !document.url ||
+          !document.mimeType?.startsWith("image/") ||
           document.purpose !== UploadedDocumentPurpose.POST_IMAGE
         ) {
           return NextResponse.json({ error: "Image not found." }, { status: 400 });

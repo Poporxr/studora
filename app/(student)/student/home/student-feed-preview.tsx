@@ -144,7 +144,7 @@ export function StudentFeedPreview({
             event.preventDefault();
             triggerRef.current?.focus({ preventScroll: true });
           }}
-          className="fixed inset-x-3 bottom-[max(16px,env(safe-area-inset-bottom))] z-[76] flex h-[88dvh] flex-col overflow-hidden rounded-[32px] bg-white outline-none dark:bg-[#0d0d0d] md:inset-x-[max(24px,calc((100vw-1280px)/2))] md:inset-y-6 md:h-[calc(100dvh-48px)] md:overflow-hidden md:rounded-2xl"
+          className="fixed inset-0 z-[76] flex h-dvh flex-col overflow-hidden bg-white outline-none dark:bg-[#0d0d0d] md:inset-x-[max(24px,calc((100vw-1280px)/2))] md:inset-y-6 md:h-[calc(100dvh-48px)] md:overflow-hidden md:rounded-2xl"
         >
           <FeedPreviewViewer
             key={previewIndex}

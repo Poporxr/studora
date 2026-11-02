@@ -61,6 +61,7 @@ function profileAction({
       "@/app/generated/prisma/client": {
         Prisma: { PrismaClientKnownRequestError: class extends Error {} },
         UploadedDocumentPurpose: { PROFILE_IMAGE: "PROFILE_IMAGE" },
+        UploadedDocumentProcessingStatus: { PENDING: "PENDING" },
       },
       "@/lib/auth/current-user": {
         requireStudentUser: async () => {

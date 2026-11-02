@@ -4,15 +4,14 @@ import {
   Check,
   Copy,
   Download,
-  Eye,
   Flag,
-  MoreVertical,
   MoreHorizontal,
   Paperclip,
   Sparkles,
+  X,
 } from "lucide-react";
-import Link from "next/link";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
+import { Dialog } from "radix-ui";
 
 import { useToast } from "@/components/providers/toast-provider";
 import { bookmarkStudentCourseResource } from "./student-course-resource-actions";
@@ -45,31 +44,6 @@ export function StudentResourceQuickActions({
   const [saved, setSaved] = useState(Boolean(isBookmarked));
   const [copied, setCopied] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const menuRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    function handlePointerDown(event: MouseEvent) {
-      if (!menuRef.current) return;
-      if (!menuRef.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    }
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setOpen(false);
-      }
-    }
-
-    document.addEventListener("mousedown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [open]);
 
   function handleSaveBookmark() {
     if (isPending) {
@@ -133,67 +107,60 @@ export function StudentResourceQuickActions({
   const disabledActionClass =
     "cursor-not-allowed text-[var(--student-text-muted)] opacity-45";
   const menuItemClass =
-    "flex w-full items-center gap-2 rounded-[8px] px-2.5 py-2 text-left text-[12px] font-medium text-[var(--student-text)] transition hover:bg-[var(--student-surface-alt)]";
+    "flex min-h-12 w-full items-center gap-4 rounded-xl px-1 py-3 text-left text-sm font-semibold text-slate-950 transition hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400 dark:text-white";
   const triggerClassName =
     buttonClassName ??
     "inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--student-border)] bg-[var(--student-surface-alt)] text-[var(--student-text-muted)] transition hover:border-[var(--student-border-strong)] hover:bg-[var(--student-surface)]";
   const materialHref = `/student/home?document=${resourceId}`;
 
   return (
-    <div className={`relative ${open ? "z-30" : "z-0"} ${inlineClip ? "mt-2 flex items-center justify-between gap-1" : ""}`} ref={menuRef}>
-      {inlineClip && <button type="button" aria-pressed={saved} disabled={isPending} onClick={handleSaveBookmark} className={`inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-full px-2 text-xs font-medium disabled:opacity-50 ${saved ? "text-[var(--student-accent)]" : "text-[var(--student-text-muted)]"}`}><Paperclip size={16} />{isPending ? "Saving..." : saved ? "Clipped" : "Clip"}</button>}
+    <div className={inlineClip ? "mt-2 flex min-w-0 items-center justify-between gap-1" : ""}>
+      {inlineClip && <button type="button" onClick={() => setAiOpen(true)} className="inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-full px-1 text-left text-xs font-semibold text-[var(--student-accent)]"><Sparkles size={16} className="shrink-0" /><span>Study with Sage</span></button>}
+      <Dialog.Root open={open} onOpenChange={setOpen}>
+      <Dialog.Trigger asChild>
       <button
         type="button"
-        aria-haspopup="menu"
+        aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={`Open actions for ${title}`}
-        onClick={() => setOpen((current) => !current)}
         className={inlineClip ? "flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--student-text-muted)]" : triggerClassName}
       >
-        {inlineClip ? <MoreHorizontal size={18} /> : <MoreVertical className="h-[15px] w-[15px]" strokeWidth={2} />}
+        <MoreHorizontal size={20} />
       </button>
+      </Dialog.Trigger>
 
-      {open ? (
-        <div
-          role="menu"
-          className="absolute right-0 top-8 z-[90] w-48 rounded-[12px] border border-[var(--student-border)] bg-[var(--student-surface)] p-1.5 shadow-[0_18px_48px_rgba(15,23,42,0.16)]"
-        >
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-[90] bg-black/45 backdrop-blur-sm" />
+        <Dialog.Content className="fixed bottom-[max(16px,env(safe-area-inset-bottom))] left-1/2 z-[91] max-h-[85dvh] w-[calc(100%-24px)] max-w-sm -translate-x-1/2 overflow-y-auto rounded-[32px] bg-white p-6 text-slate-950 shadow-2xl outline-none dark:bg-[#141414] dark:text-white md:bottom-auto md:top-1/2 md:-translate-y-1/2">
+          <div className="flex items-center justify-between gap-3">
+            <Dialog.Title className="text-xl font-bold">Resource actions</Dialog.Title>
+            <Dialog.Close aria-label="Close resource actions" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10"><X size={22} /></Dialog.Close>
+          </div>
+          <Dialog.Description className="mb-5 mt-1 break-words text-sm leading-5 text-slate-500 dark:text-slate-400">{title}</Dialog.Description>
+          <div className="space-y-1">
           {downloadUrl || fileUrl ? (
             <a
               href={downloadUrl ?? fileUrl}
               download
-              role="menuitem"
               className={menuItemClass}
               onClick={() => setOpen(false)}
             >
-              <Download className="h-3.5 w-3.5" strokeWidth={2} />
+              <Download className="h-5 w-5 shrink-0" strokeWidth={2.5} />
               Download
             </a>
           ) : (
             <button
               type="button"
-              role="menuitem"
               disabled
               className={`${menuItemClass} ${disabledActionClass}`}
             >
-              <Download className="h-3.5 w-3.5" strokeWidth={2} />
+              <Download className="h-5 w-5 shrink-0" strokeWidth={2.5} />
               Download unavailable
             </button>
           )}
 
-          <Link
-            href={materialHref}
-            role="menuitem"
-            className={menuItemClass}
-            onClick={() => setOpen(false)}
-          >
-            <Eye className="h-3.5 w-3.5" strokeWidth={2} />
-            Preview resource
-          </Link>
-
           <button
             type="button"
-            role="menuitem"
             onClick={handleSaveBookmark}
             disabled={isPending}
             className={`${menuItemClass} ${
@@ -201,9 +168,9 @@ export function StudentResourceQuickActions({
             }`}
           >
             {saved ? (
-              <Check className="h-3.5 w-3.5" strokeWidth={2} />
+              <Check className="h-5 w-5 shrink-0" strokeWidth={2.5} />
             ) : (
-              <Paperclip className="h-3.5 w-3.5" strokeWidth={2} />
+              <Paperclip className="h-5 w-5 shrink-0" strokeWidth={2.5} />
             )}
             {isPending
               ? saved
@@ -216,47 +183,32 @@ export function StudentResourceQuickActions({
 
           <button
             type="button"
-            role="menuitem"
             onClick={handleCopyLink}
             className={menuItemClass}
           >
             {copied ? (
-              <Check className="h-3.5 w-3.5" strokeWidth={2} />
+              <Check className="h-5 w-5 shrink-0" strokeWidth={2.5} />
             ) : (
-              <Copy className="h-3.5 w-3.5" strokeWidth={2} />
+              <Copy className="h-5 w-5 shrink-0" strokeWidth={2.5} />
             )}
             {copied ? "Copied link" : "Copy link"}
           </button>
 
           <button
             type="button"
-            role="menuitem"
-            onClick={() => {
-              setOpen(false);
-              setAiOpen(true);
-            }}
-            className={menuItemClass}
-          >
-            <Sparkles className="h-3.5 w-3.5" strokeWidth={2} />
-            Open with Sage
-          </button>
-
-          <div className="my-1 h-px bg-[var(--student-border)]" />
-
-          <button
-            type="button"
-            role="menuitem"
             onClick={() => {
               setOpen(false);
               setReportOpen(true);
             }}
-            className={`${menuItemClass} text-rose-600 hover:bg-rose-500/10`}
+            className={menuItemClass}
           >
-            <Flag className="h-3.5 w-3.5" strokeWidth={2} />
+            <Flag className="h-5 w-5 shrink-0" strokeWidth={2.5} />
             Report resource
           </button>
-        </div>
-      ) : null}
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+      </Dialog.Root>
 
       <StudentResourceReportDialog
         open={reportOpen}

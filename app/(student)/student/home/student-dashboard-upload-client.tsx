@@ -687,8 +687,8 @@ export function StudentDashboardUploadClient({
   function cancelUpload() { uploadRequestRef.current?.abort(); }
 
   return (
-    <div className="fixed inset-0 z-[141] flex h-dvh flex-col justify-end bg-black/45 px-3 pb-[max(16px,env(safe-area-inset-bottom))] pt-6 backdrop-blur-sm md:items-center md:justify-center md:bg-black/30 md:p-6 md:backdrop-blur-sm">
-      <div className="flex min-h-0 max-h-[90dvh] w-full flex-1 flex-col overflow-hidden rounded-[32px] bg-[#f5f5f5] pb-[env(safe-area-inset-bottom,0px)] dark:bg-[#0d0d0d] md:max-h-[min(860px,calc(100dvh-3rem))] md:max-w-[680px] md:flex-none md:overflow-hidden md:rounded-[24px] md:border md:border-slate-200/80 md:bg-white md:pb-0 md:shadow-[0_16px_48px_rgba(15,23,42,0.14)] dark:md:border-white/[0.06] dark:md:bg-[#111]">
+    <div className="fixed inset-0 z-[141] flex h-dvh flex-col bg-[#f5f5f5] dark:bg-[#0d0d0d] md:items-center md:justify-center md:bg-black/30 md:p-6 md:backdrop-blur-sm">
+      <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-[#f5f5f5] pb-[env(safe-area-inset-bottom,0px)] dark:bg-[#0d0d0d] md:max-h-[min(860px,calc(100dvh-3rem))] md:max-w-[680px] md:flex-none md:overflow-hidden md:rounded-[24px] md:border md:border-slate-200/80 md:bg-white md:pb-0 md:shadow-[0_16px_48px_rgba(15,23,42,0.14)] dark:md:border-white/[0.06] dark:md:bg-[#111]">
 
         {/* Header */}
         <header className="flex h-[52px] shrink-0 items-center justify-between border-b border-slate-200/80 px-4 dark:border-white/[0.06] md:px-6">
@@ -730,7 +730,7 @@ export function StudentDashboardUploadClient({
                       : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 dark:border-white/[0.06] dark:bg-white/[0.02] dark:hover:border-white/[0.12] dark:hover:bg-white/[0.04]"
                   }`}
                 >
-                  <span className={`flex h-12 w-12 items-center justify-center rounded-[14px] transition-colors ${
+                  <span className={`flex h-12 w-12 items-center justify-center rounded-[24px] transition-colors ${
                     dragging
                       ? "bg-slate-200 text-slate-700 dark:bg-white/10 dark:text-slate-300"
                       : "bg-slate-100 text-slate-400 dark:bg-white/[0.06] dark:text-slate-600"
@@ -761,13 +761,13 @@ export function StudentDashboardUploadClient({
                 ) : null}
 
                 {errorMessage ? (
-                  <div className="flex items-center gap-2.5 rounded-[12px] border border-red-200/80 bg-red-50 px-3.5 py-3 dark:border-red-500/20 dark:bg-red-500/10">
+                  <div className="flex items-center gap-2.5 rounded-[24px] border border-red-200/80 bg-red-50 px-3.5 py-3 dark:border-red-500/20 dark:bg-red-500/10">
                     <AlertCircle className="h-4 w-4 shrink-0 text-red-500 dark:text-red-400" />
                     <p className="text-[12px] font-bold text-red-600 dark:text-red-300">{errorMessage}</p>
                   </div>
                 ) : null}
 
-                <div className="flex items-center gap-3 rounded-[12px] border border-slate-200/80 bg-white px-3.5 py-3 dark:border-white/[0.06] dark:bg-white/[0.03]">
+                <div className="flex items-center gap-3 rounded-[24px] border border-slate-200/80 bg-white px-3.5 py-3 dark:border-white/[0.06] dark:bg-white/[0.03]">
                   <Shield className="h-4 w-4 shrink-0 text-slate-400 dark:text-slate-600" strokeWidth={2} />
                   <p className="text-[11.5px] font-semibold leading-[1.5] text-slate-500 dark:text-slate-500">
                     Resources are reviewed before going public. Your upload helps the community.
@@ -804,7 +804,7 @@ export function StudentDashboardUploadClient({
                   selectedCourseLabel={courseLabel}
                 />
                 {titlePromptCode ? (
-                  <div className="space-y-2 rounded-[14px] border border-slate-200/80 bg-white p-3 dark:border-white/[0.08] dark:bg-white/[0.03] sm:col-span-2">
+                  <div className="space-y-2 rounded-[24px] border border-slate-200/80 bg-white p-3 dark:border-white/[0.08] dark:bg-white/[0.03] sm:col-span-2">
                     <div>
                       <p className="text-[12.5px] font-black text-slate-900 dark:text-white">
                         Name {titlePromptCode}
@@ -825,7 +825,7 @@ export function StudentDashboardUploadClient({
                           setTitlePromptCode("");
                           setNewCourseTitle("");
                         }}
-                        className="h-9 flex-1 rounded-[10px] border border-slate-200/80 bg-white text-[12px] font-black text-slate-600 transition hover:bg-slate-50 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300 dark:hover:bg-white/[0.07]"
+                        className="h-9 flex-1 rounded-full border border-slate-200/80 bg-white text-[12px] font-black text-slate-600 transition hover:bg-slate-50 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300 dark:hover:bg-white/[0.07]"
                       >
                         Cancel
                       </button>
@@ -833,7 +833,7 @@ export function StudentDashboardUploadClient({
                         type="button"
                         onClick={handleSubmitCourseTitle}
                         disabled={newCourseTitle.trim().length < 3 || resolvingCourse}
-                        className="inline-flex h-9 flex-[1.4] items-center justify-center gap-2 rounded-[10px] bg-slate-950 text-[12px] font-black text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-45 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
+                        className="inline-flex h-9 flex-[1.4] items-center justify-center gap-2 rounded-full bg-slate-950 text-[12px] font-black text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-45 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
                       >
                         {resolvingCourse ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
                         Add {titlePromptCode}
@@ -860,7 +860,7 @@ export function StudentDashboardUploadClient({
             {step === 3 ? (
               <div className="space-y-3">
                 {/* File */}
-                <div className="overflow-hidden rounded-[14px] border border-slate-200/80 bg-white dark:border-white/[0.06] dark:bg-white/[0.03]">
+                <div className="overflow-hidden rounded-[24px] border border-slate-200/80 bg-white dark:border-white/[0.06] dark:bg-white/[0.03]">
                   <div className="border-b border-slate-200/80 px-4 py-2.5 dark:border-white/[0.06]">
                     <p className="text-[10px] font-black uppercase tracking-[0.1em] text-slate-400 dark:text-slate-600">File</p>
                   </div>
@@ -870,7 +870,7 @@ export function StudentDashboardUploadClient({
                 </div>
 
                 {/* Details */}
-                <div className="overflow-hidden rounded-[14px] border border-slate-200/80 bg-white dark:border-white/[0.06] dark:bg-white/[0.03]">
+                <div className="overflow-hidden rounded-[24px] border border-slate-200/80 bg-white dark:border-white/[0.06] dark:bg-white/[0.03]">
                   <div className="border-b border-slate-200/80 px-4 py-2.5 dark:border-white/[0.06]">
                     <p className="text-[10px] font-black uppercase tracking-[0.1em] text-slate-400 dark:text-slate-600">Details</p>
                   </div>
@@ -890,7 +890,7 @@ export function StudentDashboardUploadClient({
                 </div>
 
                 {/* Review notice */}
-                <div className="flex items-center gap-3 rounded-[14px] border border-slate-200/80 bg-white px-4 py-3 dark:border-white/[0.06] dark:bg-white/[0.03]">
+                <div className="flex items-center gap-3 rounded-[24px] border border-slate-200/80 bg-white px-4 py-3 dark:border-white/[0.06] dark:bg-white/[0.03]">
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px] bg-slate-100 text-slate-500 dark:bg-white/[0.06] dark:text-slate-400">
                     <Globe2 className="h-3.5 w-3.5" strokeWidth={2} />
                   </span>
@@ -902,7 +902,7 @@ export function StudentDashboardUploadClient({
 
                 {/* Error */}
                 {errorMessage ? (
-                  <div className="flex items-center gap-2.5 rounded-[12px] border border-red-200/80 bg-red-50 px-3.5 py-3 dark:border-red-500/20 dark:bg-red-500/10">
+                  <div className="flex items-center gap-2.5 rounded-[24px] border border-red-200/80 bg-red-50 px-3.5 py-3 dark:border-red-500/20 dark:bg-red-500/10">
                     <AlertCircle className="h-4 w-4 shrink-0 text-red-500 dark:text-red-400" />
                     <p className="text-[12px] font-bold text-red-600 dark:text-red-300">{errorMessage}</p>
                   </div>
@@ -910,7 +910,7 @@ export function StudentDashboardUploadClient({
 
                 {/* Upload progress */}
                 {isSubmitting ? (
-                  <div className="rounded-[14px] border border-slate-200/80 bg-white px-4 py-4 dark:border-white/[0.06] dark:bg-white/[0.03]">
+                  <div className="rounded-[24px] border border-slate-200/80 bg-white px-4 py-4 dark:border-white/[0.06] dark:bg-white/[0.03]">
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex min-w-0 items-center gap-3">
                         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-white/[0.06] dark:text-slate-400">
@@ -967,7 +967,7 @@ export function StudentDashboardUploadClient({
 
                 {/* Success */}
                 {submitted ? (
-                  <div className="flex items-center gap-2.5 rounded-[12px] border border-emerald-200/80 bg-emerald-50 px-3.5 py-3 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+                  <div className="flex items-center gap-2.5 rounded-[24px] border border-emerald-200/80 bg-emerald-50 px-3.5 py-3 dark:border-emerald-500/20 dark:bg-emerald-500/10">
                     <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                     <p className="text-[12px] font-bold text-emerald-700 dark:text-emerald-400">
                       Submitted for review. You will be notified once it is live.
@@ -987,7 +987,7 @@ export function StudentDashboardUploadClient({
                 type="button"
                 onClick={goBack}
                 disabled={isSubmitting}
-                className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[10px] border border-slate-200/80 bg-white text-[13px] font-bold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/[0.06] dark:bg-white/[0.04] dark:text-slate-300 dark:hover:bg-white/[0.07]"
+                className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full border border-slate-200/80 bg-white text-[13px] font-bold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/[0.06] dark:bg-white/[0.04] dark:text-slate-300 dark:hover:bg-white/[0.07]"
               >
                 <ChevronLeft className="h-4 w-4" strokeWidth={2} />
                 Back
@@ -1000,7 +1000,7 @@ export function StudentDashboardUploadClient({
                 (step === 1 && !canContinueFromFile) ||
                 (step === 3 && (!canSubmit || isSubmitting || submitted))
               }
-              className="flex h-10 flex-[2] items-center justify-center gap-2 rounded-[10px] bg-slate-950 text-[13px] font-black text-white shadow-[0_2px_8px_rgba(15,23,42,0.16)] transition hover:bg-slate-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
+              className="flex h-10 flex-[2] items-center justify-center gap-2 rounded-full bg-slate-950 text-[13px] font-black text-white shadow-[0_2px_8px_rgba(15,23,42,0.16)] transition hover:bg-slate-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
             >
               {step === 3 ? (
                 <>

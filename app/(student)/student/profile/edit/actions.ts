@@ -4,7 +4,7 @@ import { createHash, randomUUID } from "crypto";
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { revalidatePath } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
-import { Prisma, UploadedDocumentPurpose } from "@/app/generated/prisma/client";
+import { Prisma, UploadedDocumentProcessingStatus, UploadedDocumentPurpose } from "@/app/generated/prisma/client";
 import { requireStudentUser } from "@/lib/auth/current-user";
 import { moderateProfileImageCandidate } from "@/lib/moderation/reviews";
 import prisma from "@/lib/prisma";
@@ -129,6 +129,7 @@ async function uploadProfileImage(file: File, userId: string) {
       mimeType: file.type || null,
       ownerId: userId,
       purpose: UploadedDocumentPurpose.PROFILE_IMAGE,
+      processingStatus: UploadedDocumentProcessingStatus.PENDING,
       sizeBytes: file.size,
       url: publicUrl,
     },

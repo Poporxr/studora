@@ -691,8 +691,8 @@ function CreatePostComposer({
   }
 
   return (
-    <div className="fixed inset-0 z-[141] flex h-dvh flex-col justify-end bg-black/45 px-3 pb-[max(16px,env(safe-area-inset-bottom))] pt-6 backdrop-blur-sm md:items-center md:justify-center md:bg-black/30 md:p-6 md:backdrop-blur-sm">
-      <div className="flex min-h-0 max-h-[90dvh] w-full flex-1 flex-col overflow-hidden rounded-[32px] bg-[#f5f5f5] pb-[env(safe-area-inset-bottom,0px)] dark:bg-[#0d0d0d] md:max-h-[min(720px,calc(100dvh-3rem))] md:max-w-[560px] md:flex-none md:overflow-hidden md:rounded-[22px] md:border md:border-slate-200/80 md:bg-white md:pb-0 md:shadow-[0_16px_48px_rgba(15,23,42,0.16)] dark:md:border-white/[0.08] dark:md:bg-[#111]">
+    <div className="fixed inset-0 z-[141] flex h-dvh flex-col bg-[#f5f5f5] dark:bg-[#0d0d0d] md:items-center md:justify-center md:bg-black/30 md:p-6 md:backdrop-blur-sm">
+      <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-[#f5f5f5] pb-[env(safe-area-inset-bottom,0px)] dark:bg-[#0d0d0d] md:max-h-[min(720px,calc(100dvh-3rem))] md:max-w-[560px] md:flex-none md:overflow-hidden md:rounded-[22px] md:border md:border-slate-200/80 md:bg-white md:pb-0 md:shadow-[0_16px_48px_rgba(15,23,42,0.16)] dark:md:border-white/[0.08] dark:md:bg-[#111]">
         <header className="flex h-[52px] shrink-0 items-center justify-between border-b border-slate-200/80 px-4 dark:border-white/[0.06]">
           <button
             type="button"
@@ -709,7 +709,7 @@ function CreatePostComposer({
             type="button"
             onClick={submitPost}
             disabled={!canSubmit || submitting}
-            className="inline-flex h-8 items-center justify-center rounded-[10px] bg-slate-950 px-3 text-[12px] font-black text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-45 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
+            className="inline-flex h-8 items-center justify-center rounded-full bg-slate-950 px-3 text-[12px] font-black text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-45 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
           >
             {submitting ? "Posting" : "Post"}
           </button>
@@ -727,7 +727,7 @@ function CreatePostComposer({
                   setKind(tab.id);
                   setError("");
                 }}
-                className={`flex h-9 items-center justify-center gap-1.5 rounded-[10px] text-[12px] font-black transition ${
+                className={`flex h-9 items-center justify-center gap-1.5 rounded-full text-[12px] font-black transition ${
                   active
                     ? "bg-slate-950 text-white dark:bg-white dark:text-slate-950"
                     : "text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-500 dark:hover:bg-white/[0.06] dark:hover:text-slate-200"
@@ -747,7 +747,7 @@ function CreatePostComposer({
               onChange={(event) => setText(event.target.value)}
               placeholder="Start a discussion..."
               maxLength={1000}
-              className="min-h-[220px] w-full resize-none rounded-[16px] border border-slate-200/80 bg-white px-3.5 py-3 text-[14px] font-semibold leading-6 text-slate-900 outline-none transition placeholder:font-medium placeholder:text-slate-400 focus:border-slate-400 focus:ring-2 focus:ring-slate-200 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-white dark:placeholder:text-slate-600 dark:focus:border-white/20 dark:focus:ring-white/10"
+              className="min-h-[220px] w-full resize-none rounded-[28px] border border-slate-200/80 bg-white px-3.5 py-3 text-[14px] font-semibold leading-6 text-slate-900 outline-none transition placeholder:font-medium placeholder:text-slate-400 focus:border-slate-400 focus:ring-2 focus:ring-slate-200 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-white dark:placeholder:text-slate-600 dark:focus:border-white/20 dark:focus:ring-white/10"
             />
           ) : (
             <div className="space-y-3">
@@ -756,7 +756,7 @@ function CreatePostComposer({
                 onChange={(event) => setQuestion(event.target.value)}
                 placeholder={kind === "POLL" ? "Ask a poll question..." : "Ask a quiz question..."}
                 maxLength={150}
-                className="min-h-[96px] w-full resize-none rounded-[16px] border border-slate-200/80 bg-white px-3.5 py-3 text-[14px] font-semibold leading-6 text-slate-900 outline-none transition placeholder:font-medium placeholder:text-slate-400 focus:border-slate-400 focus:ring-2 focus:ring-slate-200 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-white dark:placeholder:text-slate-600 dark:focus:border-white/20 dark:focus:ring-white/10"
+                className="min-h-[96px] w-full resize-none rounded-[28px] border border-slate-200/80 bg-white px-3.5 py-3 text-[14px] font-semibold leading-6 text-slate-900 outline-none transition placeholder:font-medium placeholder:text-slate-400 focus:border-slate-400 focus:ring-2 focus:ring-slate-200 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-white dark:placeholder:text-slate-600 dark:focus:border-white/20 dark:focus:ring-white/10"
               />
               <div className="space-y-2">
                 {options.map((option, index) => (
@@ -766,7 +766,7 @@ function CreatePostComposer({
                         type="button"
                         onClick={() => setCorrectIndex(index)}
                         aria-label={`Mark option ${index + 1} correct`}
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border text-[12px] font-black transition ${
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-[12px] font-black transition ${
                           correctIndex === index
                             ? "border-emerald-400 bg-emerald-50 text-emerald-700 dark:border-emerald-400/40 dark:bg-emerald-400/10 dark:text-emerald-200"
                             : "border-slate-200 bg-white text-slate-400 hover:bg-slate-50 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-600 dark:hover:bg-white/[0.07]"
@@ -780,14 +780,14 @@ function CreatePostComposer({
                       onChange={(event) => updateOption(index, event.target.value)}
                       placeholder={`Option ${index + 1}`}
                       maxLength={60}
-                      className="h-10 min-w-0 flex-1 rounded-[12px] border border-slate-200/80 bg-white px-3 text-[13px] font-semibold text-slate-900 outline-none transition placeholder:font-medium placeholder:text-slate-400 focus:border-slate-400 focus:ring-2 focus:ring-slate-200 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-white dark:placeholder:text-slate-600 dark:focus:border-white/20 dark:focus:ring-white/10"
+                      className="h-10 min-w-0 flex-1 rounded-full border border-slate-200/80 bg-white px-3 text-[13px] font-semibold text-slate-900 outline-none transition placeholder:font-medium placeholder:text-slate-400 focus:border-slate-400 focus:ring-2 focus:ring-slate-200 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-white dark:placeholder:text-slate-600 dark:focus:border-white/20 dark:focus:ring-white/10"
                     />
                     {options.length > 2 ? (
                       <button
                         type="button"
                         onClick={() => removeOption(index)}
                         aria-label={`Remove option ${index + 1}`}
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-slate-400 transition hover:bg-red-50 hover:text-red-500 dark:text-slate-600 dark:hover:bg-red-400/10 dark:hover:text-red-300"
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-red-50 hover:text-red-500 dark:text-slate-600 dark:hover:bg-red-400/10 dark:hover:text-red-300"
                       >
                         <X className="h-4 w-4" strokeWidth={2.4} />
                       </button>
@@ -799,7 +799,7 @@ function CreatePostComposer({
                 type="button"
                 onClick={addOption}
                 disabled={options.length >= 5}
-                className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-slate-200/80 bg-white px-3 text-[12px] font-black text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300 dark:hover:bg-white/[0.07]"
+                className="inline-flex h-9 items-center gap-2 rounded-full border border-slate-200/80 bg-white px-3 text-[12px] font-black text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300 dark:hover:bg-white/[0.07]"
               >
                 <ListChecks className="h-3.5 w-3.5" strokeWidth={2.4} />
                 Add option
@@ -808,7 +808,7 @@ function CreatePostComposer({
           )}
 
           {error ? (
-            <p className="mt-3 rounded-[12px] border border-red-200/80 bg-red-50 px-3 py-2 text-[12px] font-bold text-red-600 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-200">
+            <p className="mt-3 rounded-full border border-red-200/80 bg-red-50 px-3 py-2 text-[12px] font-bold text-red-600 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-200">
               {error}
             </p>
           ) : null}
@@ -1221,8 +1221,8 @@ function UploadOptionsOverlay({
   status: "loading" | "error";
 }) {
   return (
-    <div className="fixed inset-0 z-[140] flex h-dvh flex-col justify-end bg-black/45 px-3 pb-[max(16px,env(safe-area-inset-bottom))] pt-6 backdrop-blur-sm md:items-center md:justify-center md:bg-black/30 md:p-6 md:backdrop-blur-sm">
-      <div className="flex min-h-0 max-h-[90dvh] w-full flex-1 flex-col overflow-hidden rounded-[32px] bg-[#f5f5f5] pb-[env(safe-area-inset-bottom,0px)] dark:bg-[#0d0d0d] md:max-h-[min(520px,calc(100dvh-3rem))] md:max-w-[520px] md:flex-none md:overflow-hidden md:rounded-[20px] md:border md:border-slate-200/80 md:bg-white md:pb-0 md:shadow-[0_16px_48px_rgba(15,23,42,0.16)] dark:md:border-white/[0.06] dark:md:bg-[#111]">
+    <div className="fixed inset-0 z-[140] flex h-dvh flex-col bg-[#f5f5f5] dark:bg-[#0d0d0d] md:items-center md:justify-center md:bg-black/30 md:p-6 md:backdrop-blur-sm">
+      <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-[#f5f5f5] pb-[env(safe-area-inset-bottom,0px)] dark:bg-[#0d0d0d] md:max-h-[min(520px,calc(100dvh-3rem))] md:max-w-[520px] md:flex-none md:overflow-hidden md:rounded-[20px] md:border md:border-slate-200/80 md:bg-white md:pb-0 md:shadow-[0_16px_48px_rgba(15,23,42,0.16)] dark:md:border-white/[0.06] dark:md:bg-[#111]">
         <header className="flex h-[52px] shrink-0 items-center justify-between border-b border-slate-200/80 px-4 dark:border-white/[0.06]">
           <button
             type="button"
@@ -1553,7 +1553,7 @@ function PostOverlay({
     return <Dialog.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-[85] bg-black/45 backdrop-blur-sm" />
-        <Dialog.Content aria-describedby={undefined} className="fixed inset-x-3 bottom-[max(16px,env(safe-area-inset-bottom))] z-[86] h-[min(82dvh,760px)] overflow-hidden rounded-[32px] bg-white outline-none dark:bg-[#111] sm:inset-x-auto sm:left-1/2 sm:bottom-auto sm:top-1/2 sm:w-[min(560px,calc(100vw-32px))] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl">
+        <Dialog.Content aria-describedby={undefined} className="fixed inset-x-0 bottom-0 z-[86] h-[min(82dvh,760px)] overflow-hidden rounded-t-2xl bg-white outline-none dark:bg-[#111] sm:inset-x-auto sm:left-1/2 sm:bottom-auto sm:top-1/2 sm:w-[min(560px,calc(100vw-32px))] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl">
           <Dialog.Title className="sr-only">Discussions</Dialog.Title>
           <StudentPostPage key={selectedPost.post.id} initialPost={selectedPost.post} initialCommentsActive mode="comments" onClose={onClose} postId={selectedPost.post.id} showRightRail={false} />
         </Dialog.Content>
@@ -1563,8 +1563,8 @@ function PostOverlay({
 
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-end bg-black/45 px-3 pb-[max(16px,env(safe-area-inset-bottom))] pt-6 backdrop-blur-sm md:absolute md:inset-0 md:block md:overflow-hidden md:bg-[#f5f5f5] md:p-0 dark:md:bg-[#0d0d0d]">
-      <div className="h-[88dvh] w-full overflow-y-auto rounded-[32px] animate-[student-post-panel-in_120ms_cubic-bezier(0.2,0.8,0.2,1)] md:h-full md:rounded-none">
+    <div className="fixed inset-0 z-[70] flex bg-[#f5f5f5] dark:bg-[#0d0d0d] md:absolute md:inset-0 md:block md:overflow-hidden md:bg-[#f5f5f5] md:p-0 dark:md:bg-[#0d0d0d]">
+      <div className="h-dvh w-full overflow-y-auto animate-[student-post-panel-in_120ms_cubic-bezier(0.2,0.8,0.2,1)] md:h-full md:rounded-none">
         <StudentPostPage
           key={selectedPost.post.id}
           initialCommentsActive={selectedPost.commentsActive}
@@ -1660,7 +1660,6 @@ function useStudentFeedScroll({
   persistFeedSession,
   scrollByTabRef,
   setActiveFeedItemId,
-  storedFeedSessionRef,
   sessionReady,
 }: {
   activeFeedItems: StudentDashboardFeedItem[];
@@ -1673,12 +1672,11 @@ function useStudentFeedScroll({
   persistFeedSession: (mode?: "immediate" | "throttled") => void;
   scrollByTabRef: MutableRefObject<Record<FeedTabId, number>>;
   setActiveFeedItemId: (value: string | null | ((current: string | null) => string | null)) => void;
-  storedFeedSessionRef: MutableRefObject<StoredFeedSession | null>;
   sessionReady: boolean;
 }) {
   const accumulatedDeltaRef = useRef(0);
   const chromeHiddenRef = useRef(false);
-  const restoredScrollRef = useRef(false);
+  const restoredScrollTabRef = useRef<FeedTabId | null>(null);
   const [chromeHidden, setChromeHidden] = useState(false);
 
   const getFeedScrollTarget = useCallback(() => {
@@ -1706,15 +1704,12 @@ function useStudentFeedScroll({
 
   useLayoutEffect(() => {
     const feedElement = feedRef.current;
-    const storedSession = storedFeedSessionRef.current;
-    if (!sessionReady || !feedElement || !storedSession || restoredScrollRef.current) return;
-    const storedScrollTop =
-      storedSession.scrollByTab?.[activeFeedTab] ??
-      (storedSession.activeFeedTab === activeFeedTab ? storedSession.scrollTop : 0);
-    if (activeFeedItems.length === 0 || storedScrollTop <= 0) return;
+    if (!sessionReady || !feedElement || restoredScrollTabRef.current === activeFeedTab) return;
+    const storedScrollTop = scrollByTabRef.current[activeFeedTab] ?? 0;
+    if (activeFeedItems.length === 0 && storedScrollTop > 0) return;
+    restoredScrollTabRef.current = activeFeedTab;
     setFeedScrollTop(storedScrollTop);
-    restoredScrollRef.current = true;
-  }, [activeFeedItems.length, activeFeedTab, feedRef, sessionReady, setFeedScrollTop, storedFeedSessionRef]);
+  }, [activeFeedItems.length, activeFeedTab, feedRef, sessionReady, setFeedScrollTop, scrollByTabRef]);
 
   useEffect(() => {
     const feedElement = feedRef.current;
@@ -1741,6 +1736,7 @@ function useStudentFeedScroll({
       window.dispatchEvent(new CustomEvent("student-mobile-nav-visibility", { detail: { hidden } }));
     };
     const handleScroll = () => {
+      if (restoredScrollTabRef.current !== activeFeedTab) return;
       const currentScrollTop = getScrollTop();
       const delta = currentScrollTop - lastScrollTopRef.current;
       if (currentScrollTop < 24) {
@@ -2026,7 +2022,7 @@ function StudentDashboardFeedSession({
   const { getFeedScrollTop, setFeedScrollTop } = useStudentFeedScroll({
     activeFeedItems, activeFeedPage, activeFeedTab, feedRef,
     lastScrollTopRef, loadFeedPage, loadMoreRef, persistFeedSession,
-    scrollByTabRef, setActiveFeedItemId, storedFeedSessionRef, sessionReady,
+    scrollByTabRef, setActiveFeedItemId, sessionReady,
   });
 
   useStudentFeedImpressionTracking({ activeFeedItems, activeFeedTab, feedRef });
@@ -2115,9 +2111,8 @@ function StudentDashboardFeedSession({
       scrollByTabRef.current[activeFeedTab] = getFeedScrollTop();
       setPendingRefresh(null);
       setActiveFeedTab(tab);
-      window.requestAnimationFrame(() => { setFeedScrollTop(scrollByTabRef.current[tab] ?? 0); });
     },
-    [activeFeedTab, getFeedScrollTop, setFeedScrollTop],
+    [activeFeedTab, getFeedScrollTop],
   );
 
   useEffect(() => {

@@ -986,13 +986,13 @@ function FeedCommentComposer({ replyingTo, onCancelReply, onSubmit, error }: {
   }
   return <form onSubmit={(event) => { event.preventDefault(); send(); }} className="shrink-0 border-t border-slate-200 px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-2 dark:border-white/10">
     {replyingTo ? <div className="mb-2 flex items-center justify-between gap-2 text-xs text-slate-500"><span className="truncate">Replying to {replyingTo}</span><button type="button" onClick={onCancelReply} aria-label="Cancel reply" className="flex h-8 w-8 shrink-0 items-center justify-center"><X className="h-4 w-4" /></button></div> : null}
-    <div className="flex items-end gap-2 rounded-3xl border border-slate-200 bg-slate-50 py-1.5 pl-4 pr-1.5 dark:border-white/10 dark:bg-white/5">
+    <div className="flex items-end gap-2 rounded-[30px] border border-slate-200 bg-slate-50 p-1.5 pl-5 focus-within:border-sky-300 focus-within:ring-2 focus-within:ring-sky-100 dark:border-white/10 dark:bg-white/5 dark:focus-within:ring-sky-400/15">
       <textarea ref={inputRef} aria-label={replyingTo ? "Write a reply" : "Start a discussion"} value={draft} maxLength={2000} rows={1}
         placeholder={replyingTo ? "Write a reply" : "Start a discussion"}
         onChange={(event) => { setDraft(event.target.value); event.target.style.height = "auto"; event.target.style.height = `${Math.min(event.target.scrollHeight, 120)}px`; }}
         onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); send(); } }}
         className="min-h-11 min-w-0 flex-1 resize-none bg-transparent py-2.5 text-base leading-6 outline-none placeholder:text-slate-500 sm:text-sm" />
-      <button type="submit" disabled={!draft.trim()} aria-label={replyingTo ? "Send reply" : "Send comment"} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-950 text-white disabled:opacity-30 dark:bg-white dark:text-black"><SendHorizonal className="h-5 w-5" /></button>
+      <button type="submit" disabled={!draft.trim()} aria-label={replyingTo ? "Send reply" : "Send comment"} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#1d9bf0] text-white transition hover:bg-[#1a8cd8] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-white/10"><SendHorizonal className="h-5 w-5" /></button>
     </div>
     {error ? <p role="alert" className="mt-2 text-xs text-red-500">{error}</p> : null}
   </form>;
