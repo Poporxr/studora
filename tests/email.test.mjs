@@ -77,7 +77,9 @@ for (const [label, file, name, extra, hasTable] of variants) {
     assert.doesNotMatch(html, /prefers-color-scheme: light/);
     assert.doesNotMatch(html, /<script>|<img src=x/);
     assert.doesNotMatch(html, /grace period|Paystack|premium access attached|moderation team|An admin/i);
-    assert.equal(html.includes('<table'), hasTable);
+    assert.equal(html.includes('class="studora-table"'), hasTable);
+    assert.match(html, /<table role="presentation"/);
+    assert.doesNotMatch(html, /<svg|linearGradient/);
     assert.match(html, /class="studora-email-shell"[^>]*background:#ffffff/);
     assert.doesNotMatch(html, /href="[^"]*\/student\/resources"/);
   });
@@ -88,11 +90,11 @@ test('renewal actions match the subscription stage', async () => {
     const { html } = await render('send-subscription-overdue-email.ts', 'sendSubscriptionOverdueEmail', { stage });
     if (stage === 'expired') {
       assert.match(html, /\/student\/settings\/subscription/);
-      assert.match(html, />View plans<\/a>/);
+      assert.match(html, /View plans<!--\[if mso\]/);
       assert.doesNotMatch(html, /Renewal date:/);
     } else {
       assert.match(html, /\/student\/settings\/billing/);
-      assert.match(html, />Complete renewal<\/a>/);
+      assert.match(html, /Complete renewal<!--\[if mso\]/);
     }
   }
 });
@@ -120,4 +122,43 @@ test('rejection explains missing review reasons without exposing an internal pla
   const { html } = await render('send-submission-review-email.ts', 'sendSubmissionRejectedEmail', { reason: '' });
   assert.match(html, /We couldn&#39;t verify/);
   assert.doesNotMatch(html, /No reason provided/);
+});
+
+test('admin emails use the marketing layout while receipts remain transactional', async () => {
+  const marketing = await render('send-admin-message-email.ts', 'sendAdminMessageEmail');
+  const receipt = await render('send-subscription-payment-email.ts', 'sendSubscriptionPaymentEmail');
+  assert.match(marketing.html, /data-email-variant="marketing"/);
+  assert.doesNotMatch(marketing.html, /class="studora-email-heading studora-email-heading-marketing"/);
+  assert.match(receipt.html, /data-email-variant="transactional"/);
+  assert.doesNotMatch(receipt.html, /class="studora-email-heading studora-email-heading-marketing"/);
+});
+
+test('admin subject is not repeated as an automatic body heading or preview text', async () => {
+  const { html, subject } = await render('send-admin-message-email.ts', 'sendAdminMessageEmail', {
+    title: 'Launch news', body: '# Your first look\n\nStudora is ready.',
+  });
+  assert.equal(subject, 'Launch news');
+  assert.equal(html.split('Launch news').length - 1, 1, 'Title remains only in document metadata');
+  assert.match(html, /<h1>Your first look<\/h1>/);
+  assert.doesNotMatch(html, /<td class="studora-email-hero/);
+});
+
+test('both layouts escape content and retain optional sections and email-client fallbacks', () => {
+  for (const variant of ['marketing', 'transactional']) {
+    const html = template.renderStudoraEmail({
+      variant, headline: '<unsafe>', body: '<p>Message</p>', intro: 'Hello & welcome',
+      eyebrow: '<Updates>', footerNote: 'A <note>',
+      cta: { href: 'https://example.com/?a=1&b=2', label: 'Open <Studora>' },
+    });
+    assert.match(html, /&lt;unsafe&gt;/);
+    assert.match(html, /Hello &amp; welcome/);
+    assert.match(html, /A &lt;note&gt;/);
+    assert.match(html, /Open &lt;Studora&gt;/);
+    assert.match(html, /href="https:\/\/example.com\/\?a=1&amp;b=2"/);
+    assert.match(html, /mso-padding-alt/);
+    assert.match(html, /max-width:620px/);
+    assert.match(html, /\[data-ogsc\]/);
+    const minimal = template.renderStudoraEmail({ variant, headline: 'Update', body: '<p>Message</p>' });
+    assert.doesNotMatch(minimal, /class="studora-email-eyebrow"|class="studora-email-note"|class="studora-email-cta"/);
+  }
 });

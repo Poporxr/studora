@@ -39,6 +39,8 @@ export async function sendAdminMessageEmail({
   const safeBody = renderAdminMessageMarkdown(body);
   const absoluteActionUrl = getAbsoluteUrl(actionUrl);
   const html = renderStudoraEmail({
+    variant: "marketing",
+    showHeadline: false,
     body: `
       <p style="margin:0;">Hello ${escapeHtml(recipientName || "there")},</p>
       <div style="margin:22px 0 0;">${safeBody}</div>
