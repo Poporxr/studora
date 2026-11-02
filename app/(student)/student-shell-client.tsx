@@ -42,6 +42,17 @@ export function StudentShellClient({
 }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const pathname = usePathname();
+  const previousPathRef = useRef<string | null>(null);
+  useEffect(() => {
+    const entry = window.history.state?.studoraNavigation;
+    if (entry?.path !== pathname) {
+      window.history.replaceState({
+        ...window.history.state,
+        studoraNavigation: { path: pathname, canGoBack: previousPathRef.current !== null && previousPathRef.current !== pathname },
+      }, "");
+    }
+    previousPathRef.current = pathname;
+  }, [pathname]);
   const mainRef = useRef<HTMLElement>(null);
   const isDashboardHome = pathname === "/student/home";
   const isDashboardSecondary = pathname.startsWith("/student/home/");

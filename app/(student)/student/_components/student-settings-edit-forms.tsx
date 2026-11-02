@@ -36,7 +36,6 @@ import {
   type NotificationPreferencesValues,
   type SettingsActionState,
   academicProfileSchema,
-  accountSettingsSchema,
   notificationPreferencesSchema,
 } from "../settings/edit/schema";
 import { StudentBackButton } from "./student-back-button";
@@ -548,193 +547,77 @@ function SelectField({
   );
 }
 
-export function AccountSecurityForm({
-  initialValues,
-}: {
-  initialValues: AccountSettingsValues & {
-    connectedProviders: string[];
-    emailVerified: boolean;
-    lastSignInAt: string | null;
-    passwordEnabled: boolean;
-    phoneVerified: boolean;
-  };
-}) {
-  const [state, formAction] = useActionState(updateAccountSettings, idleState);
-  const [values, setValues] = useState<AccountSettingsValues>({
-    email: initialValues.email,
-    phone: initialValues.phone,
-    currentPassword: "",
-    newPassword: "",
-    confirmPassword: "",
-  });
-  const [errors, setErrors] = useState<FieldErrors<keyof AccountSettingsValues & string>>({});
-  const payloadRef = useRef<HTMLInputElement>(null);
-  const comparableInitialValues: AccountSettingsValues = {
-    email: initialValues.email,
-    phone: initialValues.phone,
-    currentPassword: "",
-    newPassword: "",
-    confirmPassword: "",
-  };
-  const changedPayload = getChangedPayload(values, comparableInitialValues);
+type AccountSecurityValues = AccountSettingsValues & {
+  connectedProviders: string[];
+  emailVerified: boolean;
+  lastSignInAt: string | null;
+  passwordEnabled: boolean;
+  phoneVerified: boolean;
+};
 
+export function AccountSecurityForm({ initialValues }: { initialValues: AccountSecurityValues }) {
+  return <div className="space-y-5">
+    <AccountSecuritySection section="email" initialValues={initialValues} />
+    <AccountSecuritySection section="phone" initialValues={initialValues} />
+    <AccountSecuritySection section="password" initialValues={initialValues} />
+    <div className="grid gap-3 sm:grid-cols-2">
+      <InfoTile label="Last sign in" value={initialValues.lastSignInAt ? new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(new Date(initialValues.lastSignInAt)) : "Not available"} />
+      <InfoTile label="Connected accounts" value={initialValues.connectedProviders.length ? initialValues.connectedProviders.join(", ") : "None"} />
+    </div>
+  </div>;
+}
+
+function AccountSecuritySection({ section, initialValues }: {
+  section: "email" | "phone" | "password";
+  initialValues: AccountSecurityValues;
+}) {
+  const [state, formAction, pending] = useActionState(async (previous: SettingsActionState, formData: FormData) => {
+    const result = await updateAccountSettings(previous, formData);
+    if (result.status === "success" && section === "password") {
+      setCurrentPassword(""); setNewPassword(""); setConfirmPassword("");
+    }
+    return result;
+  }, idleState);
+  const [email, setEmail] = useState(initialValues.email);
+  const [phone, setPhone] = useState(initialValues.phone);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   useActionToast(state);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    const parsed = accountSettingsSchema.safeParse(values);
-    const nextErrors = parsed.success
-      ? {}
-      : flattenZodErrors<keyof AccountSettingsValues & string>(parsed.error);
+  const payload = section === "email" ? { email } : section === "phone" ? { phone } : { currentPassword, newPassword, confirmPassword };
+  const changed = section === "email" ? email !== initialValues.email : section === "phone" ? phone !== initialValues.phone : Boolean(currentPassword || newPassword || confirmPassword);
+  const title = section === "email" ? "Email address" : section === "phone" ? "Phone number" : "Password";
+  const description = section === "email" ? "Manage the email address used for your account." : section === "phone" ? "Update or remove your optional phone number." : "Choose a new password. Other sessions will be signed out.";
+  const passwordUnavailable = section === "password" && !initialValues.passwordEnabled;
 
-    setErrors(nextErrors);
-
-    if (!parsed.success || Object.keys(nextErrors).length > 0) {
-      event.preventDefault();
-      return;
-    }
-
-    const payload = getChangedPayload(parsed.data, comparableInitialValues);
-
-    if (!hasChanges(payload)) {
-      event.preventDefault();
-      return;
-    }
-
-    if (payloadRef.current) {
-      payloadRef.current.value = JSON.stringify(payload);
-    }
-  }
-
-  return (
-    <form action={formAction} onSubmit={handleSubmit} className="space-y-5">
-      <SettingsBackLink />
-      <input ref={payloadRef} type="hidden" name="payload" />
-      <FormCard
-        icon={ShieldCheck}
-        title="Account & Security"
-        description="Update email, phone, and password through Clerk. Successful changes are synced back to Studora."
-      >
-        <div className="grid gap-4">
-          <TextField
-            name="email"
-            label="Email"
-            placeholder="Email"
-            value={values.email}
-            onChange={(value) =>
-              setValues((current) => ({ ...current, email: value }))
-            }
-            icon={Mail}
-            type="email"
-            error={errors.email ?? state.fieldErrors?.email}
-          />
-          <TextField
-            name="phone"
-            label="Phone number"
-            placeholder="+2348012345678"
-            value={values.phone}
-            onChange={(value) =>
-              setValues((current) => ({ ...current, phone: value }))
-            }
-            icon={Phone}
-            type="tel"
-            error={errors.phone ?? state.fieldErrors?.phone}
-          />
-          <div className="grid gap-3 sm:grid-cols-2">
-            <InfoTile
-              label="Email status"
-              value={initialValues.emailVerified ? "Verified" : "Not verified"}
-            />
-            <InfoTile
-              label="Phone status"
-              value={
-                values.phone
-                  ? initialValues.phoneVerified
-                    ? "Verified"
-                    : "Not verified"
-                  : "No phone number"
-              }
-            />
-            <InfoTile
-              label="Last sign in"
-              value={
-                initialValues.lastSignInAt
-                  ? new Intl.DateTimeFormat("en-US", {
-                      dateStyle: "medium",
-                    }).format(new Date(initialValues.lastSignInAt))
-                  : "Not available"
-              }
-            />
-            <InfoTile
-              label="Connected providers"
-              value={
-                initialValues.connectedProviders.length
-                  ? initialValues.connectedProviders.join(", ")
-                  : "Password only"
-              }
-            />
-            <InfoTile
-              label="Password"
-              value={initialValues.passwordEnabled ? "Enabled" : "Not enabled"}
-            />
-          </div>
-          <div className="rounded-[18px] border border-[var(--student-border)] bg-[var(--student-surface-alt)] px-4 py-4">
-            <h3 className="text-[14px] font-semibold text-[var(--student-text)]">
-              Change password
-            </h3>
-            <div className="mt-4 grid gap-4">
-              <TextField
-                name="currentPassword"
-                label="Current password"
-                placeholder="Enter current password"
-                value={values.currentPassword}
-                onChange={(value) =>
-                  setValues((current) => ({
-                    ...current,
-                    currentPassword: value,
-                  }))
-                }
-                icon={ShieldCheck}
-                type="password"
-                error={errors.currentPassword ?? state.fieldErrors?.currentPassword}
-              />
-              <TextField
-                name="newPassword"
-                label="New password"
-                placeholder="Enter new password"
-                value={values.newPassword}
-                onChange={(value) =>
-                  setValues((current) => ({ ...current, newPassword: value }))
-                }
-                icon={ShieldCheck}
-                type="password"
-                error={errors.newPassword ?? state.fieldErrors?.newPassword}
-              />
-              <TextField
-                name="confirmPassword"
-                label="Confirm new password"
-                placeholder="Re-enter new password"
-                value={values.confirmPassword}
-                onChange={(value) =>
-                  setValues((current) => ({
-                    ...current,
-                    confirmPassword: value,
-                  }))
-                }
-                icon={ShieldCheck}
-                type="password"
-                error={
-                  errors.confirmPassword ?? state.fieldErrors?.confirmPassword
-                }
-              />
-            </div>
-          </div>
-        </div>
-      </FormCard>
-      <div className="flex justify-end">
-        <SaveButton disabled={!hasChanges(changedPayload)} />
-      </div>
-    </form>
-  );
+  return <form action={formAction} className="rounded-[28px] border border-[var(--student-border)] bg-[var(--student-surface)] p-5">
+    <input type="hidden" name="section" value={section} />
+    <input type="hidden" name="payload" value={JSON.stringify(payload)} />
+    <h2 className="text-base font-bold">{title}</h2>
+    <p className="mt-1 text-sm leading-5 text-[var(--student-text-muted)]">{description}</p>
+    <fieldset disabled={pending || passwordUnavailable} className="mt-5 space-y-4 [&_input]:text-base [&_input]:sm:text-sm [&_input]:disabled:opacity-60 [&_div:has(>input)]:rounded-full [&_div:has(>input)]:bg-[var(--student-surface-alt)]">
+      {section === "email" && <>
+        <TextField name="email" label="Email address" placeholder="you@example.com" value={email} onChange={setEmail} icon={Mail} type="email" error={state.fieldErrors?.email} />
+        <p className="text-xs text-[var(--student-text-muted)]">{email === initialValues.email && initialValues.emailVerified ? "Verified email address" : "Verification may be required after changing your email."}</p>
+      </>}
+      {section === "phone" && <>
+        <TextField name="phone" label="Phone number" placeholder="+2348012345678" value={phone} onChange={setPhone} icon={Phone} type="tel" error={state.fieldErrors?.phone} />
+        <p className="text-xs text-[var(--student-text-muted)]">Use your country code, or leave blank to remove your number.</p>
+      </>}
+      {section === "password" && <>
+        <TextField name="currentPassword" label="Current password" placeholder="Enter current password" value={currentPassword} onChange={setCurrentPassword} icon={ShieldCheck} type="password" error={state.fieldErrors?.currentPassword} />
+        <TextField name="newPassword" label="New password" placeholder="At least 8 characters" value={newPassword} onChange={setNewPassword} icon={ShieldCheck} type="password" error={state.fieldErrors?.newPassword} />
+        <TextField name="confirmPassword" label="Confirm password" placeholder="Repeat new password" value={confirmPassword} onChange={setConfirmPassword} icon={ShieldCheck} type="password" error={state.fieldErrors?.confirmPassword} />
+      </>}
+    </fieldset>
+    {passwordUnavailable && <p className="mt-3 text-sm text-[var(--student-text-muted)]">You sign in with a connected account. Manage its password with that provider.</p>}
+    {state.message && <p role={state.status === "error" ? "alert" : "status"} className={`mt-3 text-sm ${state.status === "error" ? "text-red-500" : "text-[var(--student-text-muted)]"}`}>{state.message}</p>}
+    <button type="submit" disabled={!changed || pending || passwordUnavailable} className="relative mt-5 flex min-h-12 w-full items-center justify-center rounded-full bg-[var(--student-accent)] px-5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">
+      {pending && <Loader2 className="absolute left-5 h-4 w-4 animate-spin" />}
+      {pending ? "Saving..." : section === "email" ? "Update email" : section === "phone" ? phone.trim() ? "Update phone" : "Remove phone" : "Change password"}
+    </button>
+  </form>;
 }
 
 function InfoTile({ label, value }: { label: string; value: string }) {

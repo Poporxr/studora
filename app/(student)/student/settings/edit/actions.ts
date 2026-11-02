@@ -2,6 +2,7 @@
 
 import { clerkClient } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
+import { unstable_rethrow } from "next/navigation";
 import type { ZodError, ZodType } from "zod";
 
 import { Prisma } from "@/app/generated/prisma/client";
@@ -338,6 +339,10 @@ export async function updateAccountSettings(
   formData: FormData,
 ): Promise<SettingsActionState<keyof AccountSettingsValues & string>> {
   try {
+    const section = formData.get("section");
+    if (section !== "email" && section !== "phone" && section !== "password") {
+      return { status: "error", message: "Choose one account setting to update." };
+    }
     const user = await requireStudentUser();
     const client = await clerkClient();
     const clerkUser = await client.users.getUser(user.clerkId);
@@ -349,11 +354,14 @@ export async function updateAccountSettings(
       newPassword: "",
       phone: user.phone ?? primaryPhone?.phoneNumber ?? "",
     };
-    const parsed = parseMergedPayload(
-      accountSettingsSchema,
-      databaseValues,
-      getJsonFormPayload(formData),
-    );
+    const payload = getJsonFormPayload(formData);
+    const parsed = accountSettingsSchema.safeParse({
+      email: section === "email" ? payload.email : databaseValues.email,
+      phone: section === "phone" ? payload.phone : "",
+      currentPassword: section === "password" ? payload.currentPassword : "",
+      newPassword: section === "password" ? payload.newPassword : "",
+      confirmPassword: section === "password" ? payload.confirmPassword : "",
+    });
 
     if (!parsed.success) {
       return {
@@ -363,15 +371,20 @@ export async function updateAccountSettings(
       };
     }
 
-    const changedValues = getChangedValues(parsed.data, databaseValues);
-    const wantsPasswordChange = Boolean(parsed.data.newPassword);
-    const hasContactChanges = Boolean(changedValues.email || changedValues.phone);
+    const changedValues: Partial<AccountSettingsValues> = {};
+    if (section === "email" && parsed.data.email !== databaseValues.email) changedValues.email = parsed.data.email;
+    if (section === "phone" && parsed.data.phone !== databaseValues.phone) changedValues.phone = parsed.data.phone;
+    const wantsPasswordChange = section === "password" && Boolean(parsed.data.newPassword);
+    const hasContactChanges = changedValues.email !== undefined || changedValues.phone !== undefined;
 
     if (!hasContactChanges && !wantsPasswordChange) {
       return { message: "No account changes to save.", status: "idle" };
     }
 
     if (wantsPasswordChange) {
+      if (!clerkUser.passwordEnabled) {
+        return { status: "error", message: "Manage your password with your connected sign-in provider." };
+      }
       try {
         await client.users.verifyPassword({
           password: parsed.data.currentPassword,
@@ -427,10 +440,11 @@ export async function updateAccountSettings(
     await revalidateSettingsEdit();
 
     return {
-      message: "Account settings updated.",
+      message: section === "password" ? "Password updated. Other sessions have been signed out." : section === "email" ? "Email updated." : "Phone number updated.",
       status: "success",
     };
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Account settings update failed", error);
     return {
       message:

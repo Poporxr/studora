@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { StudentBackButton } from "../_components/student-back-button";
 import type { ReactNode } from "react";
 
 const titles: Record<string, string> = {
@@ -23,7 +22,7 @@ export default function SettingsLayout({ children }: { children: ReactNode }) {
     : segment === "payment" ? "/student/settings/billing" : "/student/settings";
   return <div className="relative flex h-full min-h-0 flex-col bg-[var(--student-app-bg)]">
     <header className="z-20 flex min-h-14 shrink-0 items-center gap-2 border-b border-[var(--student-border)] bg-[var(--student-surface)] pl-[max(8px,env(safe-area-inset-left))] pr-16 pt-[env(safe-area-inset-top)]">
-      <Link href={back} aria-label={`Back to ${back === "/student/home" ? "feed" : back.endsWith("university") ? "university" : back.endsWith("billing") ? "billing" : "settings"}`} className="flex h-14 w-11 shrink-0 items-center justify-center"><ArrowLeft size={22} /></Link>
+      <StudentBackButton key={pathname} fallbackHref={back} label="Go back" className="flex h-12 w-11 shrink-0 items-center justify-center rounded-full transition hover:bg-[var(--student-surface-alt)] disabled:opacity-50" />
       <h1 className="truncate text-[20px] font-bold">{title}</h1>
     </header>
     <div key={pathname} className="min-h-0 flex-1 overflow-y-auto">{children}</div>
